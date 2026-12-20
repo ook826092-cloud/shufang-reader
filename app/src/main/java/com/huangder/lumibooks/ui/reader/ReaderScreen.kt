@@ -5877,7 +5877,8 @@ private fun ReaderScreenContent(
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .navigationBarsPadding()
-                        .padding(end = 20.dp, bottom = 18.dp)
+                        .padding(end = 20.dp, bottom = 18.dp),
+                        frostedOverlay = true,
                 ) {
                     Text(
                         text = stringResource(R.string.auto_reading_next_chapter),
@@ -7730,7 +7731,8 @@ private fun ReaderMoreMenu(
         modifier = Modifier
             .widthIn(min = 190.dp, max = 240.dp)
             .padding(top = 44.dp, end = 8.dp),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
+        frostedOverlay = true,
     ) {
         Column(modifier = Modifier.padding(vertical = 6.dp)) {
             items.forEach { (icon, label, action) ->
@@ -7778,7 +7780,8 @@ internal fun ReaderTopBarButton(
         modifier = modifier
             .requiredSize(sideRailItemSize ?: DpSize(36.dp, 36.dp)),
         onClick = onClick,
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
+        frostedOverlay = true,
     ) {
         ControlIcon(
             imageVector = icon,
@@ -7885,7 +7888,8 @@ private fun ReaderLineGuideControl(
                     ))
                 }
             },
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
+            frostedOverlay = true,
         ) {
             ControlIcon(AppIcons.Rows, contentDescription = stringResource(R.string.line_guide),
                 tint = contentColor, modifier = Modifier.size(21.dp))
@@ -7978,7 +7982,8 @@ private fun AutoReadingControl(
                     ))
                 }
             },
-            contentAlignment = Alignment.Center
+            contentAlignment = Alignment.Center,
+            frostedOverlay = true,
         ) {
             ControlIcon(AppIcons.Speedometer, contentDescription = stringResource(R.string.auto_reading),
                 tint = contentColor, modifier = Modifier.size(21.dp))
@@ -8361,7 +8366,8 @@ internal fun ReaderMenuStatus(
         interactive = false,
         modifier = modifier
             .height(height),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.Center,
+        frostedOverlay = true,
     ) {
         Row(
             modifier = Modifier
@@ -8481,7 +8487,8 @@ internal fun CatalogCapsule(
                 modifier = Modifier.height(36.dp),
                 onClick = null,
                 interactive = false,
-                contentAlignment = Alignment.Center
+                contentAlignment = Alignment.Center,
+                frostedOverlay = true,
             ) {
                 Text(
                     text = previewChapterTitle,
@@ -8510,7 +8517,8 @@ internal fun CatalogCapsule(
                 },
             onClick = null,
             interactive = false,
-            contentAlignment = Alignment.TopStart
+            contentAlignment = Alignment.TopStart,
+            frostedOverlay = true,
         ) {
             if (isLiquidGlass) {
                 Box(
@@ -8693,7 +8701,8 @@ private fun CatalogChapterButton(
             forceFallback = forceSolid,
             onClick = if (enabled || !detachWhenDisabled) onClick else null,
             enabled = enabled,
-            modifier = Modifier.size(36.dp)
+            modifier = Modifier.size(36.dp),
+            frostedOverlay = true,
         ) {
             ControlIcon(
                 imageVector = icon,
@@ -8735,7 +8744,8 @@ internal fun ActionCapsule(
             .heightIn(min = 44.dp),
         // 菜单隐藏时父级仅用 graphicsLayer alpha=0 淡出，节点仍在命中测试中；
         // 必须卸载 clickable 才能让触摸穿透回正文
-        onClick = if (enabled) onClick else null
+        onClick = if (enabled) onClick else null,
+        frostedOverlay = true,
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
             if (stacked || labelWidth + 24.dp > maxWidth) {

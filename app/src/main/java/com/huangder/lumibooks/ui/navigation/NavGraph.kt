@@ -169,6 +169,9 @@ import com.huangder.lumibooks.edition.rememberEditionStatisticsShortcuts
 import com.huangder.lumibooks.domain.model.BookFormat
 import com.huangder.lumibooks.domain.model.Book
 import com.huangder.lumibooks.ui.theme.EBookReaderTheme
+import com.huangder.lumibooks.shufang.ui.ShufangBottomDock
+import com.huangder.lumibooks.shufang.ui.ShufangDockAccessory
+import com.huangder.lumibooks.shufang.ui.ShufangDockTab
 import com.huangder.lumibooks.ui.theme.LocalAppTheme
 import com.huangder.lumibooks.ui.theme.LocalAppAccentHex
 import com.huangder.lumibooks.ui.theme.LocalEInkMode
@@ -568,6 +571,10 @@ fun MainNavGraph(
     val bookshelfOverlayActive by remember { derivedStateOf { bookshelfOverlayProgress > 0.01f } }
     val tabBarBlur = remember { com.huangder.lumibooks.ui.animation.QuantizedBlur() }
     var bookshelfSearchActive by remember { mutableStateOf(false) }
+    var dockSearchActive by remember { mutableStateOf(false) }
+    var dockSearchQuery by remember { mutableStateOf("") }
+    var bookshelfSearchRequest by remember { mutableStateOf<String?>(null) }
+    var bookshelfSearchToken by remember { mutableStateOf(0L) }
     var homeGoalSheetVisible by remember { mutableStateOf(false) }
     var showImportActions by remember { mutableStateOf(false) }
     var showImportConfirmation by remember { mutableStateOf(false) }
@@ -657,9 +664,7 @@ fun MainNavGraph(
     val openingFontMode = LocalGlobalFontMode.current
     val openingPaperColor = AppColors.PageBg
     val authorizedStorageManager = remember { com.huangder.lumibooks.util.AuthorizedStorageManager() }
-    val importLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenMultipleDocuments()
-    ) { uris: List<Uri> ->
+    val handleImportSelection: (List<Uri>) -> Unit = { uris ->
         if (showImportActions) {
             val candidates = uris.mapNotNull { uri ->
                 val name = FileUtils.getBookImportName(context, uri) ?: return@mapNotNull null
@@ -683,6 +688,14 @@ fun MainNavGraph(
             }
         }
     }
+    // 日常「导入单本/多本电子书」：优先 ACTION_GET_CONTENT，小米 HyperOS 会唤起清爽的「安全访问」文件选择器。
+    val contentImportLauncher = rememberLauncherForActivityResult(
+        contract = EbookContentPickerContract()
+    ) { uris: List<Uri> -> handleImportSelection(uris) }
+    // 兼容兜底：ACTION_OPEN_DOCUMENT（可持久授权）。
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris: List<Uri> -> handleImportSelection(uris) }
     val directoryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri: Uri? ->
@@ -1827,7 +1840,9 @@ fun MainNavGraph(
                                                 },
                                                 onOpenHiddenLibrary = { openHiddenLibrary() },
                                                 viewModel = homeViewModel,
-                                                onStartupContentDrawn = startupDraw
+                                                onStartupContentDrawn = startupDraw,
+                                                searchRequestToken = bookshelfSearchToken,
+                                                requestedSearchQuery = bookshelfSearchRequest
                                             )
                                         }
                                         else -> {
@@ -2038,22 +2053,56 @@ fun MainNavGraph(
                         )
                     }
                 } else {
-                    val statisticsShortcuts = rememberEditionStatisticsShortcuts {
-                        statisticsViewModel.selectedReportPeriod()
-                    }
-                    HomeBottomBar(
-                        statisticsShortcuts = statisticsShortcuts,
-                        statisticsMenu = statisticsMenu,
-                        selectedTab = selectedTab,
-                        onTabSelected = selectTab,
-                        onImportClick = requestImport,
-                        collapseState = homeBarCollapseState,
-                        player = listeningPlayer,
-                        onOpenPlayer = openListeningBook,
-                        onTogglePlay = toggleListeningPlayback,
-                        onClosePlayer = listeningMiniPlayerViewModel::stop,
-                        hazeState = hazeState,
-                        liquidGlassBackdrop = floatingControlsBackdrop
+                    // M1 底栏换装：官方 MochiTabBar 搜索布局（左胶囊 主页/书架/统计 + 右独立放大镜圆钮 + TTS 附件条）。
+                    val dockTabs = remember { listOf(ShufangDockTab.HOME, ShufangDockTab.BOOKSHELF, ShufangDockTab.STATISTICS) }
+                    val dockPlayer = listeningPlayer
+                    val dockAccessory: (@Composable (Boolean) -> Unit)? = if (dockPlayer != null) {
+                        { inline ->
+                            ShufangDockAccessory(
+                                title = dockPlayer.title,
+                                subtitle = dockPlayer.subtitle,
+                                isPlaying = dockPlayer.isPlaying,
+                                inline = inline,
+                                onClick = { openListeningBook(dockPlayer.bookId) },
+                                onPlayToggle = toggleListeningPlayback
+                            )
+                        }
+                    } else null
+                    ShufangBottomDock(
+                        tabs = dockTabs,
+                        selected = when (selectedTab) {
+                            0 -> ShufangDockTab.HOME
+                            1 -> ShufangDockTab.BOOKSHELF
+                            else -> ShufangDockTab.STATISTICS
+                        },
+                        onSelect = { tab ->
+                            when (tab) {
+                                ShufangDockTab.HOME -> selectTab(0)
+                                ShufangDockTab.BOOKSHELF -> selectTab(1)
+                                ShufangDockTab.STATISTICS -> selectTab(2)
+                                ShufangDockTab.FAVORITES -> Unit
+                            }
+                        },
+                        searchActive = dockSearchActive,
+                        searchQuery = dockSearchQuery,
+                        onSearchActiveChange = { active ->
+                            dockSearchActive = active
+                            if (!active) dockSearchQuery = ""
+                        },
+                        onSearchQueryChange = { dockSearchQuery = it },
+                        onSearchSubmit = { query ->
+                            bookshelfSearchRequest = query.trim().ifEmpty { null }
+                            bookshelfSearchToken++
+                            dockSearchActive = false
+                            dockSearchQuery = ""
+                            selectTab(1)
+                        },
+                        searchPlaceholder = "搜索书名、作者",
+                        accessory = dockAccessory,
+                        collapsed = if (listeningPlayer != null) homeBarCollapseState.collapsed else null,
+                        modifier = Modifier
+                            .widthIn(max = 480.dp)
+                            .padding(top = 32.dp, bottom = 10.dp)
                     )
                 }
             }
@@ -2097,6 +2146,9 @@ fun MainNavGraph(
                 },
                 onSelectFiles = {
                     runCatching {
+                        contentImportLauncher.launch(Unit)
+                    }.recoverCatching {
+                        // 部分 ROM 没有可响应 ACTION_GET_CONTENT 的选择器时，退回 ACTION_OPEN_DOCUMENT。
                         importLauncher.launch(arrayOf("*/*"))
                     }.onFailure { error ->
                         transientMessage = context.getString(

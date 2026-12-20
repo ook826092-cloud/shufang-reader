@@ -33,6 +33,7 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -43,6 +44,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -425,6 +428,8 @@ fun WordlessBookshelfGrid(
     modifier: Modifier = Modifier,
     onBookLongClick: ((BookshelfCoverItem) -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
+    /** 每个书封在根布局中的实时边界，供上下文菜单 / 开书过渡动画作为锚点。 */
+    onItemBounds: ((BookshelfCoverItem, Rect) -> Unit)? = null,
 ) {
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -442,7 +447,8 @@ fun WordlessBookshelfGrid(
                 item = item,
                 onClick = { onBookClick(item) },
                 onLongClick = onBookLongClick?.let { callback -> { callback(item) } },
-                onMoreClick = { onBookMoreClick(item) }
+                onMoreClick = { onBookMoreClick(item) },
+                onBounds = onItemBounds?.let { callback -> { rect -> callback(item, rect) } }
             )
         }
     }
@@ -454,6 +460,7 @@ private fun WordlessCoverCell(
     onClick: () -> Unit,
     onLongClick: (() -> Unit)?,
     onMoreClick: () -> Unit,
+    onBounds: ((Rect) -> Unit)? = null,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         HardcoverBookCover(
@@ -462,7 +469,12 @@ private fun WordlessCoverCell(
             author = item.author,
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(ShufangCoverAspectRatio),
+                .aspectRatio(ShufangCoverAspectRatio)
+                .then(
+                    onBounds?.let { callback ->
+                        Modifier.onGloballyPositioned { coordinates -> callback(coordinates.boundsInRoot()) }
+                    } ?: Modifier
+                ),
             onClick = onClick,
             onLongClick = onLongClick,
             onClickLabel = "打开《${item.title}》",

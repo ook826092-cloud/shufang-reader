@@ -321,6 +321,8 @@
     <string name="diagnostic_title">Generate diagnostic package</string>
     <string name="diagnostic_capture_title">Capture logs</string>
     <string name="diagnostic_entry_desc">Record and export issue logs</string>
+    <string name="log_center_title">Diagnostic log center</string>
+    <string name="log_center_entry_desc">Inspect request and error logs, keep them under your retention policy, and export JSON / TXT / Markdown</string>
     <string name="diagnostic_issue_type">Issue type</string>
     <string name="diagnostic_issue_import">Import / parsing</string>
     <string name="diagnostic_issue_open_book">Open book</string>

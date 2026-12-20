@@ -172,6 +172,12 @@ private fun FeedbackOverviewPage(onBack: () -> Unit) {
             title = stringResource(R.string.diagnostic_entry_desc),
             onClick = { context.startActivity(Intent(context, DiagnosticActivity::class.java)) }
         )
+        Spacer(Modifier.height(AppSpace.md))
+        FeedbackLinkSection(
+            label = stringResource(R.string.log_center_title),
+            title = stringResource(R.string.log_center_entry_desc),
+            onClick = { context.startActivity(Intent(context, LogCenterActivity::class.java)) }
+        )
         Spacer(Modifier.height(AppSpace.lg))
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.lg).shadow(12.dp, AppRoundedCornerShape(AppRadius.lg), ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow).clip(AppRoundedCornerShape(AppRadius.lg)).lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).padding(AppSpace.lg), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.feedback_thanks), fontSize = AppType.Body, fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, textAlign = TextAlign.Center)

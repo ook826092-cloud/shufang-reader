@@ -30,6 +30,7 @@ import com.huangder.lumibooks.util.diagnostics.DiagnosticLogger
 import com.huangder.lumibooks.util.diagnostics.DiagnosticLoggerRegistry
 import com.huangder.lumibooks.util.ErrorHandler
 import com.huangder.lumibooks.util.performance.tracePerformance
+import com.huangder.lumibooks.shufang.feature.diagnostics.ShufangLogCenter
 
 @HiltAndroidApp
 class EBookReaderApp : Application(), Application.ActivityLifecycleCallbacks, Configuration.Provider {
@@ -84,6 +85,8 @@ class EBookReaderApp : Application(), Application.ActivityLifecycleCallbacks, Co
         super.onCreate()
         tracePerformance("Lumi.start.dictionary") { dictionaryRepository.start() }
         installDiagnosticExceptionHandler()
+        // 双日志诊断中心：链式挂在既有诊断异常处理器外层（记录后无条件转发，不吞上游处理器）。
+        ShufangLogCenter.getOrInit(applicationContext, BuildConfig.VERSION_NAME)
         ErrorHandler.installDiagnosticLogger(diagnosticLogger)
         DiagnosticLoggerRegistry.logger = diagnosticLogger
         diagnosticLogger.log("app", "process_started", DiagnosticLevel.INFO)

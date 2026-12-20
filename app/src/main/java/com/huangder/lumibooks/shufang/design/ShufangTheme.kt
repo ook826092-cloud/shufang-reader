@@ -1,5 +1,6 @@
 package com.huangder.lumibooks.shufang.design
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -92,6 +93,12 @@ object ShufangGlassTokens {
 
     /** 深色 / OLED 高对比磨砂底：black 90%（0xE6 ≈ 90.2%） */
     val SurfaceGlassContrastDark: Color = Color(0xE6000000)
+
+    /** 防透字浮层实底与 92% / 94% 叠加色（浅色纯白、OLED #1C1C1E） */
+    val OverlaySolidLight: Color = Color(0xFFFFFFFF)
+    val OverlayTintLight: Color = Color(0xEBFFFFFF) // white 92%
+    val OverlaySolidDark: Color = Color(0xFF1C1C1E)
+    val OverlayTintDark: Color = Color(0xF01C1C1E) // #1C1C1E 94%
 
     /** 0.5dp 细描边 */
     val BorderLight: Color = Color(0x14000000)
@@ -365,11 +372,19 @@ fun ShufangTheme(
     val colors = shufangThemeColorsFor(resolvedMode, systemDark)
     val scheme = shufangMochiColorScheme(resolvedMode, systemDark)
 
+    // 宿主（EBookReaderTheme）负责系统栏与 Material 主题；这里只提供 Shufang / Mochi 令牌，
+    // 避免 MochiTheme 改动系统栏样式或把宿主的 Material 点击反馈（LocalIndication）覆盖掉。
+    val outerIndication = LocalIndication.current
     MochiTheme(
         colors = scheme,
         textStyles = ShufangTypography,
-        pureBlackDark = resolvedMode == ShufangThemeMode.OLED_BLACK
+        pureBlackDark = resolvedMode == ShufangThemeMode.OLED_BLACK,
+        systemBarAppearance = false
     ) {
-        CompositionLocalProvider(LocalShufangThemeColors provides colors, content = content)
+        CompositionLocalProvider(
+            LocalShufangThemeColors provides colors,
+            LocalIndication provides outerIndication,
+            content = content
+        )
     }
 }
