@@ -1,0 +1,65 @@
+name: CodeQL 安全漏洞扫描
+
+on:
+  push:
+    branches: ["main"]
+    paths-ignore:
+      - "docs/**"
+      - "README.md"
+      - "UPSTREAM.md"
+      - "SHUFANG_MODIFICATIONS.md"
+  pull_request:
+    branches: ["main"]
+    paths-ignore:
+      - "docs/**"
+      - "README.md"
+      - "UPSTREAM.md"
+      - "SHUFANG_MODIFICATIONS.md"
+  schedule:
+    - cron: "30 2 * * 1" # 每周一 UTC 02:30 定时全量安全扫
+
+permissions:
+  security-events: write
+  actions: read
+  contents: read
+
+jobs:
+  analyze:
+    name: CodeQL (${{ matrix.language }})
+    # 跳过 Draft PR，避免多草稿并发抢算力
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        language: ["javascript-typescript", "java-kotlin"]
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 配置 JDK 21（java-kotlin 分析）
+        if: matrix.language == 'java-kotlin'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: 初始化 CodeQL
+        uses: github/codeql-action/init@v3
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.language == 'java-kotlin' && 'manual' || 'none' }}
+          queries: security-extended
+
+      - name: 手动编译 Kotlin/Java（仅 java-kotlin）
+        if: matrix.language == 'java-kotlin'
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:compileReleaseKotlin --no-daemon
+
+      - name: 执行 CodeQL 分析并上传结果
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:${{ matrix.language }}"
