@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name=".ui.reader.CurlPreviewActivity" android:exported="true"
+            android:showWhenLocked="true" android:turnScreenOn="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity android:name=".ui.reader.ReaderGlassMenuPreviewActivity" android:exported="true"
+            android:theme="@style/Theme.EBookReader" />
+        <activity android:name=".debug.GlassDialogPreviewActivity" android:exported="true"
+            android:theme="@style/Theme.EBookReader" />
+        <activity android:name=".ui.reader.PdfMemoryProbeActivity" android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity android:name=".ui.reader.EpubPerformanceActivity" android:exported="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar" />
+        <activity
+            android:name=".debug.WelcomePreviewActivity"
+            android:exported="true"
+            android:theme="@style/Theme.EBookReader" />
+        <activity
+            android:name=".debug.GlassControlEdgePreviewActivity"
+            android:exported="true"
+            android:theme="@style/Theme.EBookReader" />
+        <activity
+            android:name=".debug.MenuMotionPreviewActivity"
+            android:exported="true"
+            android:theme="@style/Theme.EBookReader" />
+        <receiver
+            android:name=".debug.SpaceDemoSeedReceiver"
+            android:exported="true" />
+        <receiver
+            android:name=".debug.DebugWebdavSyncReceiver"
+            android:enabled="false"
+            android:exported="false" />
+        <activity
+            android:name="com.huangder.lumibooks.util.epub.EpubHighlightTestActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:turnScreenOn="true" />
+    </application>
+</manifest>

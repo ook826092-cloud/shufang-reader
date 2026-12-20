@@ -1,0 +1,87 @@
+# IDE / Editor
+.idea/
+.vscode/
+*.iml
+
+# Kotlin
+.kotlin/
+
+# AI Agent
+.claude/
+AGENTS.md
+CLAUDE.md
+
+# Gradle and Android build outputs
+.gradle/
+/.gradle-*-gap/
+**/build/
+/app/build-codex*/
+/app/release/
+/app/build/
+/app/diagnostic/
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+
+# Design assets
+/pagedesign/
+/icon/
+/font/
+.zcode/
+
+# Local test screenshots / artifacts
+/artifacts/
+
+# Dev logs
+devlog/
+build-*.log
+/test/
+tools/dictionaries/__pycache__/
+
+# Window dumps
+window*.xml
+lumi-window.xml
+
+# Local agent/debug exports (screenshots, decompiled APKs, and inspection caches)
+/.codex-*
+/apk-inspect-*/
+/edge*.png
+/sel.png
+/testnew.png
+/phone-*.png
+/settings.preferences_pb
+/.local/
+
+# Optional private edition checkout; never publish its implementation in this repository.
+/app/src/premium/
+
+# Local LUMI Dream promotional project (not part of the Android app or docs site)
+/00-START-HERE.txt
+/DELIVERY-CHECKLIST.md
+/PROJECT-COMPLETION-REPORT.md
+/PROJECT-SUMMARY.md
+/QUICK-START.txt
+/README-LUMI-DREAM.md
+/README-LUMI-DREAM-FINAL.md
+/index.html
+/lumi-dream-enhanced.html
+/lumi-dream-promo.html
+/lumi-tiktok-promo.html
+/start.bat
+/record-video.bat
+/add-music.bat
+/compress.bat
+/output/
+/bgm.mp3
+
+# Misc
+.DS_Store
+update_config.json
+test1.jpg
+
+# Local Gradle validation caches and diagnostic logs
+/.gradle-*/
+/app/hs_err_pid*.log
+/app/replay_pid*.log
+/reading-insights*-tests.log
