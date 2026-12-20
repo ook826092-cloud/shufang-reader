@@ -197,6 +197,8 @@ import dev.chrisbanes.haze.haze
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import ui.feice.mochi.effect.glass.mochiBackdropSource
+import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -1285,6 +1287,10 @@ fun MainNavGraph(
     val floatingControlsBackdrop = if (themedNavigationBackdrop != null) {
         rememberCombinedBackdrop(liquidGlassBackdrop, themedNavigationBackdrop)
     } else liquidGlassBackdrop
+    // Modified by 随身书房 (2026-12-20): MochiTabBar 官方液态玻璃需要一个真实的背景源，
+    // 否则 backdrop == null 时会退回纯色 fallback（用户看到的死白不透明一块）。
+    // 这里给页面内容盒挂上 mochiBackdropSource，让底栏玻璃实时采样背后页面。
+    val mochiDockBackdrop = rememberMochiBackdrop(background = AppColors.WindowBg)
     LiquidGlassMenuHost(
         modifier = Modifier.fillMaxSize(),
         backdrop = liquidGlassBackdrop.takeIf {
@@ -1328,6 +1334,7 @@ fun MainNavGraph(
                         }
                     )
                     .then(themedNavigationBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
+                    .then(if (!useSideNavigation) Modifier.mochiBackdropSource(mochiDockBackdrop) else Modifier)
             ) {
             NavHost(
                 navController = navController,
@@ -1721,10 +1728,13 @@ fun MainNavGraph(
                             precomposeInactivePages = shouldPrecomposeInactiveTabs,
                             startupPagesToDraw = startupTabsToDraw,
                             background = {
-                                AmbientGlow(rememberCoverColors(homeLastReadBook?.coverPath), scrollOffset = {
-                                    if (homeListState.firstVisibleItemIndex > 0) Float.MAX_VALUE
-                                    else homeListState.firstVisibleItemScrollOffset.toFloat()
-                                })
+                                // Modified by 随身书房 (2026-12-20): 浅色默认页不铺彩色氛围光晕。
+                                if (app.shufang.reader.ui.theme.LocalIsDarkTheme.current) {
+                                    AmbientGlow(rememberCoverColors(homeLastReadBook?.coverPath), scrollOffset = {
+                                        if (homeListState.firstVisibleItemIndex > 0) Float.MAX_VALUE
+                                        else homeListState.firstVisibleItemScrollOffset.toFloat()
+                                    })
+                                }
                             },
                             userScrollEnabled = !prepareStartupTabs && !showTransition &&
                                 bookReaderTransition.phase == BookReaderTransitionPhase.Library &&
@@ -2100,6 +2110,7 @@ fun MainNavGraph(
                         searchPlaceholder = "搜索书名、作者",
                         accessory = dockAccessory,
                         collapsed = if (listeningPlayer != null) homeBarCollapseState.collapsed else null,
+                        backdrop = mochiDockBackdrop,
                         modifier = Modifier
                             .widthIn(max = 480.dp)
                             .padding(top = 32.dp, bottom = 10.dp)

@@ -59,14 +59,14 @@ class WelcomeLaunchStateResolverTest {
     }
 
     @Test
-    fun `update still shows welcome when persisted marker is from previous install`() {
+    fun `update skips welcome and goes straight to main even with previous install marker`() {
         val updated = WelcomeInstallState(1_000L, 3_000L)
         var readPersisted = false
         val resolved = resolveWelcomeLaunchSnapshot(updated, completed) {
             readPersisted = true
             completed
         }
-        assertTrue(readPersisted)
-        assertTrue(updated.shouldShowWelcome(resolved.completedInstallTime))
+        assertFalse(readPersisted)
+        assertFalse(updated.shouldShowWelcome(resolved.completedInstallTime))
     }
 }

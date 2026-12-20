@@ -1497,4 +1497,5 @@
     <string name="tts_allow_concurrent_playback">다른 앱과 동시에 재생</string>
     <string name="log_center_title">이중 로그 진단 센터</string>
     <string name="log_center_entry_desc">요청 로그와 앱 오류를 확인하고 보존 정책에 따라 저장하며 JSON / TXT / Markdown으로 내보냅니다</string>
+    <string name="about_license_attribution">업스트림 저작권 및 Apache-2.0 저작자 표시 포함</string>
 </resources>

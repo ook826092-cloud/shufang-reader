@@ -110,11 +110,11 @@ fun resolveAppFontFamily(defaultFontFamily: FontFamily): FontFamily =
     if (LocalGlobalFontMode.current == GlobalFontMode.SYSTEM) FontFamily.Default else defaultFontFamily
 
 // ─── 颜色（自动适配深色模式）───
-internal val LumiLightWindowBackground = Color(0xFFF8F8F9)
+internal val LumiLightWindowBackground = Color(0xFFF2F2F7)
 
 object AppColors {
     // 浅色
-    private val LightWindowBg = Color(0xFFFBFBFC)
+    private val LightWindowBg = Color(0xFFF2F2F7)
     private val LightCardBg = Color.White
     private val LightTextPrimary = Color(0xFF000000)
     private val LightTextSecondary = Color(0xFF6E6E73)

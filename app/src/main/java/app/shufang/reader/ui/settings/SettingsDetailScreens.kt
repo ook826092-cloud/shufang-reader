@@ -1,6 +1,8 @@
 package app.shufang.reader.ui.settings
 
+import app.shufang.reader.BuildConfig
 import app.shufang.reader.ui.components.LumiMorphText
+import app.shufang.reader.ui.components.LumiNavigationRow
 import app.shufang.reader.ui.icons.ControlIcon
 
 import app.shufang.reader.ui.components.lumiRowClickable
@@ -2448,6 +2450,12 @@ fun BackupRestoreDetail(viewModel: SettingsViewModel) {
 
 // ─── 关于应用 ────────────────────────────────────────────────
 
+/**
+ * Modified by 随身书房 (2026-12-20): Apple「关于本机」极简风重做。
+ * 顶部居中应用图标（R.mipmap.ic_launcher，随图标更新自动生效）+「随身书房」SemiBold 大标题 +
+ * `v${BuildConfig.VERSION_NAME}` 副标题；下方为冷灰白底上的纯白圆角分组卡片（0.5dp 细线分割），
+ * 提供 GitHub 开源仓库、更新日志、双日志诊断中心与开源许可（含 Lumi_Books Apache-2.0 归属声明）。
+ */
 @Composable
 fun AboutDetail(viewModel: SettingsViewModel) {
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -2461,6 +2469,15 @@ fun AboutDetail(viewModel: SettingsViewModel) {
                 .putExtra("title", title)
                 .putExtra("file", file)
         )
+    }
+
+    fun openUrl(url: String) {
+        val opened = runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }.isSuccess
+        if (!opened) {
+            Toast.makeText(context, R.string.network_error, Toast.LENGTH_LONG).show()
+        }
     }
 
     // ── 条款/政策更新 Dialog ──
@@ -2501,68 +2518,78 @@ fun AboutDetail(viewModel: SettingsViewModel) {
     }
     val renderUpdatePreviewControl = rememberUpdatePreviewControl(update.showAppUpdateDialog)
 
-    LumiAboutHeader(
-        unlocked = uiState.lumiEasterEggUnlocked,
-        currentVersion = LumiCodename.CURRENT,
-        isCheckingUpdate = update.isChecking,
-        onCheckUpdate = { viewModel.checkUpdate(isAutoCheck = false) },
-        onUnlock = viewModel::unlockLumiEasterEgg
-    )
-
-    Spacer(Modifier.height(AppSpace.md))
+    // ── 顶部：居中应用图标 + 应用名 + 版本号（Apple「关于本机」）──
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = AppSpace.sm, bottom = AppSpace.lg),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        val iconShape = AppRoundedCornerShape(22.dp)
+        Image(
+            painter = painterResource(R.mipmap.ic_launcher),
+            contentDescription = stringResource(R.string.app_name),
+            modifier = Modifier
+                .size(88.dp)
+                .shadow(10.dp, iconShape, ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
+                .clip(iconShape)
+        )
+        Spacer(Modifier.height(AppSpace.md))
+        Text(
+            text = stringResource(R.string.app_name),
+            fontSize = 26.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = AppColors.TextPrimary,
+            letterSpacing = (-0.4).sp
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            text = "v${BuildConfig.VERSION_NAME}",
+            fontSize = AppType.Subhead,
+            color = AppColors.TextSecondary
+        )
+        Spacer(Modifier.height(AppSpace.md))
+        Text(
+            text = stringResource(if (update.isChecking) R.string.checking_update else R.string.check_update),
+            fontSize = AppType.Subhead,
+            fontWeight = FontWeight.Medium,
+            color = AppColors.Accent,
+            modifier = Modifier
+                .clip(AppRoundedCornerShape(AppRadius.capsule))
+                .background(AppColors.Accent.copy(alpha = 0.10f))
+                .clickable(enabled = !update.isChecking) { viewModel.checkUpdate(isAutoCheck = false) }
+                .padding(horizontal = 18.dp, vertical = 8.dp)
+        )
+    }
 
     renderUpdatePreviewControl()
 
-    UpdateChannelSection(
-        selected = update.channel,
-        horizontalPadding = sectionHorizontalPadding,
-        onSelect = viewModel::setAppUpdateChannel
-    )
-
-    Spacer(Modifier.height(AppSpace.lg))
-
+    // ── 开源与日志信息卡片 ──
     DetailCard(horizontalPadding = sectionHorizontalPadding) {
+        LumiNavigationRow(
+            title = stringResource(R.string.github_repository),
+            subtitle = "github.com/ook826092-cloud/shufang-reader",
+            onClick = { openUrl("https://github.com/ook826092-cloud/shufang-reader") }
+        )
+        SettingsDivider()
         ActionRow(label = stringResource(R.string.title_changelog)) {
             context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "changelog"))
         }
         SettingsDivider()
-        ActionRow(label = stringResource(R.string.official_qq_group)) {
-            val opened = runCatching {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ook826092-cloud/shufang-reader/issues"))
-                )
-            }.isSuccess
-            if (!opened) {
-                Toast.makeText(context, R.string.network_error, Toast.LENGTH_LONG).show()
-            }
+        ActionRow(label = stringResource(R.string.log_center_title)) {
+            context.startActivity(Intent(context, LogCenterActivity::class.java))
         }
         SettingsDivider()
-        ActionRow(label = stringResource(R.string.github_discussions)) {
-            val opened = runCatching {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ook826092-cloud/shufang-reader/issues"))
-                )
-            }.isSuccess
-            if (!opened) {
-                Toast.makeText(context, R.string.network_error, Toast.LENGTH_LONG).show()
-            }
-        }
-        SettingsDivider()
-        ActionRow(label = stringResource(R.string.github_repository)) {
-            val opened = runCatching {
-                context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ook826092-cloud/shufang-reader"))
-                )
-            }.isSuccess
-            if (!opened) {
-                Toast.makeText(context, R.string.network_error, Toast.LENGTH_LONG).show()
-            }
-        }
+        LumiNavigationRow(
+            title = stringResource(R.string.open_source_licenses),
+            subtitle = stringResource(R.string.about_license_attribution),
+            onClick = { openDoc(context.getString(R.string.open_source_licenses), "licenses.html") }
+        )
     }
 
     Spacer(Modifier.height(AppSpace.lg))
 
-    // ── 法律条款 Card ──
+    // ── 法律与支持卡片 ──
     DetailCard(horizontalPadding = sectionHorizontalPadding) {
         ActionRow(label = stringResource(R.string.privacy_policy), searchLabel = R.string.privacy_policy) {
             openDoc(context.getString(R.string.privacy_policy), "privacy.html")
@@ -2572,10 +2599,18 @@ fun AboutDetail(viewModel: SettingsViewModel) {
             openDoc(context.getString(R.string.terms_of_service), "terms.html")
         }
         SettingsDivider()
-        ActionRow(label = stringResource(R.string.open_source_licenses), searchLabel = R.string.open_source_licenses) {
-            openDoc(context.getString(R.string.open_source_licenses), "licenses.html")
+        ActionRow(label = stringResource(R.string.official_qq_group)) {
+            openUrl("https://github.com/ook826092-cloud/shufang-reader/issues")
         }
     }
+
+    Spacer(Modifier.height(AppSpace.lg))
+
+    UpdateChannelSection(
+        selected = update.channel,
+        horizontalPadding = sectionHorizontalPadding,
+        onSelect = viewModel::setAppUpdateChannel
+    )
 }
 
 // ─── 更新日志 ────────────────────────────────────────────────

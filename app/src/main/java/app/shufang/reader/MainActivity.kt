@@ -61,6 +61,7 @@ import app.shufang.reader.domain.model.AppUiIconStyle
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.domain.model.BookFormat
 import app.shufang.reader.domain.repository.BookRepository
+import app.shufang.reader.domain.repository.FolderRepository
 import app.shufang.reader.ui.navigation.MainNavGraph
 import app.shufang.reader.ui.navigation.Screen
 import app.shufang.reader.ui.home.BookImportPipeline
@@ -214,6 +215,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var bookRepository: BookRepository
+
+    @Inject
+    lateinit var folderRepository: FolderRepository
 
     @Inject
     lateinit var bookImportPipeline: BookImportPipeline
@@ -785,6 +789,7 @@ class MainActivity : ComponentActivity() {
         }
 
         // 一次性清理旧版预置的多语言使用教程样书（用户升级后书架不再残留旧品牌样书）。
+        // 同时清理升级遗留的空 `lumi` 文件夹（忽略大小写，内部无任何书籍）。
         lifecycleScope.launch(Dispatchers.IO) {
             runCatching {
                 bookRepository.getAllBooks().first()
@@ -794,6 +799,24 @@ class MainActivity : ComponentActivity() {
                         runCatching { File(book.filePath).delete() }
                         runCatching { book.coverPath?.let(::File)?.delete() }
                     }
+                val folders = folderRepository.getAllFolders().first()
+                val links = folderRepository.getAllBookFolderLinks().first()
+                val linkedFolderIds = links.mapTo(HashSet()) { it.folderId }
+                val childrenByParent = folders.groupBy { it.parentId }
+                fun subtreeIds(rootId: String): List<String> {
+                    val result = ArrayList<String>()
+                    val queue = ArrayDeque<String>()
+                    queue.add(rootId)
+                    while (queue.isNotEmpty()) {
+                        val current = queue.removeFirst()
+                        result.add(current)
+                        childrenByParent[current]?.forEach { child -> queue.add(child.id) }
+                    }
+                    return result
+                }
+                folders.filter { it.name.trim().equals("lumi", ignoreCase = true) }
+                    .filter { folder -> subtreeIds(folder.id).none { it in linkedFolderIds } }
+                    .forEach { folder -> folderRepository.deleteFolderTree(folder.id) }
             }.onFailure { error -> Log.w("MainActivity", "Failed to purge legacy bundled guides", error) }
         }
 

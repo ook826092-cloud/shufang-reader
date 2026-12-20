@@ -278,6 +278,17 @@ fun SettingsScreen(
                         context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "about"))
                     }
                     SettingsTileDivider()
+                    // Modified by 随身书房 (2026-12-20): 双日志诊断中心直达入口（原先藏在 反馈 二级页）。
+                    CategoryItem(
+                        icon = AppIcons.Pulse,
+                        label = stringResource(R.string.log_center_title),
+                        supportingText = stringResource(R.string.log_center_entry_desc),
+                        grouped = true,
+                        tileColor = SettingsTileColors.Indigo
+                    ) {
+                        context.startActivity(Intent(context, LogCenterActivity::class.java))
+                    }
+                    SettingsTileDivider()
                     CategoryItem(AppIcons.Tile.Sponsor, stringResource(R.string.category_sponsor), grouped = true, tileColor = SettingsTileColors.Pink) {
                         context.startActivity(Intent(context, SponsorActivity::class.java))
                     }

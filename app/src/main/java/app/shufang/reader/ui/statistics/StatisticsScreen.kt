@@ -106,9 +106,11 @@ internal fun StatisticsScreen(
             Box(Modifier.fillMaxSize()
                 .then(if (isLiquidGlass) Modifier.layerBackdrop(controlsBackdrop) else Modifier)
                 .background(AppColors.PageBg)) {
-                val glow = listOf(insightsAccent(), hue(InsightsHue.Indigo), hue(InsightsHue.Teal))
-                AmbientGlow(glow, intensity = .8f,
-                    scrollOffset = { if (listState.firstVisibleItemIndex > 0) Float.MAX_VALUE else listState.firstVisibleItemScrollOffset.toFloat() })
+                if (LocalIsDarkTheme.current) {
+                    val glow = listOf(insightsAccent(), hue(InsightsHue.Indigo), hue(InsightsHue.Teal))
+                    AmbientGlow(glow, intensity = .8f,
+                        scrollOffset = { if (listState.firstVisibleItemIndex > 0) Float.MAX_VALUE else listState.firstVisibleItemScrollOffset.toFloat() })
+                }
             }
         }
         ProvideLiquidGlassBackdrop(controlsBackdrop.takeIf { isLiquidGlass }) {

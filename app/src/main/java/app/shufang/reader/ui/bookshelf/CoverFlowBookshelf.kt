@@ -250,11 +250,13 @@ internal fun CoverFlowBookshelf(
             Box(Modifier.matchParentSize()
                 .layerBackdrop(controlsBackdrop)
                 .background(AppColors.PageBg)) {
-                val accent = AppColors.Accent
-                AmbientGlow(
-                    remember(accent) { listOf(accent, accent.shiftHue(32f), accent.shiftHue(-28f)) },
-                    intensity = .55f, height = 360.dp
-                )
+                if (LocalIsDarkTheme.current) {
+                    val accent = AppColors.Accent
+                    AmbientGlow(
+                        remember(accent) { listOf(accent, accent.shiftHue(32f), accent.shiftHue(-28f)) },
+                        intensity = .55f, height = 360.dp
+                    )
+                }
             }
         }
         Column(Modifier.fillMaxSize().padding(top = topPadding, bottom = bottomPadding)) {

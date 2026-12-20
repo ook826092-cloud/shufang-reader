@@ -5,6 +5,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
@@ -15,10 +16,13 @@ import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ui.feice.mochi.theme.MochiColorScheme
+import ui.feice.mochi.theme.MochiGlass
+import ui.feice.mochi.theme.MochiGlassStyle
 import ui.feice.mochi.theme.MochiTextStyles
 import ui.feice.mochi.theme.MochiTheme
 import ui.feice.mochi.theme.darkColorScheme
 import ui.feice.mochi.theme.lightColorScheme
+import ui.feice.mochi.theme.mochiGlassMaterials
 
 // Modified by 随身书房 (2026-12-20): M0 设计地基 —— mochi-compose:0.6.6 主题桥接与三态 Token。
 
@@ -375,11 +379,18 @@ fun ShufangTheme(
     // 宿主（EBookReaderTheme）负责系统栏与 Material 主题；这里只提供 Shufang / Mochi 令牌，
     // 避免 MochiTheme 改动系统栏样式或把宿主的 Material 点击反馈（LocalIndication）覆盖掉。
     val outerIndication = LocalIndication.current
+    // Modified by 随身书房 (2026-12-20): 原生页面恢复真通透 Liquid Glass 材质（MochiTabBar 官方玻璃管线）。
+    // adaptive = false 让标签栏严格采用随身书房配色里的选中高亮胶囊与深色图标/文字，
+    // 不再被自适应灰阶压到看不见；阅读器 WebView 浮层继续使用防透字磨砂实底。
+    val glassMaterials = remember {
+        mochiGlassMaterials(glass = MochiGlass(style = MochiGlassStyle.Regular, adaptive = false))
+    }
     MochiTheme(
         colors = scheme,
         textStyles = ShufangTypography,
         pureBlackDark = resolvedMode == ShufangThemeMode.OLED_BLACK,
-        systemBarAppearance = false
+        systemBarAppearance = false,
+        materials = glassMaterials
     ) {
         CompositionLocalProvider(
             LocalShufangThemeColors provides colors,

@@ -1497,4 +1497,5 @@
     <string name="tts_allow_concurrent_playback">他のアプリとの同時再生を許可</string>
     <string name="log_center_title">ダブルログ診断センター</string>
     <string name="log_center_entry_desc">リクエストログとアプリのエラーを確認し、保持ポリシーで保存して JSON / TXT / Markdown で書き出します</string>
+    <string name="about_license_attribution">上流の著作権表示と Apache-2.0 帰属表示を含みます</string>
 </resources>

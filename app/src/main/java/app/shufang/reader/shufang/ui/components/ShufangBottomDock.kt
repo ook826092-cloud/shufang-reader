@@ -74,7 +74,8 @@ object ShufangDockDefaults {
 
     /**
      * 随身书房专属 Dock 配色：不走 mochi 默认的 secondaryContainer（会带出主题种子绿），
-     * 而是严格对齐三态规范 —— 浅色纯白胶囊 + 纯白选中块（靠投影分层）/ OLED `#1C1C1E` 胶囊 + `#2C2C2E` 选中块。
+     * 浅色玻璃胶囊上是一枚清晰可见的柔和冷灰高亮胶囊（`#E5E5EA`）+ 深黑选中图标/文字；
+     * OLED / 深色为 `#1C1C1E` 玻璃 + `#3A3A3C` 高亮胶囊。
      */
     @Composable
     fun colors(): MochiTabBarColors {
@@ -82,7 +83,7 @@ object ShufangDockDefaults {
         return remember(colors) {
             MochiTabBarColors(
                 container = colors.card,
-                indicator = if (colors.isDark) ShufangPalette.DarkContainerHigh else colors.card,
+                indicator = if (colors.isDark) ShufangPalette.DarkContainerHighest else Color(0xFFD1D1D6),
                 selectedContent = colors.textPrimary,
                 content = ShufangUiTokens.TextSecondary,
                 shadow = if (colors.isDark) Color.Black.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.12f),

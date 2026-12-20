@@ -1496,4 +1496,5 @@
     <string name="tts_allow_concurrent_playback">允許與其他應用程式同時播放</string>
     <string name="log_center_title">雙日誌診斷中心</string>
     <string name="log_center_entry_desc">查看請求日誌與應用程式報錯，按策略保留並匯出 JSON / TXT / Markdown</string>
+    <string name="about_license_attribution">含上游版權與 Apache-2.0 歸屬聲明</string>
 </resources>
