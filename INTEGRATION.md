@@ -210,7 +210,7 @@ const off = FoliateReader.registerTransformHook('my-hook', (input, ctx) => {
 
 ### 5.1 如何吸收现有 `EpubDocumentTransformer.kt`（Apache-2.0，与 MIT 兼容）的奇葩书容错经验
 
-> 参考文件：`shufang-reader/app/src/main/java/com/huangder/lumibooks/util/epub/EpubDocumentTransformer.kt`（约 6,482 行，Apache-2.0，只读对照，**未修改**）。
+> 参考文件：`shufang-reader/app/src/main/java/app/shufang/reader/util/epub/EpubDocumentTransformer.kt`（约 6,482 行，Apache-2.0，只读对照，**未修改**；本地旧分支里同文件曾位于 `com/huangder/lumibooks/util/epub/`，以最新 `main` 的 `app.shufang.reader` 包路径为准）。
 > 总原则：**薄桥接不复制这 6,482 行**。只把「可独立成规则」的部分抽成 `registerTransformHook` 钩子或少数原生 CSS/补丁；`foliate-js` 已经处理好的（畸形 XHTML 退 HTML、图片等比缩放、固定版式独立渲染器、CFI/进度）不要重复造轮子。若移植 JS 规则，新增文件头注明「规则改编自随身书房 `EpubDocumentTransformer.kt`（Apache-2.0）」，并保留仓库 `NOTICE`（Apache-2.0 与 MIT 兼容，但归属要留痕）。
 
 先看归属总表（现有 Lumi 逻辑 → foliate 原生 / 本包薄实现 / 未来钩子）：
@@ -240,7 +240,7 @@ const off = FoliateReader.registerTransformHook('my-hook', (input, ctx) => {
    打开 `https://reader.local/foliate_fallback/index.html`。保持既有安全设置：`allowFileAccess=false`、`allowContentAccess=false`、`mixedContentMode=NEVER_ALLOW`、`setSupportMultipleWindows(false)`、`javaScriptCanOpenWindowsAutomatically=false`；仅允许 `reader.local`（书本资源在 `blob:` iframe，由页面 CSP 管住）。
 3. **书源 URL**：把书籍文件放到虚拟源下只读路径（如现有 EPUB/缓存目录挂到 `reader.local` 的 `/book/…` 或 `/foliate_fallback/books/…`），确保文件名带扩展名（或通过 `options.format` 提示）；`openBook(url, options)` 一次只 `fetch` 这本书。
 4. **桥接**：在 `foliate_fallback` WebView 上注册既有 `ShufangNative`（`@JavascriptInterface postMessage(raw)`）或 `ShufangBridge` 转发 shim；在 `onPageFinished` 里注入一次（若只在加载后注入）后调用 `FoliateBridgeProtocol.invokeScript("openBook", json)`。页面自带队列桩，早调用不会丢。
-5. **适配器**：新增 `FoliateReaderAdapter` 实现 `FoliateReaderContract.kt` 的 `FoliateReaderEngine`（解析 `reader:*` 信封为 `FoliateReaderEvent`；JSON 解析放在适配器，契约保持纯 Kotlin）。当前主仓包名仍是 `com.huangder.lumibooks`，契约文件按追加指令放在新包路径 `app/src/main/java/app/shufang/reader/shufang/feature/foliate/FoliateReaderContract.kt`，等 M0-2 统一包名迁移后自然对齐；启用前若尚未改名，可再复制一份到 `com.huangder.lumibooks.shufang.feature.foliate` 或提前执行包名迁移。
+5. **适配器**：新增 `FoliateReaderAdapter` 实现 `FoliateReaderContract.kt` 的 `FoliateReaderEngine`（解析 `reader:*` 信封为 `FoliateReaderEvent`；JSON 解析放在适配器，契约保持纯 Kotlin）。最新 `main` 的源码包名已统一为 `app.shufang.reader`（`app/src/main/java/app/shufang/reader/…`），所以契约文件放在 `app/src/main/java/app/shufang/reader/shufang/feature/foliate/FoliateReaderContract.kt` 可直接与本 PR 的 `app/src/main/assets/foliate_fallback/` 对齐；适配器建议放在同目录 `FoliateReaderAdapter.kt`，现有 `ReaderScreen.kt` 位于 `app/src/main/java/app/shufang/reader/ui/reader/ReaderScreen.kt`。
 6. **事件路由（复用现有原生组件）**：
    - `reader:ready` → 标题/目录 Sheet 数据源；
    - `reader:relocate` → 进度条、章节高亮、阅读计时（返回手势前强制 flush，沿用主文档 §6.10）；
