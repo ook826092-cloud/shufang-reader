@@ -206,6 +206,67 @@
 
 ---
 
+## 4.5 基于真实源码盘点的复用 / 改造 / 新增清单
+
+> 2026-12-20 对 `app/src/main/java/com/huangder/lumibooks/` 逐目录实测盘点（禁止不看源码就拍脑袋造轮子）：先复用上游已验证的底座，再换 UI 壳，最后才新增。
+
+### A. 上游已实现，直接复用 / 仅换壳（不重写）
+
+| 领域 | 现有源码位置（实测） | 处理方式 |
+|---|---|---|
+| 字体管理与自定义字体导入 | `util/FontDownloadManager.kt`、`util/ReaderFontFileFormat.kt`、`domain/model/CustomFontPreset.kt`、`ui/reader/ThemeSettingsSheet.kt`（`importedFontName`）、`ui/reader/ReaderViewModel.kt`（`importFont`）、`ui/reader/HighlightRulesSheet.kt` | **直接复用下载/校验/导入管路**，只把「霞鹜文楷」加入预设推荐源（按需下载），Aa 面板换 Mochi 外壳 |
+| 书架 / 书脊视图 | `ui/bookshelf/BookshelfScreen.kt`、`ui/bookshelf/spine/{BookSpine,SpineBookshelf,SpineLayout,SpineDrop}.kt`、`ui/bookshelf/CoverFlow*.kt`、`domain/model/BookshelfLayout.kt` | 保留书脊与文件夹底座；仅把默认视图改为 2 列大书封 + 无字模式 + 虚拟精装书皮层 |
+| 阅读器 / EPUB 引擎 | `ui/reader/EpubWebViewReader.kt`、`ui/reader/engine/{CurlPageAnim,PaperCurlGeometry,PaperCurlRenderer,PaperCurlShaderRenderer}.kt`、`util/epub/**`、`EpubSpread*`、`EpubPreloadScheduler.kt` | 直接复用书版原排版与 paper-curl 仿真卷曲；只重做 Compose chrome 与浮层 |
+| 导入管线 | `ui/home/BookImportPipeline.kt`、`ImportBooksSheet.kt`、`MainActivity.kt`（`ACTION_VIEW`/`ACTION_SEND`）、`util/BookFileAccess.kt`、`util/zip/**` | 直接复用；M2 仅补 `.zip`/`.html` 迷你应用分支与全格式分享入口 |
+| SAF 授权目录 | `util/AuthorizedStorageManager.kt`、`util/AuthorizedFolderSnapshot*.kt`、`ui/home/AuthorizedFolder*.kt`、`ui/settings/AuthorizedFolders*.kt`（已用 `ACTION_OPEN_DOCUMENT_TREE` + 持久授权） | **免复制直读已存在**，直接复用；M2 补 Markdown 原位写回与轻量 Web 编辑器接入 |
+| 备份与同步 | `data/backup/{BackupArchiveManager,PortableSnapshotManager,ScheduledBackupWorker,...}.kt`、`data/sync/Webdav*.kt`、`data/remote/Webdav*.kt` | 直接复用；云端/WebDAV 仅保留用户自配服务器 |
+| TTS 听书 | `tts/**`（`TtsController`、`ExternalTts*`、`FloatingSubtitle*`）、`service/TtsForegroundService.kt` | 直接复用；外观随 Mochi 换装 |
+| 标注 / 笔记 / 摘录 / 统计 | `highlight/**`、`ui/bookshelf/BookNotes*`、`ui/excerpt/**`、`reading/**`、`ui/statistics/**` | 业务逻辑复用；统计与摘录 UI 换 Mochi 外壳 |
+| 词典 / 生词本 / 替换净化 | `dictionary/**`、`vocabulary/**`、`replacement/**` | 保留可用；下载源待 M0 评估镜像 |
+| 阅读设置模型 | `domain/model/Reader*Settings.kt`、`ReaderThemeSuite.kt`、`ReaderPageAnimationSettings.kt` | 复用数据模型，接入新 Aa 面板与主题 Token |
+| 性能基准 | `benchmark/**`、`app/src/release/generated/baselineProfiles/**`、`util/performance/**` | 复用并扩充 M3 指标 |
+
+### B. 上游半成品 / 需改造
+
+| 领域 | 现有源码位置 | 改造点 |
+|---|---|---|
+| 主题与外观层 | `ui/theme/**`（旧皮肤、`LumiBackground*`、`LiquidGlass*` 实时采样玻璃） | 换为 `shufang/design` 的 MochiTheme 三套 Token；拆除实时折射玻璃与旧品牌背景图 |
+| 导航 / 首页 / 设置 / 欢迎 / 启动页 | `ui/navigation/**`、`ui/home/HomeScreen.kt`、`ui/settings/**`、`ui/welcome/**`、`ui/splash/**`、`ui/brand/**` | 换悬浮胶囊 TabBar（3 键）、Apple Books 式主页、Mochi 列表；M0-5 替换图标启动页 |
+| 原生 Markdown 管线 | `util/markdown/**`、`res/raw/replacement_regex_ai_prompt.txt` 等 | 用 System WebView 引擎（marked + KaTeX + Pele + highlight.js + DOMPurify + 分块流式）整体替换；空间锚点为新增 |
+| 阅读器浮层控件 | `ui/reader/ReaderScreen.kt`、`ThemeSettingsSheet.kt`、`RasterReaderScreen.kt` | 按 iOS 27.2 四角分工重排；落实 §2.7 防透字；移除呼出态冗余控件 |
+| PDF 管线 | `RasterReaderScreen.kt`、`pdfconversion/**`、`mineru/**` | 删除 MinerU / 云端路径，保留本地 PDFBox 基础并加文字型书级重排 |
+| 外观定制 | `ui/settings/AppIconStyleScreen.kt`、`domain/model/AppIconStyle.kt` | 去除 Lumi 图标风格命名与素材，仅保留随身书房自有图标 |
+| 更新检查 | `util/UpdateChecker.kt` + 上游 `docs/app-config.json` | 配置源已改本仓库；M0 补一份干净的随身书房 `docs/app-config.json` 或下线手动检查入口 |
+
+### C. 上游没有，需新增
+
+| 功能 | 新增目录（计划） |
+|---|---|
+| OG 网页收藏 / 稍后读卡片墙 | `shufang/webfavorites/**` + Room 新表 + Coil 缓存 + `MochiBrowserSheet` |
+| 必应轻搜 | `shufang/feature/search/**`（搜索框直弹 `MochiBrowserSheet` 打开 `cn.bing.com/search?q=...`） |
+| `.zip` / `.html` 离线网页迷你应用与离线迷你 PWA 沙盒 | `shufang/miniapp/**`、`shufang/web/**`（WebViewAssetLoader 虚拟 HTTPS 源、防 Zip Slip / 解压炸弹） |
+| 原生全屏矢量 / 图片灯箱（Mermaid 点击全屏） | `shufang/reader/lightbox/**` |
+| 文字型 PDF 书级重排 | `shufang/pdf/**` |
+| Markdown 原位写回 + 轻量 Web 编辑器 | `shufang/editor/**`（挂在现有 SAF 直读之上） |
+| 霞鹜文楷按需下载预设 | 挂在现有 `FontDownloadManager` 预设列表 + `assets/licenses/` OFL 声明 |
+
+## 4.6 上游更新与功能冲突裁决准则（长期）
+
+上游 `huangder/Lumi_Books` 未来若有新功能（如知识导入、字体下载、新排版能力）或与自研实现冲突，按以下顺序逐项对比打分，**不预设立场**：
+
+1. **代码干净度**：是否引入额外依赖 / 原生 C++ / 全局状态 / 与 `shufang` 架构耦合；改动面是否可控、可测试、可回滚。
+2. **性能 / 功耗**：冷启动、滚动、WebView 浮层帧耗时、内存与 GPU 占用、APK 体积（尤其禁止实时采样玻璃与无谓大字体直打包）。
+3. **UI 克制与 Apple Books 对齐**：是否符合纯白 / 冷灰 / OLED 纯黑、四角分工、防透字、无字书架等已锁死铁律；多一个控件都要有理由。
+4. **安全与协议合规**：是否上传用户文件（禁云端扫描 PDF）、权限最小化、防注入 / Zip Slip、许可证与 Apache-2.0 / OFL / AGPL 边界。
+
+**裁决规则**：
+- 上游写得更好 → **直接吸收 / 替换**我们对应的实现（cherry-pick 或移植，按 `UPSTREAM.md` §4 记录新旧 SHA 与取舍理由，并在 `SHUFANG_MODIFICATIONS.md` 登记）。
+- 我们写得更好（更干净 / 更快 / 更克制 / 更合规）→ **保留我们的实现**，只吸收上游有价值的缺陷修复与安全补丁。
+- 两者各有优劣 → 取「代码干净度 + 性能功耗 + UI 克制 + 安全合规」总分更高者；拿不准时写一页对比（数据 / 证据 / 回归风险）由主 Agent 与用户裁决，不静默推翻已锁死铁律。
+- 每次评估结果（吸收 / 拒绝 / 部分移植 + 理由）都写入 `SHUFANG_MODIFICATIONS.md`，避免下次重复争论。
+
+---
+
 ## 5. 待办与风险清单
 
 | # | 事项 | 现状 / 风险 | 负责人 / 下一步 |
