@@ -10,7 +10,7 @@ const root = path.resolve(__dirname, '..');
 const output = path.resolve(process.argv[2] || path.join(root, '.local/duokan-research/probe'));
 fs.mkdirSync(output, { recursive: true });
 const source = fs.readFileSync(path.join(root,
-  'app/src/main/java/com/huangder/lumibooks/util/epub/EpubDocumentTransformer.kt'), 'utf8');
+  'app/src/main/java/app/shufang/reader/util/epub/EpubDocumentTransformer.kt'), 'utf8');
 const constant = name => {
   const match = source.match(new RegExp('private const val ' + name + ' = """([\\s\\S]*?)"""'));
   assert.ok(match, 'Missing source constant ' + name);

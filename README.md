@@ -25,7 +25,7 @@
 - 上游精确基线：commit [`b9f734a9fd0b0497320144f2b961c2a0efa3fe5d`](https://github.com/huangder/Lumi_Books/commit/b9f734a9fd0b0497320144f2b961c2a0efa3fe5d)（2026-12-17），拉取日期 2026-12-20；详见 [`UPSTREAM.md`](UPSTREAM.md)。
 - 上游根目录 `LICENSE`、`NOTICE`、`NOTICE.txt` **原样保留，未作删改**。上游 `NOTICE` 说明公开仓只含 base edition；本项目**不获取、不引用、不复原任何官方版闭源私有模块**。
 - 修改内容与四象限改动计划逐项登记在 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md)；新增第三方的许可将在 M0 建立 `NOTICE-SHUFANG.md` 并随包附带全文。
-- **品牌独立**：App 名称「随身书房」，`applicationId = app.shufang.reader`（M0 落实到代码）；不使用 Lumi 名称、图标、宣传素材冒充官方版。`applicationId = app.shufang.reader` 已落实；内部 Kotlin 包路径与 `namespace` 暂保留 `com.huangder.lumibooks`（避免无 Gradle 环境下改名造成断裂），计划在 M0-2 一次性原子重构，详见 [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) §5。
+- **品牌独立**：App 名称「随身书房」，`applicationId = app.shufang.reader`；不使用 Lumi 名称、图标、宣传素材冒充官方版。内部 Kotlin 包路径与 `namespace` 已于 2026-12-20（M0-2）原子切换为 `app.shufang.reader`（含 Manifest、JNI 符号、ProGuard、Baseline Profile 与 lint 基线同步），详见 [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) §5。
 - 上游官网静态 `docs/` 资源已清理（仅保留本项目文档）；上游 `devdocs/` 技术文档保留作 M0 重构参考。
 
 ## 3. 核心特性与拍板口径

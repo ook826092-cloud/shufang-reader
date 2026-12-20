@@ -222,6 +222,16 @@ grep -q 'applicationId = "app.shufang.reader"' app/build.gradle.kts \
   && ok "applicationId = app.shufang.reader" \
   || err "app/build.gradle.kts 缺少 applicationId = app.shufang.reader"
 
+grep -q 'namespace = "app.shufang.reader"' app/build.gradle.kts \
+  && ok "namespace = app.shufang.reader" \
+  || err "app/build.gradle.kts 缺少 namespace = app.shufang.reader"
+
+if grep -rqE 'com\.huangder\.lumibooks|com_huangder_lumibooks' app/src/main app/src/test app/src/androidTest app/src/debug app/src/nonDebug app/src/oss app/src/benchmark benchmark app/build.gradle.kts app/proguard-rules.pro 2>/dev/null; then
+  err "检测到旧源码包名残留（app.shufang.reader 之前的内部包）"
+else
+  ok "源码 / 构建脚本 / 清单中旧源码包名零残留"
+fi
+
 grep -q '随身书房' app/src/main/res/values/strings.xml \
   && ok "默认 strings.xml 使用「随身书房」品牌" \
   || err "默认 strings.xml 未使用「随身书房」品牌"

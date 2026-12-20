@@ -38,7 +38,7 @@ layout.buildDirectory.set(layout.projectDirectory.dir(
 ))
 
 android {
-    namespace = "com.huangder.lumibooks"
+    namespace = "app.shufang.reader"
     ndkVersion = "28.0.13004108"
     externalNativeBuild {
         cmake {

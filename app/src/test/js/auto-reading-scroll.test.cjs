@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { test } = require('node:test');
 
 function reader() {
-  const source = readFileSync(resolve(__dirname, '../../main/java/com/huangder/lumibooks/util/epub/EpubDocumentTransformer.kt'), 'utf8');
+  const source = readFileSync(resolve(__dirname, '../../main/java/app/shufang/reader/util/epub/EpubDocumentTransformer.kt'), 'utf8');
   const start = source.indexOf('  var autoReadingTouchDown = false;');
   const end = source.indexOf('  function pageFromLocator(', start);
   const scrollStart = source.indexOf('  function scrollPageIndex(');

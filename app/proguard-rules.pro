@@ -45,8 +45,8 @@
 -dontwarn org.jspecify.annotations.NullMarked
 
 # Keep data classes
--keep class com.huangder.lumibooks.data.** { *; }
--keep class com.huangder.lumibooks.domain.** { *; }
+-keep class app.shufang.reader.data.** { *; }
+-keep class app.shufang.reader.domain.** { *; }
 
 # Android Editor reaches this bridge through the hidden virtual
 # getOffsetAtCoordinate(float, float) callback while dragging selection handles.

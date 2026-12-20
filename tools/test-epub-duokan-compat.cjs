@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const output = path.join(root, '.local/duokan-implementation/browser');
 fs.mkdirSync(output, { recursive: true });
 const source = fs.readFileSync(path.join(root,
-  'app/src/main/java/com/huangder/lumibooks/util/epub/EpubDocumentTransformer.kt'), 'utf8');
+  'app/src/main/java/app/shufang/reader/util/epub/EpubDocumentTransformer.kt'), 'utf8');
 function constant(name) {
   const match = source.match(new RegExp('private const val ' + name + ' = """([\\s\\S]*?)"""'));
   assert.ok(match, name);

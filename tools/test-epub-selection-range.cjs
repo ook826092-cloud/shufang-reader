@@ -4,7 +4,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const source = readFileSync(join(__dirname,
-  '../app/src/main/java/com/huangder/lumibooks/util/epub/EpubDocumentTransformer.kt'), 'utf8');
+  '../app/src/main/java/app/shufang/reader/util/epub/EpubDocumentTransformer.kt'), 'utf8');
 const start = source.indexOf("  document.addEventListener('selectionchange'");
 const handlerSource = source.slice(start, source.indexOf('  function scheduleRepagination()', start));
 

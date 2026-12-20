@@ -7,7 +7,7 @@ const { join } = require('node:path');
 const vm = require('node:vm');
 
 const source = readFileSync(join(__dirname,
-  '../app/src/main/java/com/huangder/lumibooks/util/epub/EpubDocumentTransformer.kt'), 'utf8');
+  '../app/src/main/java/app/shufang/reader/util/epub/EpubDocumentTransformer.kt'), 'utf8');
 const start = source.indexOf('  function viewportWidth()');
 const end = source.indexOf('  function updateReadingAxis()', start);
 const freeze = source.match(/setViewportFrozen: function \(frozen\) \{([\s\S]*?)\n    \},/);

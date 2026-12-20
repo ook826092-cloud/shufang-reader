@@ -32,7 +32,7 @@
             android:enabled="false"
             android:exported="false" />
         <activity
-            android:name="com.huangder.lumibooks.util.epub.EpubHighlightTestActivity"
+            android:name="app.shufang.reader.util.epub.EpubHighlightTestActivity"
             android:exported="false"
             android:showWhenLocked="true"
             android:theme="@android:style/Theme.Material.Light.NoActionBar"

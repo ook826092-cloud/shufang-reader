@@ -1,7 +1,7 @@
 #include <jni.h>
 #include "kindle_core.h"
 JNIEXPORT jint JNICALL
-Java_com_huangder_lumibooks_util_kindle_KindleNative_reconstruct(
+Java_app_shufang_reader_util_kindle_KindleNative_reconstruct(
         JNIEnv *env, jobject receiver, jstring source, jstring output) {
     (void)receiver;
     if (!source || !output) return 1;

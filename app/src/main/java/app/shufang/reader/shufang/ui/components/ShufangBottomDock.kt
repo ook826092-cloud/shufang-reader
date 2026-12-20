@@ -1,0 +1,281 @@
+package app.shufang.reader.shufang.ui
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.shufang.reader.shufang.design.ShufangPalette
+import app.shufang.reader.shufang.design.ShufangTheme
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiTabBar
+import ui.feice.mochi.basic.MochiTabBarBehavior
+import ui.feice.mochi.basic.MochiTabBarColors
+import ui.feice.mochi.basic.MochiTabBarDefaults
+import ui.feice.mochi.basic.MochiTabBarScrollBehavior
+import ui.feice.mochi.basic.MochiTabBarSearch
+import ui.feice.mochi.basic.MochiTabItem
+import ui.feice.mochi.basic.rememberMochiTabBarScrollBehavior
+import ui.feice.mochi.effect.glass.LocalMochiBackdrop
+import ui.feice.mochi.effect.glass.MochiBackdrop
+import ui.feice.mochi.icons.MochiLucideIcon
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.theme.LocalContentColor
+import ui.feice.mochi.theme.MochiGlass
+import ui.feice.mochi.theme.MochiTheme
+
+// Modified by 随身书房 (2026-12-20): M1 底部悬浮导航 Dock —— 直接封装 mochi-compose:0.6.6 官方 MochiTabBar。
+// 默认即官方「搜索布局」（左胶囊 主页/书架/收藏 + 右独立放大镜正圆钮），并预留 TTS / 继续阅读「附件条」插槽与 collapsed 收起态。
+// 不会手搓标签栏 / 融球拖尾 / 搜索展开 / 附件条：几何、弹簧、触觉、无障碍全部由 mochi-compose 官方实现提供。
+
+/** 一级页面的三个主标签（顺序即 MochiTabBar 的 selectedIndex）。 */
+enum class ShufangDockTab(val label: String, internal val lucideIcon: String) {
+    HOME("主页", "house"),
+    BOOKSHELF("书架", "library"),
+    FAVORITES("收藏", "bookmark"),
+    STATISTICS("统计", "chart-column")
+}
+
+/** Dock 默认几何：对照 UI_DESIGN_SPEC §1.4 / §2.2（58dp 高、每项 77dp、全胶囊）。 */
+object ShufangDockDefaults {
+    val Height = 58.dp
+    val ItemWidth = 77.dp
+
+    fun behavior(): MochiTabBarBehavior = MochiTabBarDefaults.behavior(
+        height = Height,
+        itemWidth = ItemWidth,
+        gel = 0.6f,
+        fuseRadius = 18.dp,
+        pressScale = 1.10f,
+        showLabels = true,
+        selectedLabelOnly = false
+    )
+
+    /**
+     * 随身书房专属 Dock 配色：不走 mochi 默认的 secondaryContainer（会带出主题种子绿），
+     * 而是严格对齐三态规范 —— 浅色纯白胶囊 + 纯白选中块（靠投影分层）/ OLED `#1C1C1E` 胶囊 + `#2C2C2E` 选中块。
+     */
+    @Composable
+    fun colors(): MochiTabBarColors {
+        val colors = ShufangTheme.colors
+        return remember(colors) {
+            MochiTabBarColors(
+                container = colors.card,
+                indicator = if (colors.isDark) ShufangPalette.DarkContainerHigh else colors.card,
+                selectedContent = colors.textPrimary,
+                content = ShufangUiTokens.TextSecondary,
+                shadow = if (colors.isDark) Color.Black.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.12f),
+                badge = ShufangUiTokens.Status5xxRed,
+                onBadge = ShufangPalette.MorningWhite
+            )
+        }
+    }
+}
+
+private fun dockTabItem(tab: ShufangDockTab): MochiTabItem = MochiTabItem(
+    label = tab.label,
+    icon = { tint ->
+        MochiLucideIcon(
+            name = tab.lucideIcon,
+            size = 20.dp,
+            tint = tint
+        )
+    }
+)
+
+/** 供页面蹲在滚动容器上：`Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)` 即可让 Dock 随滚动收起。 */
+@Composable
+fun rememberShufangDockScrollBehavior(): MochiTabBarScrollBehavior = rememberMochiTabBarScrollBehavior()
+
+/**
+ * 随身书房底部悬浮 Dock（UI_GUIDELINES §5.1）：
+ * - 官方 [MochiTabBar] 原生封装，默认 **「搜索布局」**：左侧玻璃/纯色胶囊（主页 / 书架 / 收藏）+
+ *   右侧独立放大镜正圆钮（点开后标签栏收成小圆、圆钮展开成搜索框，融球颈由官方实现）；
+ * - [accessory] 预留官方「附件条」插槽（参数 `inline = true` 表示收起后的紧凑单行形态），可直接放 [ShufangDockAccessory]；
+ * - [collapsed] 非空时作为受控收起态（`true` 收起为左圆图标 + 右迷你胶囊 / 搜索钮，`false` 展开）；
+ *   也可传入 [scrollBehavior] 并由页面把它挂到滚动容器上，滚动自动收起 / 展开；
+ * - 触控目标、按住左右滑切换、选中果冻药丸、无障碍语义全部由 mochi-compose 处理。
+ *
+ * 布局建议：`Box(Modifier.fillMaxSize()) { 内容; ShufangBottomDock(..., modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 22.dp)) }`。
+ */
+@Composable
+fun ShufangBottomDock(
+    selected: ShufangDockTab,
+    onSelect: (ShufangDockTab) -> Unit,
+    modifier: Modifier = Modifier,
+    /** 胶囊里的主标签顺序；默认 主页 / 书架 / 收藏，主流程可替换为 主页 / 书架 / 统计。 */
+    tabs: List<ShufangDockTab> = listOf(ShufangDockTab.HOME, ShufangDockTab.BOOKSHELF, ShufangDockTab.FAVORITES),
+    searchActive: Boolean = false,
+    searchQuery: String = "",
+    onSearchActiveChange: (Boolean) -> Unit = {},
+    onSearchQueryChange: (String) -> Unit = {},
+    onSearchSubmit: (String) -> Unit = {},
+    searchPlaceholder: String = "搜索书名、作者",
+    accessory: (@Composable (inline: Boolean) -> Unit)? = null,
+    collapsed: Boolean? = null,
+    scrollBehavior: MochiTabBarScrollBehavior? = null,
+    colors: MochiTabBarColors = ShufangDockDefaults.colors(),
+    behavior: MochiTabBarBehavior = ShufangDockDefaults.behavior(),
+    material: MochiGlass? = MochiTheme.materials.bar,
+    backdrop: MochiBackdrop? = LocalMochiBackdrop.current,
+) {
+    val items = remember(tabs) {
+        persistentListOf(*tabs.map(::dockTabItem).toTypedArray())
+    }
+    val rememberedScrollBehavior = rememberMochiTabBarScrollBehavior()
+    val effectiveScrollBehavior = scrollBehavior ?: rememberedScrollBehavior
+
+    LaunchedEffect(collapsed, effectiveScrollBehavior) {
+        when (collapsed) {
+            true -> effectiveScrollBehavior.collapse()
+            false -> effectiveScrollBehavior.expand()
+            null -> Unit
+        }
+    }
+
+    val search = MochiTabBarSearch(
+        active = searchActive,
+        onActiveChange = onSearchActiveChange,
+        query = searchQuery,
+        onQueryChange = onSearchQueryChange,
+        placeholder = searchPlaceholder,
+        onSearch = onSearchSubmit
+    )
+
+    val selectedIndex = tabs.indexOf(selected).coerceAtLeast(0)
+    MochiTabBar(
+        selectedIndex = selectedIndex,
+        onSelect = { index ->
+            tabs.getOrNull(index)?.let(onSelect)
+        },
+        items = items,
+        modifier = modifier,
+        scrollBehavior = effectiveScrollBehavior,
+        colors = colors,
+        behavior = behavior,
+        search = search,
+        accessory = accessory,
+        material = material,
+        backdrop = backdrop
+    )
+}
+
+/**
+ * 「附件条」现成内容（TTS 听书 / 继续阅读迷你条），直接传给 [ShufangBottomDock] 的 `accessory`：
+ * ```kotlin
+ * accessory = { inline -> ShufangDockAccessory(title = book.title, subtitle = chapter, isPlaying = tts.playing,
+ *     onClick = openReader, onPlayToggle = toggleTts, inline = inline) }
+ * ```
+ * 外观底板（胶囊 / 玻璃 / 融球连接小圆）由官方 MochiTabBar 的附件条槽位绘制，本组件只负责内容与交互，
+ * 因此展开（两行）与收起（紧凑单行）两种形态共用一套结构。
+ */
+@Composable
+fun ShufangDockAccessory(
+    title: String,
+    onClick: () -> Unit,
+    onPlayToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    isPlaying: Boolean = false,
+    inline: Boolean = false,
+    leadingIconName: String = "book-open",
+) {
+    val content = LocalContentColor.current
+    val titleStyle = remember(content) {
+        TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontSize = 13.5.sp,
+            lineHeight = 17.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = (-0.1).sp,
+            color = content
+        )
+    }
+    val subtitleStyle = remember(content) {
+        TextStyle(
+            fontFamily = FontFamily.SansSerif,
+            fontSize = 11.sp,
+            lineHeight = 14.sp,
+            fontWeight = FontWeight.Normal,
+            letterSpacing = 0.05.sp,
+            color = content.copy(alpha = 0.60f)
+        )
+    }
+    val playLabel = if (isPlaying) "暂停播放" else "继续播放"
+
+    Row(
+        modifier = modifier
+            .fillMaxSize()
+            .clickable(
+                onClickLabel = "打开《$title》",
+                role = Role.Button,
+                onClick = onClick
+            )
+            .semantics { contentDescription = "《$title》续读" }
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        MochiLucideIcon(
+            name = leadingIconName,
+            size = 18.dp,
+            tint = content
+        )
+        Spacer(Modifier.width(8.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = titleStyle,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!inline && !subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = subtitleStyle,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        Spacer(Modifier.width(6.dp))
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(MochiCapsule)
+                .clickable(
+                    onClickLabel = playLabel,
+                    role = Role.Button,
+                    onClick = onPlayToggle
+                )
+                .semantics { contentDescription = playLabel },
+            contentAlignment = Alignment.Center
+        ) {
+            MochiLucideIcon(
+                name = if (isPlaying) "pause" else "play",
+                size = 16.dp,
+                tint = content
+            )
+        }
+    }
+}
