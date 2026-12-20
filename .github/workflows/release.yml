@@ -139,15 +139,22 @@ jobs:
       - name: 校验已签名并整理产物
         run: |
           set -euo pipefail
-          ls -lh app/build/outputs/apk/release/
+          # app/build.gradle.kts 自定义了 buildDirectory（build/oss 或 build/official），统一用 find 定位 release APK。
+          APK_DIR="$(find app/build -type d -path '*/outputs/apk/release' | head -n 1 || true)"
+          if [ -z "$APK_DIR" ]; then
+            echo "::error::未找到 release APK 输出目录（*/outputs/apk/release）"
+            find app/build -maxdepth 4 -type d 2>/dev/null | head -n 40 || true
+            exit 1
+          fi
+          echo "APK 输出目录：$APK_DIR"
+          ls -lh "$APK_DIR"
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           APKSIGNER="$(ls -d "$SDK_DIR"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
           if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
             echo "::error::未找到 apksigner（$SDK_DIR/build-tools/*/apksigner）"
             exit 1
           fi
-          shopt -s nullglob
-          APKS=(app/build/outputs/apk/release/*.apk)
+          mapfile -t APKS < <(find "$APK_DIR" -maxdepth 1 -name '*.apk' | sort)
           if [ "${#APKS[@]}" -eq 0 ]; then
             echo "::error::assembleRelease 未产出任何 APK"
             exit 1
