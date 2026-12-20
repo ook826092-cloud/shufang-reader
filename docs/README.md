@@ -30,3 +30,10 @@
 - 四份定稿调研/规格文档原样入库，不在仓库里静默改写；如需修订，更新文件名版本号或在 `SHUFANG_MODIFICATIONS.md` 记录变更。`DEVELOPMENT_PLAN.md` 随每个里程碑 PR 更新进度勾选。
 - 新增文档请在本索引登记（文档名、日期、用途、读者）。
 - 文档、截图与资料不得包含任何密钥、token、口令或签名文件内容。
+
+## UI 定稿与并行协作状态
+
+- [HANDOFF.md](status/HANDOFF.md) — **3 分钟接手总手册**（新开发者/新会话入口）
+- [PARALLEL_BOARD.md](status/PARALLEL_BOARD.md) — 六轨道并行开发实时总看板
+- [UI_GUIDELINES.md](UI_GUIDELINES.md) — **唯一权威 UI 接入规范**（一页纸版）
+- [ui/UI_DESIGN_SPEC.md](ui/UI_DESIGN_SPEC.md) — 全 App 7 屏高保真视觉定稿与 Compose 标注（含 [shots/](ui/shots/) 7 张高清截图）
