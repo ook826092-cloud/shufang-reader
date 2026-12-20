@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lumi 2 adaptive-icon foreground: a soft rasterised glow under crisp vector shapes. -->
+<!-- Shufang adaptive-icon foreground: the optical frosted-book cutout (@mipmap/ic_launcher_foreground,
+     108dp per density) scaled inside the 66dp safe zone so circular, squircle and teardrop masks
+     never clip the pages. Kept under the legacy resource id used by the launcher aliases/tests. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/ic_lumi2_glow" />
-    <item android:drawable="@drawable/ic_lumi2_foreground_shapes" />
+    <item android:drawable="@mipmap/ic_launcher_foreground" />
 </layer-list>

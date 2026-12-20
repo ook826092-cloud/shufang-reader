@@ -1,49 +1,73 @@
 # 随身书房 · 多线并行开发总看板
 
-> 更新时间：2026-12-20 18:06 (Asia/Shanghai)
+> 更新时间：2026-12-20 晚间 (Asia/Shanghai) · 已用 GitHub API 核验 PR / Release / 分支
 > 原则：**要最优，不要最薄** · 零文件冲突并行 · 自审 → 严格静态检查门禁 → 仅编 `release` APK · **任何开发者打开本看板 + `HANDOFF.md` 3 分钟即可无缝接手**
 
 ---
 
-## 四线分工与文件边界
+## 一、轨道状态总表（哪些已合入、哪些已通电）
 
-| 轨道 | 负责模块 | 独立工作目录（零冲突） | 当前状态 | 合入主仓目标 |
+| 轨道 | 原负责模块 | 落地 PR | 合入状态 | 接线状态（坦诚口径） |
 |---|---|---|---|---|
-| **轨道 A** | **M0 基线收尾**：清理 MinerU、接入 `mochi-compose`（当前基线 `0.6.6`，随稳定版升级）、`ShufangTheme`、环境变量 release 签名、**并行拆分 CI 门禁 + 提高 JVM 内存** + 首版签名 `release` APK | `/workspace/shufang-reader/`（主仓，唯一写者） | 🟡 运行中（已拆并行 multi-job CI + 升内存正在云端跑） | 已在主仓 `main` |
-| **轨道 B** | **OG 网页收藏卡片 + 必应轻搜**：`OkHttp + Jsoup`（防 SSRF、128 KB 上限、重定向校验）+ Compose 极简卡片 + URL 提取 / 必应轻搜工具 + 单测 | `/workspace/shufang-modules/og-cards/` | ✅ **已完工实测**（Kotlin 编译 0 error，**21/21 单测全绿**，待合入） | M0 绿灯后并入 `shufang/feature/webbookmark/` |
-| **轨道 C** | **双日志诊断中心 + 三格式导出**：网络请求日志拦截器（脱敏 + 省略大载荷）+ 业务层堆栈崩溃日志 + 总开关（默认关）/默认永久/按时间或大小**先到先删** + `JSON / TXT / Markdown` 导出 + 极简 UI + 单测 | `/workspace/shufang-modules/diagnostics/` | ✅ **已完工自审**（10 文件 / 21 单测，待 M0 绿灯合入） | M0 绿灯后并入并扩建上游 `util/diagnostics/` 与 `shufang/feature/diagnostics/` |
-| **轨道 D** | **离线 Markdown 渲染核 + 防深渊空间锚点**：强制纯上下连续滚动 + 4 个克制锚点（右侧 2px 刻度轨 / 顶部微字提示 / 章节留白收束线 / 跳回淡闪）+ `KaTeX` 0.19.1 + `Pele` 1.13.0 Mermaid（点击灯箱钩子）+ `highlight.js` + `DOMPurify` + 分块流式渲染（18.4 万字首屏 352 ms）+ **51/51 断网实测断言全绿** | `/workspace/shufang-modules/md-engine/` | ✅ **已完工审图**（51/51 断言全通过，待合入 `assets/md_engine/`） | M0 绿灯后并入 `app/src/main/assets/md_engine/` |
-| **轨道 E** | **全 App 7 屏高保真 UI 定稿原型**：严格按 `UI_GUIDELINES.md` 用离线 HTML/CSS + 真实封面图拍 7 张 390×844 @2x 定稿图（主页/2列无字书架/防透字阅读器/OLED/OG 卡片/日志中心+设置 Sheet/列表+弹出菜单）+ 665 行 `UI_DESIGN_SPEC.md` | `/workspace/shufang-modules/ui-prototype/` | ✅ **已完工审图**（7/7 高清图 + 665 行规范文档全通过） | 定稿后推入公开仓 `docs/ui/` 作 M1 唯一视觉基准 |
-| **轨道 H** | **上游源码真实地基普查（防重造轮子）**：只读核查 26 大功能域、71 个 `backdrop` 引用文件、查重 B/C/D/F 重合点，并产出 `MIGRATION_BLUEPRINT.md` 总装配施工图 | `/workspace/shufang-modules/UPSTREAM_INVENTORY.md` + `MIGRATION_BLUEPRINT.md` | ✅ **已完工推送**（419 行真实源码证据 + PR 1→7 总施工图） | 已同步 GitHub `docs/`，指导后续全部合入 |
+| **轨道 A** | M0 基线收尾：清理 MinerU、接入 `mochi-compose`、`ShufangTheme`、签名与 CI/CD | PR #6（顶配静态检查）、PR #8（深度清理）、PR #9（包名原子切换）、PR #10（图标/启动页） | ✅ 已合入 `main`；已发 Release `v0.1.0-m0`、`v0.2.0-m1` | ✅ 已生效（`main`） |
+| **轨道 B** | OG 网页收藏卡片 + 必应轻搜（`shufang/feature/webbookmark/`） | PR #3 | ✅ 已合入 `main` | 🟨 **已入库，尚未通电**（未接入口） |
+| **轨道 C** | 双日志诊断中心 + 三格式脱敏导出（`shufang/feature/diagnostics/`） | PR #2 | ✅ 已合入 `main` | ✅ 启动已挂载，反馈页 / 设置搜索可直达；**设置主列表直达行待 PR #11** |
+| **轨道 D** | 离线 Markdown 渲染核 + 防深渊空间锚点（`app/src/main/assets/md_engine/`） | PR #1 | ✅ 已合入 `main` | 🟨 **已入库，尚未通电**（主仓 Kotlin 未引用；当前 Markdown 阅读仍走上游 Markwon） |
+| **轨道 E** | 全 App 7 屏高保真 UI 定稿 + 标注（`docs/ui/UI_DESIGN_SPEC.md` + `docs/ui/shots/01..07.png`） | 文档入库 | ✅ 已入库 | 作为 UI 唯一视觉基准 |
+| **轨道 F** | 网页剪藏（`shufang/feature/webclipper/`） | PR #4 | ✅ 已合入 `main` | 🟨 **已入库，尚未通电**（未接入口） |
+| **轨道 G** | M1 核心原生 UI 组件（`ShufangTheme`、底栏、无字精装书架、主页卡片、阅读器浮层） | PR #5（组件）+ PR #7（接线） | ✅ 已合入 `main` | ✅ 已通电（`ShufangTheme` / `MochiTabBar` 搜索布局 / 2 列无字书架 / 主页卡片 / 防透字浮层） |
+| **轨道 H** | 上游源码真实地基普查（`docs/UPSTREAM_INVENTORY.md`）+ `docs/MIGRATION_BLUEPRINT.md` | 文档入库 | ✅ 已入库 | 指导后续全部合入 |
+
+### 上游原本已有（非本项目新增，接手时勿误记功）
+
+`ScheduledBackupWorker.kt`（定时自动备份）、`PdfTextExtractor.kt`（本地 PDF 提字重排底座）、原生 `Markwon` Markdown 阅读器、`EpubDocumentTransformer.kt`（EPUB 双轨引擎；PR #8 仅 +9 行安全加固）。
 
 ---
 
-## 已锁死的全部最新拍板（待 M0 合入时一并同步进 `docs/DEVELOPMENT_PLAN.md`）
+## 二、正在进行（尚未合入 `main`）
 
-1. **视觉与字体**：
-   - App UI：**默认系统无衬线体** + 苹果味中文排版精调（标题 `600 SemiBold` / 按钮 `500 Medium` / 紧致字距 / 利落行高），零版权风险、零多余体积。
-   - 阅读正文：**默认霞鹜文楷（LXGW WenKai，SIL OFL 1.1）**，支持切换系统宋/黑与本地导入 `.ttf/.otf`。
-   - 书架：**默认一排 2 本大书封 + 无字模式**（真实封面不挂书名，只留极小进度微字 + `…`）+ **虚拟精装书皮层**（左侧 1px 淡暗书脊折痕 + 1px 微高光 + 2%–3% 微纸质感柔光叠加 + 0.5dp 描边 + 双层贴地接触影）。
-   - 导航：直接使用 **`mochi-compose` 官方原生标签栏**——默认 **「搜索布局」**（左胶囊 `主页 / 书架 / 收藏` + 右独立放大镜正圆钮）；开着 TTS 听书时浮出 **「附件条」**，下滑自动收起成左圆 + 右迷你胶囊。
-   - **内置迷你浏览器范式（`MochiBrowserSheet`）**：参考 Kelivo——底部三件套（左圆 `‹` + 中间胶囊「搜索或输入网址 · ↻」+ 右圆 `…`）；**「表面样式」三选一**（`液态玻璃` / **`磨砂`（默认，防透字）** / `纯色`）；默认搜索引擎 **Bing**；`…` 菜单内置「存为离线文章」。
-   - **阅读器浮层防透字死线**：彻底拔掉上游 `backdrop` 实时折射玻璃，改用高可读磨砂底（浅色 `white 88%–92%` + `0.5dp` 描边 + 轻投影）与 iOS 27.2 四角极简分工。
-   - **`mochi-compose` 版本策略**：当前基线 `0.6.6`，**不死锁版本，随稳定版持续跟进升级**（每次升级须过 CI 静态检查门禁）。
-2. **日志中心死线**：
-   - **总开关**：默认关闭，打开后才开始记录；开启后**默认永久保留**。
-   - **双视图**：请求日志 + 应用报错堆栈日志（附「省略大载荷」开关）。
-   - **自动清理（OR 先到先删）**：按时间删除 / 按大小上限 FIFO 删除，两项同时设置时**哪个先达到就先按哪个删**。
-   - **导出**：双日志均支持导出脱敏后的 **`JSON` / `TXT` / `Markdown`** 报告。
-3. **质量三道防线**：
-   - 写完冷眼逐文件自审（零空 `catch` 吞异常、零悬空引用、资源流必关、防 SSRF / Zip Slip）。
-   - GitHub Actions 严格静态检查门禁全绿（`needs: static-checks`）。
-   - **只编 `release` APK**（不编 debug）；R8 留 `mapping.txt` 配合堆栈报错日志排错。
-4. **官方规范武器库**：
-   - 已收录 Google 官方 **`android/skills`**（`/workspace/design-skills/android-skills/`，11,080 Stars，Apache-2.0），重点复用 `jetpack-compose-performance`、`edge-to-edge`、`navigation-event`、`anr-audit-and-fix`、`r8-analyzer`、`android-intent-security`、`android-permissions-security`、`testing-setup`。
+| 工作 | 分支 / PR | 状态 | 内容 |
+|---|---|---|---|
+| **视觉急救** | `fix/m1-visual-rescue` · **PR #11（OPEN）** | 🟧 CI 运行中 / 待审合入 | 真玻璃 `MochiTabBar` + 冷灰白换血（默认强调 Apple 蓝 `#007AFF`、窗口底色 `#F2F2F7`）+ 删空 `lumi` 文件夹 + 升级不再弹欢迎页 + Apple 风「关于应用」页 + 设置主列表直达双日志 |
+| **大瘦身** | `chore/m2-deep-slim-and-minsdk33`（本地分支） | 🟧 开发中，**尚未推送 / 未开 PR** | 砍 `Lumi Space` + 删旧吉祥物与贴纸 + `minSdk = 34`（Android 14+）+ 仅编译 `arm64-v8a` 单包（`release.yml` 同步收口） |
+| **全仓 UI 逐屏审计与重构蓝图** | 只读调研 | 🟧 进行中 | 先定死全 App 导航与每一屏设计，再统一接功能 |
 
 ---
 
-## 合入顺序（M0 绿灯后执行）
+## 三、已锁死的拍板铁律
 
-1. 将本看板最新拍板（无字大书封、字体定案、日志中心、OG 卡片、必应轻搜、防深渊锚点、`android/skills`）同步写回 `shufang-reader/docs/DEVELOPMENT_PLAN.md`。
-2. 逐轨道合入：先 **D（`assets/md_engine/`，纯静态零编译风险）** → 再 **C（诊断日志中心 + 单测）** → 再 **B（OG 卡片 + 必应轻搜 + 单测）**。
-3. 每合入一轨，走一次 **自审 → `ci.yml` 静态检查全绿**，阶段收口再触发 `release.yml` 出新签名 APK。
+### 3.1 三条最高铁律（最新拍板）
+
+1. **UI 框架优先级**：① 首选 **`mochi-compose`**（当前基线 `0.6.6`，不死锁版本、随稳定版跟进升级，每次升级须过 CI 静态检查门禁）→ ② 次选 **Google Material 3 Expressive（M3E）** → ③ 最后兜底 **`miuix`**（默认少用，禁用其全屏实时模糊）。
+2. **架构铁律**：先逐屏定死全 App UI 骨架，再统一接功能；常用入口（双日志、网页收藏、导入、外观、关于应用）最多 **1–2 点直达**，绝不塞进三层菜单。
+3. **目标系统与打包策略**：向 **Android 14+（`minSdk = 34`）** 与 **仅 `arm64-v8a` 单包** 收口——在 `chore/m2-deep-slim-and-minsdk33` 合入后正式生效于 `main`（当前 `main` 仍为 `minSdk = 26` + 通用包 + 4 ABI 拆分包）。
+
+### 3.2 视觉与字体（已落地 / 生效中）
+
+- App UI：**默认系统无衬线体** + 苹果味中文排版精调（标题 600 SemiBold / 按钮 500 Medium / 紧致字距 / 利落行高）。
+- 阅读正文：**默认霞鹜文楷（LXGW WenKai，SIL OFL 1.1）**，支持切换系统宋/黑与本地导入 `.ttf/.otf`（按需下载，不随 APK 打包）。
+- 书架：**默认一排 2 本大书封 + 无字模式**（真实封面不挂书名，只留极小进度微字 + `…`）+ **虚拟精装书皮层**。
+- 导航：直接使用 **`mochi-compose` 官方 `MochiTabBar`「搜索布局」**——左胶囊 `主页 / 书架 / 统计` + 右独立放大镜正圆钮 + TTS「附件条」+ 下滑收起（已随 PR #7 合入；真玻璃材质修复在 PR #11）。
+- **内置迷你浏览器范式（`MochiBrowserSheet`）**：Kelivo 风底部三件套；「表面样式」三选一（`液态玻璃` / **`磨砂`（默认，防透字）** / `纯色`）；默认搜索引擎 Bing；`…` 菜单内置「存为离线文章」。（组件已入库，**尚未通电**）
+- **阅读器浮层防透字死线**：已拔掉阅读器浮层的 `backdrop` 实时折射，改用高可读磨砂底（浅色 `white 88%–92%` + `0.5dp` 描边 + 轻投影）与 iOS 27.2 四角极简分工。
+
+### 3.3 日志中心死线
+
+- **总开关**：默认关闭，开启后默认永久保留。
+- **双视图**：请求日志 + 应用报错堆栈日志（附「省略大载荷」开关）。
+- **自动清理（OR 先到先删）**：按时间 / 按大小上限 FIFO，哪个先达到先按哪个删。
+- **导出**：双日志均支持脱敏后的 `JSON` / `TXT` / `Markdown`。
+
+### 3.4 质量与合规
+
+- **质量三道防线**：逐文件冷眼自审（零空 `catch`、零悬空引用、资源流必关、防 SSRF / Zip Slip）→ GitHub Actions 严格静态检查门禁全绿（`needs: static-checks`）→ **只编 `release` APK**，R8 留 `mapping.txt` 配合日志排错。
+- **合规底线**：保留 `LICENSE`、`NOTICE`、`NOTICE.txt`、`UPSTREAM.md`、`SHUFANG_MODIFICATIONS.md` 与第三方许可；严禁打包闭源字体。
+
+---
+
+## 四、下一步顺序
+
+1. 审阅并合入 **PR #11（视觉急救）**。
+2. 推送并合入 **`chore/m2-deep-slim-and-minsdk33`（大瘦身）**，随后更新 README / UI_GUIDELINES 的状态标注。
+3. 等 **全仓 UI 逐屏审计蓝图** 定稿 → 按蓝图统一接线 `md-engine` → `og-cards` → `web-clipper` → `MochiBrowserSheet`。
+4. 每合一块：自审 → `ci.yml` 静态检查全绿；阶段收口触发 `release.yml` 出签名 APK 并更新 `CHANGELOG.md` 与 `docs/status/**`。

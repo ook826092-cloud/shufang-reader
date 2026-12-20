@@ -2,7 +2,9 @@
 
 > 本目录是「随身书房」Android 原生版的定稿开发文档入口。上游基线 `huangder/Lumi_Books@b9f734a9fd0b0497320144f2b961c2a0efa3fe5d` 自带的上游官网静态站点资源（`index.html`、`fonts/`、`media/`、截图与旧多语言 README 等）已于 2026-12-20 清理移除；本目录仅保留本项目文档。
 
-## 本项目文档（5 份 + 本索引）
+## 本项目文档（5 份定稿文档 + 本索引）
+
+> **先看真实进度**：仓库目前合并到哪里、哪些模块已通电 / 尚未通电、正在进行哪些 PR，以根目录 [`README.md`](../README.md) §0「真实接线总账单」、[`status/HANDOFF.md`](status/HANDOFF.md) 与 [`status/PARALLEL_BOARD.md`](status/PARALLEL_BOARD.md) 为准（2026-12-20 晚间 GitHub API 核验：PR #1–#10 已合并，PR #11 开放中，最新 Release `v0.2.0-m1`）。
 
 | # | 文档 | 版本 / 日期 | 用途 | 建议阅读顺序 |
 |---|---|---|---|---|
@@ -33,9 +35,14 @@
 
 ## UI 定稿与并行协作状态
 
-- [HANDOFF.md](status/HANDOFF.md) — **3 分钟接手总手册**（新开发者/新会话入口）
-- [PARALLEL_BOARD.md](status/PARALLEL_BOARD.md) — 六轨道并行开发实时总看板
+- [HANDOFF.md](status/HANDOFF.md) — **3 分钟接手总手册**（新开发者/新会话入口，含真实接线总账单）
+- [PARALLEL_BOARD.md](status/PARALLEL_BOARD.md) — 多线并行开发总看板（各轨道合入状态 + 进行中工作）
 - [UPSTREAM_INVENTORY.md](UPSTREAM_INVENTORY.md) — 上游源码真实地基普查（26 功能域 / 71 个 backdrop 清单 / 防重造轮子查重）
-- [MIGRATION_BLUEPRINT.md](MIGRATION_BLUEPRINT.md) — **总装配与 UI 彻底改造施工图（PR 1→7）**
-- [UI_GUIDELINES.md](UI_GUIDELINES.md) — **唯一权威 UI 接入规范**（一页纸版）
+- [MIGRATION_BLUEPRINT.md](MIGRATION_BLUEPRINT.md) — **总装配与 UI 彻底改造施工图（PR 1→7）及实际落地对照**
+- [UI_GUIDELINES.md](UI_GUIDELINES.md) — **唯一权威 UI 接入规范**（一页纸版，含 UI 框架优先级 / 架构 / 目标系统三大拍板铁律）
 - [ui/UI_DESIGN_SPEC.md](ui/UI_DESIGN_SPEC.md) — 全 App 7 屏高保真视觉定稿与 Compose 标注（含 [shots/](ui/shots/) 7 张高清截图）
+
+## 文档同步纪律
+
+- `README.md` §0、`status/HANDOFF.md`、`status/PARALLEL_BOARD.md` 与 `UI_GUIDELINES.md` 的「进行中 / 已通电」标注随 PR 合入同步更新；**未合入 `main` 的工作绝不写作已完成**。
+- 纯文档提交命中 `ci.yml` 的 `paths-ignore`（`docs/**`、`README.md`、`UPSTREAM.md`、`SHUFANG_MODIFICATIONS.md`、`CHANGELOG.md`），不会触发代码 CI。
