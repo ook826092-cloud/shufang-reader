@@ -85,3 +85,10 @@ test1.jpg
 /app/hs_err_pid*.log
 /app/replay_pid*.log
 /reading-insights*-tests.log
+
+# 签名与本地密钥文件（绝不入库）
+*.jks
+*.keystore
+*.p12
+签名说明.txt
+keystore.properties

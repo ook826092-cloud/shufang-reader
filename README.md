@@ -1,134 +1,173 @@
-<!-- Language: zh | Audience: user -->
+# 随身书房（shufang-reader）
 
-<div align="center">
+> **把整间书房，装进口袋。** —— Android 原生、本地优先、零账号、零广告的个人阅读器。
 
-<img src="docs/media/lumi2.webp" alt="Lumi" width="120">
-
-# Lumi
-
-<h3 align="center">一款 Android 本地电子书阅读器</h3>
-
-[下载最新版](https://github.com/huangder/Lumi_Books/releases) | [功能介绍](https://huangder.top/features.html) | [更新日志](https://huangder.top/changelog.html) | [隐私政策](https://huangder.top/privacy.html) | [赞助](https://huangder.top/sponsor.html)
-
-[![Version](https://img.shields.io/badge/version-2.3.11-coral)](https://github.com/huangder/Lumi_Books/releases)
+[![CI · 静态检查门禁](https://github.com/ook826092-cloud/shufang-reader/actions/workflows/ci.yml/badge.svg)](https://github.com/ook826092-cloud/shufang-reader/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-blue)](https://developer.android.com)
 
-**中文** · [English](README.en.md) · [日本語](README.ja.md) · [한국어](README.ko.md)
+> **仓库当前状态（2026-12-20）**：处于 **M0 前的「合规基线导入」阶段**。仓库里的应用代码（`app/`、`third_party/`、`benchmark/` 与 Gradle 构建脚本）目前是上游 [huangder/Lumi_Books](https://github.com/huangder/Lumi_Books) 基线 commit `b9f734a9fd0b0497320144f2b961c2a0efa3fe5d` 的**原样快照**；本阶段已完成合规文件、开发文档入库以及 CI/CD 门禁骨架搭建。品牌变更、减负清理、Mochi UI 换装与三大独家功能将按 [`docs/`](docs/README.md) 中的 v1.0 开发文档在 M0–M3 落地，届时逐项登记到 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md)。
 
-**用户版** · [开发者版](README.dev.md)
+---
 
-</div>
+## 1. 项目定位
 
-Lumi 是一款 Android 本地电子书阅读器。书籍和阅读数据默认保存在手机上，基础功能免费、开源、无广告。
+「随身书房」面向以 Android 手机为随身主力机的阅读者，是一台**本地优先、零账号、零广告**的个人书房：
 
-## 截图
+- 阅读 **EPUB / PDF / Markdown / DOCX / TXT**，并顺带支持 **MOBI / AZW3 / FB2 / CBZ**（无 DRM）。
+- 把用户自己的 **`.zip` 网页应用包（含离线迷你 PWA）** 与单个 **`.html`** 文件当作「网页迷你应用」装进书架，离线、隔离、安全地运行。
+- 视觉对齐 Apple Books 式克制极简：**纯净白 `#FFFFFF` / 极浅冷灰 `#F2F2F7` / OLED 纯黑 `#000000`**，玻璃只用于悬浮控件层；**零米黄、零暖黄、零陶土红、零脏阴影**。
+- 所有书籍、进度、笔记、迷你应用数据保存在本机；Room 是唯一数据源，无分析 / 广告 / 崩溃上报 SDK。
 
-<p align="center">
-  <img src="docs/media/readme-screenshots.webp" width="800" alt="Lumi 首页、阅读、阅读设置和听书的截图">
-</p>
+## 2. 合规声明（Apache-2.0 二改）
 
-## 功能
+- 本仓库是 **基于公开仓库 `huangder/Lumi_Books`（Apache License 2.0，Copyright 2026 Huangder）的合规二改**，不是官方版，也不代表上游作者背书。
+- 上游精确基线：commit [`b9f734a9fd0b0497320144f2b961c2a0efa3fe5d`](https://github.com/huangder/Lumi_Books/commit/b9f734a9fd0b0497320144f2b961c2a0efa3fe5d)（2026-12-17），拉取日期 2026-12-20；详见 [`UPSTREAM.md`](UPSTREAM.md)。
+- 上游根目录 `LICENSE`、`NOTICE`、`NOTICE.txt` **原样保留，未作删改**。上游 `NOTICE` 说明公开仓只含 base edition；本项目**不获取、不引用、不复原任何官方版闭源私有模块**。
+- 修改内容与四象限改动计划逐项登记在 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md)；新增第三方的许可将在 M0 建立 `NOTICE-SHUFANG.md` 并随包附带全文。
+- **品牌独立**：App 名称「随身书房」，`applicationId = app.shufang.reader`（M0 落实到代码）；不使用 Lumi 名称、图标、宣传素材冒充官方版。`namespace` 保留 `com.huangder.lumibooks` 以保留来源署名并减少无意义 diff。
+- 上游 `docs/` 目录中的网页静态资源与字体是上游基线的一部分，仅作上游资料参考，不用于本产品宣传。
 
-### 阅读
+## 3. 核心特性与拍板口径
 
-- 支持 EPUB、PDF、TXT、MOBI、AZW / AZW3（无 DRM）、CBZ 漫画、DOCX / DOC 和 Markdown。
-- EPUB 可在「书版排版」（保留出版方的样式与字体）和「阅读器排版」（统一字体与版式）之间切换。
-- 翻页方式包括左右滑动、上下滚动、渐变切换和仿真卷曲。
-- 可调整字号、字体、行距、字间距和页边距，支持竖排、简繁转换、仿生阅读和自定义阅读背景。
-- 平板和横屏下可双页阅读。
-- TXT 支持目录规则，可按标题格式自动识别或自定义章节。替换净化可为 TXT、EPUB、MOBI 设置替换或删除规则，不修改原文件。
+> 以下为已定稿的产品口径；完整规格、Token、页面细节与验收标准以 [`docs/随身书房_Android_完整开发文档_v1.0.md`](docs/随身书房_Android_完整开发文档_v1.0.md) 为准。
 
-### 标注与摘录
+### 3.1 技术底座
 
-- 高亮、划线、笔记和书签。高亮颜色可用完整选色器自定义。
-- 「全部高亮与笔记」汇总所有书籍的标注，支持搜索，并可按标签和颜色筛选。
-- 摘录卡片可把选中的文字、笔记或书签生成图片，保存或分享。
-- 笔记可下载和导出，方便整理阅读记录。
-- 支持划词词典和翻译，翻译可接入 OpenAI 兼容接口。
+| 层 | 选型 |
+|---|---|
+| 语言 / 构建 | Kotlin + Jetpack Compose，JDK 17；上游基线 AGP 8.13.2、Kotlin 2.3.10、`minSdk 26`、`compileSdk/targetSdk 37` |
+| UI 主力 | `io.github.feice11:mochi-compose:0.6.6`（`mochi-icons` / `mochi-ios` 同版锁定，Apache-2.0） |
+| 原生底座 | Jetpack Compose + Material 3 Expressive（M3E），经 Mochi 桥接同源主题 |
+| 辅助 / 后备 | `compose-miuix-ui/miuix`（默认不引入；仅个别场景按需借用，`miuix-blur` 仅 API 33+） |
+| 内容渲染核 | Android System WebView + `WebViewAssetLoader`（`androidx.webkit`），零 C/C++ 包袱 |
+| 数据 / DI | Room、Hilt、DataStore、Android KeyStore、WorkManager（复用上游） |
+| 正式基线 | `app.shufang.reader`（M0 落实） |
 
-### 书架与远程书库
+### 3.2 三大独家新增
 
-- 通过系统文件选择器或授权书库文件夹导入书籍，无需复制。
-- 封面自动提取，也可自定义封面、修改书名和作者，或批量补全。
-- 书架支持 Cover Flow、书脊式布局、拖动排序和归档。
-- 连接 OPDS 目录或 WebDAV 服务器，浏览、搜索并下载书籍。
+1. **`.zip` / `.html` 离线网页迷你应用与离线迷你 PWA 沙盒容器**
+   - 导入 `.zip` 包或单个 `.html`，统一进入书架（「应用」分段），可全屏沉浸或浏览器模式运行。
+   - `WebViewAssetLoader` 独立虚拟 HTTPS 源 `https://app-{appId}.local/`；**绝不使用 `file://`**；默认离线、默认关闭 JSBridge；防 Zip Slip 与解压炸弹；数据存于 `files/miniapps/{appId}/`。
+2. **纯上下滚动加强版 Markdown 引擎**
+   - `marked` + 脚注 + 自写 LaTeX 分隔符预处理 → **KaTeX** 本地离线公式；**Pele**（obsidianmd/pele 1.13.0）Mermaid → 内联 SVG；**highlight.js** 双主题代码高亮；**DOMPurify** 清洗；Obsidian Callout；**流式分块渲染**（18 万字长文不卡死）。
+   - 强制纯上下连续滚动，禁止横向分页；外链统一在 `MochiBrowserSheet` 中打开。
+3. **原生 Compose 全屏 SVG / 图片灯箱 + 文字型 PDF 书级重排**
+   - 灯箱：1–8× 无损捏合、惯性拖拽、双击、多图横向切换、保存 PNG / 分享原图、预测性返回收起。
+   - PDF：文字型智能结构化「书级重排」（标题 / 正文 / 列表 / 去页眉页脚 / 跨页合行 + 插图与矢量图按顺序插回，可与 EPUB 共用排版层），并可一键切换「原版画布」；扫描 / 图片型直接高清原版页移动适配；**不接 MinerU 或任何云端扫描 PDF 解析**。
 
-### 听书
+### 3.3 视觉规范（拍板口径）
 
-- 可使用系统语音，也可接入 OpenAI 兼容接口或小米 MiMo 的语音合成。
-- 全屏听书页提供封面和字幕两种模式，可切换章节和语音引擎。
-- 退出书籍后可继续听书，并通过悬浮字幕查看朗读内容。
-- 支持耳机线控和锁屏媒体控件。
+- **色彩**：默认晨白纯白 `#FFFFFF` / 冷灰 `#F2F2F7`，OLED 纯黑 `#000000` 必做；彻底禁止 `#F4ECDC` 米黄、暖黄、`#9A3B2E` 陶土红、灰闷纸壳色块与脏阴影。
+- **书架默认**：**2 列大书封** + **无字模式**（真实封面不挂书名，只留极小进度微字）+ **虚拟精装书皮层**（左侧书脊折痕、微高光、2%–3% 微纸质感叠加、0.5dp 描边、贴地双影）；可切 3 列 / 列表。
+- **导航**：**悬浮玻璃胶囊 TabBar**（主页 / 书架 / 搜索口径；v1.0 文档细化为 `在读 / 书架 / 统计 / 设置` 四个 Tab + 右上角搜索玻璃圆钮，落地以 `docs/随身书房_Android_完整开发文档_v1.0.md` §3.2 为准）。
+- **两层结构**：内容层 / 控件层分离；阴影与玻璃只出现在悬浮控件白名单；WebView 绝不放入 `mochiBackdropSource`。
+- **字体双轨**：Compose UI 全无衬线；正文默认宋体（Noto Serif SC），可切黑体（Noto Sans SC）；中文行高 1.65–1.75、页边距 24–28dp。
+- **阅读页**：沉浸态无常驻按钮；呼出态按 iOS 27.2 四角分工（`×` 左上、书签右上、返回左下、`…` 右下 + 底部细进度条）；全量预测性返回。
+- **代码纪律**：UI 极简、工程稳健；自研 / 改造代码预算约 20,000–40,000 行（不含上游与第三方），单 `:app` 模块起步（沿用上游 `:benchmark`）；能调库绝不重写。
 
-### 统计与小组件
+### 3.4 支持格式（实现目标）
 
-- 阅读时长、每日目标，以及周、月、年的趋势和热力图。
-- 连续阅读天数、标注数量、个人书评与评分。
-- 桌面小组件可显示继续阅读的书籍，也可展示摘录。
+| 格式 | 引擎 | 说明 |
+|---|---|---|
+| EPUB 2/3、MOBI/AZW3、FB2、CBZ | `foliate-js`（锁 commit） | EPUB 默认「书版原排版」，可切「阅读器重排」；仿真卷曲复用上游 paper-curl |
+| PDF（文字型 / 扫描型） | `PDF.js 3.11.174` + 上游 PDFBox 基础 | 文字型书级重排 + 原版画布；扫描型原版高清适配 |
+| Markdown | `marked` + `KaTeX` + `Pele` + `highlight.js` + `DOMPurify` | 纯上下滚动 + 流式分块；允许 SAF 原位编辑写回 |
+| DOCX | `mammoth.js` | 语义 HTML + 白名单净化 |
+| TXT | 自研编码探测 + 章节规则 | 分块注入 |
+| `.html` / `.zip` 网页迷你应用 | System WebView + `WebViewAssetLoader` | 离线安全沙盒，详见第七章 |
 
-### 同步与备份
+> 明确不做：DRM（Adobe ADEPT / Kindle DRM / Readium LCP）、`CBR / DOC / RTF / MHTML`、OCR、云端 PDF 解析、AI 翻译服务。
 
-- WebDAV 同步书籍、阅读进度、标注和笔记，可手动或自动进行，并可查看同步状态和日志。
-- 本地备份以 ZIP 导出和导入，包含数据库、设置、封面和书籍。
-- WebDAV 密码、TTS 和翻译的 API Key 等敏感信息使用 Android KeyStore 加密保存。
+## 4. 开发文档索引
 
-### PDF 解析
+完整索引见 [`docs/README.md`](docs/README.md)：
 
-- 本地解析：提取 PDF 的文字层并生成可重排的电子书，不支持扫描件。
-- MinerU 云端解析（第三方服务）：
-  - 轻量解析：免 Token，目前免费，单个文件最大 10 MB、20 页。
-  - 精准解析：需要个人 Token，单个文件最大 200 MB、200 页。
-  - 手动导入：在 MinerU 网站处理后，导入得到的 ZIP 或 Markdown。
+| 文档 | 内容 |
+|---|---|
+| [`docs/随身书房_Android_完整开发文档_v1.0.md`](docs/随身书房_Android_完整开发文档_v1.0.md) | **主文档（v1.0 定稿·开工版）**：定位、调研结论、红线、页面规格、Design Token、技术栈、WebView 协作、迷你应用沙盒、图表规范、性能指标、M0–M3 里程碑与验收清单 |
+| [`docs/随身书房_Android_开发文档_资料索引.md`](docs/随身书房_Android_开发文档_资料索引.md) | 开工资料索引：上游底座、mochi 文档、引擎与许可证对照、已移除清单 |
+| [`docs/iOS_顶级阅读器_UI_设计与_Compose_落地档案.md`](docs/iOS_顶级阅读器_UI_设计与_Compose_落地档案.md) | 145 张截图 / 45 个 App 的视觉调研、七大界面原语、三套 Token、Compose + WebView 落地蓝图 |
+| [`docs/Android_Markdown_渲染方案对比调研_2026.md`](docs/Android_Markdown_渲染方案对比调研_2026.md) | Markdown 渲染路线对比、混合双轨选型、许可证合规（AGPL 隔离）与证据索引 |
 
-### 外观
+上游开发资料（`README.dev.md`、`devdocs/design-spec.md`、`devdocs/reader-fluidity-validation.md`、`devdocs/original-layout-spreads.md`、`devdocs/STARTUP-DIAGNOSTIC.md`、`devdocs/technical-spec.md` 等）原样保留，M0 必读。
 
-- 三种应用风格：默认（可自定义主题色）、Material 3（动态取色）和液态玻璃（可调玻璃通透度）。
-- 深色模式可跟随系统，也可单独设置。
-- 界面支持 7 种语言：简体中文、繁体中文（台湾（中国）、香港（中国）、澳门（中国））、English、日本語、한국어。
+## 5. 接手 / 编译指南
 
-## 隐私
+### 5.1 环境要求
 
-- 阅读数据默认保存在本机，应用数据位于 Android 应用私有目录。
-- 依赖中没有分析、广告、推送或崩溃上报 SDK。
-- 只有在你主动使用相关功能时才会联网：封面搜索、远程字体、WebDAV、MinerU、外部语音与翻译接口，以及检查更新和贡献者头像。
-- 首次启动时会展示隐私政策和用户协议。
+- JDK 17+（上游构建脚本使用 Java 17 目标）
+- Android SDK：`compileSdk / targetSdk 37`（M0 换装时可依 mochi-compose 0.6.6 要求调整为 `compileSdk 36` 并保持 targetSdk 37）、`minSdk 26`
+- Android Studio / Gradle Wrapper（仓库自带 `gradlew`）；NDK / CMake 仅上游 `third_party/libmobi` 等原生组件需要
+- 无需任何上游私有模块；`app/src/premium/` 被 `.gitignore` 排除，公开 checkout 可独立构建
 
-## 下载
+### 5.2 上手步骤
 
-从 [GitHub Releases](https://github.com/huangder/Lumi_Books/releases) 下载最新 APK。
+1. `git clone https://github.com/ook826092-cloud/shufang-reader.git && cd shufang-reader`
+2. 先读 [`docs/随身书房_Android_完整开发文档_v1.0.md`](docs/随身书房_Android_完整开发文档_v1.0.md) 的 §0 一页速览、§5 技术栈与模块架构、§10 里程碑与开工第一步（M0 Check-list）。
+3. 确认合规基线：`bash .github/scripts/check-baseline.sh`（与 CI 同一脚本）。
+4. 本地开发按上游方式使用 Gradle，例如 `./gradlew :app:assembleRelease`；单元测试与 lint 将在 M0 接入 CI 门禁。
+5. 任何对上游文件的改动必须：文件头加 `Modified by 随身书房 (日期): 摘要` 注释，并在 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md) 登记。
 
-备用下载：[百度网盘](https://pan.baidu.com/s/1vDdFsoqQuuZlntUTUjssZw?pwd=lumi)（密码 lumi） · [蓝奏云](https://wwaug.lanzoub.com/b0xxfmxvi)（密码 lumi）
+### 5.3 仓库结构
 
-## 版本说明
+```text
+shufang-reader/
+├── LICENSE / NOTICE / NOTICE.txt     # 上游 Apache-2.0 许可与声明（原样保留）
+├── UPSTREAM.md                       # 上游仓库 / commit SHA / 日期 / 拉取方式
+├── SHUFANG_MODIFICATIONS.md          # 二改计划、品牌变更、改动记录
+├── README.md                         # 本文件
+├── docs/                             # 本项目定稿开发文档 + docs/README.md 索引
+│   └── （其余为上游 docs/ 站点静态资源，原样保留）
+├── devdocs/                          # 上游开发文档（M0 必读）
+├── app/ benchmark/ gradle/ third_party/ tools/   # 上游基线源码（M0 起开始二改）
+└── .github/
+    ├── scripts/check-baseline.sh     # 合规基线与密钥泄露扫描脚本
+    └── workflows/
+        ├── ci.yml                    # 静态检查门禁（轻量、每次 push/PR）
+        └── release.yml               # 仅手动 / v* tag；通过门禁后只编 release APK
+```
 
-Lumi 分为开源版和官方版：
+## 6. CI/CD 门禁与 GitHub Actions 额度纪律
 
-- **开源版**（本仓库构建）：提供全部阅读功能和基础摘录样式，不含会员入口、阅读报告和标签管理。
-- **官方版**：在开源版之上提供可选的 Premium 功能，包括阅读报告、高级摘录模板和标签管理。阅读报告和高级摘录可以预览，导出需要解锁；官方版提供 5 天试用。
+> 以下两条是项目死线要求，写入工作流结构与文档，任何后续改动不得放宽。
 
-更新记录见 [更新日志页](https://huangder.top/changelog.html)，应用内也可以查看。
+### 6.1 静态检查门禁（必须 `needs:` 通过）
 
-## 支持 Lumi
+- `.github/workflows/ci.yml` 的 `static-checks` job 是唯一门禁入口，在每次 `push`（`main`）与 `pull_request` 自动运行（同时作为 `workflow_call` 可复用工作流，供 `release.yml` 调用）：
+  - **当前（基线阶段）**：校验 `LICENSE`、`NOTICE`、`NOTICE.txt`、`UPSTREAM.md`、`SHUFANG_MODIFICATIONS.md`、`README.md`、`docs/` 存在且非空，校验上游许可标识，扫描常见密钥泄露模式（`ghp_` / `github_pat_` / `AKIA` / 私钥块等）。
+  - **M0 清理完成后**：在同一个 `static-checks` 门禁内接入 JDK 17 与 `./gradlew lint test`（静态检查 + 单元测试），必须全绿。
+- **任何 APK 编译 job 必须通过 `needs:` 强依赖静态检查 / 单元测试 job（全部通过才能触发编译）。** `release.yml` 中 `build-release` job 已写死 `needs: static-checks`，且 `static-checks` 通过 `uses: ./.github/workflows/ci.yml` 复用同一门禁，禁止绕过或缩窄分支保护。
 
-如果 Lumi 对你有帮助，可以通过 [赞助页](https://huangder.top/sponsor.html) 支持开发者，也可以使用 GitHub 页面右侧的 **Sponsor** 按钮。赞助完全自愿，不影响任何功能和问题处理。
+### 6.2 只编译 `release` APK（严禁编无用的 debug APK）
 
-## Star History
+- **GitHub Actions 中严禁运行 `assembleDebug`、`build`、`testDebugUnitTest` 产 APK 等会额外构建 debug 包的任务**，以节省 Actions 额度。
+- 发布构建只在 **手动 `workflow_dispatch`** 或 **推送 `v*` tag** 时触发（`.github/workflows/release.yml`），不随 `push` 到 `main` 自动运行。
+- 编译命令只允许 `./gradlew assembleRelease`（M0 完成后启用实际构建步骤），产物仅上传 `app/build/outputs/apk/release/` 下的 release APK。
+- 两段式架构固定为：`ci.yml` = 静态检查门禁；`release.yml` = `static-checks`（`needs` 前置）→ `build-release`（只编 release）。
 
-<p align="center">
-  <a href="https://star-history.com/#huangder/Lumi_Books&Date">
-    <img src="https://api.star-history.com/svg?repos=huangder/Lumi_Books&type=Date" alt="Star History Chart" width="600">
-  </a>
-</p>
+### 6.3 发布签名 Secrets（仅存于 GitHub Encrypted Secrets，绝不入库）
 
-## 许可证
+`release.yml` 通过以下 4 个 Encrypted Secrets 引用签名（名称固定）：
 
-Lumi 原创代码采用 [Apache License 2.0](LICENSE) 开源。第三方依赖及改编代码遵循各自的许可证；卷曲翻页与内置 TXT 目录预设为独立实现；液态玻璃效果改编自 Apache 2.0 许可的 [AndroidLiquidGlass / Backdrop](https://github.com/Kyant0/AndroidLiquidGlass)。
+| Secret 名称 | 用途 |
+|---|---|
+| `SIGNING_KEYSTORE_BASE64` | release keystore（`lumen-release.jks`）的 Base64（`base64 -w0`） |
+| `SIGNING_STORE_PASSWORD` | keystore store password |
+| `SIGNING_KEY_ALIAS` | 签名 key alias |
+| `SIGNING_KEY_PASSWORD` | 签名 key password |
 
-© 2026 Huangder
+- **严禁**把 `.jks` / `.keystore` / `.p12`、`签名说明.txt`、`keystore.properties`、任何口令或 Base64 内容提交进仓库；`.gitignore` 已显式忽略这些文件。
+- 当前状态：`SIGNING_KEYSTORE_BASE64` 已写入仓库 Secrets。签名说明文件明确写明 alias 与口令**不在**该签名文件包内，`SIGNING_STORE_PASSWORD` / `SIGNING_KEY_ALIAS` / `SIGNING_KEY_PASSWORD` 需密钥持有人提供后，用 `gh secret set <NAME> -R ook826092-cloud/shufang-reader` 写入。
+- 本地构建如使用 `keystore.properties`，必须保持其未跟踪状态；CI 中由 `release.yml` 从 Secrets 还原到临时路径（`$RUNNER_TEMP`）并只在构建步骤使用。
 
-## 链接
+## 7. 贡献与许可
 
-- 官网：[huangder.top](https://huangder.top)
-- GitHub：[github.com/huangder/Lumi_Books](https://github.com/huangder/Lumi_Books)
-- 邮箱：huangder0104@126.com
+- **许可**：本仓库沿用上游 **Apache License 2.0**（见 [`LICENSE`](LICENSE)）；第三方组件归属见 [`NOTICE`](NOTICE) 与 [`NOTICE.txt`](NOTICE.txt)。
+- **贡献**：
+  1. 改动前先读 [`docs/`](docs/README.md) 规格与 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md) 四象限清单，避免引入计划外模块或重写上游成熟代码。
+  2. 修改上游文件必须在文件头注明 `Modified by 随身书房 (日期): 摘要`，并在 `SHUFANG_MODIFICATIONS.md` 登记。
+  3. 新增依赖须与 Apache-2.0 兼容（MIT / BSD / Apache / MPL 双许可等），并登记到 `NOTICE-SHUFANG.md` 与 `app/src/main/assets/licenses/`。**禁止复制任何 AGPL-3.0 项目（如 `rikkahub`）的源码、样式或资源**，只可借鉴思路。
+  4. 不得引入官方版闭源模块、MinerU / 云端扫描 PDF、任何分析 / 广告 / 崩溃上报 SDK。
+  5. 提交前请确保：静态检查门禁通过；不提交 `build/`、`.gradle/`、临时缓存、截图包或任何密钥文件。
+- **合规底线**：保留上游 `LICENSE` / `NOTICE` / `NOTICE.txt` 原文；不冒充 Lumi 官方版；所有对外发布物附来源署名与修改声明。
