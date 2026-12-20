@@ -223,6 +223,12 @@ androidComponents {
     }
 }
 
+// 上游已内置同包名、同 API 的补丁版 :third_party:backdrop（com.kyant.backdrop，基于 io.github.kyant0:backdrop:1.0.6）。
+// mochi-compose 传递依赖的 io.github.kyant0:backdrop 会与其产生重复类（R8: Type ... defined multiple times），全局排除。
+configurations.configureEach {
+    exclude(group = "io.github.kyant0", module = "backdrop")
+}
+
 dependencies {
     implementation(project(":third_party:subsampling-scale-image-view"))
 
