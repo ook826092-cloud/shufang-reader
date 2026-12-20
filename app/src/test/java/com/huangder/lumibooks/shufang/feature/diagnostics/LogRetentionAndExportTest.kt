@@ -222,13 +222,12 @@ class LogRetentionAndExportTest {
         }
 
         val lines = engine.readAll(LogChannel.REQUEST)
-        assertTrue("应删除最旧条目", lines.size in 1 until totalEntries)
-        assertFalse("最旧条目必须已被 FIFO 删除", lines.any { it.contains("\"/item-0\"") })
-        assertTrue("最新条目必须保留", lines.last().contains("\"/item-${totalEntries - 1}\""))
+        val keptPaths = lines.map { RequestLogEntry.fromJsonLine(it)?.path }
+        assertTrue("应删除最旧条目", keptPaths.size in 1 until totalEntries)
+        assertFalse("最旧条目必须已被 FIFO 删除", "/item-0" in keptPaths)
+        assertEquals("最新条目必须保留", "/item-${totalEntries - 1}", keptPaths.last())
         // 保留的必须是时间上连续的尾巴（FIFO 不乱序）
-        val keptIndexes = lines.map { line ->
-            Regex("\"/item-(\\d+)\"").find(line)?.groupValues?.get(1)?.toInt() ?: -1
-        }
+        val keptIndexes = keptPaths.map { it?.removePrefix("/item-")?.toIntOrNull() ?: -1 }
         assertEquals(keptIndexes.sorted(), keptIndexes)
         assertEquals(totalEntries - 1, keptIndexes.last())
         assertTrue(engine.totalBytes() <= LogRetentionPolicy.BYTES_PER_MB)
@@ -268,10 +267,10 @@ class LogRetentionAndExportTest {
             assertTrue(engine.append(LogChannel.REQUEST, ts, line))
             assertTrue(engine.totalBytes() <= LogRetentionPolicy.BYTES_PER_MB)
         }
-        val lines = engine.readAll(LogChannel.REQUEST)
-        assertTrue("大小规则先到：应已删除最旧条目", lines.size in 1 until totalEntries)
-        assertFalse(lines.any { it.contains("\"/burst-0\"") })
-        assertTrue(lines.last().contains("\"/burst-${totalEntries - 1}\""))
+        val keptPaths = engine.readAll(LogChannel.REQUEST).map { RequestLogEntry.fromJsonLine(it)?.path }
+        assertTrue("大小规则先到：应已删除最旧条目", keptPaths.size in 1 until totalEntries)
+        assertFalse("/burst-0" in keptPaths)
+        assertEquals("/burst-${totalEntries - 1}", keptPaths.last())
     }
 
     @Test
