@@ -14,6 +14,9 @@ internal data class WelcomeInstallState(
         get() = firstInstallTime > 0L && lastUpdateTime > firstInstallTime
 
     fun shouldShowWelcome(completedInstallTime: Long): Boolean {
+        // Modified by 随身书房 (2026-12-20): 升级版本启动后不再自动弹出「你已更新到新版本」/
+        // What's New 欢迎页，安静直达主页；用户可在「关于应用 → 更新日志」主动查看。
+        if (isUpdate) return false
         return installMarker <= 0L || completedInstallTime != installMarker
     }
 }

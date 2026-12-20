@@ -19,24 +19,24 @@ class WelcomeInstallStateTest {
     }
 
     @Test
-    fun `cover install shows update welcome even when app version is unchanged`() {
+    fun `cover install goes straight to main without update welcome`() {
         val state = WelcomeInstallState(
             firstInstallTime = 1_000L,
             lastUpdateTime = 2_000L
         )
 
         assertTrue(state.isUpdate)
-        assertTrue(state.shouldShowWelcome(completedInstallTime = 1_500L))
+        assertFalse(state.shouldShowWelcome(completedInstallTime = 1_500L))
         assertFalse(state.shouldShowWelcome(completedInstallTime = 2_000L))
     }
 
     @Test
-    fun `new cover install invalidates the previously completed install`() {
+    fun `new cover install never auto-opens welcome on upgrade`() {
         val previousInstall = WelcomeInstallState(1_000L, 2_000L)
         val currentInstall = WelcomeInstallState(1_000L, 3_000L)
 
         assertFalse(previousInstall.shouldShowWelcome(completedInstallTime = 2_000L))
-        assertTrue(currentInstall.shouldShowWelcome(completedInstallTime = 2_000L))
+        assertFalse(currentInstall.shouldShowWelcome(completedInstallTime = 2_000L))
     }
 
     @Test

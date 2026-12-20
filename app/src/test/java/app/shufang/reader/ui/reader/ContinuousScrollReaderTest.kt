@@ -78,6 +78,15 @@ class ContinuousScrollReaderTest {
         descendants(composeRoot.rootView).filterIsInstance<ContinuousSelectableTextView>()
             .first { it.isAttachedToWindow && it.text.isNotEmpty() }
 
+    /** Robolectric 下 onRestoreComplete 可能先于首个非空正文 TextView 挂载，先等它真正可见再取。 */
+    private fun awaitVisibleTextView() {
+        compose.waitUntil(15_000) {
+            descendants(composeRoot.rootView).any {
+                it is ContinuousSelectableTextView && it.isAttachedToWindow && it.text.isNotEmpty()
+            }
+        }
+    }
+
     private fun show(
         initialOffset: Int? = null,
         mounted: androidx.compose.runtime.State<Boolean> = mutableStateOf(true),
@@ -457,6 +466,7 @@ class ContinuousScrollReaderTest {
         var menuSelection: ContinuousTextSelection? = null
         show(onSelection = { _, selection -> menuSelection = selection })
         compose.waitUntil(15_000) { restored }
+        awaitVisibleTextView()
         var start = Offset.Zero
         var target = Offset.Zero
         var targetOffset = 0
@@ -601,6 +611,7 @@ class ContinuousScrollReaderTest {
         val font = mutableStateOf(18f)
         show(initialOffset = targetOffset, fontSize = font, mirrorProgress = true)
         compose.waitUntil(15_000) { restored }
+        awaitVisibleTextView()
         var character = 0
         compose.runOnIdle {
             val layout = visibleTextView().layout
@@ -608,9 +619,21 @@ class ContinuousScrollReaderTest {
             font.value = 26f
         }
         compose.waitForIdle()
+        // 重排锚点经 requests StateFlow + LaunchedEffect 落地，给足帧数再断言，
+        // 避免 CI 负载高时单次 waitForIdle 尚未应用滚动同步就误报。
+        var expected = 0
+        var attempts = 0
+        while (attempts < 30) {
+            compose.runOnIdle {
+                val layout = visibleTextView().layout
+                expected = layout.getLineTop(layout.getLineForOffset(character))
+            }
+            if (kotlin.math.abs(expected - list.firstVisibleItemScrollOffset) <= 2) break
+            compose.mainClock.advanceTimeByFrame()
+            compose.waitForIdle()
+            attempts++
+        }
         compose.runOnIdle {
-            val layout = visibleTextView().layout
-            val expected = layout.getLineTop(layout.getLineForOffset(character))
             assertTrue("expected=$expected actual=${list.firstVisibleItemScrollOffset}",
                 kotlin.math.abs(expected - list.firstVisibleItemScrollOffset) <= 2)
         }
@@ -806,6 +829,7 @@ class ContinuousScrollReaderTest {
         chapterCount = 1
         show(initialOffset = targetOffset, verticalMargin = 64f, mirrorProgress = true)
         compose.waitUntil(15_000) { restored }
+        awaitVisibleTextView()
         var handle = Offset.Zero
         var top = Offset.Zero
         var middle = Offset.Zero
@@ -835,7 +859,15 @@ class ContinuousScrollReaderTest {
         compose.onRoot().performTouchInput { down(handle); moveTo(top, delayMillis = 100) }
         var firstStart = 0
         compose.runOnIdle { firstStart = selectionController.currentSelection()!!.start }
-        advanceSelectionScrollFrames()
+        // 按住边缘自动滚动依赖帧时钟；多走几帧直到真的开始滚动，避免高负载 CI 下的时序抖动。
+        var scrollFrames = 0
+        while (scrollFrames < 30) {
+            advanceSelectionScrollFrames(1)
+            scrollFrames++
+            var started = false
+            compose.runOnIdle { started = list.firstVisibleItemScrollOffset < initialScroll }
+            if (started) break
+        }
         compose.runOnIdle {
             assertTrue("top edge scrolls backwards", list.firstVisibleItemScrollOffset < initialScroll)
             assertTrue(selectionController.currentSelection()!!.start < firstStart)
@@ -930,6 +962,7 @@ class ContinuousScrollReaderTest {
         var clearCount = 0
         show(mounted = mounted, onSelectionCleared = { clearCount++ })
         compose.waitUntil(15_000) { restored }
+        awaitVisibleTextView()
         fun select() = compose.runOnIdle {
             val view = visibleTextView()
             view.requestFocus()

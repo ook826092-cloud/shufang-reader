@@ -202,3 +202,4 @@
 | 2026-12-20 | PR #1–#6 | 新增 | 见 §4 第六条 | `md-engine` 渲染核、双日志诊断中心、OG 网页收藏、网页剪藏、M1 核心 UI 组件、顶配静态检查入库 | 新增 mochi-compose（Apache-2.0）等依赖；`NOTICE-SHUFANG.md` 待补 |
 | 2026-12-20 | PR #7 M1 UI 接线 | 替换 / 接线 | 见 §4 第七条 | `ShufangTheme`、`MochiTabBar`、无字精装书架、主页卡片、`ACTION_GET_CONTENT`、日志挂载、防透字浮层 | 无 |
 | 2026-12-20 | PR #10 深靛图标与启动页 | 替换（资源） | 见 §4 第八条 | 桌面图标、自适应/单色图标与浅/深启动页换装 | 无 |
+| 2026-12-20 | M1 visual rescue（分支 `fix/m1-visual-rescue`） | 修复/替换/新增 | `ShufangTheme.kt`、`ShufangBottomDock.kt`、`NavGraph.kt`、`AppAccentColor.kt`、`AppTokens.kt`、`LumiBackground.kt`、`AmbientGlow` 调用点、`BookshelfScreen.kt`、`MainActivity.kt`、`SettingsDetailScreens.kt`、`SettingsScreen.kt`、`WelcomeInstallState.kt`、8 语言 `strings.xml`、对应单测 | 恢复 MochiTabBar 真通透玻璃与选中高亮胶囊；默认冷灰白 `#F2F2F7` 背景 + Apple 蓝 `#007AFF` 强调色（去掉粉黄暖渐变与砖红）；启动清理空 `lumi` 文件夹；书库导入卡去虚线改纯白圆角卡并统一标题配色；Apple 风「关于应用」页 + 设置主页直达双日志诊断中心；升级启动不再自动弹更新欢迎页 | 无（`LICENSE` / `NOTICE` / `NOTICE.txt` / `UPSTREAM.md` / `licenses.html` 归属声明原样保留） |

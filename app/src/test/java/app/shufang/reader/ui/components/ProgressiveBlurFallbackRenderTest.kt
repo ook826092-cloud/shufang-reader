@@ -103,7 +103,9 @@ class ProgressiveBlurFallbackRenderTest {
         }
         pixels { bitmap, b ->
             val x = b.center.x.toInt()
-            assertTrue(AndroidColor.green(bitmap.getPixel(x, b.top.toInt() + 60)) >= 245)
+            // 随身书房默认冷灰白页面底色为 #F2F2F7（green = 242）。
+            assertTrue("opaque cool-white toolbar: ${bitmap.getPixel(x, b.top.toInt() + 60)}",
+                AndroidColor.green(bitmap.getPixel(x, b.top.toInt() + 60)) >= 240)
             assertTrue(AndroidColor.green(bitmap.getPixel(x, b.bottom.toInt() - 1)) <= 3)
         }
     }

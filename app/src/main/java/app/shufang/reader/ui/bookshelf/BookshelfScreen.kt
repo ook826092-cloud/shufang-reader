@@ -24,12 +24,11 @@ import app.shufang.reader.ui.icons.AppIcons
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -182,6 +181,7 @@ import app.shufang.reader.ui.components.ConfigurableBackHandler
 import app.shufang.reader.ui.home.HomeViewModel
 import app.shufang.reader.ui.home.SortBy
 import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
@@ -1108,7 +1108,7 @@ fun BookshelfScreen(
                 .graphicsLayer { renderEffect = contentBlur.at(contentBlurRadius()) }
                 .then(pageBackground)
         ) {
-            if (mainTabBackground == null) {
+            if (mainTabBackground == null && LocalIsDarkTheme.current) {
                 val glowAccent = AppColors.Accent
                 app.shufang.reader.ui.components.AmbientGlow(
                     remember(glowAccent) { listOf(glowAccent, glowAccent.shiftHue(32f), glowAccent.shiftHue(-28f)) },
@@ -2499,7 +2499,7 @@ private fun BookshelfTitle(
     ) {
         app.shufang.reader.ui.components.MainTabTitle(
             text = stringResource(R.string.bookshelf_title),
-            color = if (path.isEmpty()) AppColors.TextPrimary else AppColors.Accent,
+            color = AppColors.TextPrimary,
             modifier = Modifier.clickable(
                 enabled = path.isNotEmpty(),
                 indication = null,
@@ -2518,7 +2518,7 @@ private fun BookshelfTitle(
                 fontSize = AppType.Section,
                 fontWeight = FontWeight.Bold,
                 fontFamily = resolveAppFontFamily(KaiTi),
-                color = if (index == path.lastIndex) AppColors.TextPrimary else AppColors.Accent,
+                color = if (index == path.lastIndex) AppColors.TextPrimary else AppColors.TextSecondary,
                 maxLines = 1,
                 modifier = Modifier.clickable(
                     enabled = index != path.lastIndex,
@@ -4003,34 +4003,21 @@ private fun AddBookItem(onClick: () -> Unit) {
     Column(
         modifier = Modifier.clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onClick)
     ) {
+        // Modified by 随身书房 (2026-12-20): 纯白圆角卡片 + 0.5dp 极细冷灰描边，零虚线，精致书本图标。
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(0.75f)
                 .clip(coverShape)
-                .background(AppColors.PageBg),
+                .background(AppColors.CardBg)
+                .border(0.5.dp, AppColors.Divider, coverShape),
             contentAlignment = Alignment.Center
         ) {
-            // 虚线边框（用 Canvas 绘制）
-            val dividerColor = AppColors.Divider
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val pw = 2.dp.toPx()
-                val dashW = 8.dp.toPx()
-                val dashGap = 6.dp.toPx()
-                drawAppShape(
-                    shape = coverShape,
-                    color = dividerColor,
-                    style = androidx.compose.ui.graphics.drawscope.Stroke(
-                        width = pw,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(dashW, dashGap))
-                    )
-                )
-            }
             ControlIcon(
-                AppIcons.Plus,
-                contentDescription = stringResource(R.string.import_books),
-                tint = AppColors.TextSecondary,
-                modifier = Modifier.size(32.dp)
+                AppIcons.BookOpen,
+                contentDescription = stringResource(R.string.import_book_label),
+                tint = AppColors.Accent,
+                modifier = Modifier.size(30.dp)
             )
         }
         Spacer(Modifier.height(AppSpace.sm))

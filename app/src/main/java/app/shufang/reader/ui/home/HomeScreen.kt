@@ -246,9 +246,12 @@ fun HomeScreen(
             Box(Modifier.matchParentSize()
                 .then(if (isLiquidGlass || useDefaultCoverGlass) Modifier.layerBackdrop(avatarBackdrop) else Modifier)
                 .background(AppColors.PageBg)) {
-                AmbientGlow(rememberCoverColors(lastReadBook?.coverPath), scrollOffset = {
-                    if (listState.firstVisibleItemIndex > 0) Float.MAX_VALUE else listState.firstVisibleItemScrollOffset.toFloat()
-                })
+                // Modified by 随身书房 (2026-12-20): 浅色默认页保持纯净冷灰白 #F2F2F7，不再铺彩色氛围光晕。
+                if (LocalIsDarkTheme.current) {
+                    AmbientGlow(rememberCoverColors(lastReadBook?.coverPath), scrollOffset = {
+                        if (listState.firstVisibleItemIndex > 0) Float.MAX_VALUE else listState.firstVisibleItemScrollOffset.toFloat()
+                    })
+                }
             }
         }
         // Inset individual cards, not the scrolling viewport: the book row must reach under
