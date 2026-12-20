@@ -19,7 +19,7 @@
       "entryCount": 325449,
       "filterVersion": 1,
       "disclaimerVersion": 1,
-      "modifications": "LUMI：转换 SQLite、建立检索索引、按版本化内容规则删除部分词条/义项/例句；不改写剩余释义。",
+      "modifications": "随身书房：转换 SQLite、建立检索索引、按版本化内容规则删除部分词条/义项/例句；不改写剩余释义。",
       "formatVersion": 1
     },
     {
@@ -40,7 +40,7 @@
       "entryCount": 135949,
       "filterVersion": 1,
       "disclaimerVersion": 1,
-      "modifications": "LUMI：转换 SQLite、建立检索索引、按版本化内容规则删除部分词条/义项/例句；不改写剩余释义。",
+      "modifications": "随身书房：转换 SQLite、建立检索索引、按版本化内容规则删除部分词条/义项/例句；不改写剩余释义。",
       "formatVersion": 1
     },
     {
@@ -61,7 +61,7 @@
       "entryCount": 145011,
       "filterVersion": 1,
       "disclaimerVersion": 1,
-      "modifications": "LUMI：转换 SQLite、建立检索索引、按版本化内容规则删除部分词条/义项/例句；不改写剩余释义。 中文正文简体转换；排除含外部引用来源的例句及全部媒体。派生词库继续采用 CC BY-SA 4.0。",
+      "modifications": "随身书房：转换 SQLite、建立检索索引、按版本化内容规则删除部分词条/义项/例句；不改写剩余释义。 中文正文简体转换；排除含外部引用来源的例句及全部媒体。派生词库继续采用 CC BY-SA 4.0。",
       "formatVersion": 1
     },
     {
@@ -82,7 +82,7 @@
       "entryCount": 94317,
       "filterVersion": 1,
       "disclaimerVersion": 1,
-      "modifications": "LUMI：转换 SQLite、建立检索索引、按版本化内容规则删除部分词条/义项/例句；不改写剩余释义。 中文正文简体转换；排除含外部引用来源的例句及全部媒体。派生词库继续采用 CC BY-SA 4.0。",
+      "modifications": "随身书房：转换 SQLite、建立检索索引、按版本化内容规则删除部分词条/义项/例句；不改写剩余释义。 中文正文简体转换；排除含外部引用来源的例句及全部媒体。派生词库继续采用 CC BY-SA 4.0。",
       "formatVersion": 1
     }
   ],

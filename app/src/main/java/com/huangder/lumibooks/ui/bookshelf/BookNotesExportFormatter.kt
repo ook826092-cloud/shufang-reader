@@ -105,7 +105,7 @@ internal object BookNotesExportFormatter {
         val safeTitle = bookTitle
             .replace(Regex("[\\\\/:*?\"<>|]"), "_")
             .trim()
-            .ifBlank { "LumiBooks" }
+            .ifBlank { "Shufang" }
         return "$safeTitle-$fileSuffix.txt"
     }
 

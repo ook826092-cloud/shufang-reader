@@ -206,7 +206,7 @@ class DictionaryRepository @Inject constructor(
         repeat(6) {
             val uri = java.net.URI(next)
             require(uri.scheme == "https" && uri.userInfo == null && uri.host in setOf("raw.githubusercontent.com", "github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"))
-            client.newCall(Request.Builder().url(next).header("User-Agent", "LumiBooks-Dictionaries").build()).execute().use { response ->
+            client.newCall(Request.Builder().url(next).header("User-Agent", "ShufangReader-Dictionaries").build()).execute().use { response ->
                 if (response.code in 300..399) {
                     next = uri.resolve(requireNotNull(response.header("Location"))).toString()
                 } else {
@@ -237,7 +237,7 @@ class DictionaryRepository @Inject constructor(
             val token = UUID.randomUUID().toString()
             val archive = File(directory, "$token.zip")
             val request = DownloadManager.Request(Uri.parse(descriptor.downloadUrl))
-                .setTitle(descriptor.name).setDescription("LUMI 本地词典")
+                .setTitle(descriptor.name).setDescription("随身书房 本地词典")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationUri(Uri.fromFile(archive)).setAllowedOverRoaming(false)
             val id = downloads.enqueue(request)

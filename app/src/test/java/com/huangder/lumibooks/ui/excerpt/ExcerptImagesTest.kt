@@ -31,15 +31,15 @@ class ExcerptImagesTest {
     @Test fun galleryUsesDefaultExcerptPrefixAndCustomReportPrefix() {
         val provider = Robolectric.setupContentProvider(RecordingImagesProvider::class.java, "media")
         ExcerptImages.write(context, document, false)
-        ExcerptImages.write(context, document, false, "LUMI_report_")
-        assertTrue(provider.names[0].startsWith("LUMI_excerpt_"))
-        assertTrue(provider.names[1].startsWith("LUMI_report_"))
+        ExcerptImages.write(context, document, false, "SHUFANG_report_")
+        assertTrue(provider.names[0].startsWith("SHUFANG_excerpt_"))
+        assertTrue(provider.names[1].startsWith("SHUFANG_report_"))
         assertTrue(provider.names.all { it.endsWith(".png") })
     }
 
     @Test fun shareFilesUseTheSamePrefixesAndContainValidPngs() {
-        for (prefix in listOf("LUMI_excerpt_", "LUMI_report_")) {
-            val uri = if (prefix == "LUMI_excerpt_") ExcerptImages.write(context, document, true)
+        for (prefix in listOf("SHUFANG_excerpt_", "SHUFANG_report_")) {
+            val uri = if (prefix == "SHUFANG_excerpt_") ExcerptImages.write(context, document, true)
                 else ExcerptImages.write(context, document, true, prefix)
             assertTrue(uri.lastPathSegment!!.startsWith(prefix))
             assertEquals("${context.packageName}.fileprovider", uri.authority)

@@ -56,7 +56,7 @@ object ExternalTtsConfig {
     const val MIN_AUDIO_CACHE_LIMIT_MB = 32
     const val MAX_AUDIO_CACHE_LIMIT_MB = 2_048
 
-    const val TEST_TEXT = "This is a connection test from Lumi Books."
+    const val TEST_TEXT = "This is a connection test from Shufang Reader."
 
     fun defaults(protocol: ExternalTtsProtocol): ExternalTtsSettings = when (protocol) {
         ExternalTtsProtocol.MIMO_CHAT -> ExternalTtsSettings(

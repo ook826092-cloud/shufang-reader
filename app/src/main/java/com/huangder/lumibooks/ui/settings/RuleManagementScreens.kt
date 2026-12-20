@@ -463,7 +463,7 @@ internal fun ReplacementRulesManagementDetail(viewModel: SettingsViewModel, onBa
             Toast.makeText(context, message, Toast.LENGTH_LONG).show()
         }
     }
-    val fileName = datedFileName("LUMI-replacement-rules", "json")
+    val fileName = datedFileName("SHUFANG-replacement-rules", "json")
     val state by viewModel.replacementDefaults.collectAsState(com.huangder.lumibooks.replacement.BookReplacementRules())
     val scope = rememberCoroutineScope()
     com.huangder.lumibooks.ui.reader.PurificationPage(state, onBack, { action ->
@@ -522,7 +522,7 @@ internal fun TxtTocRulesManagementDetail(viewModel: SettingsViewModel) {
             }
         }
     }
-    val fileName = "lumi-txt-toc-rules.json"
+    val fileName = "shufang-txt-toc-rules.json"
     val rulesById = (custom + compat).associateBy { it.managementId }
     fun keysFor(ids: Set<String>): Set<TxtTocRuleKey> = ids.mapNotNull { id ->
         rulesById[id]?.let { TxtTocRuleKey(it.dialect, it.id) }
@@ -628,7 +628,7 @@ private fun HighlightRulesManagementDetail(viewModel: SettingsViewModel, onEdit:
     fun export(ids: Set<String>?, zip: Boolean) {
         scope.launch {
             val bytes = viewModel.exportHighlightRules(ids, zip)
-            val name = datedFileName("LUMI-highlight-rules", if (zip) "zip" else "json")
+            val name = datedFileName("SHUFANG-highlight-rules", if (zip) "zip" else "json")
             if (zip) exportZip(name, bytes) else exportJson(name, bytes)
         }
     }

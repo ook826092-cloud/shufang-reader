@@ -192,7 +192,7 @@ fun ExcerptSheet(request: ExcerptRequest, onClose: () -> Unit, glassBackdrop: Ba
 
 
 internal object ExcerptImages {
-    fun write(context: Context, document: ExcerptDocument, share: Boolean, fileNamePrefix: String = "LUMI_excerpt_"): Uri =
+    fun write(context: Context, document: ExcerptDocument, share: Boolean, fileNamePrefix: String = "SHUFANG_excerpt_"): Uri =
         writePng(context, share, fileNamePrefix) { document.writePng(it) }
 
     fun writePng(context: Context, share: Boolean, fileNamePrefix: String, encode: (java.io.OutputStream) -> Unit): Uri {
@@ -209,7 +209,7 @@ internal object ExcerptImages {
             put(MediaStore.Images.Media.DISPLAY_NAME, "${fileNamePrefix}${System.currentTimeMillis()}.png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
             if (Build.VERSION.SDK_INT >= 29) {
-                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/LUMIbooks")
+                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Shufang")
                 put(MediaStore.Images.Media.IS_PENDING, 1)
             }
         }

@@ -76,7 +76,7 @@ class FontDownloadManager @Inject constructor(
             readTimeout = 30_000
             instanceFollowRedirects = true
             useCaches = false
-            setRequestProperty("User-Agent", "LumiBooks-Android")
+            setRequestProperty("User-Agent", "ShufangReader-Android")
         }
         try {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {

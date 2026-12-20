@@ -239,7 +239,7 @@ internal fun ReplacementRulesPane(
                             PurificationList(settings, { action -> update(action) }, { draft = it }) { ids ->
                                 val json = com.huangder.lumibooks.replacement.ReplacementRuleTransfer.encode(
                                     settings.rules.filter { it.id in ids })
-                                export("Lumi-rules.json", json.toByteArray())
+                                export("shufang-rules.json", json.toByteArray())
                             }
                         } else {
                             val active = draft?.id == id

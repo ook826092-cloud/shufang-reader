@@ -50,7 +50,7 @@ class RemoteNoticeDialogTest {
             add { chain ->
                 when (chain.request.data) {
                     photoUrl -> SuccessResult(photo, chain.request, DataSource.MEMORY)
-                    R.drawable.early_donor_claim_code -> chain.proceed(chain.request)
+                    R.drawable.app_icon -> chain.proceed(chain.request)
                     else -> {
                         failed.set(true)
                         ErrorResult(null, chain.request, IOException("Image unavailable"))
@@ -94,12 +94,12 @@ class RemoteNoticeDialogTest {
             compose.onNodeWithText(longMessage).assertIsDisplayed()
 
             // Keep the failed URL to verify the bundled image takes precedence offline.
-            compose.runOnIdle { imageResId.value = R.drawable.early_donor_claim_code }
+            compose.runOnIdle { imageResId.value = R.drawable.app_icon }
             compose.waitUntil(timeoutMillis = 5_000) { scrollExtent() > textExtent }
 
-            val donorMessage = context.getString(R.string.early_donor_notice_message)
-            compose.runOnIdle { message.value = donorMessage }
-            compose.onNodeWithText(donorMessage).assertIsDisplayed()
+            val shortMessage = context.getString(R.string.notice_history_empty)
+            compose.runOnIdle { message.value = shortMessage }
+            compose.onNodeWithText(shortMessage).assertIsDisplayed()
             assertEquals(0f, scrollExtent(), 0.5f)
 
             compose.onNodeWithText(context.getString(R.string.remote_notice_acknowledge)).performClick()

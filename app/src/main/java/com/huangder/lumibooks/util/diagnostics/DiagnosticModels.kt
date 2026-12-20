@@ -94,7 +94,7 @@ data class DiagnosticBundleRequest(
     val screenshotUris: List<android.net.Uri> = emptyList(),
     val includePreviousCrash: Boolean = true,
     val startupOnly: Boolean = false,
-    val shareCopyName: String = "lumi-diagnostic.zip"
+    val shareCopyName: String = "shufang-diagnostic.zip"
 )
 
 interface DiagnosticLogger {

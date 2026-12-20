@@ -217,7 +217,7 @@ internal object HttpDigest {
 
 /** Shared HTTP plumbing for OPDS catalogs: credential scoping, size limits and file downloads. */
 object RemoteHttp {
-    private const val USER_AGENT = "LumiBooks-Android"
+    private const val USER_AGENT = "ShufangReader-Android"
 
     private val baseClient: OkHttpClient by lazy {
         OkHttpClient.Builder()

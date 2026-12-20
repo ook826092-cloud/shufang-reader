@@ -10,7 +10,7 @@
     <string name="space_zoom_fit">Fit all</string>
     <string name="space_import_first_book">Import your first book</string>
     <string name="space_week_checkin">This week</string>
-    <string name="space_home_enabled">Use the LUMI Space study as home</string>
+    <string name="space_home_enabled">Use the Shufang Space study as home</string>
     <string name="space_reunion_title">Today\'s reunion</string>
     <string name="space_reunion_past_title">An earlier letter</string>
     <string name="space_reunion_empty">Nothing to revisit yet. Highlight a line while reading, and one day it will come back to you.</string>
@@ -98,7 +98,7 @@
     <string name="space_pin_to_wall">Pin to journal</string>
     <string name="space_gate_title">Testing code</string>
     <string name="space_gate_wrong">That code doesn\'t match</string>
-    <string name="space_gate_opened">LUMI Space is on</string>
+    <string name="space_gate_opened">Shufang Space is on</string>
     <string name="space_font_wenkai">LXGW WenKai</string>
     <string name="space_auto_cutout">Remove background</string>
     <string name="space_cutout_fallback">No clear subject found. The original photo is shown.</string>

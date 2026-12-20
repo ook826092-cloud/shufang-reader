@@ -285,7 +285,7 @@ object UpdateChecker {
         conn.readTimeout = TIMEOUT_MS
         conn.requestMethod = "GET"
         conn.setRequestProperty("Accept", "application/json")
-        conn.setRequestProperty("User-Agent", "LumiBooks-Android")
+        conn.setRequestProperty("User-Agent", "ShufangReader-Android")
         conn.setRequestProperty("Cache-Control", "no-cache")
 
         return try {

@@ -157,13 +157,10 @@ private fun SponsorPage(
 ) {
     val context = LocalContext.current
     var contributors by remember { mutableStateOf(fallbackContributors) }
-    var paymentMethod by rememberSaveable { mutableStateOf(PaymentMethod.WECHAT.name) }
-    val selectedPayment = PaymentMethod.valueOf(paymentMethod)
 
     LaunchedEffect(Unit) {
         val fetched = runCatching { githubContributorsClient.fetchContributors() }.getOrNull()
         if (!fetched.isNullOrEmpty()) {
-            // spencer1012 等人的代码经手动合入、无 commit 历史，不在 API 名单里，需从兜底名单补齐
             val known = fetched.map { it.login.lowercase() }.toSet()
             contributors = fetched + fallbackContributors.filter { it.login.lowercase() !in known }
         }
@@ -183,7 +180,7 @@ private fun SponsorPage(
 
         Spacer(Modifier.height(AppSpace.md))
 
-        // 随身书房：上游赞助/收款码已移除，支持渠道待配置（见 docs/DEVELOPMENT_PLAN.md）
+        // 随身书房：致谢与贡献者信息
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -204,14 +201,6 @@ private fun SponsorPage(
 
         Spacer(Modifier.height(AppSpace.lg))
 
-        // 感谢列表
-        CreditSection(
-            title = stringResource(R.string.sponsor_thanks_title),
-            names = listOf("雋乂、匿名、匿名、匿名、Jun.、BennyBlack、百年老字号、匿名、匿名、白飘飘、唱罢阴山敕勒歌、七七七、Y3uoO、祈、宇宙无敌哥儿赞、马果、匿名、马果、知我、匿名、&_赵、匿名、匿名、蟑螂恶霸、路上行人、大灰狼、与瓦无瓜、Micah、小张、超级小步、选择春虫走向成功、盘旋在古城上的白色乌鸦、我滴龟龟哟、潔籁、清水肉肉、小耳朵左耳、匿名、littlebing、清水肉肉、Jiang、Towards the sun.、wiieuo_o、匿名、匿名、#vu#p{Ce- Fdvp4@KI6@8TKuyCnX[、清水肉肉、哇、徐怀瑾、阳和启蛰、蓁纪蓁、车干寻道、匿名、雾诏、WXM")
-        )
-
-        Spacer(Modifier.height(AppSpace.md))
-
         // 开发人员
         DeveloperSection(
             contributors = contributors,
@@ -221,91 +210,6 @@ private fun SponsorPage(
             }
         )
     }
-}
-
-@Composable
-private fun SponsorPaymentTagSwitcher(
-    selectedPayment: PaymentMethod,
-    onPaymentSelected: (PaymentMethod) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val isDark = LocalIsDarkTheme.current
-    val options = listOf(
-        PaymentMethod.WECHAT to R.string.sponsor_payment_wechat,
-        PaymentMethod.PAYPAL to R.string.sponsor_payment_paypal
-    )
-    val selectedIndex = options.indexOfFirst { it.first == selectedPayment }.coerceAtLeast(0)
-    if (LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current) {
-        LiquidGlassSegmentedControl(
-            itemCount = options.size,
-            selectedIndex = selectedIndex,
-            onSelected = { onPaymentSelected(options[it].first) },
-            modifier = modifier.fillMaxWidth(),
-            trackHeight = 40.dp,
-            trackPadding = 2.dp
-        ) { index, isSelected ->
-            Text(
-                text = stringResource(options[index].second),
-                fontSize = AppType.BodySmall,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (isSelected) AppColors.TextPrimary.copy(alpha = 0.86f) else AppColors.TextSecondary
-            )
-        }
-        return
-    }
-
-    val indicatorProgress by animateFloatAsState(
-        targetValue = selectedIndex.toFloat(),
-        animationSpec = tween(200),
-        label = "sponsorPaymentIndicator"
-    )
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(40.dp)
-            .clip(AppRoundedCornerShape(20.dp))
-            .background(AppColors.BgGray)
-            .padding(2.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(1f / options.size)
-                .fillMaxSize()
-                .graphicsLayer {
-                    translationX = indicatorProgress * size.width
-                }
-                .clip(AppRoundedCornerShape(18.dp))
-                .shadow(2.dp, AppRoundedCornerShape(18.dp))
-                .background(if (isDark) AppColors.CardBg else Color.White)
-        )
-        Row(Modifier.fillMaxSize()) {
-            options.forEach { (payment, labelRes) ->
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable(
-                            indication = null,
-                            interactionSource = remember { MutableInteractionSource() }
-                        ) { onPaymentSelected(payment) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(labelRes),
-                        fontSize = AppType.BodySmall,
-                        fontWeight = if (payment == selectedPayment) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (payment == selectedPayment) AppColors.TextPrimary else AppColors.TextSecondary
-                    )
-                }
-            }
-        }
-    }
-}
-
-private enum class PaymentMethod {
-    WECHAT,
-    PAYPAL
 }
 
 @Composable
@@ -372,7 +276,7 @@ private fun DeveloperCard(contributor: Contributor, onClick: () -> Unit) {
                 fontSize = AppType.Body,
                 color = AppColors.TextPrimary
             )
-            if (contributor.login.equals("huangder", ignoreCase = true)) {
+            if (contributor.login.equals("ook826092-cloud", ignoreCase = true)) {
                 Spacer(Modifier.width(AppSpace.xs))
                 Text(
                     text = stringResource(R.string.sponsor_maintainer_badge),
@@ -402,54 +306,9 @@ private fun String.withAvatarSize(size: Int = 96): String {
 // 首次打开或网络失败时的回退数据（内容从 GitHub API 获取后会用最新数据替换）
 private val fallbackContributors = listOf(
     Contributor(
-        login = "huangder",
-        avatarUrl = "https://avatars.githubusercontent.com/u/69392191?v=4",
+        login = "ook826092-cloud",
+        avatarUrl = "https://avatars.githubusercontent.com/u/241141687?v=4",
         htmlUrl = "https://github.com/ook826092-cloud",
-        contributions = 0
-    ),
-    Contributor(
-        login = "Corundum-Ling",
-        avatarUrl = "https://avatars.githubusercontent.com/u/64763642?v=4",
-        htmlUrl = "https://github.com/Corundum-Ling",
-        contributions = 0
-    ),
-    Contributor(
-        login = "spencer1012",
-        avatarUrl = "https://avatars.githubusercontent.com/u/264089283?v=4",
-        htmlUrl = "https://github.com/spencer1012",
         contributions = 0
     )
 )
-
-@Composable
-private fun CreditSection(title: String, names: List<String>) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpace.lg)
-    ) {
-        Text(
-            text = title,
-            fontSize = AppType.Caption,
-            color = AppColors.TextSecondary,
-            modifier = Modifier.padding(bottom = AppSpace.xs)
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .shadow(6.dp, AppRoundedCornerShape(AppRadius.md), ambientColor = Color(0x04000000), spotColor = Color(0x04000000))
-                .clip(AppRoundedCornerShape(AppRadius.md))
-                .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
-                .padding(AppSpace.md)
-        ) {
-            names.forEachIndexed { index, name ->
-                if (index > 0) Spacer(Modifier.height(AppSpace.xs))
-                Text(
-                    text = name,
-                    fontSize = AppType.Body,
-                    color = AppColors.TextPrimary
-                )
-            }
-        }
-    }
-}

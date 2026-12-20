@@ -974,7 +974,7 @@ internal fun SpaceTopBar(
                 Column {
                     Row(verticalAlignment = Alignment.Bottom) {
                         val logoSize = if (compact) 18.sp else 22.sp
-                        Text("LUMI", color = colors.wallInk, fontSize = logoSize, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp)
+                        Text("SHUFANG", color = colors.wallInk, fontSize = logoSize, fontWeight = FontWeight.Black, letterSpacing = 0.5.sp)
                         Text("SPACE", color = colors.wallInk, fontSize = logoSize, fontWeight = FontWeight.Light, letterSpacing = 0.5.sp)
                     }
                     ZoomLabel(colors, camera, big = false) { rulerOpen = !rulerOpen }

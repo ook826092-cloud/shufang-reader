@@ -144,8 +144,8 @@
     <string name="category_storage">存储管理</string>
     <string name="category_backup">备份与恢复</string>
     <string name="category_about">关于应用</string>
-    <string name="category_sponsor">赞助开发</string>
-    <string name="settings_sponsor_note">随身书房 的开发与维护投入了大量时间和精力。如果你喜欢 随身书房，欢迎赞助支持。赞助并非强制，也不会影响任何功能，是否支持完全由你决定~</string>
+    <string name="category_sponsor">致谢与贡献者</string>
+    <string name="settings_sponsor_note">随身书房 是一款开源、本地优先的阅读器。</string>
     <string name="category_feedback">问题反馈</string>
     <string name="edit_nickname">修改昵称</string>
     <string name="nickname_label">昵称</string>
@@ -323,31 +323,19 @@
     <string name="switch_language">切换语言</string>
     <string name="restart_prompt">语言设置将在重启应用后生效，是否立即重启？</string>
 
-    <!-- 赞助 -->
-    <string name="sponsor_title">支持与致谢</string>
-    <string name="sponsor_desc">随身书房支持渠道待配置；本地优先、零广告。</string>
-    <string name="sponsor_qr_desc">捐赠二维码</string>
-    <string name="sponsor_payment_wechat">WeChat 捐赠</string>
-    <string name="sponsor_payment_paypal">PayPal 捐赠</string>
-    <string name="sponsor_wechat_qr_desc">WeChat 捐赠二维码</string>
-    <string name="sponsor_paypal_qr_desc">PayPal 捐赠二维码</string>
+    <!-- 致谢与贡献者 -->
+    <string name="sponsor_title">致谢与贡献者</string>
+    <string name="sponsor_desc">随身书房 是一款开源、本地优先的阅读器。</string>
     <string name="sponsor_quote">感谢每一位使用和反馈随身书房的朋友。</string>
-    <string name="sponsor_code_label">支持随身书房</string>
-    <string name="sponsor_paypal_code_label">PayPal 收款码</string>
-    <string name="sponsor_thanks_title">梦想赞助家</string>
     <string name="sponsor_dev_title">开发人员</string>
     <string name="sponsor_maintainer_badge">维护者</string>
 
     <!-- 反馈 -->
     <string name="feedback_title">问题反馈</string>
     <string name="feedback_desc">欢迎提交 Bug 报告或功能建议，帮助我们做得更好</string>
-    <string name="feedback_qr_desc">反馈表单二维码</string>
     <string name="feedback_thanks">感谢您支持随身书房！</string>
-    <string name="feedback_website">GitHub Issues</string>
     <string name="feedback_github_issues">GitHub Issues</string>
     <string name="feedback_github_issues_desc">提交问题与建议</string>
-    <string name="feedback_qq_channel">QQ频道</string>
-    <string name="feedback_qq_channel_desc">在 QQ 频道提交问题与建议</string>
     <string name="diagnostic_title">生成诊断包</string>
     <string name="diagnostic_capture_title">抓取日志</string>
     <string name="diagnostic_entry_desc">记录并导出问题相关日志</string>
@@ -852,7 +840,7 @@
     <string name="transition_scroll">上下滚动</string>
     <string name="transition_vertical_paging">上下分页</string>
     <string name="transition_fade">渐变切换</string>
-    <string name="transition_curl">仿真卷曲</string>
+    <string name="transition_curl">仿真</string>
     <string name="transition_wave">扫过</string>
     <string name="transition_none">无动画</string>
     <string name="page_turn_module_label">翻页</string>
@@ -879,8 +867,8 @@
     <string name="welcome_privacy_title">隐私政策</string>
     <string name="welcome_terms_title">用户协议</string>
     <string name="welcome_support_title">喜欢 随身书房？</string>
-    <string name="welcome_support_message">欢迎前往「设置 > 赞助开发」支持我们。每一份捐赠都将全部用于 随身书房 的持续开发与完善。</string>
-    <string name="welcome_open_sponsor">前往捐赠页</string>
+    <string name="welcome_support_message">欢迎前往「设置 > 致谢与贡献者」了解参与贡献的朋友。</string>
+    <string name="welcome_open_sponsor">查看致谢</string>
     <string name="welcome_start_using">开始使用</string>
     <string name="welcome_language_title">语言</string>
     <string name="welcome_language_subtitle">选择你所使用的语言</string>
@@ -1487,7 +1475,7 @@
     <string name="page_animation_slide_short">滑动</string>
     <string name="page_animation_scroll_short">上下</string>
     <string name="page_animation_fade_short">渐变</string>
-    <string name="page_animation_curl_short">卷曲</string>
+    <string name="page_animation_curl_short">仿真</string>
     <string name="page_animation_wave_short">扫过</string>
     <string name="reader_settings_preview_sample">第一章 光落在书页上\n\n清晨的风越过窗台，纸张轻轻翻动。阅读让时间慢下来，也让遥远的声音在此刻变得清晰。</string>
     <string name="exit_preview">退出预览</string>
@@ -1530,8 +1518,6 @@
     <string name="policy_update_decline">不同意并退出</string>
     <string name="policy_update_view_content">查看更新内容</string>
     <string name="remote_notice_acknowledge">收到</string>
-    <string name="early_donor_notice_title" translatable="false">致谢 随身书房 的早期捐赠者</string>
-    <string name="early_donor_notice_message" translatable="false">感谢每一位在 随身书房 早期给予支持的朋友。你们的捐赠与鼓励，让 随身书房 能够继续成长。\n\n为了表达感谢，随身书房 为 2026 年 11 月 14 日之前捐赠过的朋友准备了一份小礼物：随身书房 Premium 权益。\n\n请在浏览器打开以下网址，填写领取表单：\nhttps://f.wps.cn/g/eYdlswhc/\n\n已经领取过的朋友可以忽略本消息。</string>
     <string name="latest_label">最新</string>
     <string name="font_monospace">等宽</string>
     <string name="cache_cleared">缓存已清除</string>

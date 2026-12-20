@@ -60,11 +60,11 @@ fun LumiWordmark(
     val lumiSize = if (compact) 12.sp else 20.sp
     val nameSize = if (compact) 30.sp else 60.sp
     Column(
-        modifier.clearAndSetSemantics { contentDescription = "Lumi $codename" },
+        modifier.clearAndSetSemantics { contentDescription = "Shufang $codename" },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Text(
-            text = "Lumi",
+            text = "SHUFANG",
             style = TextStyle(
                 fontWeight = FontWeight.Medium,
                 fontSize = lumiSize,

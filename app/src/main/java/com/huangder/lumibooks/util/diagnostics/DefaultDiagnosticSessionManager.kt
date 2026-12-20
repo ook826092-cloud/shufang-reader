@@ -85,7 +85,7 @@ private class DiagnosticBundleBuilder(
             .distinct().sortedBy { it.timestamp }
         val outputDir = File(context.cacheDir, "diagnostics").also { it.mkdirs() }
         outputDir.listFiles()?.filter { now - it.lastModified() > 24 * 60 * 60 * 1000L }?.forEach { it.delete() }
-        val output = File(outputDir, "lumi-diagnostic-${now}.zip")
+        val output = File(outputDir, "shufang-diagnostic-${now}.zip")
 
         val errors = selected.filter { it.level >= DiagnosticLevel.ERROR || it.exceptionType != null }
             .groupBy { "${it.exceptionType}:${it.event}:${it.exceptionMessage}" }
@@ -198,7 +198,7 @@ private class DiagnosticBundleBuilder(
         val firstError = events.firstOrNull { it.level >= DiagnosticLevel.ERROR || it.exceptionType != null }
         val counts = events.groupingBy { it.category }.eachCount().entries.sortedByDescending { it.value }
         return buildString {
-            appendLine("# Lumi 诊断摘要")
+            appendLine("# 随身书房 诊断摘要")
             appendLine("问题类型: ${request.issueType.id}")
             appendLine("用户现象: ${DiagnosticRedactor(context).sanitize(request.userDescription)}")
             appendLine("会话: ${session?.id ?: request.sessionId ?: "recent-window"}")
@@ -223,7 +223,7 @@ private class DiagnosticBundleBuilder(
         }
     }
 
-    private fun readme() = """Lumi 诊断包 schemaVersion=1
+    private fun readme() = """随身书房 诊断包 schemaVersion=1
 
     本包由用户主动生成，仅包含问题类型相关的结构化事件。
     已移除书籍正文、笔记正文、访问令牌、密码、Cookie、完整路径和 URL 参数。

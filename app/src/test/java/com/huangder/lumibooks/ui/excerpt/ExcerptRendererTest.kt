@@ -66,8 +66,8 @@ class ExcerptRendererTest {
         val output = File("build/excerpt-previews").apply { mkdirs() }
         val cover = File(context.cacheDir, "sample-cover.png")
         context.assets.open("excerpt_reading.png").use { input -> cover.outputStream().use(input::copyTo) }
-        val bookCover = File(context.cacheDir, "sample-book-cover.webp")
-        context.assets.open("builtin/lumi/covers/SC.webp").use { input -> bookCover.outputStream().use(input::copyTo) }
+        val bookCover = File(context.cacheDir, "sample-book-cover.png")
+        context.assets.open("excerpt_reading.png").use { input -> bookCover.outputStream().use(input::copyTo) }
         for (style in ExcerptStyle.entries.take(6)) {
             val sample = request.copy(coverPath = cover.path)
             val document = ExcerptRenderer.prepare(context, sample, style)
