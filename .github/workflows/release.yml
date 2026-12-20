@@ -1,0 +1,107 @@
+# Release · 仅手动触发或推送 v* tag · 只编译 release APK
+#
+# 两段式架构（死线规则）：
+#   1) static-checks：复用 ci.yml（uses: ./.github/workflows/ci.yml），执行仓库合规基线、
+#      密钥泄露扫描与（M0 后的）`./gradlew lint test` 静态检查/单元测试门禁；
+#   2) build-release：`needs: static-checks` 强依赖，静态检查未全部通过时绝不会运行。
+#
+# 额度与变体规则：
+#   - 本工作流不随 push 到 main 触发，只在 workflow_dispatch 或 v* tag 时触发；
+#   - 只执行 `./gradlew assembleRelease`；严禁在 GitHub Actions 中编译 debug APK，
+#     也不使用会同时产出 debug 包的聚合任务；
+#   - 产物只上传 app/build/outputs/apk/release/ 下的 release APK。
+name: Release · 只编 release APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "可选：本次发布 tag 说明（仅记录用）"
+        required: false
+        type: string
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  static-checks:
+    name: 静态检查门禁（复用 ci.yml）
+    uses: ./.github/workflows/ci.yml
+
+  build-release:
+    name: 编译 release APK（严格只编 release）
+    needs: static-checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 预检 · M0 基线是否已就绪
+        run: |
+          set -euo pipefail
+          if ! grep -q 'app\.shufang\.reader' app/build.gradle.kts; then
+            echo "::error::M0 尚未完成：applicationId 仍为上游包名。该工作流只在 M0 清理与品牌改名就绪后编译 release APK。"
+            exit 1
+          fi
+
+      - name: 校验签名 Secrets 是否齐全（不打印任何值）
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in SIGNING_KEYSTORE_BASE64 SIGNING_STORE_PASSWORD SIGNING_KEY_ALIAS SIGNING_KEY_PASSWORD; do
+            if [ -z "${!name:-}" ]; then
+              echo "::error::缺少 Encrypted Secret: $name"
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - name: 配置 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 还原 release keystore 到 runner 临时目录
+        env:
+          SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
+        run: |
+          set -euo pipefail
+          KS_PATH="$RUNNER_TEMP/lumen-release.jks"
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$KS_PATH"
+          chmod 600 "$KS_PATH"
+          echo "SHUFANG_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
+          # M0 接入签名配置时从环境变量读取 keystore 路径与口令（SIGNING_STORE_PASSWORD /
+          # SIGNING_KEY_ALIAS / SIGNING_KEY_PASSWORD），绝不写入仓库文件或日志。
+
+      - name: 编译 release APK（严格只执行 assembleRelease）
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          # 只允许 release 变体：./gradlew assembleRelease
+          ./gradlew assembleRelease --no-daemon
+
+      - name: 上传 release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: shufang-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
