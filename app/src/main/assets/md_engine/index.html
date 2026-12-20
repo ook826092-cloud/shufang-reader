@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="morning">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFFFFF">
+<title>随身书房 · 离线 Markdown 渲染核</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="md-engine.css">
+</head>
+<body>
+  <!-- 演示用主题切换按钮（原生容器由宿主自己的 chrome 负责，可删去本按钮） -->
+  <button id="sfThemeToggle" class="sf-demo-btn" type="button" aria-label="切换晨白 / OLED 纯黑" title="切换晨白 / OLED 纯黑">
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>
+  </button>
+
+  <!-- 正文容器：md-engine 会把其余悬浮锚点（顶部微字 / 右侧刻度轨 / Toast / 兜底卡片）自动挂到 body -->
+  <main id="sf-flow" class="sf-flow" aria-label="正文"></main>
+
+  <!-- 全部本地离线，按依赖顺序加载；无任何 CDN / 外网请求 -->
+  <script src="vendor/marked.min.js" defer></script>
+  <script src="vendor/purify.min.js" defer></script>
+  <script src="vendor/highlight.common.min.js" defer></script>
+  <script src="vendor/pele.global.js" defer></script>
+  <script src="vendor/katex/katex.min.js" defer></script>
+  <script src="md-engine.js" defer></script>
+  <script src="md-boot.js" defer></script>
+</body>
+</html>

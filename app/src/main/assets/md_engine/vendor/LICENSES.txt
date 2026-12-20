@@ -1,0 +1,15 @@
+随身书房 · md-engine 离线第三方库清单（全部 MIT / BSD / Apache-2.0）
+
+1. marked 12.0.2 — MIT — https://github.com/markedjs/marked
+   vendor/marked.min.js
+2. KaTeX 0.19.1 — MIT — https://github.com/KaTeX/KaTeX
+   vendor/katex/katex.min.js, vendor/katex/katex.min.css, vendor/katex/fonts/*.woff2 (20 fonts)
+3. Pele 1.13.0 (obsidianmd/pele) — MIT — https://github.com/obsidianmd/pele
+   vendor/pele.global.js
+4. highlight.js 11.13.0 (common build) — BSD-3-Clause — https://github.com/highlightjs/highlight.js
+   vendor/highlight.common.min.js
+5. DOMPurify 3.5.1 — Apache-2.0 OR MPL-2.0 — https://github.com/cure53/DOMPurify
+   vendor/purify.min.js
+
+自研部分：md-engine.js / md-engine.css（预处理、Callout、脚注、分块懒水合、四枚空间锚点、JSBridge 适配）。
+字体：正文优先 LXGW WenKai（OFL-1.1，本包不附带字体文件，使用系统已装字体或回退系统衬线）。
