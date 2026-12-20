@@ -11,14 +11,18 @@
 #     也不使用会同时产出 debug 包的聚合任务；
 #   - 签名材料只从 GitHub Encrypted Secrets 临时还原到 `$RUNNER_TEMP`，步骤末尾（if: always()）
 #     删除临时 keystore，绝不写入仓库文件或日志；
-#   - 产物整理为 `shufang-reader-release.apk`（通用包）+ ABI 拆分包 + SHA256SUMS.txt 后上传。
+#   - 产物整理为 `shufang-reader-release.apk`（通用包）+ ABI 拆分包 + SHA256SUMS.txt 后上传，
+#     并自动发布为 GitHub Release（把签名 APK 作为 Release 附件挂载；正文优先读取 CHANGELOG.md
+#     中与发布 tag 对应的版本章节，未匹配时取最新章节）；
+#   - 触发方式：push `v*` tag（tag 即发布版本），或 workflow_dispatch 并可选填写 `tag` 输入
+#     （留空则自动取 app/build.gradle.kts 的 versionName 加 `v` 前缀）。
 name: Release · 只编 release APK
 
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "可选：本次发布 tag 说明（仅记录用）"
+        description: "发布版本 tag（如 v0.1.0-m0；留空自动取 app versionName 并加 v 前缀）"
         required: false
         type: string
   push:
@@ -42,6 +46,8 @@ jobs:
     needs: static-checks
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: write
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -79,8 +85,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: 配置 Gradle 缓存
-        uses: actions/cache@v4
+      - name: 还原 Gradle 缓存（release 构建）
+        id: gradle-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.gradle/caches
@@ -99,6 +106,25 @@ jobs:
           printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$KS_PATH"
           chmod 600 "$KS_PATH"
           echo "SIGNING_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
+
+      - name: 预热 Gradle 配置与插件解析（瞬时网络抖动最多重试 3 次）
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+        run: |
+          set -uo pipefail
+          chmod +x ./gradlew
+          ok=0
+          for attempt in 1 2 3; do
+            echo "gradle warm-up attempt ${attempt}/3"
+            if ./gradlew --no-daemon -q help; then ok=1; break; fi
+            sleep $((attempt * 15))
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
+            exit 1
+          fi
 
       - name: 编译 release APK（严格只执行 :app:assembleRelease）
         env:
@@ -181,8 +207,95 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+      - name: 发布 GitHub Release（挂载签名 APK，正文取自 CHANGELOG.md）
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.event_name }}" = "push" ]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="${{ inputs.tag }}"
+            if [ -z "$TAG" ]; then
+              VER="$(grep -E 'versionName[[:space:]]*=' app/build.gradle.kts | head -n 1 | sed -E 's/.*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/')"
+              TAG="v${VER}"
+            fi
+          fi
+          if ! printf '%s' "$TAG" | grep -qE '^[A-Za-z0-9][A-Za-z0-9._-]*$'; then
+            echo "::error::非法发布 tag：$TAG"
+            exit 1
+          fi
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
+          echo "发布版本 tag：$TAG"
+          python3 - "$TAG" <<'NOTES_PY'
+          import os, re, sys
+
+          tag = sys.argv[1]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          lines = text.splitlines()
+          sections = []
+          current = None
+          for line in lines:
+              if re.match(r"^##\s+", line):
+                  current = [line, []]
+                  sections.append(current)
+              elif current is not None:
+                  current[1].append(line)
+          if not sections:
+              sys.exit("CHANGELOG.md 中未找到任何 `## [版本号]` 章节")
+          candidates = {tag, tag.lstrip("v"), tag[1:] if tag.startswith("v") else tag}
+          chosen = None
+          for title, body in sections:
+              token = title.lstrip("# ").strip()
+              first = token.split()[0].strip("[]") if token else ""
+              if first in candidates:
+                  chosen = (title, body)
+                  break
+          if chosen is None:
+              chosen = sections[0]
+          body = "\n".join(chosen[1]).strip()
+          notes = [f"# 随身书房 {tag}", "", body or "_（该版本暂无更新日志正文，请补充 CHANGELOG.md）_"]
+          sums = "dist/SHA256SUMS.txt"
+          if os.path.exists(sums):
+              notes += [
+                  "",
+                  "## 产物校验（SHA-256）",
+                  "",
+                  "```text",
+                  open(sums, encoding="utf-8").read().strip(),
+                  "```",
+                  "",
+                  "主安装包：`shufang-reader-release.apk`（通用包，含全部 ABI）；另附单 ABI 拆分包。",
+              ]
+          open("release_notes.md", "w", encoding="utf-8").write("\n".join(notes) + "\n")
+          NOTES_PY
+          echo "=== Release 正文预览 ==="
+          head -n 40 release_notes.md
+          shopt -s nullglob
+          ASSETS=(dist/*.apk dist/SHA256SUMS.txt)
+          if [ "${#ASSETS[@]}" -eq 0 ]; then
+            echo "::error::dist/ 下没有可发布的产物"
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
+            gh release edit "$TAG" --title "随身书房 $TAG" --notes-file release_notes.md
+          else
+            gh release create "$TAG" "${ASSETS[@]}" --target "$GITHUB_SHA" --title "随身书房 $TAG" --notes-file release_notes.md
+          fi
+          echo "Release URL: https://github.com/${GITHUB_REPOSITORY}/releases/tag/${TAG}"
+
       - name: 清理临时签名文件（始终执行）
         if: always()
         run: |
           rm -f "${SIGNING_KEYSTORE_PATH:-$RUNNER_TEMP/shufang-release.jks}"
           rm -f "$RUNNER_TEMP"/*.jks
+
+      - name: 保存 Gradle 缓存（release 构建，成败均保存）
+        if: always() && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}

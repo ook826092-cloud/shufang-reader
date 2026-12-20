@@ -141,9 +141,9 @@ shufang-reader/
 
 ### 6.2 只编译 `release` APK（严禁编无用的 debug APK）
 
-- **GitHub Actions 中严禁运行 `assembleDebug`、`build`、`testDebugUnitTest` 产 APK 等会额外构建 debug 包的任务**，以节省 Actions 额度。
+- **GitHub Actions 中严禁运行 `assembleDebug` 等产出 debug APK 的任务**，以节省 Actions 额度；`ci.yml` 中 `testDebugUnitTest` 为纯 JVM 单元测试（不产出任何 APK），按上游 Compose/Robolectric 用例配置运行于 debug 单元测试变体。
 - 发布构建只在 **手动 `workflow_dispatch`** 或 **推送 `v*` tag** 时触发（`.github/workflows/release.yml`），不随 `push` 到 `main` 自动运行。
-- 编译命令只允许 `./gradlew :app:assembleRelease`；`release.yml` 已启用实际构建与签名校验步骤，产物整理为 `shufang-reader-release.apk`（通用包）+ ABI 拆分包 + `SHA256SUMS.txt` 上传。
+- 编译命令只允许 `./gradlew :app:assembleRelease`；`release.yml` 已启用实际构建与签名校验步骤，产物整理为 `shufang-reader-release.apk`（通用包）+ ABI 拆分包 + `SHA256SUMS.txt` 上传，验签后自动发布为 GitHub Release 并挂载签名 APK；Release 正文读取 [`CHANGELOG.md`](CHANGELOG.md) 中与发布 tag 对应的版本章节（每次发版前必须先写好中文更新日志）。
 - 两段式架构固定为：`ci.yml` = 静态检查门禁；`release.yml` = `static-checks`（`needs` 前置）→ `build-release`（只编 release）。
 
 ### 6.3 发布签名 Secrets（仅存于 GitHub Encrypted Secrets，绝不入库）

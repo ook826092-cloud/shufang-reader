@@ -29,12 +29,14 @@ on:
       - "README.md"
       - "UPSTREAM.md"
       - "SHUFANG_MODIFICATIONS.md"
+      - "CHANGELOG.md"
   pull_request:
     paths-ignore:
       - "docs/**"
       - "README.md"
       - "UPSTREAM.md"
       - "SHUFANG_MODIFICATIONS.md"
+      - "CHANGELOG.md"
   workflow_call:
   workflow_dispatch:
 
@@ -48,6 +50,8 @@ concurrency:
 jobs:
   static-checks:
     name: 静态检查与合规基线
+    # Draft PR 跳过重型 Gradle 静态检查，避免多个草稿并发抢占插件源/runner；转 Ready 后再跑。
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -65,8 +69,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: 配置 Gradle 缓存（静态检查）
-        uses: actions/cache@v4
+      - name: 还原 Gradle 缓存（静态检查）
+        id: gradle-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.gradle/caches
@@ -75,6 +80,21 @@ jobs:
           restore-keys: |
             gradle-lint-${{ runner.os }}-
             gradle-${{ runner.os }}-
+
+      - name: 预热 Gradle 配置与插件解析（瞬时网络抖动最多重试 3 次）
+        run: |
+          set -uo pipefail
+          chmod +x ./gradlew
+          ok=0
+          for attempt in 1 2 3; do
+            echo "gradle warm-up attempt ${attempt}/3"
+            if ./gradlew --no-daemon -q help; then ok=1; break; fi
+            sleep $((attempt * 15))
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
+            exit 1
+          fi
 
       - name: 静态检查（release 编译 + lintRelease，不产出 APK）
         run: |
@@ -108,8 +128,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+      - name: 保存 Gradle 缓存（静态检查，成败均保存）
+        if: always() && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
+
   unit-tests:
     name: JVM 单元测试
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -124,8 +154,9 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: 配置 Gradle 缓存（单元测试）
-        uses: actions/cache@v4
+      - name: 还原 Gradle 缓存（单元测试）
+        id: gradle-cache
+        uses: actions/cache/restore@v4
         with:
           path: |
             ~/.gradle/caches
@@ -135,8 +166,32 @@ jobs:
             gradle-test-${{ runner.os }}-
             gradle-${{ runner.os }}-
 
+      - name: 预热 Gradle 配置与插件解析（瞬时网络抖动最多重试 3 次）
+        run: |
+          set -uo pipefail
+          chmod +x ./gradlew
+          ok=0
+          for attempt in 1 2 3; do
+            echo "gradle warm-up attempt ${attempt}/3"
+            if ./gradlew --no-daemon -q help; then ok=1; break; fi
+            sleep $((attempt * 15))
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
+            exit 1
+          fi
+
       - name: JVM 单元测试（debug 单元测试变体，不产出 APK）
         run: |
           set -euo pipefail
           chmod +x ./gradlew
           ./gradlew :app:testDebugUnitTest --continue --no-daemon --stacktrace
+
+      - name: 保存 Gradle 缓存（单元测试，成败均保存）
+        if: always() && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
