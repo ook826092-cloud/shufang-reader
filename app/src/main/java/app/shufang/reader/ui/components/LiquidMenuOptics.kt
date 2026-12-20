@@ -149,7 +149,7 @@ internal fun LiquidMenuSurface(
                 val baseEffect = renderEffect
                 val basePadding = padding
                 refractionState.render(
-                    supported = Build.VERSION.SDK_INT >= 33 && optics != null,
+                    supported = optics != null,
                     normalBlurPx = liquidGlassBlurRadius(menuTransparency).dp.toPx() + extraBlur,
                     fallbackBlurPx = AppPresentation.OverlayFallbackBlur.toPx() + extraBlur,
                     resetEffects = { renderEffect = baseEffect; padding = basePadding },
@@ -195,7 +195,7 @@ internal class DrawTimeShape(private val resolve: () -> Shape) : Shape {
 internal fun rememberMenuOptics(): LiquidMenuOptics? {
     val reduceTransparency = LocalReduceTransparency.current
     return remember(reduceTransparency) {
-        if (!reduceTransparency && Build.VERSION.SDK_INT >= 33) {
+        if (!reduceTransparency) {
             runCatching { LiquidMenuOptics() }
                 .onFailure { Log.w("LiquidMenuOptics", "Menu refraction unavailable; keeping shape and blur", it) }
                 .getOrNull()

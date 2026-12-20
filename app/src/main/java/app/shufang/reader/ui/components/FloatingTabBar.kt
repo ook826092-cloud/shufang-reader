@@ -173,14 +173,8 @@ private val LiquidImportIconSize = 24.dp
 /** Half of the label line plus its gap, so the lone icon sits centered once the label fades. */
 private val CollapsedIconDrop = 7.dp
 
-/** True while LUMI Space replaces the classic home; the first tab then reads "Space". */
-val LocalSpaceHomeActive = androidx.compose.runtime.compositionLocalOf { false }
-
-private const val SPACE_TAB_TITLE = "Space"
-
 @Composable
-private fun tabTitle(tab: TabItem): String =
-    if (tab.testTag == "home_tab" && LocalSpaceHomeActive.current) SPACE_TAB_TITLE else stringResource(tab.titleRes)
+private fun tabTitle(tab: TabItem): String = stringResource(tab.titleRes)
 
 val tabs = listOf(
     TabItem(AppIcons.HomeTab, R.string.home_title, "home_tab"),

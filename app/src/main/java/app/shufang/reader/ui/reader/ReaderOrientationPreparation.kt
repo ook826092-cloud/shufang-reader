@@ -24,11 +24,11 @@ internal class ReaderViewportPredictor {
     fun observe(view: View, width: Int, height: Int): ReaderViewport? {
         if (width <= 0 || height <= 0) return null
         val activity = view.context.readerActivity()
-        val bounds = if (Build.VERSION.SDK_INT >= 30 && activity != null) {
+        val bounds = if (activity != null) {
             activity.windowManager.currentWindowMetrics.bounds.let { ReaderViewport(it.width(), it.height()) }
         } else ReaderViewport(view.rootView.width.coerceAtLeast(width), view.rootView.height.coerceAtLeast(height))
-        val insets = if (Build.VERSION.SDK_INT >= 30) view.rootWindowInsets?.getInsetsIgnoringVisibility(
-            WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()) else null
+        val insets = view.rootWindowInsets?.getInsetsIgnoringVisibility(
+            WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
         return observeBounds(ReaderViewport(width, height), bounds, view.resources.displayMetrics.densityDpi,
             (insets?.left ?: 0) + (insets?.right ?: 0), (insets?.top ?: 0) + (insets?.bottom ?: 0),
             activity?.isInMultiWindowMode == true)

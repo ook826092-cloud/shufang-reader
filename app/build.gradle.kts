@@ -54,7 +54,7 @@ android {
 
     defaultConfig {
         applicationId = "app.shufang.reader"
-        minSdk = 26
+        minSdk = 34
         targetSdk = 37
         versionCode = 2
         versionName = "0.2.0-m1"
@@ -67,14 +67,10 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
-    }
-
-    splits {
-        abi {
-            isEnable = true
-            reset()
-            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
-            isUniversalApk = true
+        ndk {
+            // Only 64-bit ARM devices are supported; ship a single arm64-v8a artifact.
+            abiFilters.clear()
+            abiFilters += "arm64-v8a"
         }
     }
 

@@ -38,17 +38,7 @@ internal fun readerImageTop(layout: Layout, line: Int, span: ImageSpan): Float {
         return layout.getLineBaseline(line) - height
     }
     val top = layout.getLineTop(line)
-    val bottom = if (Build.VERSION.SDK_INT >= 34) {
-        layout.getLineBottom(line, false)
-    } else if (line == layout.lineCount - 1) {
-        layout.getLineBottom(line)
-    } else {
-        // Older SDKs expose only the box with spacing. Invert StaticLayout's
-        // rounded height * multiplier + extra calculation without hidden APIs.
-        val rawHeight = ((layout.getLineBottom(line) - top - layout.spacingAdd) /
-            layout.spacingMultiplier.coerceAtLeast(0.01f)).roundToInt()
-        top + rawHeight
-    }
+    val bottom = layout.getLineBottom(line, false)
     return if (span.verticalAlignment == DynamicDrawableSpan.ALIGN_CENTER) {
         top + (bottom - top - height) / 2f
     } else {

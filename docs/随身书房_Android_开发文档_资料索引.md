@@ -10,7 +10,7 @@
 | `huangder/Lumi_Books` 公开仓 | https://github.com/huangder/Lumi_Books | **Apache-2.0**；Fork 后在 `UPSTREAM.md` 记录 commit SHA |
 | 上游许可证 / 通知 | 仓库根 `LICENSE`、`NOTICE`、`NOTICE.txt` | 必须原样保留；新增声明写 `NOTICE-SHUFANG.md` 与 `SHUFANG_MODIFICATIONS.md` |
 | 上游关键文档 | `devdocs/design-spec.md`、`devdocs/reader-fluidity-validation.md`、`devdocs/original-layout-spreads.md`、`devdocs/STARTUP-DIAGNOSTIC.md`、`devdocs/technical-spec.md` | M0 必读；性能与阅读引擎基线 |
-| 上游实测快照（2026-12-20） | `compileSdk/targetSdk 37`、`minSdk 26`、Compose BOM `2026.06.01`、Room `2.8.4`、Hilt `2.58`、DataStore `1.1.1`、webkit `1.16.0`、Work `2.10.0`、PDFBox-Android `2.0.27.0`、Coil `2.7.0`、AndroidSVG `1.4`、profileinstaller `1.4.0` | 见主文档 §5.2 |
+| 上游实测快照（2026-12-20；随身书房当前基线 `minSdk 34` / Android 14+） | `compileSdk/targetSdk 37`、`minSdk 34`（随身书房，上游为 26）、Compose BOM `2026.06.01`、Room `2.8.4`、Hilt `2.58`、DataStore `1.1.1`、webkit `1.16.0`、Work `2.10.0`、PDFBox-Android `2.0.27.0`、Coil `2.7.0`、AndroidSVG `1.4`、profileinstaller `1.4.0` | 见主文档 §5.2 |
 | 上游包结构 | `com.huangder.lumibooks`（`data/`、`ui/`、`util/epub`、`ui/reader`、`data/sync`、`data/backup`、`tts/`、`reading/`、`benchmark/` 等） | 四象限改造矩阵见主文档 §5.3.1 |
 
 ## 2. UI 主力与设计依据

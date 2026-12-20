@@ -10,7 +10,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [26], application = Application::class)
+@Config(sdk = [35], application = Application::class)
 class PdfTextPageTest {
     private fun quad(left: Float, top: Float, right: Float, bottom: Float) = PdfTextQuad(listOf(
         PdfTextPoint(left, top), PdfTextPoint(right, top), PdfTextPoint(right, bottom), PdfTextPoint(left, bottom)))

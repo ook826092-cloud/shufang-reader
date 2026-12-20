@@ -562,8 +562,6 @@ fun MainNavGraph(
     var pendingListeningResumeBookId by remember { mutableStateOf<String?>(null) }
     var openingReaderAt by remember { mutableStateOf(0L) }
     var tabBarVisible by remember { mutableStateOf(true) }
-    // LUMI Space's handbook page asks for the whole screen; route resets above must not undo that.
-    var spaceHidesTabBar by remember { mutableStateOf(false) }
     var bookshelfContextMenuVisible by remember { mutableStateOf(false) }
     var useMainReturnTabBarTransition by remember { mutableStateOf(false) }
     var previousRoute by remember { mutableStateOf<String?>(null) }
@@ -1267,9 +1265,7 @@ fun MainNavGraph(
         backgroundRoute == Screen.Home.route -> app.shufang.reader.ui.theme.AppPageGroup.HOME
         else -> app.shufang.reader.ui.theme.AppPageGroup.GLOBAL
     }
-    val spaceHomeActive by homeViewModel.spaceHomeEnabled.collectAsStateWithLifecycle()
     CompositionLocalProvider(LocalPredictiveBackEnabled provides predictiveBackEnabled,
-        app.shufang.reader.ui.components.LocalSpaceHomeActive provides spaceHomeActive,
         LocalCoverFlowEntrance provides coverFlowEntrance,
         LocalReaderStatusBarVisible provides showReaderStatusBar,
         app.shufang.reader.ui.theme.LocalAppPageGroup provides themePageGroup) {
@@ -1774,7 +1770,6 @@ fun MainNavGraph(
                                                 onNavigateToReader = { book, sourceBounds ->
                                                     requestOpenBook(book, sourceBounds)
                                                 },
-                                                onTabBarVisibleChange = { visible -> spaceHidesTabBar = !visible },
                                                 onNavigateToStatistics = { selectTab(2) },
                                                 onNavigateToBookshelf = { selectTab(1) },
                                                 onImportClick = {
@@ -1927,9 +1922,8 @@ fun MainNavGraph(
                 requestOpenBook(bookId, null, "", animated = false, resumeListening = true)
             }
         }
-        val spaceHandbookOpen = spaceHidesTabBar && selectedTab == 0
         val homeBarShown = (heroBackdropVisible || tabBarVisible) &&
-            !bookshelfContextMenuVisible && !bookshelfOverlayActive && !spaceHandbookOpen
+            !bookshelfContextMenuVisible && !bookshelfOverlayActive
         LaunchedEffect(homeBarShown, useSideNavigation) {
             if (!homeBarShown || useSideNavigation) statisticsMenu.close()
         }
@@ -2122,7 +2116,7 @@ fun MainNavGraph(
         // Landscape: the rail holds the tabs, so the listening capsule floats at the bottom end.
         val sidePlayer = listeningPlayer
         if (useSideNavigation && sidePlayer != null && (heroBackdropVisible || tabBarVisible) &&
-            !bookshelfContextMenuVisible && !bookshelfOverlayActive && !heroTabTransition && !spaceHandbookOpen
+            !bookshelfContextMenuVisible && !bookshelfOverlayActive && !heroTabTransition
         ) {
             ListeningMiniPlayer(
                 state = sidePlayer,

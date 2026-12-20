@@ -494,13 +494,11 @@ internal class ReaderLineGeometry(
         val output = FloatArray((end - start).coerceAtLeast(0))
         if (start >= end) return AdvanceMeasurement(output, null, null, false)
 
-        val bulkBounds = if (Build.VERSION.SDK_INT >= 34) {
-            runCatching {
-                FloatArray((end - start) * 4).also {
-                    layout.fillCharacterBounds(start, end, it, 0)
-                }
-            }.getOrNull()?.takeIf { it.all(Float::isFinite) }
-        } else null
+        val bulkBounds = runCatching {
+            FloatArray((end - start) * 4).also {
+                layout.fillCharacterBounds(start, end, it, 0)
+            }
+        }.getOrNull()?.takeIf { it.all(Float::isFinite) }
         if (bulkBounds != null) cacheBulkNativePositions(line, start, contentEnd, bulkBounds)
 
         // Bounds describe visible glyphs and may be narrower than their logical

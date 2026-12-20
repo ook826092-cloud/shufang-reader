@@ -182,7 +182,7 @@ internal fun CoverFlowReflection(
     val dark = LocalIsDarkTheme.current
     val allowBlur = blurEnabled && !LocalReduceTransparency.current
     val blur = remember(density, allowBlur) {
-        if (Build.VERSION.SDK_INT >= 31 && allowBlur) {
+        if (allowBlur) {
             val radius = with(density) { 2.2.dp.toPx() }
             android.graphics.RenderEffect.createBlurEffect(radius, radius,
                 android.graphics.Shader.TileMode.DECAL).asComposeRenderEffect()

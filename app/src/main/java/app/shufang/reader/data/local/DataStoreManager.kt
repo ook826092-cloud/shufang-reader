@@ -31,7 +31,6 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import app.shufang.reader.R
-import app.shufang.reader.domain.model.ReceivedNotice
 import app.shufang.reader.domain.model.CustomFontPreset
 import app.shufang.reader.domain.model.CustomFontPresetCodec
 import app.shufang.reader.domain.model.HighlightPalette
@@ -584,8 +583,6 @@ class DataStoreManager @Inject constructor(
         private val MENU_ANIMATION_STYLE = stringPreferencesKey("menu_animation_style")
         private val BOOK_OPEN_TRANSITION = stringPreferencesKey("book_open_transition")
         private val COVER_READING_PROGRESS_ENABLED = booleanPreferencesKey("cover_reading_progress_enabled")
-        private val SPACE_HOME_ENABLED = booleanPreferencesKey("space_home_enabled")
-        private val SPACE_HOME_UNLOCKED = booleanPreferencesKey("space_home_unlocked")
         private val E_INK_MODE_ENABLED = booleanPreferencesKey("e_ink_mode_enabled")
         private val TWO_PAGE_SPREAD_ENABLED = booleanPreferencesKey("two_page_spread_enabled")
         private val PAGE_RENDER_MODE = stringPreferencesKey("page_render_mode")
@@ -662,8 +659,6 @@ class DataStoreManager @Inject constructor(
 
         // 是否已完成首次启动的更新检查
         private val HAS_CHECKED_UPDATE_ON_START = booleanPreferencesKey("has_checked_update_on_start")
-        private val ACKNOWLEDGED_NOTICE_IDS = stringSetPreferencesKey("acknowledged_notice_ids")
-        private val RECEIVED_NOTICES = stringPreferencesKey("received_notices_v1")
         private val IGNORED_APP_UPDATE_VERSION_CODE = longPreferencesKey("ignored_app_update_version_code")
         private val APP_UPDATE_CHANNEL = stringPreferencesKey("app_update_channel")
         private val PORTABLE_PREFERENCE_METADATA = stringPreferencesKey("portable_preference_metadata_v1")
@@ -1327,32 +1322,6 @@ class DataStoreManager @Inject constructor(
     val coverReadingProgressEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[COVER_READING_PROGRESS_ENABLED] ?: false
     }.distinctUntilChanged()
-
-    /**
-     * LUMI Space replaces the classic home tab only on devices where it was unlocked (it is still
-     * in closed testing), and then unless the reader switched back.
-     */
-    val spaceHomeEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[SPACE_HOME_UNLOCKED] == true && (preferences[SPACE_HOME_ENABLED] ?: true)
-    }.distinctUntilChanged()
-
-    val spaceHomeUnlocked: Flow<Boolean> = context.dataStore.data.map { preferences ->
-        preferences[SPACE_HOME_UNLOCKED] == true
-    }.distinctUntilChanged()
-
-    /** Unlocking also turns LUMI Space on. */
-    suspend fun unlockSpaceHome() {
-        context.dataStore.edit { preferences ->
-            preferences[SPACE_HOME_UNLOCKED] = true
-            preferences[SPACE_HOME_ENABLED] = true
-        }
-    }
-
-    suspend fun saveSpaceHomeEnabled(enabled: Boolean) {
-        context.dataStore.edit { preferences ->
-            preferences[SPACE_HOME_ENABLED] = enabled
-        }
-    }
 
     suspend fun saveCoverReadingProgressEnabled(enabled: Boolean) {
         context.dataStore.edit { preferences ->
@@ -3721,25 +3690,6 @@ class DataStoreManager @Inject constructor(
         preferences[HAS_CHECKED_UPDATE_ON_START] ?: false
     }
 
-    /** Acknowledged remote notice IDs; each notice ID is shown only once. */
-    val acknowledgedNoticeIds: Flow<Set<String>> = context.dataStore.data.map { preferences ->
-        preferences[ACKNOWLEDGED_NOTICE_IDS] ?: emptySet()
-    }
-
-    internal val receivedNotices: Flow<List<ReceivedNotice>> = context.dataStore.data
-        .map { it[RECEIVED_NOTICES] }
-        .distinctUntilChanged()
-        .map(::decodeReceivedNotices)
-
-    internal suspend fun recordReceivedNotice(notice: ReceivedNotice) {
-        context.dataStore.edit { preferences ->
-            val existing = decodeReceivedNotices(preferences[RECEIVED_NOTICES])
-            if (existing.none { it.id == notice.id }) {
-                preferences[RECEIVED_NOTICES] = encodeReceivedNotices(existing + notice)
-            }
-        }
-    }
-
     /** App update versionCode ignored by the user. Same version will not auto-pop again. */
     val ignoredAppUpdateVersionCode: Flow<Long> = context.dataStore.data.map { preferences ->
         preferences[IGNORED_APP_UPDATE_VERSION_CODE] ?: 0L
@@ -3771,15 +3721,6 @@ class DataStoreManager @Inject constructor(
     suspend fun saveHasCheckedUpdateOnStart(checked: Boolean) {
         context.dataStore.edit { preferences ->
             preferences[HAS_CHECKED_UPDATE_ON_START] = checked
-        }
-    }
-
-    suspend fun acknowledgeNotice(id: String) {
-        val normalized = id.trim()
-        if (normalized.isBlank()) return
-        context.dataStore.edit { preferences ->
-            val existing = preferences[ACKNOWLEDGED_NOTICE_IDS] ?: emptySet()
-            preferences[ACKNOWLEDGED_NOTICE_IDS] = existing + normalized
         }
     }
 
@@ -4077,8 +4018,6 @@ class DataStoreManager @Inject constructor(
             "accepted_terms_version",
             "accepted_privacy_version",
             "has_checked_update_on_start",
-            "acknowledged_notice_ids",
-            RECEIVED_NOTICES.name,
             "ignored_app_update_version_code",
             "has_seen_welcome",
             "completed_welcome_install_time",

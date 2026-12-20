@@ -94,18 +94,16 @@ class TtsForegroundService : Service() {
                     .build()
             )
             setSessionActivity(ttsOpenBookPendingIntent(this@TtsForegroundService, ttsController.activeBookId.value))
-            // Android 12+：注册系统用于恢复最近媒体会话的广播接收器。
+            // 注册系统用于恢复最近媒体会话的广播接收器。
             // 活跃播放时的按键仍由系统选择当前媒体会话后投递。
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                setMediaButtonBroadcastReceiver(
-                    ComponentName(this@TtsForegroundService, TtsMediaButtonReceiver::class.java)
-                )
-                logTtsServiceEvent(
-                    "media_button_receiver_registered",
-                    ttsController,
-                    mapOf("api" to Build.VERSION.SDK_INT, "method" to "broadcast_receiver")
-                )
-            }
+            setMediaButtonBroadcastReceiver(
+                ComponentName(this@TtsForegroundService, TtsMediaButtonReceiver::class.java)
+            )
+            logTtsServiceEvent(
+                "media_button_receiver_registered",
+                ttsController,
+                mapOf("api" to Build.VERSION.SDK_INT, "method" to "broadcast_receiver")
+            )
             // 会话级媒体按键接收器：MediaSessionCompat/Media3 也这么做。系统会把它记成
             // “Last MediaButtonReceiver”，部分机型（实测 ColorOS）正是按这条记录投递耳机按键。
             // 该 API 在 Android 12+ 标记为 deprecated，但仍会被系统记录，因此继续使用。

@@ -75,7 +75,7 @@ class EpubPerformanceActivity : ComponentActivity() {
         val longPressKey = intent.getStringExtra("long_press")
         // A library book by percent-encoded title, opened in this process only.
         val bookTitle = intent.getStringExtra("book_title")?.let { android.net.Uri.decode(it) }
-        if (android.os.Build.VERSION.SDK_INT >= 27 && bookTitle == null && !sample && intent.getBooleanExtra("locked_fixture", false)) {
+        if (bookTitle == null && !sample && intent.getBooleanExtra("locked_fixture", false)) {
             setShowWhenLocked(true)
             setTurnScreenOn(true)
         }

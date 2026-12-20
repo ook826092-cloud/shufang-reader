@@ -656,7 +656,7 @@ private fun ListeningSubtitleChapter(
                         // A short clause can end before the surrounding rows finish animating.
                         translationY = if (focused || clearWhileScrolling) 0f else lag.value * density
                         alpha = if (focused) 1f else opacity
-                        renderEffect = if (!focused && Build.VERSION.SDK_INT >= 31 && blur > .01f)
+                        renderEffect = if (!focused && blur > .01f)
                             BlurEffect(blur * density, blur * density, TileMode.Decal) else null
                     }.testTag("sentence-${sentence.id}")
                         .combinedClickable(enabled = enabled, indication = null,

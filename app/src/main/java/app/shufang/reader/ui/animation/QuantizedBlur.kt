@@ -16,7 +16,6 @@ internal class QuantizedBlur(private val stepPx: Float = 1f) {
 
     /** The blur for [radiusPx], or null when there is nothing to blur or the platform cannot. */
     fun at(radiusPx: Float): RenderEffect? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
         val step = (radiusPx / stepPx).roundToInt()
         if (step <= 0) return null
         return effects.getOrPut(step) {

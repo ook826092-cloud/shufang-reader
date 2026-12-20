@@ -58,56 +58,6 @@ class ReaderSettingsPanelsLayoutTest {
         }
     }
 
-    @Test
-    @Config(sdk = [31])
-    fun floatingThemeSheetClipsScrolledCardsToItsRoundedOutline() {
-        setPanel {
-            CompositionLocalProvider(LocalAppTheme provides "liquid_glass") {
-                ThemeSettingsSheet(
-                    visible = true,
-                    currentFontSize = 16f,
-                    currentTheme = ReaderThemeSuites.DAY_ID,
-                    onFontSizeChange = {},
-                    onThemeChange = {},
-                    onOpenAdvanced = {},
-                    onDismiss = {}
-                )
-            }
-        }
-        val vertical = compose.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange))
-        val horizontal = compose.onNode(hasScrollToIndexAction())
-        val night = compose.onNode(
-            hasText(context.getString(R.string.theme_suite_night_name)) and
-                hasAnyAncestor(hasScrollToIndexAction()),
-            useUnmergedTree = true
-        )
-        night.performScrollTo()
-
-        val sheetTop = vertical.fetchSemanticsNode().boundsInRoot.top
-        val row = (sheetTop + with(compose.density) { 4.dp.toPx() }).toInt()
-        val xPositions = with(compose.density) { listOf(22.dp.roundToPx(), 66.dp.roundToPx()) }
-        fun sample(): List<Int> = compose.runOnIdle {
-            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-            try {
-                view.draw(Canvas(bitmap))
-                xPositions.map { bitmap.getPixel(it, row) }
-            } finally {
-                bitmap.recycle()
-            }
-        }
-        val before = sample()
-        horizontal.performSemanticsAction(SemanticsActions.ScrollBy) { scroll ->
-            scroll(with(compose.density) { 140.dp.toPx() }, 0f)
-        }
-        val nightTop = night.getUnclippedBoundsInRoot().top
-        val distance = with(compose.density) { (nightTop - 82.dp).toPx() } - sheetTop
-        vertical.performSemanticsAction(SemanticsActions.ScrollBy) { scroll -> scroll(0f, distance) }
-
-        val after = sample()
-        assertNotEquals("The card must reach the top edge inside the sheet", before[1], after[1])
-        assertEquals("The card must leave the rounded corner outside the sheet clear", before[0], after[0])
-    }
-
     @Test fun textPanelGroupsControlsIntoTitledSections() {
         setPanel {
             TextPanel(

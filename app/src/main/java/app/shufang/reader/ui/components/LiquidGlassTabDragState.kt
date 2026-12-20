@@ -252,45 +252,37 @@ internal class LiquidGlassTabInteractiveHighlight(
     )
     private var startPosition = Offset.Zero
 
-    private val shader = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        RuntimeShader(
-            """
-            uniform float2 size;
-            layout(color) uniform half4 color;
-            uniform float radius;
-            uniform float2 position;
+    private val shader = RuntimeShader(
+        """
+        uniform float2 size;
+        layout(color) uniform half4 color;
+        uniform float radius;
+        uniform float2 position;
 
-            half4 main(float2 coord) {
-                float dist = distance(coord, position);
-                float intensity = smoothstep(radius, radius * 0.5, dist);
-                return color * intensity;
-            }
-            """.trimIndent()
-        )
-    } else {
-        null
-    }
+        half4 main(float2 coord) {
+            float dist = distance(coord, position);
+            float intensity = smoothstep(radius, radius * 0.5, dist);
+            return color * intensity;
+        }
+        """.trimIndent()
+    )
 
     val modifier: Modifier = Modifier.drawWithContent {
         val progress = pressAnimation.value
         if (progress > 0f) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && shader != null) {
-                drawRect(Color.White.copy(alpha = 0.08f * progress), blendMode = BlendMode.Plus)
-                shader.apply {
-                    val highlightPosition = position(size, positionAnimation.value)
-                    setFloatUniform("size", size.width, size.height)
-                    setColorUniform("color", Color.White.copy(alpha = 0.15f * progress).toArgb())
-                    setFloatUniform("radius", size.minDimension * 1.5f)
-                    setFloatUniform(
-                        "position",
-                        highlightPosition.x.coerceIn(0f, size.width),
-                        highlightPosition.y.coerceIn(0f, size.height)
-                    )
-                }
-                drawRect(ShaderBrush(shader), blendMode = BlendMode.Plus)
-            } else {
-                drawRect(Color.White.copy(alpha = 0.25f * progress), blendMode = BlendMode.Plus)
+            drawRect(Color.White.copy(alpha = 0.08f * progress), blendMode = BlendMode.Plus)
+            shader.apply {
+                val highlightPosition = position(size, positionAnimation.value)
+                setFloatUniform("size", size.width, size.height)
+                setColorUniform("color", Color.White.copy(alpha = 0.15f * progress).toArgb())
+                setFloatUniform("radius", size.minDimension * 1.5f)
+                setFloatUniform(
+                    "position",
+                    highlightPosition.x.coerceIn(0f, size.width),
+                    highlightPosition.y.coerceIn(0f, size.height)
+                )
             }
+            drawRect(ShaderBrush(shader), blendMode = BlendMode.Plus)
         }
         drawContent()
     }

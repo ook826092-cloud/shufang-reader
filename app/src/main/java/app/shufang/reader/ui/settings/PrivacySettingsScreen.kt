@@ -59,7 +59,7 @@ fun PrivacySettingsRoute(
     var gatePurpose by remember { mutableStateOf<PasscodeGatePurpose?>(null) }
     var enablingBiometric by remember { mutableStateOf(false) }
     val gateMotion = rememberGateMotionState()
-    val blurAllowed = !LocalEInkMode.current && !LocalReduceTransparency.current && android.os.Build.VERSION.SDK_INT >= 31
+    val blurAllowed = !LocalEInkMode.current && !LocalReduceTransparency.current
 
     Box(Modifier.fillMaxSize()) {
         Box(

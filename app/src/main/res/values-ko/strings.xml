@@ -1342,7 +1342,6 @@
     <string name="policy_update_accept">동의하고 계속</string>
     <string name="policy_update_decline">동의하지 않고 종료</string>
     <string name="policy_update_view_content">업데이트 내용 보기</string>
-    <string name="remote_notice_acknowledge">확인</string>
     <string name="latest_label">최신</string>
     <string name="font_monospace">고정폭</string>
     <string name="cache_cleared">캐시를 삭제했습니다</string>

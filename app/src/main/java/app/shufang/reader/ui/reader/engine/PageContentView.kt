@@ -130,11 +130,9 @@ class PageContentView(context: Context) : FrameLayout(context) {
         setTextIsSelectable(true)
         gravity = Gravity.TOP
         includeFontPadding = false
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-            // PageLayoutEngine's StaticLayout does not expand lines for fallback-font metrics.
-            // Keep the visible page on the same line-height model so its last line fits.
-            setFallbackLineSpacing(false)
-        }
+        // PageLayoutEngine's StaticLayout does not expand lines for fallback-font metrics.
+        // Keep the visible page on the same line-height model so its last line fits.
+        setFallbackLineSpacing(false)
         breakStrategy = android.text.Layout.BREAK_STRATEGY_SIMPLE
         hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
         setTextColor(0xFF333333.toInt())
@@ -303,9 +301,7 @@ class PageContentView(context: Context) : FrameLayout(context) {
      * 否则自定义菜单也会被压制。
      */
     fun suppressSystemToolbar() {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            textView.setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP)
-        }
+        textView.setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP)
         textView.customSelectionActionModeCallback = object : android.view.ActionMode.Callback {
             override fun onCreateActionMode(mode: android.view.ActionMode?, menu: android.view.Menu?): Boolean {
                 menu?.clear()
@@ -928,9 +924,7 @@ class PageContentView(context: Context) : FrameLayout(context) {
         // Keep its handles/action mode, but draw the selection background ourselves.
         (textView as? RoundedHighlightTextView)?.readerSelectionColor = highlightColor
         textView.highlightColor = android.graphics.Color.TRANSPARENT
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-            (textView as? RoundedHighlightTextView)?.configureReaderSelectionHandles(accentColor)
-        }
+        (textView as? RoundedHighlightTextView)?.configureReaderSelectionHandles(accentColor)
 
         // 配置可见的 JustifiedTextView（两端对齐渲染）
         justifiedView.setTextSize(fontSizePx)

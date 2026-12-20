@@ -169,9 +169,7 @@ private fun createPlatformSink(view: View): ReaderMagnifierSink? =
     } ?: fallbackSink(view)
 
 private fun fallbackSink(view: View): ReaderMagnifierSink? =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        runCatching { PlatformReaderMagnifierSink(view) }.getOrNull()
-    } else null
+    runCatching { PlatformReaderMagnifierSink(view) }.getOrNull()
 
 /**
  * Public-API wrapper around the system magnifier. Size, zoom, elevation and overlay keep

@@ -24,13 +24,10 @@ internal data class ScreenCornerRadii(
 
 /** Radius in px for a reported physical display corner, or null when unavailable. */
 internal fun reportedScreenCornerPx(view: View, position: Int): Float? =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        view.rootView.rootWindowInsets?.getRoundedCorner(position)?.radius?.toFloat()
-    } else null
+    view.rootView.rootWindowInsets?.getRoundedCorner(position)?.radius?.toFloat()
 
 /** Returns null until Android has attached the root window insets to this view. */
 internal fun screenCornerRadiiPx(view: View): ScreenCornerRadii? {
-    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return ScreenCornerRadii.uniform(0f)
     val insets = view.rootView.rootWindowInsets ?: return null
 
     fun radius(position: Int): Float = insets.getRoundedCorner(position)?.radius?.toFloat() ?: 0f

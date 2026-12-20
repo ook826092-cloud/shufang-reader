@@ -161,7 +161,7 @@ private class DiagnosticBundleBuilder(
         put("debuggable", (context.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0) }.getOrNull()?.let { info ->
             put("appVersion", info.versionName)
-            put("buildVersion", if (android.os.Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode)
+            put("buildVersion", info.longVersionCode)
         }
         put("androidApi", android.os.Build.VERSION.SDK_INT)
         put("deviceModel", "${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}".take(128))

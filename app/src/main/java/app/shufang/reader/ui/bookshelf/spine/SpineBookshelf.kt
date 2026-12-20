@@ -311,7 +311,7 @@ private fun SpineScene(params: SpineShelfParams, modifier: Modifier) {
     val menu = remember { SpineMenu() }
     val panelHeight = remember { mutableIntStateOf(0) }
     val glass = LocalAppTheme.current == "liquid_glass" && !eInk
-    val blurAllowed = !eInk && !LocalReduceTransparency.current && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val blurAllowed = !eInk && !LocalReduceTransparency.current
     val menuBackdrop = rememberLayerBackdrop()
     val blurSteps = remember { BlurSteps() }
     val dark = AppColors.PageBg.luminance() < 0.4f
@@ -1419,7 +1419,7 @@ private class BlurSteps {
 
     fun at(fraction: Float, density: Float): androidx.compose.ui.graphics.RenderEffect? {
         val step = (fraction * 24f).roundToInt().coerceIn(0, 24)
-        if (step == 0 || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+        if (step == 0) return null
         return effects[step] ?: android.graphics.RenderEffect.createBlurEffect(
             step * 0.75f * density, step * 0.75f * density, android.graphics.Shader.TileMode.CLAMP
         ).asComposeRenderEffect().also { effects[step] = it }

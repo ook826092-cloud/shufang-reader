@@ -165,7 +165,7 @@ internal fun Modifier.liquidGlassBackdrop(
     controlEdgeForceCanvas: Boolean = false,
     blurBoostPxProvider: (() -> Float)? = null
 ): Modifier {
-    val lensSupported = Build.VERSION.SDK_INT >= 33 && !reduceTransparency && supportsLiquidGlassLens(lensShape)
+    val lensSupported = !reduceTransparency && supportsLiquidGlassLens(lensShape)
     val nativeOutlineSupported = supportsLiquidGlassHighlight(shape)
     val surfaceColor = if (isDark) {
         Color(0xFF101012).copy(alpha = 0.34f - transparency * 0.24f)

@@ -71,7 +71,6 @@ internal fun settingsSearchCatalog(
     entry(R.string.authorized_folders_title, Icon.Folders, Tile.Blue, "shou quan wen jian jia") {
         context.startActivity(Intent(context, AuthorizedFoldersActivity::class.java))
     }
-    page(R.string.notice_history_title, NOTICE_HISTORY_CATEGORY, Icon.About, Tile.Gray, "xiao xi li shi | gong gao")
 
     val reading = page(R.string.title_reading_settings, "reading", Icon.Reading, Tile.Orange, "yue du she zhi")
     reading.section(R.string.settings_section_reader_layout, "reading_layout", "pai ban yu fan ye")

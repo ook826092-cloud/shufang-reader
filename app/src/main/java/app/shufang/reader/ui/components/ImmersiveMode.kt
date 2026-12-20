@@ -26,13 +26,9 @@ import app.shufang.reader.ui.theme.LocalIsDarkTheme
 /** Keep three-button navigation transparent as well as gesture navigation. */
 internal fun Window.applyTransparentNavigationBar() {
     navigationBarColor = android.graphics.Color.TRANSPARENT
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        navigationBarDividerColor = android.graphics.Color.TRANSPARENT
-    }
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        // enableEdgeToEdge() enables this scrim by default, even with a transparent color.
-        isNavigationBarContrastEnforced = false
-    }
+    navigationBarDividerColor = android.graphics.Color.TRANSPARENT
+    // enableEdgeToEdge() enables this scrim by default, even with a transparent color.
+    isNavigationBarContrastEnforced = false
 }
 
 /**

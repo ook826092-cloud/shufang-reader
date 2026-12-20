@@ -402,26 +402,20 @@ private fun BannerSurface(
 
 /**
  * Soft, diffuse iOS-like shadow: a wide low-opacity ambient blur plus a faint tight contact
- * shadow, so a white banner still separates from a white page. Elevation shadows are too
- * hard-edged for this; API 26–27 cannot blur non-text shadow layers and keep a light elevation.
+ * shadow, so a white banner still separates from a white page.
  */
 private fun Modifier.softBannerShadow(cornerRadius: Dp, isDark: Boolean): Modifier =
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-        drawBehind {
-            val radius = cornerRadius.toPx()
-            val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-                color = android.graphics.Color.TRANSPARENT
-            }
-            fun layer(blur: Dp, dy: Dp, alpha: Float) {
-                paint.setShadowLayer(blur.toPx(), 0f, dy.toPx(), Color.Black.copy(alpha = alpha).toArgb())
-                drawIntoCanvas { it.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, radius, radius, paint) }
-            }
-            layer(blur = 28.dp, dy = 10.dp, alpha = if (isDark) 0.45f else 0.10f)
-            layer(blur = 4.dp, dy = 1.dp, alpha = if (isDark) 0.30f else 0.05f)
+    drawBehind {
+        val radius = cornerRadius.toPx()
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.TRANSPARENT
         }
-    } else {
-        shadow(8.dp, RoundedCornerShape(cornerRadius), clip = false,
-            ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.10f))
+        fun layer(blur: Dp, dy: Dp, alpha: Float) {
+            paint.setShadowLayer(blur.toPx(), 0f, dy.toPx(), Color.Black.copy(alpha = alpha).toArgb())
+            drawIntoCanvas { it.nativeCanvas.drawRoundRect(0f, 0f, size.width, size.height, radius, radius, paint) }
+        }
+        layer(blur = 28.dp, dy = 10.dp, alpha = if (isDark) 0.45f else 0.10f)
+        layer(blur = 4.dp, dy = 1.dp, alpha = if (isDark) 0.30f else 0.05f)
     }
 
 @Composable

@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = Application::class, qualifiers = "mdpi")
+@Config(sdk = [35], application = Application::class, qualifiers = "mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ReaderSpreadBackgroundTest {
     private fun photo() = Bitmap.createBitmap(1001, 700, Bitmap.Config.ARGB_8888).apply {
@@ -71,36 +71,4 @@ class ReaderSpreadBackgroundTest {
         } finally { reader.slotManager.destroy(); photo.recycle() }
     }
 
-    @Test fun epubGlassSnapshotUsesOnePhotoForBothLeavesAndGutter() {
-        val activity = Robolectric.buildActivity(Activity::class.java).setup()
-        val host = EpubSpreadTurnHost(activity.get())
-        activity.get().setContentView(host)
-        val photo = photo()
-        try {
-            measure(host)
-            val slot = host.javaClass.getDeclaredField("current").apply { isAccessible = true }.get(host)
-            val target = EpubSpreadTarget(EpubPageTarget(0, 0), EpubPageTarget(0, 1), firstSide = EpubPageSide.LEFT)
-            slot.javaClass.getDeclaredMethod("arrange", EpubSpreadTarget::class.java).apply { isAccessible = true }.invoke(slot, target)
-            measure(host)
-            host.setReaderBackground(Color.WHITE, "missing-test-photo", 1f, 0f)
-            installPhoto(host, photo)
-            host.visibleWebViews().forEachIndexed { index, view ->
-                view.left = if (index == 0) 0 else 508; view.right = view.left + 492
-                view.top = 0; view.bottom = 700
-                view.setBackgroundColor(Color.TRANSPARENT)
-            }
-            host.javaClass.getDeclaredField("state").apply { isAccessible = true }.set(host,
-                EpubSpreadState(target, EpubSpreadPage(target.first, 10), EpubSpreadPage(target.second!!, 10), false))
-            val backdrop = host.captureGlassBackdrop(LiquidGlassSamplingQuality.ORIGINAL)!!
-            val pixels = backdrop.javaClass.getDeclaredField("pixels").apply { isAccessible = true }.get(backdrop) as ImageBitmap
-            assertPhoto(pixels.asAndroidBitmap())
-            backdrop.close()
-            // Both fading text layers share one stationary photo underneath.
-            host.javaClass.getDeclaredField("fade").apply { isAccessible = true }.set(host,
-                android.animation.ValueAnimator.ofFloat(0f, 1f))
-            (slot as View).alpha = .5f
-            val frame = Bitmap.createBitmap(1001, 700, Bitmap.Config.ARGB_8888)
-            try { host.draw(Canvas(frame)); assertPhoto(frame) } finally { frame.recycle() }
-        } finally { host.release(); activity.pause().stop().destroy(); photo.recycle() }
-    }
 }

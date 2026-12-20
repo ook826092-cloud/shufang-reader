@@ -55,11 +55,9 @@ import app.shufang.reader.data.local.entity.VocabularyWordEntity
         HighlightRuleExclusionEntity::class,
         ReadingJournalEventEntity::class,
         VocabularyWordEntity::class,
-        PersonalDictionaryEntryEntity::class,
-        app.shufang.reader.data.local.entity.SpaceReflectionEntity::class,
-        app.shufang.reader.data.local.entity.SpaceWallItemEntity::class
+        PersonalDictionaryEntryEntity::class
     ],
-    version = 33,
+    version = 34,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -76,6 +74,4 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun readingJournalDao(): ReadingJournalDao
     abstract fun vocabularyDao(): VocabularyDao
     abstract fun personalDictionaryDao(): PersonalDictionaryDao
-    abstract fun spaceReflectionDao(): app.shufang.reader.data.local.dao.SpaceReflectionDao
-    abstract fun spaceWallDao(): app.shufang.reader.data.local.dao.SpaceWallDao
 }

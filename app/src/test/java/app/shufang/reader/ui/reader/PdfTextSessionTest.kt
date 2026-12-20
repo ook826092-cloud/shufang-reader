@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [26, 29, 35], application = Application::class)
+@Config(sdk = [34, 35], application = Application::class)
 class PdfTextSessionTest {
     @Test fun actualPdfTextRotationsCropAndCacheWorkOnOldAndroid() = runBlocking {
         val context = RuntimeEnvironment.getApplication()

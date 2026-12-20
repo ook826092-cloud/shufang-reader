@@ -107,15 +107,6 @@ internal object ExcerptRenderer {
             else -> Color.rgb(56, 43, 40)
         }
         val secondary = ColorUtils.setAlphaComponent(foreground, 180)
-        val artwork = when (style) {
-            ExcerptStyle.ILLUSTRATION -> BitmapFactory.decodeResource(
-                context.resources, R.drawable.lumi_chan_secondary_background
-            )
-            ExcerptStyle.ILLUSTRATION_EDGE -> context.assets.open("excerpt_reading.png").use {
-                BitmapFactory.decodeStream(it)
-            }
-            else -> null
-        }
         val logoSource = context.assets.open("excerpt_logo.svg").bufferedReader().use { it.readText() }
         val logoPicture = SVG.getFromString(logoSource.replace("#FFFFFF", String.format(Locale.US, "#%06X", foreground and 0xFFFFFF)))
             .renderToPicture(106, 68)
@@ -217,17 +208,6 @@ internal object ExcerptRenderer {
                     canvas.drawColor(Color.argb(150, 15, 13, 12))
                 }
 
-                artwork?.let {
-                    // Artwork is a background decoration: it never changes any text positions.
-                    val regionHeight = minOf(540f, height * 0.52f)
-                    val sourceTop = if (style == ExcerptStyle.ILLUSTRATION) (it.height * 0.28f).toInt() else 0
-                    val scaledWidth = regionHeight * it.width / (it.height - sourceTop)
-                    val left = if (style == ExcerptStyle.ILLUSTRATION_EDGE) width - scaledWidth else (width - scaledWidth) / 2f
-                    val top = (height * 0.70f - regionHeight / 2f).coerceAtMost(height - regionHeight - 50f)
-                    canvas.drawBitmap(it, Rect(0, sourceTop, it.width, it.height),
-                        RectF(left, top, left + scaledWidth, top + regionHeight),
-                        Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { alpha = 105 })
-                }
                 if (style == ExcerptStyle.CLASSIC) {
                     val paint = Paint().apply { color = foreground; alpha = 180 }
                     canvas.drawRect(72f, 55f, 848f, 67f, paint)

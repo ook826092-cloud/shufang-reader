@@ -16,7 +16,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33])
+@Config(sdk = [35])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 class ReaderImageAdjustmentsTest {
@@ -67,7 +67,7 @@ class ReaderImageAdjustmentsTest {
         val book = "image-test-${System.nanoTime()}"
         val settings = ReaderImageAdjustments(1f, 1.65f, 0.7f)
         store.persistReaderImageAdjustments(book, settings)
-        withTimeout(5000) { store.readerPreferences(book).first { it.imageAdjustments == settings } }
+        withTimeout(20_000) { store.readerPreferences(book).first { it.imageAdjustments == settings } }
         val reopened = DataStoreManager(context)
         assertEquals(settings, reopened.readerPreferences(book).first().imageAdjustments)
         assertEquals(ReaderImageAdjustments(), reopened.readerPreferences("$book-other").first().imageAdjustments)

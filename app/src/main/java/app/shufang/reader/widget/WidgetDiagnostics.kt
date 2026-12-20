@@ -39,14 +39,12 @@ object WidgetDiagnostics {
                 "screenWidthPx" to metrics.widthPixels, "screenHeightPx" to metrics.heightPixels,
                 "screenWidthDp" to config.screenWidthDp, "screenHeightDp" to config.screenHeightDp,
                 "orientation" to config.orientation, "api" to Build.VERSION.SDK_INT))
-            if (Build.VERSION.SDK_INT >= 31) {
-                @Suppress("DEPRECATION")
-                val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty()
-                log("host_responsive_sizes", mapOf("widgetId" to id, "count" to sizes.size))
-                sizes.take(32).forEachIndexed { index, size ->
-                    log("host_responsive_size", mapOf("widgetId" to id, "index" to index,
-                        "widthDp" to size.width, "heightDp" to size.height))
-                }
+            @Suppress("DEPRECATION")
+            val sizes = options.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES).orEmpty()
+            log("host_responsive_sizes", mapOf("widgetId" to id, "count" to sizes.size))
+            sizes.take(32).forEachIndexed { index, size ->
+                log("host_responsive_size", mapOf("widgetId" to id, "index" to index,
+                    "widthDp" to size.width, "heightDp" to size.height))
             }
         }
     }

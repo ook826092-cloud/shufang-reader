@@ -10,11 +10,11 @@ import java.net.URI
 import java.net.URL
 
 /**
- * Remote notice and update checker.
+ * Remote update and policy checker.
  *
  * The app reads docs/app-config.json from this repository Raw URL at startup
- * or when the user manually checks for updates. This static file drives notice,
- * normal update, and forced update dialogs without a separate server.
+ * or when the user manually checks for updates. This static file drives normal
+ * update and forced update dialogs without a separate server.
  *
  * Config URL:
  * https://raw.githubusercontent.com/ook826092-cloud/shufang-reader/main/docs/app-config.json
@@ -44,17 +44,6 @@ object UpdateChecker {
 
     // Public models: keep fields compatible with the old update_config.json and the new app-config.json.
 
-    /** Remote notice config. */
-    data class NoticeConfig(
-        val id: String,
-        val enabled: Boolean,
-        val minVersionCode: Long,
-        val maxVersionCode: Long,
-        val title: String,
-        val message: String,
-        val imageUrl: String? = null
-    )
-
     /** Remote update config. */
     data class UpdateConfig(
         val latestVersion: String,
@@ -66,7 +55,6 @@ object UpdateChecker {
         val forceUpdateBelowVersionCode: Long,
         val termsVersion: Int,
         val privacyVersion: Int,
-        val notice: NoticeConfig?,
         val remoteFonts: List<RemoteFontConfig> = emptyList(),
         val blockedOpdsUrls: List<String> = emptyList(),
         /** Optional pre-release, offered only to [Channel.BETA] users. */
@@ -105,7 +93,6 @@ object UpdateChecker {
         val updateTitle: String = "",
         val updateMessage: String = "",
         val changelog: String = "",
-        val notice: NoticeConfig? = null,
         val hasTermsUpdate: Boolean = false,
         val termsVersion: Int = 0,
         val hasPrivacyUpdate: Boolean = false,
@@ -132,7 +119,6 @@ object UpdateChecker {
             val cacheBustedUrl = "$CONFIG_URL?t=${System.currentTimeMillis() / (60 * 60 * 1000)}"
             val json = JSONObject(openJsonConnection(cacheBustedUrl))
             val updateJson = json.optJSONObject("update")
-            val noticeJson = json.optJSONObject("notice")
 
             UpdateConfig(
                 latestVersion = updateJson.optStringCompat(
@@ -164,7 +150,6 @@ object UpdateChecker {
                 ),
                 termsVersion = json.optInt("terms_version", 0),
                 privacyVersion = json.optInt("privacy_version", 0),
-                notice = parseNotice(noticeJson),
                 remoteFonts = parseRemoteFonts(json.optJSONArray("fonts")),
                 blockedOpdsUrls = json.optJSONArray("blocked_opds_urls")?.let { array ->
                     (0 until array.length()).mapNotNull { index ->
@@ -239,27 +224,6 @@ object UpdateChecker {
         )
     }
 
-    internal fun parseNotice(json: JSONObject?): NoticeConfig? {
-        if (json == null) return null
-        val id = json.optString("id", "").trim()
-        val title = json.optString("title", "").trim()
-        val message = json.optString("message", "").trim()
-        if (id.isBlank() || title.isBlank() || message.isBlank()) return null
-        return NoticeConfig(
-            id = id,
-            enabled = json.optBoolean("enabled", false),
-            minVersionCode = json.optLong("min_version_code", 0L),
-            maxVersionCode = json.optLong("max_version_code", Long.MAX_VALUE),
-            title = title,
-            message = message,
-            imageUrl = (json.opt("image_url") as? String)?.trim()?.takeIf { value ->
-                val uri = runCatching { URI(value) }.getOrNull()
-                uri != null && uri.scheme.equals("https", ignoreCase = true) &&
-                    uri.host != null && uri.userInfo == null
-            }
-        )
-    }
-
     private fun parseRemoteFonts(array: JSONArray?): List<RemoteFontConfig> {
         if (array == null) return emptyList()
         return (0 until array.length()).mapNotNull { index ->
@@ -299,7 +263,7 @@ object UpdateChecker {
     }
 
     /**
-     * Evaluate whether current local state should show update, notice, or policy dialogs.
+     * Evaluate whether current local state should show update or policy dialogs.
      *
      * @param currentVersion     Current app versionName; fallback only when versionCode is unavailable.
      * @param currentVersionCode Current app versionCode; preferred for update comparison.
@@ -338,11 +302,6 @@ object UpdateChecker {
 
         val hasTermsUpdate = config.termsVersion > acceptedTerms
         val hasPrivacyUpdate = config.privacyVersion > acceptedPrivacy
-        val eligibleNotice = config.notice?.takeIf { notice ->
-            notice.enabled &&
-                    currentVersionCode >= notice.minVersionCode &&
-                    currentVersionCode <= notice.maxVersionCode
-        }
 
         return CheckResult(
             hasAppUpdate = hasAppUpdate || isForceUpdate,
@@ -353,7 +312,6 @@ object UpdateChecker {
             updateTitle = beta?.title ?: config.updateTitle,
             updateMessage = beta?.message ?: config.updateMessage,
             changelog = beta?.changelog ?: config.changelog,
-            notice = eligibleNotice,
             hasTermsUpdate = hasTermsUpdate,
             termsVersion = config.termsVersion,
             hasPrivacyUpdate = hasPrivacyUpdate,

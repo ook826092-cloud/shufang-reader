@@ -149,7 +149,7 @@ fun HiddenLibraryScreen(
     }
 
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
-    val blurAllowed = !LocalEInkMode.current && !LocalReduceTransparency.current && android.os.Build.VERSION.SDK_INT >= 31
+    val blurAllowed = !LocalEInkMode.current && !LocalReduceTransparency.current
     val backdrop = rememberLayerBackdrop()
 
     Box(modifier.fillMaxSize().background(AppColors.PageBg)) {

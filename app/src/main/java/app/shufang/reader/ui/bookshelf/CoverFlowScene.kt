@@ -192,7 +192,7 @@ internal fun CoverFlowScene(
         val range = remember(center, shown.size) { CoverFlowPhysics.visibleRange(center.toFloat(), shown.size) }
         val order = remember(range, orderBucket) { range.sortedByDescending { abs(it - (orderBucket / 2f + 0.25f)) } }
         val blurEffects = remember(density, motionEnabled, reduceTransparency) {
-            if (Build.VERSION.SDK_INT >= 31 && motionEnabled && !reduceTransparency) {
+            if (motionEnabled && !reduceTransparency) {
                 List(13) { step ->
                     if (step == 0) null else android.graphics.RenderEffect.createBlurEffect(
                         step * 0.25f * density.density, step * 0.25f * density.density,

@@ -1502,7 +1502,6 @@
     <string name="policy_update_accept">Agree and continue</string>
     <string name="policy_update_decline">Decline and exit</string>
     <string name="policy_update_view_content">View updated content</string>
-    <string name="remote_notice_acknowledge">Got it</string>
     <string name="latest_label">Latest</string>
     <string name="font_monospace">Monospace</string>
     <string name="cache_cleared">Cache cleared</string>

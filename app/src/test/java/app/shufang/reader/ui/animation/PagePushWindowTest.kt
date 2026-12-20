@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28, 35], application = Application::class)
+@Config(sdk = [34, 35], application = Application::class)
 class PagePushWindowTest {
     @Test fun navigationPagesInheritTheSystemWindowAnimations() {
         val application = RuntimeEnvironment.getApplication()
@@ -63,15 +63,13 @@ class PagePushWindowTest {
         PagePushTransitions.onActivityResumed(parent)
         val child = activity(page = true)
         val scene = PagePushTransitions.scene(child)!!
-        if (Build.VERSION.SDK_INT >= 30) {
-            assertTrue(scene.moving)
-            assertEquals(0f, scene.progress, 0f)
-            assertSame(scene, PagePushTransitions.scene(parent)!!.coveredBy)
-            for (i in 0..100) {
-                scene.progress = i / 100f
-                assertEquals(1f - i / 100f, pagePushOffset(scene.progress, false), 0.0001f)
-                assertEquals(-0.25f * i / 100f, pagePushOffset(scene.progress, true), 0.0001f)
-            }
+        assertTrue(scene.moving)
+        assertEquals(0f, scene.progress, 0f)
+        assertSame(scene, PagePushTransitions.scene(parent)!!.coveredBy)
+        for (i in 0..100) {
+            scene.progress = i / 100f
+            assertEquals(1f - i / 100f, pagePushOffset(scene.progress, false), 0.0001f)
+            assertEquals(-0.25f * i / 100f, pagePushOffset(scene.progress, true), 0.0001f)
         }
         PagePushTransitions.onActivityDestroyed(child)
         assertNull(PagePushTransitions.scene(parent)!!.coveredBy)

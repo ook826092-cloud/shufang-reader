@@ -44,7 +44,7 @@ import kotlinx.coroutines.runBlocking
 import kotlin.math.ceil
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33, 35], application = Application::class)
+@Config(sdk = [35], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ReaderPunctuationLayoutTest {
     private val context get() = RuntimeEnvironment.getApplication()

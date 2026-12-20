@@ -124,7 +124,7 @@ internal class GlassSelectionLens(
     private var animator: ValueAnimator? = null
     private val lens = object : View(host.context) {
         init {
-            if (android.os.Build.VERSION.SDK_INT >= 29) isForceDarkAllowed = false
+            isForceDarkAllowed = false
         }
         override fun onDraw(canvas: Canvas) {
             val image = front ?: return

@@ -22,7 +22,6 @@ internal class GateSystemAuth(private val context: Context) {
     private var signal: CancellationSignal? = null
 
     fun biometric(onSuccess: () -> Unit, onLockout: (CharSequence) -> Unit) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
         cancel()
         signal = HiddenLibraryBiometrics.authenticate(
             context = context,
@@ -65,20 +64,9 @@ internal fun rememberDeviceCredentialCheck(
 ): () -> Unit {
     val context = LocalContext.current
     val confirmed by rememberUpdatedState(onConfirmed)
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        if (result.resultCode == Activity.RESULT_OK) confirmed()
-    }
     return {
         val title = context.getString(R.string.passcode_reset_prompt_title)
-        when {
-            !HiddenLibraryBiometrics.isDeviceSecure(context) -> onUnavailable()
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> auth.deviceCredential(title) { confirmed() }
-            else -> {
-                @Suppress("DEPRECATION")
-                val intent = context.getSystemService(KeyguardManager::class.java)
-                    ?.createConfirmDeviceCredentialIntent(title, null)
-                if (intent == null) onUnavailable() else runCatching { launcher.launch(intent) }.onFailure { onUnavailable() }
-            }
-        }
+        if (!HiddenLibraryBiometrics.isDeviceSecure(context)) onUnavailable()
+        else auth.deviceCredential(title) { confirmed() }
     }
 }

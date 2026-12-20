@@ -16,14 +16,8 @@ import androidx.annotation.RequiresApi
 object HiddenLibraryBiometrics {
 
     fun isAvailable(context: Context): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return false
         val manager = context.getSystemService(BiometricManager::class.java) ?: return false
-        val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
-        } else {
-            @Suppress("DEPRECATION")
-            manager.canAuthenticate()
-        }
+        val result = manager.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
         return result == BiometricManager.BIOMETRIC_SUCCESS
     }
 
@@ -54,9 +48,7 @@ object HiddenLibraryBiometrics {
             .setTitle(title)
             .setConfirmationRequired(false)
             .setNegativeButton(negativeText, executor) { _, _ -> finish { onFallback(null) } }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            builder.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
-        }
+        builder.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
         val signal = CancellationSignal()
         builder.build().authenticate(signal, executor, object : BiometricPrompt.AuthenticationCallback() {
             override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {

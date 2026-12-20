@@ -36,7 +36,7 @@ import org.robolectric.shadows.ShadowMediaPlayer.State
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], shadows = [SystemTtsEngineTest.RecordingTts::class])
+@Config(sdk = [35], shadows = [SystemTtsEngineTest.RecordingTts::class])
 class SystemTtsEngineTest {
     @Test
     fun nativeMediaRoutingPlaysOnceAcrossSentencesAndPagesAndRearmsOnPauseErrorAndStop() = runTest {

@@ -102,16 +102,6 @@ internal fun EpubImagePreviewOverlay(
         loadFinished = true
     }
 
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            saveRequestToken++
-        } else {
-            Toast.makeText(context, R.string.epub_image_storage_permission_denied, Toast.LENGTH_SHORT).show()
-        }
-    }
-
     LaunchedEffect(saveRequestToken) {
         if (saveRequestToken <= 0 || saving) return@LaunchedEffect
         val image = resource ?: return@LaunchedEffect
@@ -263,20 +253,7 @@ internal fun EpubImagePreviewOverlay(
                 .clip(CircleShape)
                 .background(Color.White)
                 .clickable(enabled = resource != null && !saving) {
-                    if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
-                        ContextCompat.checkSelfPermission(
-                            context,
-                            Manifest.permission.WRITE_EXTERNAL_STORAGE
-                        ) != PackageManager.PERMISSION_GRANTED
-                    ) {
-                        runCatching {
-                            permissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                        }.onFailure {
-                            Toast.makeText(context, R.string.epub_image_save_failed, Toast.LENGTH_SHORT).show()
-                        }
-                    } else {
-                        saveRequestToken++
-                    }
+                    saveRequestToken++
                 },
             contentAlignment = Alignment.Center
         ) {
@@ -302,38 +279,24 @@ private fun saveEpubImageToGallery(context: Context, resource: EpubResource): Bo
     val extension = extensionForImage(resource.mediaType, resource.path)
     val displayName = "Shufang_${System.currentTimeMillis()}.$extension"
     return runCatching {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            val values = ContentValues().apply {
-                put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
-                put(MediaStore.Images.Media.MIME_TYPE, resource.mediaType)
-                put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Shufang")
-                put(MediaStore.Images.Media.IS_PENDING, 1)
-            }
-            val resolver = context.contentResolver
-            val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
-                ?: error("Unable to create MediaStore item")
-            try {
-                resolver.openOutputStream(uri, "w")?.use { it.write(resource.bytes) }
-                    ?: error("Unable to open MediaStore output")
-                values.clear()
-                values.put(MediaStore.Images.Media.IS_PENDING, 0)
-                resolver.update(uri, values, null, null)
-            } catch (error: Throwable) {
-                resolver.delete(uri, null, null)
-                throw error
-            }
-        } else {
-            @Suppress("DEPRECATION")
-            val pictures = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
-            val directory = File(pictures, "Shufang").apply { mkdirs() }
-            val output = File(directory, displayName)
-            output.writeBytes(resource.bytes)
-            MediaScannerConnection.scanFile(
-                context,
-                arrayOf(output.absolutePath),
-                arrayOf(resource.mediaType),
-                null
-            )
+        val values = ContentValues().apply {
+            put(MediaStore.Images.Media.DISPLAY_NAME, displayName)
+            put(MediaStore.Images.Media.MIME_TYPE, resource.mediaType)
+            put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/Shufang")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
+        }
+        val resolver = context.contentResolver
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+            ?: error("Unable to create MediaStore item")
+        try {
+            resolver.openOutputStream(uri, "w")?.use { it.write(resource.bytes) }
+                ?: error("Unable to open MediaStore output")
+            values.clear()
+            values.put(MediaStore.Images.Media.IS_PENDING, 0)
+            resolver.update(uri, values, null, null)
+        } catch (error: Throwable) {
+            resolver.delete(uri, null, null)
+            throw error
         }
         true
     }.getOrElse { false }

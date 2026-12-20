@@ -34,7 +34,7 @@
 - **工程稳健高性能**：冷启动、翻页、长 Markdown 流式渲染与列表滚动逐帧流畅；沿用并扩展 `:benchmark` 与 Baseline Profile。
 - **可接手性**：任何新贡献者按 `README.md` → 本文档 → 主文档即可在 30 分钟内定位目录、跑通门禁、开第一个 PR。
 
-**北极星指标（M3 验收）**：中端机冷启动 ≤ 1.5s、书架滚动掉帧率 < 1%、10 万字 Markdown 首屏 < 1.2s、EPUB 翻页 p95 < 32ms、release APK 体积显著小于上游基线（目标 ≤ 18 MB，按 ABI 拆分单包）。
+**北极星指标（M3 验收）**：中端机冷启动 ≤ 1.5s、书架滚动掉帧率 < 1%、10 万字 Markdown 首屏 < 1.2s、EPUB 翻页 p95 < 32ms、release APK 体积显著小于上游基线（目标 ≤ 18 MB，仅 `arm64-v8a` 单包）。
 
 ---
 
@@ -141,6 +141,8 @@
 > 每个 PR 单一职责、可独立回滚；合入前必须过 `ci.yml` 静态检查门禁。`✅` = 一期必做。
 >
 > **M0 首批已落地（2026-12-20）**：① MinerU 整批清理（`mineru/**`、`MineruPdfConversionWorker.kt`、`MineruSettingsScreen.kt`、`MineruEpubBuilderTest.kt` 删除；ReaderViewModel / RasterReaderScreen / SettingsViewModel / PdfConversionManager / DataStore / PortableSnapshotManager / 8 语言字符串 / 隐私条款页 / 备份规则 / baseline profile 引用清零）；② 接入 `io.github.feice11:mochi-compose:0.6.6` + `mochi-icons` + `mochi-ios`，新建 `app/src/main/java/com/huangder/lumibooks/shufang/design/ShufangTheme.kt` 与 `ShufangFonts.kt`；③ `app/build.gradle.kts` 环境变量 release 签名；④ `ci.yml` / `release.yml` 升级并在 GitHub Actions 实测（首轮实测发现上游 Compose/Robolectric 单测依赖 debug 的 `ui-test-manifest` 与 `BuildConfig.DEBUG` 追踪、SDK 36 沙箱需 Java 21，故静态检查 = `compileReleaseKotlin` + `lintRelease`，JVM 单元测试跑 `testDebugUnitTest`，仍不产出任何 APK）。M0 其余项（backdrop / haze / LiquidGlass / 原生 Markdown 管线、`premiumEdition` 门控、`NOTICE-SHUFANG.md`、M0-2 包路径原子重命名、图标启动页换装）见下文与 `SHUFANG_MODIFICATIONS.md`。
+>
+> **M0 大瘦身与大版本门槛（2026-12-20，`chore/m2-deep-slim-and-minsdk33`）**：整根移除 Lumi Space 隐藏手帐墙（`ui/space/**` 全部源码、Room 表与 DAO、备份快照/WebDAV 同步字段、8 语言 `space_*` 字符串、贴纸资产与 Space 专属测试），删除上游吉祥物旧图（`lumi_chan_background.png`、`lumi_chan_secondary_background.png`、`excerpt_reading.png`，合计约 4.4 MB）与无用运营残留，**`minSdk` 26 → 34（Android 14+）** 并清理全部 Android 8–13 兼容死代码（仅保留 API 35/36+ 判断）；`app/build.gradle.kts` 与 `release.yml` 改为只编译单一 **`arm64-v8a`** release APK（移除 `armeabi-v7a` / `x86` / `x86_64` 拆分与通用包）。
 
 ### M0 · 基线清理与工程骨架（第 1 周，约 4–6 个 PR）
 
@@ -191,7 +193,7 @@
 |---|---|---|---|
 | M3-1 ✅ | 性能包：启动、书架滚动、WebView 首屏、翻页、长文分块渲染剖析与修复 | `app/src/main/**`、`:benchmark` | 达标 §1 北极星指标；无新增 ANR |
 | M3-2 ✅ | Baseline Profile 重新生成并接入 `release` 构建 | `app/src/release/generated/baselineProfiles/**`、`benchmark/**` | 冷启动与关键路径可测改善 |
-| M3-3 ✅ | 体积与资源治理：ABI 拆分、未用资源 / 语言裁剪、字体按需下载验证 | `app/build.gradle.kts`、`res/**` | release APK 目标 ≤ 18 MB（单 ABI） |
+| M3-3 ✅ | 体积与资源治理：单一 `arm64-v8a` ABI、未用资源 / 语言裁剪、字体按需下载验证 | `app/build.gradle.kts`、`res/**` | release APK 目标 ≤ 18 MB（单一 `arm64-v8a` 包） |
 | M3-4 ✅ | 发布准备：版本号、变更日志、`v1.0.0` tag 触发 `release.yml`、签名 Secrets 四位齐全 | `.github/workflows/release.yml`、`docs/**`、`README.md` | Actions `static-checks` → `build-release` 全绿，产出已签名 release APK |
 | M3-5 ✅ | 接手交接：更新 `README.md`、`SHUFANG_MODIFICATIONS.md`、`docs/README.md` 与本文档 | 根目录文档、`docs/README.md` | 新人 30 分钟可跑通门禁与构建 |
 
@@ -200,7 +202,7 @@
 ## 4. CI/CD 与工程可维护性死线
 
 1. **静态检查门禁**：`.github/workflows/ci.yml` 的 `static-checks` job 为唯一门禁入口（`push main` / `pull_request` / `workflow_call` / `workflow_dispatch`）。先执行 `.github/scripts/check-baseline.sh`（合规文件、来源记录、CI 结构、签名文件、密钥泄露模式、**品牌残留扫描与 XML 语法校验**），再配置 JDK 21 + Gradle 缓存并运行 `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testDebugUnitTest --continue`（release 编译 + Lint 静态检查；3,500+ JVM 单元测试沿用上游配置跑 debug 单元测试变体，不产出任何 APK）。
-2. **只编 `release` APK**：`release.yml` 仅 `workflow_dispatch`（可选 `tag` 输入，留空自动取 `versionName` 加 `v`）或 `v*` tag 触发；`build-release` 以 `needs: static-checks` 强依赖门禁（并 `uses: ./.github/workflows/ci.yml`）；只执行 `./gradlew :app:assembleRelease`；**严禁 `assembleDebug` 等 debug APK 构建任务**（`ci.yml` 的 `testDebugUnitTest` 仅 JVM 单元测试，不产出 APK）；产物只来自 `app/build/[oss|official]/outputs/apk/release/*.apk`（自定义 buildDirectory，脚本自动定位），整理为 `shufang-reader-release.apk` + ABI 拆分包 + `SHA256SUMS.txt`，验签后自动发布 GitHub Release 并挂载附件，正文读取 `CHANGELOG.md` 最新对应版本章节（发版前必须先更新 `CHANGELOG.md`）。
+2. **只编 `release` APK**：`release.yml` 仅 `workflow_dispatch`（可选 `tag` 输入，留空自动取 `versionName` 加 `v`）或 `v*` tag 触发；`build-release` 以 `needs: static-checks` 强依赖门禁（并 `uses: ./.github/workflows/ci.yml`）；只执行 `./gradlew :app:assembleRelease`；**严禁 `assembleDebug` 等 debug APK 构建任务**（`ci.yml` 的 `testDebugUnitTest` 仅 JVM 单元测试，不产出 APK）；产物只来自 `app/build/[oss|official]/outputs/apk/release/*.apk`（自定义 buildDirectory，脚本自动定位），且只允许单一 `arm64-v8a` APK，整理为 `shufang-reader-release.apk` + `SHA256SUMS.txt`，验签后自动发布 GitHub Release 并挂载附件，正文读取 `CHANGELOG.md` 最新对应版本章节（发版前必须先更新 `CHANGELOG.md`）。
 3. **签名 Secrets 管理**：仅存 GitHub Encrypted Secrets——`SIGNING_KEYSTORE_BASE64`、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD`（**2026-12-20 已 4/4 配齐**）；`app/build.gradle.kts` 从环境变量 `SIGNING_KEYSTORE_PATH` / `SIGNING_STORE_PASSWORD` / `SIGNING_KEY_ALIAS` / `SIGNING_KEY_PASSWORD` 读取签名配置（本地缺失时跳过签名）；keystore 只在 runner 临时目录 `$RUNNER_TEMP` 还原，步骤末尾 `if: always()` 删除，绝不写入仓库文件或日志；`.gitignore` 禁止 `*.jks` / `*.keystore` / `*.p12` / `签名说明.txt` / `keystore.properties`。
 4. **锁版本纪律**：Gradle 依赖与版本目录统一锁定；前端资源（foliate-js、PDF.js、marked、KaTeX、Pele、highlight.js、DOMPurify、mammoth、JSZip）锁精确版本并抄录到 `assets/reader/versions.json` 与 `NOTICE-SHUFANG.md`；禁止使用 `+` 动态版本与 `SNAPSHOT`。
 5. **改动登记**：凡改上游文件，文件头加 `Modified by 随身书房 (YYYY-MM-DD): 摘要`，并在 `SHUFANG_MODIFICATIONS.md` 追加记录；Apache-2.0 的 `LICENSE` / `NOTICE` / `NOTICE.txt` 永不删改。
@@ -275,7 +277,7 @@
 | # | 事项 | 现状 / 风险 | 负责人 / 下一步 |
 |---|---|---|---|
 | 1 | ✅ 签名 Secrets（4/4） | 2026-12-20 已全部配置：`SIGNING_KEYSTORE_BASE64`、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD`；`app/build.gradle.kts` 已从环境变量接入 `signingConfigs.release`，`release.yml` 还原临时 keystore 并校验 `apksigner verify`。 | 运行 `release.yml`（手动触发或 `v*` tag）产出已签名 `shufang-reader-release.apk` |
-| 2 | 内部 Kotlin/Java 包路径 `com.huangder.lumibooks` 与 `namespace` | 本轮已把 `applicationId`、Authority、`app_name`、用户可见文案 / URL / 资源 / 文档全部切换为「随身书房 / `app.shufang.reader`」，但**包路径 + `namespace` + 类名（`Lumi*` 标识符）保留**：全仓 1,700+ 文件、JNI 符号 `Java_com_huangder_lumibooks_*`、Hilt/Room 生成代码与 `baseline-prof.txt` 均依赖它，无 Gradle 可编译环境下改名极易留下半吊子断裂。**留待 M0-2 在可编译 CI 环境一次原子 PR 完成**（或经评估长期保留 `namespace` 仅作来源署名，须同步更新合规说明）。 | M0-2 PR；在那之前禁止零散改包路径 |
+| 2 | ✅ 内部 Kotlin/Java 包路径与 `namespace` | **已完成（2026-12-20 M0-2，PR #9）**：内部包路径、Gradle `namespace`、Manifest、JNI 符号、ProGuard、Baseline Profile 与 lint baseline 已一次性原子切换为 `app.shufang.reader`，旧源码包名零残留；仅 `LICENSE` / `NOTICE` / `NOTICE.txt` / `UPSTREAM.md` 保留 Apache-2.0 合法归属声明。 | 保持现状，新代码一律使用 `app.shufang.reader` |
 | 3 | `Lumi_Books` 公开仓与闭源版边界 | 仅使用 Apache-2.0 公开基线；`app/src/premium/` 被 `.gitignore` 排除；不得获取 / 复原 / 引用官方版私有模块；上游 `NOTICE` 声明公开仓只含 base edition。 | 所有 PR 遵守；合规脚本持续校验 |
 | 4 | 开发文档附录 E 待确认小项 | 主文档 [`随身书房_Android_完整开发文档_v1.0.md`](随身书房_Android_完整开发文档_v1.0.md) 附录 E 中仍有若干待用户确认的交互细节（如书摘卡片导出样式、TTS 默认引擎等）。 | 开发中按默认值推进，遇到阻塞项由主 Agent 与用户确认 |
 | 5 | 更新检查与词典源仍指向可配置状态 | 本轮已把 `UpdateChecker` 指向本仓库 `docs/app-config.json`（该上游配置已删除，当前检查返回空 → 不弹更新）；内置词典 `assets/dictionaries/catalog.json` 的词库下载地址仍指向上游 GitHub Releases（功能数据，非品牌）。 | M0 评估自建更新配置与词典镜像，或在保留文件头注明来源 |

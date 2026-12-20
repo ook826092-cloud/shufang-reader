@@ -1060,8 +1060,7 @@ internal fun Modifier.bookReaderLibraryLayer(
         // Half-dp steps reuse effects in both directions instead of allocating one per frame.
         val step = (BookReaderMotion.LIBRARY_BLUR_DP * 2f * progress).roundToInt().coerceIn(0, 36)
         // Avoid rasterizing a full-screen blur alongside EPUB's first WebView frames.
-        renderEffect = if (allowBlur && !transition.preparesReaderInMotion &&
-            step > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        renderEffect = if (allowBlur && !transition.preparesReaderInMotion && step > 0) {
             effects[step] ?: RenderEffect.createBlurEffect(
                 step * 0.5f * density, step * 0.5f * density, Shader.TileMode.CLAMP
             ).asComposeRenderEffect().also { effects[step] = it }
@@ -1083,10 +1082,6 @@ internal fun BookReaderLibraryLayer(
     // Insets can arrive after the first composition, so wait for attachment and sample
     // again on the next frames instead of permanently falling back to square corners.
     LaunchedEffect(view, density, configuration) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-            transition.screenCornerRadiiDp = ScreenCornerRadii.uniform(0f)
-            return@LaunchedEffect
-        }
         while (!view.isAttachedToWindow) withFrameNanos { }
         withFrameNanos { }
         var radii = screenCornerRadiiPx(view)

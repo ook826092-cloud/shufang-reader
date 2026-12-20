@@ -28,9 +28,7 @@ class ReaderTypefaceResolverInstrumentedTest {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val resolved = resolveReaderTypeface(context, "sans_serif", null, 700)
 
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-            assertEquals(700, resolved.typeface.weight)
-        }
+        assertEquals(700, resolved.typeface.weight)
         assertTrue(!resolved.fakeBold)
     }
 

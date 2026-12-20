@@ -84,8 +84,6 @@ import app.shufang.reader.ui.components.ExternalImportFolder
 import app.shufang.reader.ui.components.LiquidGlassDialogHost
 import app.shufang.reader.ui.components.rememberLocalNetworkPermissionGate
 import app.shufang.reader.ui.components.PolicyUpdateDialog
-import app.shufang.reader.ui.components.RemoteNoticeDialog
-import app.shufang.reader.domain.model.ReceivedNotice
 import app.shufang.reader.ui.components.WebdavSyncUpgradeDialog
 import app.shufang.reader.ui.settings.DetailActivity
 import app.shufang.reader.ui.settings.BundledPolicy
@@ -266,8 +264,6 @@ class MainActivity : ComponentActivity() {
     /** Pending app update dialog; non-null means show it after startup. */
     private var pendingAppUpdate by mutableStateOf<PendingAppUpdate?>(null)
 
-    /** Pending remote notice dialog; non-null means show it after startup. */
-    private var pendingRemoteNotice by mutableStateOf<UpdateChecker.NoticeConfig?>(null)
     /** Pending terms/privacy policy update dialog; non-null means show it after startup. */
     private var pendingPolicyUpdate by mutableStateOf<PendingPolicyUpdate?>(null)
 
@@ -1032,7 +1028,6 @@ class MainActivity : ComponentActivity() {
                         val canShowStartupDialog = !onReaderRoute && !showSplash
                         val globalGlassDialogVisible = canShowStartupDialog && (
                             pendingAppUpdate != null ||
-                                pendingRemoteNotice != null ||
                                 policyDialog != null ||
                                 pendingWebdavSyncUpgrade ||
                                 // 外部导入询问弹窗也是玻璃容器，同样需要在它显示期间捕获主内容，
@@ -1108,10 +1103,9 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                    // Startup dialog priority: app update > notice > policy > sync upgrade.
+                    // Startup dialog priority: app update > policy > sync upgrade.
                     // 阅读页不渲染启动弹窗，避免 layerBackdrop 切换导致内容闪烁。
                     val appUpdate = pendingAppUpdate
-                    val remoteNotice = pendingRemoteNotice
                     when {
                         canShowStartupDialog && appUpdate != null -> {
                             AppUpdateDialog(
@@ -1136,14 +1130,6 @@ class MainActivity : ComponentActivity() {
                                         pendingAppUpdate = null
                                     }
                                 }
-                            )
-                        }
-                        canShowStartupDialog && remoteNotice != null -> {
-                            RemoteNoticeDialog(
-                                title = remoteNotice.title,
-                                message = remoteNotice.message,
-                                imageUrl = remoteNotice.imageUrl,
-                                onConfirm = { acknowledgeStartupNotice(remoteNotice.id) }
                             )
                         }
                         canShowStartupDialog && policyDialog != null -> {
@@ -1247,27 +1233,7 @@ class MainActivity : ComponentActivity() {
         return (uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     }
 
-    private fun acknowledgeStartupNotice(id: String) {
-        pendingRemoteNotice = null
-        lifecycleScope.launch { dataStoreManager.acknowledgeNotice(id) }
-    }
-
-    private suspend fun archiveStartupNotice(
-        id: String,
-        title: String,
-        message: String,
-        imageUrl: String? = null
-    ) {
-        try {
-            dataStoreManager.recordReceivedNotice(
-                ReceivedNotice(id, title, message, System.currentTimeMillis(), imageUrl)
-            )
-        } catch (error: IOException) {
-            Log.w("MainActivity", "Failed to save startup notice history", error)
-        }
-    }
-
-    /** Load the remote configuration (update / notice / policy versions). */
+    /** Load the remote configuration (update / policy versions). */
     private fun performStartupUpdateCheck() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -1281,7 +1247,6 @@ class MainActivity : ComponentActivity() {
                     }
                     dataStoreManager.hasAcceptedBundledPolicies.first { it }
                 }
-                val acknowledgedNoticeIds = dataStoreManager.acknowledgedNoticeIds.first()
                 val config = UpdateChecker.fetchUpdateConfig() ?: return@launch
                 val packageInfo = try {
                     packageManager.getPackageInfo(packageName, 0)
@@ -1303,9 +1268,6 @@ class MainActivity : ComponentActivity() {
                     channel = updateChannel
                 )
 
-                val remoteNotice = result.notice
-                remoteNotice?.let { archiveStartupNotice(it.id, it.title, it.message, it.imageUrl) }
-
                 val nextAppUpdate = result
                     .takeIf {
                         it.hasAppUpdate && !(
@@ -1326,8 +1288,6 @@ class MainActivity : ComponentActivity() {
                             isBeta = it.isBeta
                         )
                     }
-                val nextNotice = remoteNotice
-                    ?.takeIf { it.id !in acknowledgedNoticeIds }
                 val nextPolicy = if (result.hasTermsUpdate || result.hasPrivacyUpdate) {
                     PendingPolicyUpdate(
                         hasTermsUpdate = result.hasTermsUpdate,
@@ -1341,7 +1301,6 @@ class MainActivity : ComponentActivity() {
 
                 withContext(Dispatchers.Main) {
                     pendingAppUpdate = nextAppUpdate
-                    pendingRemoteNotice = nextNotice
                     pendingPolicyUpdate = nextPolicy
                 }
             } catch (_: Exception) {

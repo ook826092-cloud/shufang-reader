@@ -24,7 +24,7 @@
 ## CI/CD 门禁说明（摘要）
 
 - **静态检查门禁**：`.github/workflows/ci.yml` 的 `static-checks` job 负责仓库基线合规校验与 `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testDebugUnitTest`（release 编译 + Lint 静态检查；JVM 单元测试按上游配置运行 debug 单元测试变体，不产出 APK）；任何 APK 编译 job 必须以 `needs:` 强依赖该门禁。
-- **只编译 release APK**：`.github/workflows/release.yml` 仅在手动 `workflow_dispatch` 或推送 `v*` tag 时触发，必须先通过 `ci.yml` 静态检查门禁，且只执行 `./gradlew assembleRelease`，严禁在 GitHub Actions 中构建 debug APK。
+- **只编译 release APK**：`.github/workflows/release.yml` 仅在手动 `workflow_dispatch` 或推送 `v*` tag 时触发，必须先通过 `ci.yml` 静态检查门禁，且只执行 `./gradlew assembleRelease`，严禁在 GitHub Actions 中构建 debug APK；产物为单一 `arm64-v8a` release APK。
 - **签名 Secrets**：`SIGNING_KEYSTORE_BASE64`、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD`（2026-12-20 已 4/4 配齐）；详见根目录 `README.md` §6。
 
 ## 维护规则

@@ -47,8 +47,6 @@ class ScheduledBackupWorker @AssistedInject constructor(
             .setProgress(0, 0, true)
             .setOngoing(true)
             .build()
-        return if (Build.VERSION.SDK_INT >= 29) {
-            ForegroundInfo(61527, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        } else ForegroundInfo(61527, notification)
+        return ForegroundInfo(61527, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
     }
 }

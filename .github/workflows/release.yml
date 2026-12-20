@@ -11,7 +11,8 @@
 #     也不使用会同时产出 debug 包的聚合任务；
 #   - 签名材料只从 GitHub Encrypted Secrets 临时还原到 `$RUNNER_TEMP`，步骤末尾（if: always()）
 #     删除临时 keystore，绝不写入仓库文件或日志；
-#   - 产物整理为 `shufang-reader-release.apk`（通用包）+ ABI 拆分包 + SHA256SUMS.txt 后上传，
+#   - 只编译单一 `arm64-v8a` ABI 的 release APK（不再拆分 armeabi-v7a / x86 / x86_64）；
+#   - 产物整理为 `shufang-reader-release.apk` + SHA256SUMS.txt 后上传，
 #     并自动发布为 GitHub Release（把签名 APK 作为 Release 附件挂载；正文优先读取 CHANGELOG.md
 #     中与发布 tag 对应的版本章节，未匹配时取最新章节）；
 #   - 触发方式：push `v*` tag（tag 即发布版本），或 workflow_dispatch 并可选填写 `tag` 输入
@@ -155,43 +156,22 @@ jobs:
             exit 1
           fi
           mapfile -t APKS < <(find "$APK_DIR" -maxdepth 1 -name '*.apk' | sort)
-          if [ "${#APKS[@]}" -eq 0 ]; then
-            echo "::error::assembleRelease 未产出任何 APK"
+          if [ "${#APKS[@]}" -ne 1 ]; then
+            echo "::error::assembleRelease 应只产出一个 arm64-v8a release APK，实际 ${#APKS[@]} 个"
+            printf '  %s\n' "${APKS[@]:-}"
             exit 1
           fi
-          MAIN_APK=""
-          for apk in "${APKS[@]}"; do
-            if [ "$(basename "$apk")" = "app-universal-release.apk" ]; then
-              MAIN_APK="$apk"
-            fi
-          done
-          if [ -z "$MAIN_APK" ] && [ "${#APKS[@]}" -eq 1 ]; then
-            MAIN_APK="${APKS[0]}"
-          fi
-          if [ -z "$MAIN_APK" ]; then
-            for apk in "${APKS[@]}"; do
-              if [ "$(basename "$apk")" = "app-arm64-v8a-release.apk" ]; then
-                MAIN_APK="$apk"
-              fi
-            done
-          fi
-          if [ -z "$MAIN_APK" ]; then
-            echo "::error::未找到通用或 arm64-v8a release APK"
+          MAIN_APK="${APKS[0]}"
+          echo "唯一 APK 产物：$(basename "$MAIN_APK")"
+          ABI_LIST="$(unzip -Z1 "$MAIN_APK" 'lib/*' 2>/dev/null | cut -d/ -f2 | sort -u || true)"
+          if [ "$ABI_LIST" != "arm64-v8a" ]; then
+            echo "::error::release APK 必须只包含 arm64-v8a 原生库，实际：${ABI_LIST:-<none>}"
             exit 1
           fi
-          for apk in "${APKS[@]}"; do
-            "$APKSIGNER" verify --print-certs "$apk" >/dev/null
-            echo "  OK 已签名：$(basename "$apk")"
-          done
+          "$APKSIGNER" verify --print-certs "$MAIN_APK" >/dev/null
+          echo "  OK 已签名：$(basename "$MAIN_APK")"
           mkdir -p dist
           cp "$MAIN_APK" dist/shufang-reader-release.apk
-          for apk in "${APKS[@]}"; do
-            if [ "$apk" = "$MAIN_APK" ]; then
-              continue
-            fi
-            abi="$(basename "$apk" | sed -E 's/^app-(.*)-release\.apk$/\1/')"
-            cp "$apk" "dist/shufang-reader-release-${abi}.apk"
-          done
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
           echo "=== 产物清单 ==="
           ls -l dist
@@ -272,7 +252,7 @@ jobs:
                   open(sums, encoding="utf-8").read().strip(),
                   "```",
                   "",
-                  "主安装包：`shufang-reader-release.apk`（通用包，含全部 ABI）；另附单 ABI 拆分包。",
+                  "主安装包：`shufang-reader-release.apk`（仅 `arm64-v8a`，Android 14+）。",
               ]
           open("release_notes.md", "w", encoding="utf-8").write("\n".join(notes) + "\n")
           NOTES_PY

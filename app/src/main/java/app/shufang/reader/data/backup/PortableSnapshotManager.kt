@@ -70,7 +70,6 @@ class PortableSnapshotManager internal constructor(
         includeBookFiles: Boolean = true,
         includePreferences: Boolean = true,
         includePersonalDictionary: Boolean = true,
-        includeSpacePhotoLibrary: Boolean = false,
         appThemeFiles: Map<String, File> = emptyMap()
     ): PortableSnapshotBundle = withContext(Dispatchers.IO) {
         val deviceId = syncIdentityStore.deviceId()
@@ -167,28 +166,10 @@ class PortableSnapshotManager internal constructor(
             })
         }
 
-        // Local archives also preserve the tray. Sync only publishes photos used on the wall.
-        if (includeSpacePhotoLibrary) {
-            val library = File(context.filesDir, SPACE_PHOTO_DIR)
-            if (library.exists()) {
-                val photos = checkNotNull(library.listFiles()) { "Cannot read Space photo library" }
-                for (file in photos.sortedBy { it.name }) {
-                    if (!file.isFile || file.extension != "webp" || file.canonicalFile.parentFile != library.canonicalFile) continue
-                    checkNotNull(addFile(SPACE_PHOTO_ASSET_KIND, file.nameWithoutExtension, file)) {
-                        "Cannot archive Space photo"
-                    }
-                }
-            }
-        }
         val notes = syncDao.getAllNotes()
         notes.flatMap { NotePhotos.decode(it.photoIds) }.distinct().forEach { id ->
             val file = File(context.filesDir, "${NotePhotos.DIR}/$id.jpg")
             if (file.isFile) checkNotNull(addFile(NotePhotos.KIND, id, file))
-        }
-        val wall = database.spaceWallDao().getAll().map { item ->
-            item.toPortableSpacePhoto(context.filesDir) { owner, file ->
-                pathAssets[file.absolutePath] ?: addFile(SPACE_PHOTO_ASSET_KIND, owner, file)
-            }
         }
         PortableSnapshotBundle(
             snapshot = PortableSnapshot(
@@ -213,9 +194,7 @@ class PortableSnapshotManager internal constructor(
                 highlightRuleExclusions = database.highlightRuleDao().getAllExclusions(),
                 journalEvents = database.readingJournalDao().getAll(),
                 vocabulary = database.vocabularyDao().getAll(),
-                personalDictionary = if (includePersonalDictionary) database.personalDictionaryDao().getAll() else null,
-                spaceReflections = database.spaceReflectionDao().getAll(),
-                spaceWallItems = wall
+                personalDictionary = if (includePersonalDictionary) database.personalDictionaryDao().getAll() else null
             ),
             assetSources = sources,
             originalPreferences = originalPreferences,
@@ -300,8 +279,6 @@ class PortableSnapshotManager internal constructor(
                     database.highlightRuleDao().clearRules()
                     database.readingJournalDao().deleteAll()
                     database.vocabularyDao().deleteAll()
-                    database.spaceReflectionDao().deleteAll()
-                    database.spaceWallDao().deleteAll()
                 }
                 if (restoredBooks.isNotEmpty()) bookDao.upsertBooks(restoredBooks)
                 val knownFolderIds = if (replace) emptySet() else existingFolders.mapTo(mutableSetOf()) { it.id }
@@ -377,8 +354,6 @@ class PortableSnapshotManager internal constructor(
                 }
                 applyJournalEvents(snapshot.journalEvents, replace)
                 applyVocabulary(snapshot.vocabulary, replace)
-                applySpaceReflections(snapshot.spaceReflections, replace)
-                applySpaceWallItems(snapshot.spaceWallItems, replace, assetPaths)
                 snapshot.personalDictionary?.let {
                     database.personalDictionaryDao().applySnapshot(it, replace)
                 }
@@ -523,8 +498,7 @@ class PortableSnapshotManager internal constructor(
             "avatar" to File(context.filesDir, "avatars"),
             "font" to File(context.filesDir, "fonts"),
             "reader_background" to File(context.filesDir, "reader_backgrounds"),
-            NotePhotos.KIND to File(context.filesDir, NotePhotos.DIR),
-            SPACE_PHOTO_ASSET_KIND to File(context.filesDir, SPACE_PHOTO_DIR)
+            NotePhotos.KIND to File(context.filesDir, NotePhotos.DIR)
         )
     }
 
@@ -539,7 +513,6 @@ class PortableSnapshotManager internal constructor(
             "book_cover" -> File(root, "custom_${owner}_${asset.sha256}.$extension")
             // Same name as on the source device, so the photo library lines up too.
             NotePhotos.KIND -> File(root, "${asset.sha256}.jpg")
-            SPACE_PHOTO_ASSET_KIND -> File(root, "$owner.$extension")
             else -> File(root, asset.fileName)
         }
     }
@@ -656,33 +629,6 @@ class PortableSnapshotManager internal constructor(
         val existing = if (replace) emptyMap() else dao.getAll().associateBy { it.normalized }
         val accepted = words.groupBy { it.normalized }.values.map { copies -> copies.maxBy { it.updatedAt } }
             .filter { word -> (existing[word.normalized]?.updatedAt ?: Long.MIN_VALUE) <= word.updatedAt }
-        if (accepted.isNotEmpty()) dao.upsertAll(accepted)
-    }
-
-    /** Reflections keep their own ids across devices; the newer edit (or deletion) wins. */
-    private suspend fun applySpaceReflections(
-        reflections: List<app.shufang.reader.data.local.entity.SpaceReflectionEntity>,
-        replace: Boolean
-    ) {
-        if (reflections.isEmpty()) return
-        val dao = database.spaceReflectionDao()
-        val existing = if (replace) emptyMap() else dao.getAll().associateBy { it.id }
-        val accepted = reflections.filter { (existing[it.id]?.updatedAt ?: Long.MIN_VALUE) <= it.updatedAt }
-        if (accepted.isNotEmpty()) dao.upsertAll(accepted)
-    }
-
-    /** Wall items keep their ids across devices; the newer move (or removal) wins. */
-    private suspend fun applySpaceWallItems(
-        items: List<app.shufang.reader.data.local.entity.SpaceWallItemEntity>,
-        replace: Boolean,
-        assetPaths: Map<String, String>
-    ) {
-        if (items.isEmpty()) return
-        val dao = database.spaceWallDao()
-        val local = dao.getAll().associateBy { it.id }
-        val existing = if (replace) emptyMap() else local
-        val accepted = items.filter { (existing[it.id]?.updatedAt ?: Long.MIN_VALUE) <= it.updatedAt }
-            .map { it.fromPortableSpacePhoto(context.filesDir, assetPaths, local[it.id]) }
         if (accepted.isNotEmpty()) dao.upsertAll(accepted)
     }
 

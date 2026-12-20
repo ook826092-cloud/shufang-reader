@@ -1664,8 +1664,7 @@ internal class EpubPageTurnHost(
                 gestureRegionHeight = height.toFloat(),
                 topExclusionPx = maxOf(32f * resources.displayMetrics.density,
                     rootWindowInsets?.systemWindowInsetTop?.toFloat() ?: 0f,
-                    if (android.os.Build.VERSION.SDK_INT >= 28)
-                        rootWindowInsets?.displayCutout?.safeInsetTop?.toFloat() ?: 0f else 0f)
+                    rootWindowInsets?.displayCutout?.safeInsetTop?.toFloat() ?: 0f)
             )
             MotionEvent.ACTION_MOVE -> {
                 // A press held into WebView's long-press window is selecting text:
@@ -3768,9 +3767,7 @@ internal class EpubPageTurnHost(
     /** Independent glass pixels: never lend a mutable page-animation bitmap to Compose. */
     internal fun captureGlassBackdrop(quality: app.shufang.reader.domain.model.LiquidGlassSamplingQuality): app.shufang.reader.ui.components.GlassBitmapBackdrop? {
         if (released || overlayActive || waitingForTarget != null || width <= 0 || height <= 0) return null
-        val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            hardwareSnapshot(activeWebView, null, quality.sampleSize(androidx.compose.ui.unit.IntSize(width, height)))
-        } else null
+        val bitmap = hardwareSnapshot(activeWebView, null, quality.sampleSize(androidx.compose.ui.unit.IntSize(width, height)))
         if (bitmap == null) return null
         val origin = IntArray(2).also(this::getLocationOnScreen)
         return app.shufang.reader.ui.components.GlassBitmapBackdrop(
@@ -3783,7 +3780,7 @@ internal class EpubPageTurnHost(
         if (view.width <= 0 || view.height <= 0 || width <= 0 || height <= 0) return null
         // Sweep snapshots need the same WebView compositor geometry as curl.
         // Software WebView drawing can differ from the live page's viewport.
-        if (requiresEpubPreloadBitmap(transition) && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        if (requiresEpubPreloadBitmap(transition)) {
             hardwareSnapshot(view, reusable?.takeIf(bitmapLeases::canReuse))?.let { hardwareSnapshot ->
                 bitmapLeases.retire(reusable?.takeUnless { it === hardwareSnapshot })
                 return bitmapLeases.track(hardwareSnapshot)
@@ -3820,7 +3817,7 @@ internal class EpubPageTurnHost(
     private var hardwareCapture: EpubHardwareSnapshot? = null
 
     private fun releaseHardwareCapture() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) hardwareCapture?.close()
+        hardwareCapture?.close()
         hardwareCapture = null
     }
 

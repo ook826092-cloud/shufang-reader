@@ -1342,7 +1342,6 @@
     <string name="policy_update_accept">同意して続行</string>
     <string name="policy_update_decline">同意せず終了</string>
     <string name="policy_update_view_content">更新内容を表示</string>
-    <string name="remote_notice_acknowledge">確認</string>
     <string name="latest_label">最新</string>
     <string name="font_monospace">等幅</string>
     <string name="cache_cleared">キャッシュを削除しました</string>

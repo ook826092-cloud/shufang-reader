@@ -20,7 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28, 29, 35], application = Application::class)
+@Config(sdk = [34, 35], application = Application::class)
 class SystemNavigationBarTest {
     @get:Rule val compose = createComposeRule()
 
@@ -46,7 +46,7 @@ class SystemNavigationBarTest {
             compose.runOnIdle {
                 activity.window.navigationBarColor = android.graphics.Color.BLACK
                 activity.window.navigationBarDividerColor = android.graphics.Color.BLACK
-                if (Build.VERSION.SDK_INT >= 29) activity.window.isNavigationBarContrastEnforced = true
+                activity.window.isNavigationBarContrastEnforced = true
                 route.value = nextRoute
                 dark.value = isDark
             }
@@ -55,7 +55,7 @@ class SystemNavigationBarTest {
                 assertEquals("Navigation background: route=$nextRoute, dark=$isDark",
                     android.graphics.Color.TRANSPARENT, window.navigationBarColor)
                 assertEquals(android.graphics.Color.TRANSPARENT, window.navigationBarDividerColor)
-                if (Build.VERSION.SDK_INT >= 29) assertFalse(window.isNavigationBarContrastEnforced)
+                assertFalse(window.isNavigationBarContrastEnforced)
                 assertEquals(!isDark,
                     WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightNavigationBars)
             }

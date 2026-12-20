@@ -32,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 import java.util.Locale
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33, 35], application = Application::class, qualifiers = "zh-rCN-xxhdpi")
+@Config(sdk = [34, 35], application = Application::class, qualifiers = "zh-rCN-xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ContinuousEnglishHyphenationTest {
     private val context get() = RuntimeEnvironment.getApplication()

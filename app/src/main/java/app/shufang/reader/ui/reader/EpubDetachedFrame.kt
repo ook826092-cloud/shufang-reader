@@ -8,7 +8,7 @@ import android.view.View
 /** Wait for the window to submit a frame without the detached WebView render nodes. */
 internal fun afterEpubDetachedFrame(window: View, completion: () -> Unit) {
     val handler = Handler(Looper.getMainLooper())
-    if (Build.VERSION.SDK_INT < 29 || !window.isAttachedToWindow || !window.isHardwareAccelerated) {
+    if (!window.isAttachedToWindow || !window.isHardwareAccelerated) {
         handler.post(completion)
         return
     }

@@ -1404,6 +1404,8 @@ class ContinuousScrollReaderTest {
     @Test fun enteringContinuousReaderRestoresCharacterAfterWidthMeasurement() {
         show(initialOffset = targetOffset)
         compose.waitUntil(15_000) { restored }
+        // 恢复宽度的滚动锚点可能晚一两帧落地；与其他恢复用例一致，等滚动偏移到位再断言。
+        compose.waitUntil(15_000) { list.firstVisibleItemIndex == 1 && list.firstVisibleItemScrollOffset > 1000 }
         compose.runOnIdle {
             assertEquals(1, list.firstVisibleItemIndex)
             assertTrue("restored offset=${list.firstVisibleItemScrollOffset}", list.firstVisibleItemScrollOffset > 1000)

@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33, 35], application = Application::class, qualifiers = "xxhdpi")
+@Config(sdk = [34, 35], application = Application::class, qualifiers = "xxhdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ContinuousTxtTitleRenderingTest {
     private val context get() = RuntimeEnvironment.getApplication()

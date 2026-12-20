@@ -64,7 +64,7 @@ class WavePageAnim(
         val band = edgeBandWidth.coerceIn(12f, width / 2f)
         val overscan = band + height * waveAmplitude
         val shader = revealShader
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && canvas.isHardwareAccelerated && shader != null) {
+        if (canvas.isHardwareAccelerated && shader != null) {
             shader.draw(canvas, revealPaint, width, height, progress, band, overscan,
                 height * waveAmplitude, sweepFromRight)
             return
@@ -177,11 +177,7 @@ class WavePageAnim(
         if (pageDirection == Direction.NONE) return
         val target = if (pageDirection == Direction.NEXT) readView.nextPageView else readView.prevPageView
         newSnapshot = capture(target, width, height)
-        revealShader = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            newSnapshot?.let { bitmap -> runCatching { WavePageRevealShader(bitmap) }.getOrNull() }
-        } else {
-            null
-        }
+        revealShader = newSnapshot?.let { bitmap -> runCatching { WavePageRevealShader(bitmap) }.getOrNull() }
     }
 
     private fun capture(view: View, width: Int, height: Int): Bitmap? = runCatching {

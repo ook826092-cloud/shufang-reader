@@ -30,10 +30,8 @@ class CurlPreviewActivity : Activity() {
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         preview = Preview(this)
         setContentView(preview)
-        if (android.os.Build.VERSION.SDK_INT >= 30) {
-            window.setDecorFitsSystemWindows(false)
-            window.decorView.post { window.insetsController?.hide(WindowInsets.Type.systemBars()) }
-        }
+        window.setDecorFitsSystemWindows(false)
+        window.decorView.post { window.insetsController?.hide(WindowInsets.Type.systemBars()) }
     }
 
     override fun onDestroy() {

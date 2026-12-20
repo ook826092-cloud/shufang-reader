@@ -71,8 +71,8 @@ internal fun controlEdgeLightAlpha(normalX: Float, normalY: Float): Float {
     return 0.12f + 0.52f * normalY * normalY + 0.08f * fourth * fourth
 }
 
-internal fun controlEdgeUsesShader(sdk: Int, outline: Outline): Boolean =
-    sdk >= 33 && outline is Outline.Rounded && outline.roundRect.hasUniformCircularCorners()
+internal fun controlEdgeUsesShader(outline: Outline): Boolean =
+    outline is Outline.Rounded && outline.roundRect.hasUniformCircularCorners()
 
 private fun RoundRect.hasUniformCircularCorners(): Boolean =
     topLeftCornerRadius == topRightCornerRadius && topLeftCornerRadius == bottomLeftCornerRadius &&
@@ -98,7 +98,7 @@ internal fun Modifier.liquidGlassControlEdge(
     val lightWidth = ControlEdgeLightWidth.toPx()
     val reflectionWidth = ControlEdgeReflectionWidth.toPx()
     val outerPath = outline.edgePath()
-    val shader = if (!forceCanvas && controlEdgeUsesShader(Build.VERSION.SDK_INT, outline)) {
+    val shader = if (!forceCanvas && controlEdgeUsesShader(outline)) {
         createControlEdgeShader(
             (outline as Outline.Rounded).roundRect, palette,
             darkWidth, lightWidth, reflectionWidth

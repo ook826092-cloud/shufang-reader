@@ -142,7 +142,7 @@ private fun toolbarBlurSamplingScale(step: Int): Float =
 
 // Lazily shared by every toolbar on the same display density; UI thread only.
 private fun toolbarBlur(density: Float, step: Int): RenderEffect? {
-    if (Build.VERSION.SDK_INT < 31 || step == 0) return null
+    if (step == 0) return null
     if (cachedBlurDensity != density) {
         cachedBlurDensity = density
         cachedBlurEffects = arrayOfNulls(TOOLBAR_BLUR_STEPS + 1)
@@ -230,7 +230,7 @@ internal fun Modifier.pagePushToolbarItem(): Modifier = composed {
 internal fun PagePushHost(content: @Composable () -> Unit) {
     val activity = LocalContext.current.activity()
     val scene = activity?.let(PagePushTransitions::scene)
-    if (Build.VERSION.SDK_INT < 30 || scene == null || LocalPageScene.current != null) {
+    if (scene == null || LocalPageScene.current != null) {
         content()
         return
     }
@@ -399,7 +399,7 @@ internal fun DrawScope.drawToolbar(
     val page = scene.pageCoordinates?.takeIf { it.isAttached } ?: return
     val shown = reveal.coerceIn(0f, 1f)
     if (shown <= 0f) return
-    val blurStep = if (allowBlur && Build.VERSION.SDK_INT >= 31) {
+    val blurStep = if (allowBlur) {
         ((1f - shown) * TOOLBAR_BLUR_STEPS).toInt()
     } else 0
     val sampleScale = toolbarBlurSamplingScale(blurStep)
@@ -482,10 +482,10 @@ private fun displayCorners(view: android.view.View, density: Density, inherited:
         // Some OEMs return a zero-radius corner for secondary translucent windows.
         return resolvedPageRadius(reported, previous, fallback)
     }
-    return if (Build.VERSION.SDK_INT >= 31) PageCorners(
+    return PageCorners(
         radius(RoundedCorner.POSITION_TOP_LEFT, inherited?.topLeft), radius(RoundedCorner.POSITION_TOP_RIGHT, inherited?.topRight),
         radius(RoundedCorner.POSITION_BOTTOM_RIGHT, inherited?.bottomRight), radius(RoundedCorner.POSITION_BOTTOM_LEFT, inherited?.bottomLeft)
-    ) else PageCorners(fallback, fallback, fallback, fallback)
+    )
 }
 
 private tailrec fun Context.activity(): Activity? = when (this) {

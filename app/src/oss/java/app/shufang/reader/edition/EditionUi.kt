@@ -111,24 +111,3 @@ internal fun EditionProvideAppCustomization(content: @Composable () -> Unit) = c
 
 @Composable
 internal fun EditionCustomThemeEntry() = Unit
-
-/** The open-source build offers the bundled free stickers only; photo stickers need the official app. */
-internal const val editionHasSpaceStickerImport: Boolean = false
-
-@Composable
-internal fun rememberSpaceStickerGate(): ((() -> Unit) -> Unit) = { }
-
-internal suspend fun spacePhotoSubject(context: android.content.Context, source: android.graphics.Bitmap): android.graphics.Bitmap? =
-    null
-
-internal const val editionHasSpaceExport = false
-
-@Composable
-internal fun EditionSpaceExport(
-    visible: Boolean,
-    items: List<app.shufang.reader.data.local.entity.SpaceWallItemEntity>,
-    books: Map<String, app.shufang.reader.domain.model.Book>,
-    colors: app.shufang.reader.ui.space.SpaceColors,
-    glass: com.kyant.backdrop.Backdrop?,
-    onDismiss: () -> Unit
-) = Unit
