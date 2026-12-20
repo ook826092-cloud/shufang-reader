@@ -32,7 +32,7 @@ if (-not $buildTools) { throw 'No stable Android build-tools found.' }
 $facades = @('ReaderScreenKt', 'EpubSpreadContentKt', 'RasterReaderScreenKt',
     'EpubWebViewReaderKt', 'ReaderOrientationContentKt', 'EpubWebViewReaderOrientationKt',
     'MarkdownNativeReaderOrientationKt', 'ContinuousScrollReaderOrientationKt') |
-    ForEach-Object { "com.huangder.lumibooks.ui.reader.$_" }
+    ForEach-Object { "app.shufang.reader.ui.reader.$_" }
 if ($Mapping) {
     $mappingPath = (Resolve-Path -LiteralPath $Mapping).Path
     $names = @{}

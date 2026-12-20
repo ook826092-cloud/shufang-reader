@@ -4,382 +4,382 @@
         <location file="app/src/main/AndroidManifest.xml" line="308" column="17" />
     </issue>
     <issue id="RestrictedApi" message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`shufang-reader`)">
-        <location file="app/src/main/java/com/huangder/lumibooks/MainActivity.kt" line="244" column="18" />
+        <location file="app/src/main/java/app/shufang/reader/MainActivity.kt" line="244" column="18" />
     </issue>
     <issue id="RestrictedApi" message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`shufang-reader`)">
-        <location file="app/src/main/java/com/huangder/lumibooks/MainActivity.kt" line="260" column="22" />
+        <location file="app/src/main/java/app/shufang/reader/MainActivity.kt" line="260" column="22" />
     </issue>
     <issue id="RestrictedApi" message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`shufang-reader`)">
-        <location file="app/src/main/java/com/huangder/lumibooks/MainActivity.kt" line="260" column="39" />
+        <location file="app/src/main/java/app/shufang/reader/MainActivity.kt" line="260" column="39" />
     </issue>
     <issue id="ByteOrderMark" message="Found byte-order-mark in the middle of a file">
-        <location file="app/src/main/java/com/huangder/lumibooks/data/remote/RemoteFileSniffer.kt" line="31" column="61" />
+        <location file="app/src/main/java/app/shufang/reader/data/remote/RemoteFileSniffer.kt" line="31" column="61" />
     </issue>
     <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
-        <location file="app/src/main/java/com/huangder/lumibooks/dictionary/DictionaryUi.kt" line="215" column="38" />
+        <location file="app/src/main/java/app/shufang/reader/dictionary/DictionaryUi.kt" line="215" column="38" />
     </issue>
     <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.os.Trace#beginAsyncSection`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/animation/PagePushVisual.kt" line="190" column="23" />
+        <location file="app/src/main/java/app/shufang/reader/ui/animation/PagePushVisual.kt" line="190" column="23" />
     </issue>
     <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.os.Trace#endAsyncSection`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/animation/PagePushVisual.kt" line="192" column="27" />
+        <location file="app/src/main/java/app/shufang/reader/ui/animation/PagePushVisual.kt" line="192" column="27" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshare/BookShareActivity.kt" line="142" column="20" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshare/BookShareActivity.kt" line="142" column="20" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/AnnotationFeedScreen.kt" line="159" column="25" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/AnnotationFeedScreen.kt" line="159" column="25" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/AnnotationFeedScreen.kt" line="161" column="25" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/AnnotationFeedScreen.kt" line="161" column="25" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookDetailsActivity.kt" line="307" column="21" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookDetailsActivity.kt" line="307" column="21" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookDetailsActivity.kt" line="317" column="16" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookDetailsActivity.kt" line="317" column="16" />
     </issue>
     <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookDetailsActivity.kt" line="449" column="59" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookDetailsActivity.kt" line="449" column="59" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookNotesScreen.kt" line="191" column="25" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookNotesScreen.kt" line="191" column="25" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookNotesScreen.kt" line="201" column="25" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookNotesScreen.kt" line="201" column="25" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="337" column="43" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfCategoriesActivity.kt" line="337" column="43" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="937" column="34" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfCategoriesActivity.kt" line="937" column="34" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="999" column="17" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfCategoriesActivity.kt" line="999" column="17" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1008" column="16" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1008" column="16" />
     </issue>
     <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1085" column="56" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1085" column="56" />
     </issue>
     <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1210" column="41" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1210" column="41" />
     </issue>
     <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1221" column="48" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1221" column="48" />
     </issue>
     <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1224" column="41" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1224" column="41" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfFolderSheets.kt" line="95" column="21" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfFolderSheets.kt" line="95" column="21" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfScreen.kt" line="841" column="23" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfScreen.kt" line="841" column="23" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfScreen.kt" line="848" column="16" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfScreen.kt" line="848" column="16" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfScreen.kt" line="1451" column="25" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfScreen.kt" line="1451" column="25" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfScreen.kt" line="1693" column="25" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfScreen.kt" line="1693" column="25" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfScreen.kt" line="1696" column="29" />
+        <location file="app/src/main/java/app/shufang/reader/ui/bookshelf/BookshelfScreen.kt" line="1696" column="29" />
     </issue>
     <issue id="NewApi" message="Call requires API level 33 (current min is 26): `createControlEdgeShader`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/components/LiquidGlassControlEdge.kt" line="102" column="9" />
+        <location file="app/src/main/java/app/shufang/reader/ui/components/LiquidGlassControlEdge.kt" line="102" column="9" />
     </issue>
     <issue id="NewApi" message="Call requires API level 33 (current min is 26): `effect`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/components/LiquidMenuOptics.kt" line="157" column="49" />
+        <location file="app/src/main/java/app/shufang/reader/ui/components/LiquidMenuOptics.kt" line="157" column="49" />
     </issue>
     <issue id="NewApi" message="Call requires API level 33 (current min is 26): `padding`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/components/ProgressiveTopBlur.kt" line="217" column="50" />
+        <location file="app/src/main/java/app/shufang/reader/ui/components/ProgressiveTopBlur.kt" line="217" column="50" />
     </issue>
     <issue id="NewApi" message="Call requires API level 33 (current min is 26): `effect`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/components/ProgressiveTopBlur.kt" line="225" column="39" />
+        <location file="app/src/main/java/app/shufang/reader/ui/components/ProgressiveTopBlur.kt" line="225" column="39" />
     </issue>
     <issue id="NewApi" message="Field requires API level 33 (current min is 26): `failed`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/components/ProgressiveTopBlur.kt" line="243" column="28" />
+        <location file="app/src/main/java/app/shufang/reader/ui/components/ProgressiveTopBlur.kt" line="243" column="28" />
     </issue>
     <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/excerpt/ExcerptRenderer.kt" line="184" column="51" />
+        <location file="app/src/main/java/app/shufang/reader/ui/excerpt/ExcerptRenderer.kt" line="184" column="51" />
     </issue>
     <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/home/remote/RemoteBookDetailsScreen.kt" line="90" column="59" />
+        <location file="app/src/main/java/app/shufang/reader/ui/home/remote/RemoteBookDetailsScreen.kt" line="90" column="59" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/home/remote/RemoteLibraryRoute.kt" line="74" column="17" />
+        <location file="app/src/main/java/app/shufang/reader/ui/home/remote/RemoteLibraryRoute.kt" line="74" column="17" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/home/remote/RemoteLibraryRoute.kt" line="99" column="41" />
+        <location file="app/src/main/java/app/shufang/reader/ui/home/remote/RemoteLibraryRoute.kt" line="99" column="41" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/home/remote/RemoteLibraryRoute.kt" line="135" column="49" />
+        <location file="app/src/main/java/app/shufang/reader/ui/home/remote/RemoteLibraryRoute.kt" line="135" column="49" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/home/remote/RemoteSourceScreens.kt" line="364" column="49" />
+        <location file="app/src/main/java/app/shufang/reader/ui/home/remote/RemoteSourceScreens.kt" line="364" column="49" />
     </issue>
     <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="351" column="50" />
+        <location file="app/src/main/java/app/shufang/reader/ui/navigation/NavGraph.kt" line="351" column="50" />
     </issue>
     <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="630" column="105" />
+        <location file="app/src/main/java/app/shufang/reader/ui/navigation/NavGraph.kt" line="630" column="105" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="792" column="32" />
+        <location file="app/src/main/java/app/shufang/reader/ui/navigation/NavGraph.kt" line="792" column="32" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2102" column="44" />
+        <location file="app/src/main/java/app/shufang/reader/ui/navigation/NavGraph.kt" line="2102" column="44" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2112" column="44" />
+        <location file="app/src/main/java/app/shufang/reader/ui/navigation/NavGraph.kt" line="2112" column="44" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2120" column="44" />
+        <location file="app/src/main/java/app/shufang/reader/ui/navigation/NavGraph.kt" line="2120" column="44" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2200" column="17" />
+        <location file="app/src/main/java/app/shufang/reader/ui/navigation/NavGraph.kt" line="2200" column="17" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2202" column="42" />
+        <location file="app/src/main/java/app/shufang/reader/ui/navigation/NavGraph.kt" line="2202" column="42" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2205" column="17" />
+        <location file="app/src/main/java/app/shufang/reader/ui/navigation/NavGraph.kt" line="2205" column="17" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2207" column="17" />
+        <location file="app/src/main/java/app/shufang/reader/ui/navigation/NavGraph.kt" line="2207" column="17" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2210" column="17" />
+        <location file="app/src/main/java/app/shufang/reader/ui/navigation/NavGraph.kt" line="2210" column="17" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/privacy/GateSystemAuth.kt" line="72" column="21" />
+        <location file="app/src/main/java/app/shufang/reader/ui/privacy/GateSystemAuth.kt" line="72" column="21" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/EpubImagePreview.kt" line="229" column="25" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/EpubImagePreview.kt" line="229" column="25" />
     </issue>
     <issue id="RestrictedApi" message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`shufang-reader`)">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/FullScreenTtsActivity.kt" line="79" column="18" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/FullScreenTtsActivity.kt" line="79" column="18" />
     </issue>
     <issue id="RestrictedApi" message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`shufang-reader`)">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/FullScreenTtsActivity.kt" line="81" column="22" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/FullScreenTtsActivity.kt" line="81" column="22" />
     </issue>
     <issue id="RestrictedApi" message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`shufang-reader`)">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/FullScreenTtsActivity.kt" line="81" column="39" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/FullScreenTtsActivity.kt" line="81" column="39" />
     </issue>
     <issue id="UnusedBoxWithConstraintsScope" message="BoxWithConstraints scope is not used">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/FullScreenTtsScreen.kt" line="546" column="54" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/FullScreenTtsScreen.kt" line="546" column="54" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/HighlightRulesSheet.kt" line="1242" column="17" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/HighlightRulesSheet.kt" line="1242" column="17" />
     </issue>
     <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/MarkdownNativeReader.kt" line="1404" column="29" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/MarkdownNativeReader.kt" line="1404" column="29" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/PdfTextAnnotations.kt" line="490" column="43" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/PdfTextAnnotations.kt" line="490" column="43" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/PdfTextSelectionActions.kt" line="88" column="17" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/PdfTextSelectionActions.kt" line="88" column="17" />
     </issue>
     <issue id="NewApi" message="Field requires API level 29 (current min is 26): `android.graphics.Insets#bottom`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderOrientationPreparation.kt" line="33" column="79" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ReaderOrientationPreparation.kt" line="33" column="79" />
     </issue>
     <issue id="NewApi" message="Field requires API level 29 (current min is 26): `android.graphics.Insets#left`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderOrientationPreparation.kt" line="33" column="14" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ReaderOrientationPreparation.kt" line="33" column="14" />
     </issue>
     <issue id="NewApi" message="Field requires API level 29 (current min is 26): `android.graphics.Insets#right`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderOrientationPreparation.kt" line="33" column="36" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ReaderOrientationPreparation.kt" line="33" column="36" />
     </issue>
     <issue id="NewApi" message="Field requires API level 29 (current min is 26): `android.graphics.Insets#top`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderOrientationPreparation.kt" line="33" column="58" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ReaderOrientationPreparation.kt" line="33" column="58" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="1476" column="29" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ReaderScreen.kt" line="1476" column="29" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="1482" column="33" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ReaderScreen.kt" line="1482" column="33" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="1491" column="44" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ReaderScreen.kt" line="1491" column="44" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="6012" column="25" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ReaderScreen.kt" line="6012" column="25" />
     </issue>
     <issue id="JavascriptInterface" message="None of the methods in the added interface (T) have been annotated with `@android.webkit.JavascriptInterface`; they will not be visible in API 17">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="7234" column="17" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ReaderScreen.kt" line="7234" column="17" />
     </issue>
     <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="10019" column="45" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ReaderScreen.kt" line="10019" column="45" />
     </issue>
     <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="14043" column="61" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ReaderScreen.kt" line="14043" column="61" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReplacementRuleHelpContent.kt" line="156" column="60" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ReplacementRuleHelpContent.kt" line="156" column="60" />
     </issue>
     <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ThemeSettingsSheet.kt" line="461" column="61" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ThemeSettingsSheet.kt" line="461" column="61" />
     </issue>
     <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ThemeSettingsSheet.kt" line="525" column="61" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/ThemeSettingsSheet.kt" line="525" column="61" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/TxtEditorScreen.kt" line="319" column="13" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/TxtEditorScreen.kt" line="319" column="13" />
     </issue>
     <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/PageContentView.kt" line="138" column="25" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/engine/PageContentView.kt" line="138" column="25" />
     </issue>
     <issue id="WrongConstant" message="Must be one of: LineBreaker.JUSTIFICATION_MODE_NONE, LineBreaker.JUSTIFICATION_MODE_INTER_WORD, LineBreaker.JUSTIFICATION_MODE_INTER_CHARACTER">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/PageContentView.kt" line="393" column="42" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/engine/PageContentView.kt" line="393" column="42" />
     </issue>
     <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/ReaderIllustrations.kt" line="123" column="35" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/engine/ReaderIllustrations.kt" line="123" column="35" />
     </issue>
     <issue id="WrongConstant" message="Must be one of: LineBreaker.JUSTIFICATION_MODE_NONE, LineBreaker.JUSTIFICATION_MODE_INTER_WORD, LineBreaker.JUSTIFICATION_MODE_INTER_CHARACTER">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/ReaderLineGeometry.kt" line="778" column="77" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/engine/ReaderLineGeometry.kt" line="778" column="77" />
     </issue>
     <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.graphics.Paint#getTextRunAdvances`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/ReaderPunctuationCompression.kt" line="55" column="18" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/engine/ReaderPunctuationCompression.kt" line="55" column="18" />
     </issue>
     <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.graphics.Paint#getTextBounds`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/ReaderPunctuationCompression.kt" line="67" column="11" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/engine/ReaderPunctuationCompression.kt" line="67" column="11" />
     </issue>
     <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.graphics.Paint#getTextRunAdvances`">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/ReaderTextPainter.kt" line="198" column="35" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/engine/ReaderTextPainter.kt" line="198" column="35" />
     </issue>
     <issue id="ResourceType" message="Expected resource of type raw">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/ReaderVariableFonts.kt" line="74" column="66" />
+        <location file="app/src/main/java/app/shufang/reader/ui/reader/engine/ReaderVariableFonts.kt" line="74" column="66" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/FeedbackActivity.kt" line="238" column="16" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/FeedbackActivity.kt" line="238" column="16" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/FeedbackActivity.kt" line="270" column="29" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/FeedbackActivity.kt" line="270" column="29" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/FeedbackActivity.kt" line="322" column="65" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/FeedbackActivity.kt" line="322" column="65" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/FeedbackActivity.kt" line="327" column="31" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/FeedbackActivity.kt" line="327" column="31" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="131" column="45" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="131" column="45" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="132" column="42" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="132" column="42" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="460" column="19" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="460" column="19" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="461" column="19" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="461" column="19" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="461" column="67" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="461" column="67" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="514" column="21" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="514" column="21" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="517" column="45" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="517" column="45" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="553" column="29" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="553" column="29" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="555" column="53" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="555" column="53" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="624" column="41" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="624" column="41" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="625" column="38" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="625" column="38" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="639" column="45" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="639" column="45" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="643" column="45" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="643" column="45" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="644" column="42" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/RuleManagementScreens.kt" line="644" column="42" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="707" column="29" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/SettingsDetailScreens.kt" line="707" column="29" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="730" column="29" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/SettingsDetailScreens.kt" line="730" column="29" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="750" column="29" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/SettingsDetailScreens.kt" line="750" column="29" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="788" column="29" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/SettingsDetailScreens.kt" line="788" column="29" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="808" column="29" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/SettingsDetailScreens.kt" line="808" column="29" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="837" column="29" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/SettingsDetailScreens.kt" line="837" column="29" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="859" column="29" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/SettingsDetailScreens.kt" line="859" column="29" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="2568" column="21" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/SettingsDetailScreens.kt" line="2568" column="21" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="2572" column="21" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/SettingsDetailScreens.kt" line="2572" column="21" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="2576" column="21" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/SettingsDetailScreens.kt" line="2576" column="21" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="2641" column="60" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/SettingsDetailScreens.kt" line="2641" column="60" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="2688" column="80" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/SettingsDetailScreens.kt" line="2688" column="80" />
     </issue>
     <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/WebdavSettingsScreen.kt" line="79" column="56" />
+        <location file="app/src/main/java/app/shufang/reader/ui/settings/WebdavSettingsScreen.kt" line="79" column="56" />
     </issue>
     <issue id="LocalContextConfigurationRead" message="Reading Configuration using LocalContext.current.resources.configuration">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/space/wall/SpaceFonts.kt" line="28" column="80" />
+        <location file="app/src/main/java/app/shufang/reader/ui/space/wall/SpaceFonts.kt" line="28" column="80" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/space/wall/SpaceFonts.kt" line="32" column="47" />
+        <location file="app/src/main/java/app/shufang/reader/ui/space/wall/SpaceFonts.kt" line="32" column="47" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/splash/SplashScreen.kt" line="141" column="24" />
+        <location file="app/src/main/java/app/shufang/reader/ui/splash/SplashScreen.kt" line="141" column="24" />
     </issue>
     <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/statistics/ReadingInsightsUi.kt" line="426" column="85" />
+        <location file="app/src/main/java/app/shufang/reader/ui/statistics/ReadingInsightsUi.kt" line="426" column="85" />
     </issue>
     <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
-        <location file="app/src/main/java/com/huangder/lumibooks/ui/statistics/ReadingInsightsUi.kt" line="667" column="106" />
+        <location file="app/src/main/java/app/shufang/reader/ui/statistics/ReadingInsightsUi.kt" line="667" column="106" />
     </issue>
     <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
-        <location file="app/src/main/java/com/huangder/lumibooks/util/markdown/native/MarkdownPageProvider.kt" line="45" column="68" />
+        <location file="app/src/main/java/app/shufang/reader/util/markdown/native/MarkdownPageProvider.kt" line="45" column="68" />
     </issue>
     <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
-        <location file="app/src/main/java/com/huangder/lumibooks/util/markdown/native/MarkdownPageProvider.kt" line="59" column="93" />
+        <location file="app/src/main/java/app/shufang/reader/util/markdown/native/MarkdownPageProvider.kt" line="59" column="93" />
     </issue>
     <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.os.Trace#endAsyncSection`">
-        <location file="app/src/main/java/com/huangder/lumibooks/util/performance/ReaderPageTurnPerformance.kt" line="60" column="38" />
+        <location file="app/src/main/java/app/shufang/reader/util/performance/ReaderPageTurnPerformance.kt" line="60" column="38" />
     </issue>
     <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.os.Trace#endAsyncSection`">
-        <location file="app/src/main/java/com/huangder/lumibooks/util/performance/ReaderPageTurnPerformance.kt" line="61" column="35" />
+        <location file="app/src/main/java/app/shufang/reader/util/performance/ReaderPageTurnPerformance.kt" line="61" column="35" />
     </issue>
     <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.os.Trace#endAsyncSection`">
-        <location file="app/src/main/java/com/huangder/lumibooks/util/performance/ReaderPageTurnPerformance.kt" line="62" column="15" />
+        <location file="app/src/main/java/app/shufang/reader/util/performance/ReaderPageTurnPerformance.kt" line="62" column="15" />
     </issue>
     <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
-        <location file="app/src/main/java/com/huangder/lumibooks/widget/QuoteExcerptFormatter.kt" line="144" column="31" />
+        <location file="app/src/main/java/app/shufang/reader/widget/QuoteExcerptFormatter.kt" line="144" column="31" />
     </issue>
     <issue id="MissingTranslation" message="&quot;dictionary_entry_source&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
         <location file="app/src/main/res/values/dictionary_strings.xml" line="3" column="13" />
@@ -1687,18 +1687,18 @@
         <location file="app/src/main/res/values/tts_fullscreen.xml" line="26" column="13" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/oss/java/com/huangder/lumibooks/ui/excerpt/ExcerptPreviewContent.kt" line="133" column="24" />
+        <location file="app/src/oss/java/app/shufang/reader/ui/excerpt/ExcerptPreviewContent.kt" line="133" column="24" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/test/java/com/huangder/lumibooks/ui/bookshelf/spine/SpineMenuTest.kt" line="61" column="25" />
+        <location file="app/src/test/java/app/shufang/reader/ui/bookshelf/spine/SpineMenuTest.kt" line="61" column="25" />
     </issue>
     <issue id="RememberReturnType" message="`remember` calls must not return `Unit`">
-        <location file="app/src/test/java/com/huangder/lumibooks/ui/navigation/ReaderMountGateTest.kt" line="25" column="17" />
+        <location file="app/src/test/java/app/shufang/reader/ui/navigation/ReaderMountGateTest.kt" line="25" column="17" />
     </issue>
     <issue id="RememberReturnType" message="`remember` calls must not return `Unit`">
-        <location file="app/src/test/java/com/huangder/lumibooks/ui/navigation/ReaderMountGateTest.kt" line="43" column="17" />
+        <location file="app/src/test/java/app/shufang/reader/ui/navigation/ReaderMountGateTest.kt" line="43" column="17" />
     </issue>
     <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
-        <location file="app/src/test/java/com/huangder/lumibooks/ui/reader/ReaderMenuLayoutTest.kt" line="58" column="65" />
+        <location file="app/src/test/java/app/shufang/reader/ui/reader/ReaderMenuLayoutTest.kt" line="58" column="65" />
     </issue>
 </issues>

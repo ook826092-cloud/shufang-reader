@@ -131,11 +131,23 @@
 - **CodeQL 红灯排查与修复**：`CodeQL` run `50620142383` 失败根因为 `java-kotlin` job 未预热 Gradle 插件解析、无缓存与重试，解析 `com.google.dagger.hilt.android:2.58` 时遇瞬时网络失败；`.github/workflows/codeql.yml` 补 `actions/cache/restore`、3 次重试的 `./gradlew help` 预热与 `actions/cache/save`。
 - **显示文案（用户追加）**：默认 `values` 与 `values-zh-rCN` 中 `transition_curl`（原「仿真卷曲」）与 `page_animation_curl_short`（原「卷曲」）显示名改为「仿真」；仅改展示字符串，未改 Kotlin 枚举名或翻页逻辑。
 
+### 2026-12-20 · M0-2 内部包名原子切换（分支 `chore/rename-package-to-shufang`）
+
+- **原子改名范围**：将内部源码包名与 Gradle `namespace` 从 `com.huangder.lumibooks` 一次性切换为 `app.shufang.reader`，纯重构、零功能改动。
+  - **目录移动**：`app/src/{main,test,androidTest,debug,nonDebug,oss,oss/test,benchmark}/java/...` 与 `benchmark/src/main/java/...` 下共 **1,646 个 Kotlin 源文件**由 `com/huangder/lumibooks/...` 迁移至 `app/shufang/reader/...`（含 `shufang/**` 新设计地基与全部测试）。
+  - **Gradle 与构建**：`app/build.gradle.kts` 的 `namespace` 改为 `app.shufang.reader`；`benchmark/build.gradle.kts` 的 `namespace` 改为 `app.shufang.reader.benchmark`；`testInstrumentationRunner` 保持 `androidx.test.runner.AndroidJUnitRunner`。
+  - **Manifest / XML**：`app/src/benchmark/AndroidManifest.xml` 的 `ReaderBenchmarkReceiver` 与 5 个广播 Action、`app/src/debug/AndroidManifest.xml` 的 `EpubHighlightTestActivity` 全限定名同步更新；主 Manifest 相对类名与 `${applicationId}` Authority 随 `namespace` / `applicationId` 自动生效；`res/**` 与 `assets/**` 无需改动（`licenses.html`、词典 `catalog.json` 上游地址保持原样）。
+  - **JNI / C++**：`app/src/main/cpp/kindle_jni.c` 的 `Java_com_huangder_lumibooks_util_kindle_KindleNative_reconstruct` 同步改为 `Java_app_shufang_reader_util_kindle_KindleNative_reconstruct`，避免 `UnsatisfiedLinkError`。
+  - **反射 / 字符串标识**：`ReaderClassWarmup` 预热类名、`LauncherComponentSelection` 桌面组件名、`StartupTrace` 组件前缀、桌面小组件 / TTS / 调试广播 Action 与 Intent Extra 等内部全限定名字符串全部同步更新；依赖外部兼容的既有标识（小组件 URI scheme `lumibooks://`、WebDAV 默认目录 `LumiBooks`、KeyStore 别名、EPUB 锚点标记等）原样保留。
+  - **ProGuard / Baseline / Lint**：`app/proguard-rules.pro` 中 `data.**` / `domain.**` keep 规则改为 `app.shufang.reader.**`；`app/src/release/generated/baselineProfiles/baseline-prof.txt` 全部 12,600 行类引用由 `Lcom/huangder/lumibooks/` 改为 `Lapp/shufang/reader/`；`app/lint-baseline.xml` 中 131 条文件路径同步改为 `app/src/**/app/shufang/reader/...`（行号列号不变）。
+  - **测试与工具脚本**：`app/src/test/js/auto-reading-scroll.test.cjs` 与 `tools/*.cjs`、`tools/verify-reader-dex.ps1` 的源码路径 / adb 包名 / 类前缀同步更新；`.github/scripts/check-baseline.sh` 保留旧 `applicationId` 防回归正则并新增 `namespace = app.shufang.reader` 与旧源码包名零残留校验。
+  - **零残留与兼容边界**：生产代码、测试、构建脚本、Manifest、资源与 `tools/` 中旧源码包名 `com.huangder.lumibooks` / `com/huangder/lumibooks` / `com_huangder_lumibooks` 零命中；`LICENSE`、`NOTICE`、`NOTICE.txt`、`UPSTREAM.md` 及 `assets/html/licenses.html` 原样保留，未触碰归属声明；`SHUFANG_MODIFICATIONS.md` 仅追加本记录。
+
 ### 待执行（M0 剩余项，尚未发生）
 
 - 按四象限删除 backdrop / haze / LiquidGlass / 原生 Markdown（commonmark / markwon / prism4j / jlatexmath）/ 老格式 / `premiumEdition` 门控，并 grep 零残留。
 - 新增 `NOTICE-SHUFANG.md` 与 `assets/licenses/` 登记新增第三方依赖（mochi-compose、foliate-js、PDF.js、marked、KaTeX、Pele、highlight.js、DOMPurify、mammoth、JSZip、LXGW WenKai OFL 等）及许可全文。
-- M0-2：`com.huangder.lumibooks` → `app.shufang.reader` 内部包路径一次性原子重命名。
+- M0-2（✅ 2026-12-20 已完成，见上方「M0-2 内部包名原子切换」记录）：`com.huangder.lumibooks` → `app.shufang.reader` 内部包路径一次性原子重命名。
 - 图标与启动页换装（移除 `ic_launcher_lumi*` 旧品牌资源）。
 
 ## 5. 后续改动记录模板
@@ -149,3 +161,4 @@
 | 2026-12-20 | M0 首批 | 删除/新增/替换 | 见 §4 第三条 | MinerU 零残留清理、mochi-compose 0.6.6 接入 + ShufangTheme / ShufangFonts 地基、环境变量签名、CI/CD 升级 | 新增 mochi-compose（Apache-2.0）依赖；LXGW WenKai 仅记录规格待 M1-5 接入 OFL 声明 |
 | 2026-12-20 | Deep cleanup & hardening | 删除/替换/新增 | 见 §4 第四条 | 上游残留清理、SSRF 合并、println 清理、sanitize 加固、CodeQL 修复、卷曲显示名改「仿真」 | 无（归属声明原样保留） |
 |  |  |  |  |  |  |
+| 2026-12-20 | M0-2 package rename | 替换（原子重构） | 见 §4 第五条 | `com.huangder.lumibooks` → `app.shufang.reader` 内部包名、Gradle namespace、JNI 符号、Manifest、ProGuard、Baseline Profile、lint baseline 与测试/工具脚本同步 | 无（`LICENSE` / `NOTICE` / `NOTICE.txt` / `UPSTREAM.md` 归属声明原样保留） |

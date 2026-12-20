@@ -173,7 +173,7 @@ async function main() {
       const book = options.book ? ['--es', 'book_title', encodeURIComponent(options.book)] : [];
       label = `${options.book ? 'book-' : ''}${transition}-${input}-${interval}ms-${longPress}`;
       adbSync(['shell', 'am', 'start', '--activity-clear-top', '-n',
-        'com.huangder.lumibooks/.ui.reader.EpubPerformanceActivity',
+        'app.shufang.reader/.ui.reader.EpubPerformanceActivity',
         '--es', 'engine', 'epub', '--es', 'transition', transition, '--es', 'fixture', options.fixture || 'text',
         '--ei', 'turns', String(turns), '--el', 'interval_ms', String(interval), '--es', 'input', input,
         '--es', 'long_press', longPress, ...book]);

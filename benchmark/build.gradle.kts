@@ -10,7 +10,7 @@ plugins {
 }
 
 android {
-    namespace = "com.huangder.lumibooks.benchmark"
+    namespace = "app.shufang.reader.benchmark"
     compileSdk {
         version = release(37) {
             minorApiLevel = 0

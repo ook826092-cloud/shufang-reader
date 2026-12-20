@@ -9,9 +9,9 @@ const root = path.resolve(__dirname, '..');
 const out = path.join(root, '.local/footnote-containers');
 fs.mkdirSync(out, {recursive:true});
 const source = fs.readFileSync(path.join(root,
-  'app/src/main/java/com/huangder/lumibooks/util/epub/EpubDocumentTransformer.kt'), 'utf8');
+  'app/src/main/java/app/shufang/reader/util/epub/EpubDocumentTransformer.kt'), 'utf8');
 const alignment = fs.readFileSync(path.join(root,
-  'app/src/main/java/com/huangder/lumibooks/util/epub/EpubReaderAlignment.kt'), 'utf8');
+  'app/src/main/java/app/shufang/reader/util/epub/EpubReaderAlignment.kt'), 'utf8');
 const constant = name => {
   const match = (name === 'EPUB_READER_ALIGNMENT_SCRIPT' ? alignment : source)
     .match(new RegExp('(?:private )?const val ' + name + ' = """([\\s\\S]*?)"""'));

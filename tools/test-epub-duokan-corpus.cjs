@@ -6,7 +6,7 @@ const { pathToFileURL } = require('node:url');
 const { spawnSync } = require('node:child_process');
 const root = path.resolve(process.argv[2] || path.join(__dirname, '../.local/duokan-implementation/corpus'));
 const productionSource = fs.readFileSync(path.join(__dirname,
-  '../app/src/main/java/com/huangder/lumibooks/util/epub/EpubDocumentTransformer.kt'), 'utf8');
+  '../app/src/main/java/app/shufang/reader/util/epub/EpubDocumentTransformer.kt'), 'utf8');
 const currentScript = [...productionSource.matchAll(/private const val READER_SCRIPT_PART_\w+ = """([\s\S]*?)"""/g)].map(m=>m[1]).join('');
 async function verify(flow) {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));

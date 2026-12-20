@@ -1,0 +1,390 @@
+package app.shufang.reader.shufang.design
+
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextMotion
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import ui.feice.mochi.theme.MochiColorScheme
+import ui.feice.mochi.theme.MochiTextStyles
+import ui.feice.mochi.theme.MochiTheme
+import ui.feice.mochi.theme.darkColorScheme
+import ui.feice.mochi.theme.lightColorScheme
+
+// Modified by 随身书房 (2026-12-20): M0 设计地基 —— mochi-compose:0.6.6 主题桥接与三态 Token。
+
+/**
+ * 随身书房外观模式（见 docs/DEVELOPMENT_PLAN.md §2.1）：
+ * - [FOLLOW_SYSTEM]：跟随系统；浅色走晨白，深色走 OLED 纯黑（符合 iOS 原生 pureBlackDark 默认）。
+ * - [MORNING_WHITE]：晨白 —— 画布纯白 `#FFFFFF`，分组底极浅冷灰白 `#F2F2F7`。
+ * - [COOL_GRAY]：冷灰 —— 画布 `#F2F2F7`，卡片纯白 `#FFFFFF`。
+ * - [OLED_BLACK]：OLED 纯黑 —— 画布/分组底 `#000000`，层级由冷灰容器承担。
+ */
+enum class ShufangThemeMode {
+    FOLLOW_SYSTEM,
+    MORNING_WHITE,
+    COOL_GRAY,
+    OLED_BLACK
+}
+
+/**
+ * 视觉铁律色值（docs/DEVELOPMENT_PLAN.md §2.1）：
+ * 纯白 / 冷灰白 / OLED 纯黑；**严禁米黄、暖黄、灰纸壳、陶土红**。
+ */
+object ShufangPalette {
+    /** 晨白画布 / 卡片 */
+    val MorningWhite: Color = Color(0xFFFFFFFF)
+
+    /** 冷灰白分组底 / 备用画布 */
+    val CoolGray: Color = Color(0xFFF2F2F7)
+
+    /** OLED 纯黑画布 */
+    val OledBlack: Color = Color(0xFF000000)
+
+    /** 深色容器层级（非画布，仅用于卡片 / 浮层分层） */
+    val DarkContainerLow: Color = Color(0xFF111113)
+    val DarkContainer: Color = Color(0xFF1C1C1E)
+    val DarkContainerHigh: Color = Color(0xFF2C2C2E)
+    val DarkContainerHighest: Color = Color(0xFF3A3A3C)
+
+    val TextPrimaryLight: Color = Color(0xFF111113)
+    val TextSecondaryLight: Color = Color(0xFF6B6B70)
+    val TextPrimaryDark: Color = Color(0xFFF5F5F7)
+    val TextSecondaryDark: Color = Color(0xFF98989F)
+
+    val SeparatorLight: Color = Color(0xFFE5E5EA)
+    val SeparatorDark: Color = Color(0xFF2C2C2E)
+    val OutlineLight: Color = Color(0xFFC6C6C8)
+    val OutlineDark: Color = Color(0xFF48484A)
+
+    /** 主按钮：纯黑胶囊（深色下反转为纯白胶囊） */
+    val PillLight: Color = Color(0xFF000000)
+    val PillDark: Color = Color(0xFFFFFFFF)
+
+    /** mochi-compose 动态配色种子（仅用于生成未显式覆盖的语义角色） */
+    val MochiKeyColor: Color = Color(0xFF2B6A5A)
+}
+
+/**
+ * 防透字磨砂浮层 Token（docs/DEVELOPMENT_PLAN.md §2.7 死线）：
+ * 阅读器浮层覆盖在 WebView 正文上时，**禁止实时折射采样玻璃**，必须用高可读磨砂底：
+ * - 浅色：`white 88%–92%` + `0.5dp` 细描边 + 轻投影；
+ * - OLED / 深色：`black 84%–90%` + `0.5dp` 浅描边；
+ * - 浮层内文字 / 图标对比度 ≥ 4.5:1（WCAG AA）。
+ */
+object ShufangGlassTokens {
+    /** 浅色高可读磨砂底：white 90%（0xE6 ≈ 90.2%） */
+    val SurfaceGlassLight: Color = Color(0xE6FFFFFF)
+
+    /** 浅色高对比磨砂底：white 92%（0xEB ≈ 92.2%） */
+    val SurfaceGlassContrastLight: Color = Color(0xEBFFFFFF)
+
+    /** 深色 / OLED 高可读磨砂底：black 88%（0xE0 ≈ 87.8%） */
+    val SurfaceGlassDark: Color = Color(0xE0000000)
+
+    /** 深色 / OLED 高对比磨砂底：black 90%（0xE6 ≈ 90.2%） */
+    val SurfaceGlassContrastDark: Color = Color(0xE6000000)
+
+    /** 防透字浮层实底与 92% / 94% 叠加色（浅色纯白、OLED #1C1C1E） */
+    val OverlaySolidLight: Color = Color(0xFFFFFFFF)
+    val OverlayTintLight: Color = Color(0xEBFFFFFF) // white 92%
+    val OverlaySolidDark: Color = Color(0xFF1C1C1E)
+    val OverlayTintDark: Color = Color(0xF01C1C1E) // #1C1C1E 94%
+
+    /** 0.5dp 细描边 */
+    val BorderLight: Color = Color(0x14000000)
+    val BorderDark: Color = Color(0x33FFFFFF)
+
+    /** 浮层轻投影（禁止脏阴影 / 大扩散） */
+    val ShadowLight: Color = Color(0x1F000000)
+    val ShadowDark: Color = Color(0x66000000)
+
+    val BorderWidth = 0.5.dp
+}
+
+/**
+ * 书架 Token（docs/DEVELOPMENT_PLAN.md §2.3）：
+ * 默认 **2 列无字大书封**，真实封面不挂书名，只留极小进度微字 + 右下 `…`。
+ * 虚拟精装书皮层：左侧 1px 淡暗书脊折痕 + 1px 微高光、2%–3% 微纸感柔光、0.5dp 内描边、双层贴地接触影。
+ */
+object ShufangBookshelfTokens {
+    const val COLUMNS = 2
+    const val WORDLESS_COVERS = true
+    const val COVER_ASPECT_RATIO = 2f / 3f
+    const val SPINE_CREASE_WIDTH_DP = 1f
+    const val INNER_STROKE_DP = 0.5f
+    const val PAPER_TEXTURE_ALPHA = 0.025f
+
+    val GridSpacing = 16.dp
+    val RowSpacing = 24.dp
+    val CoverCornerRadius = 8.dp
+    val CoverShadowAmbient = Color(0x14000000)
+    val CoverShadowContact = Color(0x24000000)
+}
+
+/**
+ * 语义色板：供 `shufang/feature/` 下的页面直接读取，不写散落魔数。
+ */
+@Immutable
+data class ShufangThemeColors(
+    val mode: ShufangThemeMode,
+    val isDark: Boolean,
+    val canvas: Color,
+    val groupedBackground: Color,
+    val card: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val separator: Color,
+    val outline: Color,
+    val pillButton: Color,
+    val onPillButton: Color,
+    val glassSurface: Color,
+    val glassSurfaceContrast: Color,
+    val glassBorder: Color,
+    val glassShadow: Color
+)
+
+private val MorningWhiteColors = ShufangThemeColors(
+    mode = ShufangThemeMode.MORNING_WHITE,
+    isDark = false,
+    canvas = ShufangPalette.MorningWhite,
+    groupedBackground = ShufangPalette.CoolGray,
+    card = ShufangPalette.MorningWhite,
+    textPrimary = ShufangPalette.TextPrimaryLight,
+    textSecondary = ShufangPalette.TextSecondaryLight,
+    separator = ShufangPalette.SeparatorLight,
+    outline = ShufangPalette.OutlineLight,
+    pillButton = ShufangPalette.PillLight,
+    onPillButton = Color.White,
+    glassSurface = ShufangGlassTokens.SurfaceGlassLight,
+    glassSurfaceContrast = ShufangGlassTokens.SurfaceGlassContrastLight,
+    glassBorder = ShufangGlassTokens.BorderLight,
+    glassShadow = ShufangGlassTokens.ShadowLight
+)
+
+private val CoolGrayColors = MorningWhiteColors.copy(
+    mode = ShufangThemeMode.COOL_GRAY,
+    canvas = ShufangPalette.CoolGray,
+    groupedBackground = ShufangPalette.CoolGray,
+    card = ShufangPalette.MorningWhite
+)
+
+private val OledBlackColors = ShufangThemeColors(
+    mode = ShufangThemeMode.OLED_BLACK,
+    isDark = true,
+    canvas = ShufangPalette.OledBlack,
+    groupedBackground = ShufangPalette.OledBlack,
+    card = ShufangPalette.DarkContainer,
+    textPrimary = ShufangPalette.TextPrimaryDark,
+    textSecondary = ShufangPalette.TextSecondaryDark,
+    separator = ShufangPalette.SeparatorDark,
+    outline = ShufangPalette.OutlineDark,
+    pillButton = ShufangPalette.PillDark,
+    onPillButton = Color.Black,
+    glassSurface = ShufangGlassTokens.SurfaceGlassDark,
+    glassSurfaceContrast = ShufangGlassTokens.SurfaceGlassContrastDark,
+    glassBorder = ShufangGlassTokens.BorderDark,
+    glassShadow = ShufangGlassTokens.ShadowDark
+)
+
+/** 当前子树的随身书房语义色板；由 [ShufangTheme] 在 MochiTheme 内提供。 */
+val LocalShufangThemeColors = staticCompositionLocalOf { MorningWhiteColors }
+
+object ShufangTheme {
+    /** 当前语义色板，随明暗模式与外观模式变化。 */
+    val colors: ShufangThemeColors
+        @Composable
+        get() = LocalShufangThemeColors.current
+
+    /** 当前 Mochi 配色令牌。 */
+    val colorScheme: MochiColorScheme
+        @Composable
+        get() = MochiTheme.colorScheme
+
+    /** 当前字阶（系统无衬线 + 苹果味中文排版精调）。 */
+    val textStyles: MochiTextStyles
+        @Composable
+        get() = MochiTheme.textStyles
+}
+
+/** 解析外观模式对应的深色判定：跟随系统时，深色走 OLED 纯黑。 */
+fun ShufangThemeMode.resolveIsDark(systemInDarkTheme: Boolean): Boolean = when (this) {
+    ShufangThemeMode.FOLLOW_SYSTEM -> systemInDarkTheme
+    ShufangThemeMode.MORNING_WHITE, ShufangThemeMode.COOL_GRAY -> false
+    ShufangThemeMode.OLED_BLACK -> true
+}
+
+/** 解析实际生效的外观模式（FOLLOW_SYSTEM 落到晨白 / OLED 纯黑）。 */
+fun ShufangThemeMode.resolveMode(systemInDarkTheme: Boolean): ShufangThemeMode = when (this) {
+    ShufangThemeMode.FOLLOW_SYSTEM -> if (systemInDarkTheme) ShufangThemeMode.OLED_BLACK else ShufangThemeMode.MORNING_WHITE
+    else -> this
+}
+
+fun shufangThemeColorsFor(mode: ShufangThemeMode, systemInDarkTheme: Boolean = false): ShufangThemeColors =
+    when (mode.resolveMode(systemInDarkTheme)) {
+        ShufangThemeMode.COOL_GRAY -> CoolGrayColors
+        ShufangThemeMode.OLED_BLACK -> OledBlackColors
+        else -> MorningWhiteColors
+    }
+
+/**
+ * 构建随身书房的 [MochiColorScheme]：以 mochi-compose 的 `lightColorScheme` / `darkColorScheme` 为底，
+ * 再用已冻结的随身书房三态 Token 覆盖画布 / 分组底 / 卡片 / 文字 / 纯黑胶囊主按钮。
+ */
+fun shufangMochiColorScheme(mode: ShufangThemeMode, systemInDarkTheme: Boolean = false): MochiColorScheme {
+    val resolved = mode.resolveMode(systemInDarkTheme)
+    val colors = shufangThemeColorsFor(resolved)
+    return if (!colors.isDark) {
+        lightColorScheme(keyColor = ShufangPalette.MochiKeyColor).copy(
+            isDark = false,
+            primary = ShufangPalette.PillLight,
+            onPrimary = Color.White,
+            primaryContainer = colors.groupedBackground,
+            onPrimaryContainer = ShufangPalette.TextPrimaryLight,
+            secondary = ShufangPalette.DarkContainerHighest,
+            onSecondary = Color.White,
+            background = colors.canvas,
+            onBackground = ShufangPalette.TextPrimaryLight,
+            surface = colors.card,
+            onSurface = ShufangPalette.TextPrimaryLight,
+            surfaceVariant = colors.groupedBackground,
+            onSurfaceVariant = ShufangPalette.TextSecondaryLight,
+            surfaceTint = colors.card,
+            inverseSurface = ShufangPalette.DarkContainer,
+            inverseOnSurface = ShufangPalette.TextPrimaryDark,
+            outline = ShufangPalette.OutlineLight,
+            outlineVariant = ShufangPalette.SeparatorLight,
+            surfaceBright = ShufangPalette.MorningWhite,
+            surfaceDim = ShufangPalette.CoolGray,
+            surfaceContainerLowest = colors.card,
+            surfaceContainerLow = colors.groupedBackground,
+            surfaceContainer = colors.groupedBackground,
+            surfaceContainerHigh = colors.card,
+            surfaceContainerHighest = colors.card
+        )
+    } else {
+        darkColorScheme(keyColor = ShufangPalette.MochiKeyColor, pureBlackDark = true).copy(
+            isDark = true,
+            primary = ShufangPalette.PillDark,
+            onPrimary = Color.Black,
+            primaryContainer = ShufangPalette.DarkContainerHigh,
+            onPrimaryContainer = ShufangPalette.TextPrimaryDark,
+            secondary = ShufangPalette.DarkContainerHighest,
+            onSecondary = ShufangPalette.TextPrimaryDark,
+            background = ShufangPalette.OledBlack,
+            onBackground = ShufangPalette.TextPrimaryDark,
+            surface = ShufangPalette.OledBlack,
+            onSurface = ShufangPalette.TextPrimaryDark,
+            surfaceVariant = ShufangPalette.DarkContainer,
+            onSurfaceVariant = ShufangPalette.TextSecondaryDark,
+            surfaceTint = ShufangPalette.DarkContainer,
+            inverseSurface = ShufangPalette.TextPrimaryDark,
+            inverseOnSurface = ShufangPalette.DarkContainer,
+            outline = ShufangPalette.OutlineDark,
+            outlineVariant = ShufangPalette.SeparatorDark,
+            surfaceBright = ShufangPalette.DarkContainerHighest,
+            surfaceDim = ShufangPalette.OledBlack,
+            surfaceContainerLowest = ShufangPalette.OledBlack,
+            surfaceContainerLow = ShufangPalette.DarkContainerLow,
+            surfaceContainer = ShufangPalette.DarkContainer,
+            surfaceContainerHigh = ShufangPalette.DarkContainerHigh,
+            surfaceContainerHighest = ShufangPalette.DarkContainerHighest
+        )
+    }
+}
+
+/** 苹果味中文排版：默认系统无衬线（中文回落系统思源黑体 / Noto Sans SC），紧致字距与利落行高。 */
+private fun shufangTextStyle(
+    size: Int,
+    lineHeight: Int,
+    weight: FontWeight,
+    tracking: Float = 0f,
+    motion: TextMotion = TextMotion.Static
+): TextStyle = TextStyle(
+    textMotion = motion,
+    fontFamily = FontFamily.SansSerif,
+    fontSize = size.sp,
+    lineHeight = lineHeight.sp,
+    fontWeight = weight,
+    letterSpacing = tracking.sp,
+    lineHeightStyle = LineHeightStyle(
+        LineHeightStyle.Alignment.Center,
+        LineHeightStyle.Trim.None
+    )
+)
+
+/**
+ * 随身书房字阶：
+ * - 标题 600 SemiBold；
+ * - 按钮 / 标签 500 Medium；
+ * - 中文紧致字距（负字距），行高按 1.42–1.50 收紧，列表 / 正文保留静态字形图集缓存（[TextMotion.Static]）。
+ */
+fun shufangTextStyles(): MochiTextStyles = MochiTextStyles(
+    displayLarge = shufangTextStyle(57, 62, FontWeight.SemiBold, -1.1f, TextMotion.Animated),
+    displayMedium = shufangTextStyle(45, 50, FontWeight.SemiBold, -0.9f, TextMotion.Animated),
+    displaySmall = shufangTextStyle(36, 42, FontWeight.SemiBold, -0.7f, TextMotion.Animated),
+    headlineLarge = shufangTextStyle(32, 38, FontWeight.SemiBold, -0.6f),
+    headlineMedium = shufangTextStyle(28, 34, FontWeight.SemiBold, -0.5f),
+    headlineSmall = shufangTextStyle(24, 30, FontWeight.SemiBold, -0.4f),
+    titleLarge = shufangTextStyle(22, 28, FontWeight.SemiBold, -0.35f),
+    titleMedium = shufangTextStyle(17, 23, FontWeight.SemiBold, -0.25f),
+    titleSmall = shufangTextStyle(15, 21, FontWeight.SemiBold, -0.2f),
+    bodyLarge = shufangTextStyle(17, 25, FontWeight.Normal, -0.1f),
+    bodyMedium = shufangTextStyle(15, 22, FontWeight.Normal, -0.1f),
+    bodySmall = shufangTextStyle(13, 18, FontWeight.Normal, 0f),
+    labelLarge = shufangTextStyle(15, 20, FontWeight.Medium, -0.15f),
+    labelMedium = shufangTextStyle(13, 18, FontWeight.Medium, -0.1f),
+    labelSmall = shufangTextStyle(11, 15, FontWeight.Medium, 0f),
+    largeTitle = shufangTextStyle(34, 40, FontWeight.SemiBold, -0.7f, TextMotion.Animated),
+    navTitle = shufangTextStyle(17, 22, FontWeight.SemiBold, -0.25f),
+    body = shufangTextStyle(17, 24, FontWeight.Normal, -0.1f),
+    subhead = shufangTextStyle(15, 20, FontWeight.Normal, -0.05f),
+    footnote = shufangTextStyle(13, 18, FontWeight.Normal, 0f)
+)
+
+/** 进程级字阶单例（不可变，可安全复用）。 */
+val ShufangTypography: MochiTextStyles by lazy { shufangTextStyles() }
+
+/**
+ * 随身书房主题根（M0 设计地基）：
+ * 基于 `mochi-compose:0.6.6` 的 [MochiTheme] 桥接三态 Token（晨白 / 冷灰 / OLED 纯黑）与苹果味中文排版。
+ * `mochi-ios` 的 iOS 外观材质（液态玻璃 / 磨砂）已随依赖就位；但阅读器浮层必须遵守
+ * [ShufangGlassTokens] 的防透字死线，不得在 WebView 正文上使用实时折射采样玻璃。
+ *
+ * M0 阶段仅提供地基与 Token，旧页面（`ui/theme/` 目录）保持原状，待 M1 逐页换装到 `shufang/feature/` 目录。
+ */
+@Composable
+fun ShufangTheme(
+    mode: ShufangThemeMode = ShufangThemeMode.FOLLOW_SYSTEM,
+    content: @Composable () -> Unit
+) {
+    val systemDark = isSystemInDarkTheme()
+    val resolvedMode = mode.resolveMode(systemDark)
+    val colors = shufangThemeColorsFor(resolvedMode, systemDark)
+    val scheme = shufangMochiColorScheme(resolvedMode, systemDark)
+
+    // 宿主（EBookReaderTheme）负责系统栏与 Material 主题；这里只提供 Shufang / Mochi 令牌，
+    // 避免 MochiTheme 改动系统栏样式或把宿主的 Material 点击反馈（LocalIndication）覆盖掉。
+    val outerIndication = LocalIndication.current
+    MochiTheme(
+        colors = scheme,
+        textStyles = ShufangTypography,
+        pureBlackDark = resolvedMode == ShufangThemeMode.OLED_BLACK,
+        systemBarAppearance = false
+    ) {
+        CompositionLocalProvider(
+            LocalShufangThemeColors provides colors,
+            LocalIndication provides outerIndication,
+            content = content
+        )
+    }
+}

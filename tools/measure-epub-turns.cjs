@@ -47,9 +47,9 @@ async function main() {
     const since = command(['shell', 'date', '+%m-%d_%H:%M:%S.000']).trim().replace('_', ' ');
     // Clear-top finishes earlier fixture activities and their automation before starting a run.
     command(['shell', 'am', 'start', '--activity-clear-top', '-n',
-      'com.huangder.lumibooks/.ui.reader.EpubPerformanceActivity', '--es', 'engine', engine,
+      'app.shufang.reader/.ui.reader.EpubPerformanceActivity', '--es', 'engine', engine,
       '--es', 'transition', transition, '--es', 'fixture', fixture, '--ei', 'turns', '120']);
-    command(['shell', 'dumpsys', 'gfxinfo', 'com.huangder.lumibooks', 'reset']);
+    command(['shell', 'dumpsys', 'gfxinfo', 'app.shufang.reader', 'reset']);
     let logs = '', run = '', complete = false;
     for (let attempt = 0; attempt < 30; attempt++) {
       await wait(5000);
@@ -64,8 +64,8 @@ async function main() {
       if (attempt % 6 === 0) console.log(`Collecting ${engine}/${transition}, ${attempt * 5 + 5}s`);
     }
     writeFileSync(join(directory, transition + '.log'), run || logs);
-    writeFileSync(join(directory, transition + '-memory.txt'), command(['shell', 'dumpsys', 'meminfo', 'com.huangder.lumibooks']));
-    writeFileSync(join(directory, transition + '-frames.txt'), command(['shell', 'dumpsys', 'gfxinfo', 'com.huangder.lumibooks', 'framestats']));
+    writeFileSync(join(directory, transition + '-memory.txt'), command(['shell', 'dumpsys', 'meminfo', 'app.shufang.reader']));
+    writeFileSync(join(directory, transition + '-frames.txt'), command(['shell', 'dumpsys', 'gfxinfo', 'app.shufang.reader', 'framestats']));
     const timings = [...run.matchAll(/firstFrameMs=([\d.]+) preloaded=(true|false) crossChapter=(true|false)/g)]
       .map(m => ({ms:Number(m[1]), preloaded:m[2]==='true', cross:m[3]==='true'}));
     const within = timings.filter(t=>t.preloaded && !t.cross), cross = timings.filter(t=>t.preloaded && t.cross);

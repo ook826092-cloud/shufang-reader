@@ -6,10 +6,10 @@ const { tmpdir } = require('node:os');
 const { pathToFileURL } = require('node:url');
 const { spawn } = require('node:child_process');
 const source = fs.readFileSync(path.join(__dirname,
-  '../app/src/main/java/com/huangder/lumibooks/util/epub/EpubDocumentTransformer.kt'), 'utf8');
+  '../app/src/main/java/app/shufang/reader/util/epub/EpubDocumentTransformer.kt'), 'utf8');
 const constant = name => source.match(new RegExp('private const val ' + name + ' = """([\\s\\S]*?)"""'))[1];
 const alignment = fs.readFileSync(path.join(__dirname,
-  '../app/src/main/java/com/huangder/lumibooks/util/epub/EpubReaderAlignment.kt'), 'utf8')
+  '../app/src/main/java/app/shufang/reader/util/epub/EpubReaderAlignment.kt'), 'utf8')
   .match(/EPUB_READER_ALIGNMENT_SCRIPT = """([\s\S]*?)"""/)[1];
 const assembly = source.match(/private val READER_SCRIPT:[\s\S]*?private const val READER_SCRIPT_PART_/)[0];
 const script = [...assembly.matchAll(/append\((\w+)\)/g)]

@@ -6,7 +6,7 @@ const { tmpdir } = require('node:os');
 const { pathToFileURL } = require('node:url');
 const { spawnSync } = require('node:child_process');
 
-const sourceDir = join(__dirname, '../app/src/main/java/com/huangder/lumibooks/util/epub');
+const sourceDir = join(__dirname, '../app/src/main/java/app/shufang/reader/util/epub');
 const source = readFileSync(join(sourceDir, 'EpubDocumentTransformer.kt'), 'utf8');
 const css = source.match(/private const val READER_CSS = """([\s\S]*?)"""/)[1];
 const alignment = readFileSync(join(sourceDir, 'EpubReaderAlignment.kt'), 'utf8')
