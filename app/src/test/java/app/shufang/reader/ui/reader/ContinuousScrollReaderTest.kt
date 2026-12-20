@@ -78,6 +78,15 @@ class ContinuousScrollReaderTest {
         descendants(composeRoot.rootView).filterIsInstance<ContinuousSelectableTextView>()
             .first { it.isAttachedToWindow && it.text.isNotEmpty() }
 
+    /** Robolectric 下 onRestoreComplete 可能先于首个非空正文 TextView 挂载，先等它真正可见再取。 */
+    private fun awaitVisibleTextView() {
+        compose.waitUntil(15_000) {
+            descendants(composeRoot.rootView).any {
+                it is ContinuousSelectableTextView && it.isAttachedToWindow && it.text.isNotEmpty()
+            }
+        }
+    }
+
     private fun show(
         initialOffset: Int? = null,
         mounted: androidx.compose.runtime.State<Boolean> = mutableStateOf(true),
@@ -457,6 +466,7 @@ class ContinuousScrollReaderTest {
         var menuSelection: ContinuousTextSelection? = null
         show(onSelection = { _, selection -> menuSelection = selection })
         compose.waitUntil(15_000) { restored }
+        awaitVisibleTextView()
         var start = Offset.Zero
         var target = Offset.Zero
         var targetOffset = 0
@@ -930,6 +940,7 @@ class ContinuousScrollReaderTest {
         var clearCount = 0
         show(mounted = mounted, onSelectionCleared = { clearCount++ })
         compose.waitUntil(15_000) { restored }
+        awaitVisibleTextView()
         fun select() = compose.runOnIdle {
             val view = visibleTextView()
             view.requestFocus()
