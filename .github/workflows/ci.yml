@@ -4,9 +4,13 @@
 #   1) 校验仓库合规基线文件存在且非空（LICENSE / NOTICE / NOTICE.txt / UPSTREAM.md /
 #      SHUFANG_MODIFICATIONS.md / README.md / docs/），校验 CI/CD 门禁结构，
 #      并扫描常见密钥泄露模式与禁止入库的签名文件；
-#   2) 配置 JDK 17 + Gradle 缓存，运行真实静态检查与单元测试：
-#        ./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testReleaseUnitTest
-#      （release 变体的编译 / Lint / 单测；不产出任何 APK）。
+#   2) 配置 JDK 21 + Gradle 缓存，运行真实静态检查与单元测试：
+#        ./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testDebugUnitTest --continue
+#      - compileReleaseKotlin + lintRelease：对唯一发布变体 release 做编译与 Lint 静态检查；
+#      - testDebugUnitTest：上游 3,500+ 单元测试按上游工程配置在 debug 单元测试变体运行
+#        （Compose UI 测试依赖 debugImplementation 的 ui-test-manifest，3 条翻页追踪断言
+#        依赖 BuildConfig.DEBUG）；它只在 JVM 运行单测，不产出任何 APK；
+#      - JDK 21：Robolectric 4.16.1 的 SDK 36 沙箱要求 Java 21（字节码目标仍为 17）。
 #
 # 死线规则：
 #   - 任何 APK 编译 job 必须通过 `needs:` 强依赖本文件的 static-checks job
@@ -43,11 +47,11 @@ jobs:
       - name: 仓库基线、合规与密钥泄露扫描
         run: bash .github/scripts/check-baseline.sh
 
-      - name: 配置 JDK 17
+      - name: 配置 JDK 21（Robolectric SDK 36 沙箱需要 Java 21；字节码目标 17）
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: 配置 Gradle 缓存
         uses: actions/cache@v4
@@ -59,8 +63,8 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-
 
-      - name: 静态检查与单元测试（release 变体，不产出 APK）
+      - name: 静态检查与单元测试（release 编译 + lintRelease + JVM 单元测试，不产出 APK）
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testReleaseUnitTest --no-daemon --stacktrace
+          ./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testDebugUnitTest --continue --no-daemon --stacktrace

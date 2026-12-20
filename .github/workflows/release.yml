@@ -2,7 +2,7 @@
 #
 # 两段式架构（死线规则）：
 #   1) static-checks：复用 ci.yml（uses: ./.github/workflows/ci.yml），执行仓库合规基线、
-#      密钥泄露扫描、release 变体编译 / Lint / 单元测试静态检查门禁；
+#      密钥泄露扫描、release 变体编译 / Lint 与 JVM 单元测试静态检查门禁；
 #   2) build-release：`needs: static-checks` 强依赖，静态检查未全部通过时绝不会运行。
 #
 # 额度与变体规则：
@@ -73,11 +73,11 @@ jobs:
           done
           exit "$missing"
 
-      - name: 配置 JDK 17
+      - name: 配置 JDK 21（字节码目标 17）
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
 
       - name: 配置 Gradle 缓存
         uses: actions/cache@v4

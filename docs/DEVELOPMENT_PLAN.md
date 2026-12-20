@@ -21,7 +21,7 @@
 | 核心格式 | EPUB / PDF / Markdown / DOCX / TXT（+ MOBI/AZW3/FB2/CBZ 无 DRM）；`.zip` / `.html` 网页迷你应用 |
 | 砍掉 | MinerU / 任何云端扫描 PDF 解析、上游闭源/付费模块、实时重玻璃、原生 Markdown 管线（Markwon 等） |
 | CI 死线 | `ci.yml` 静态检查门禁全绿才允许编 APK；**只编 `release`，严禁 debug APK** |
-| CI/CD 实测状态（2026-12-20） | 4/4 签名 Secrets 已配齐；`ci.yml` static-checks = `check-baseline.sh` + JDK 17 + `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testReleaseUnitTest`（真实静态检查 + 单元测试，不产出 APK）；`release.yml` = `needs: static-checks` 强门禁 + 环境变量签名 + 只执行 `:app:assembleRelease` + `apksigner verify` + 上传 `shufang-reader-release.apk` |
+| CI/CD 实测状态（2026-12-20） | 4/4 签名 Secrets 已配齐；`ci.yml` static-checks = `check-baseline.sh` + JDK 21（Robolectric SDK 36 沙箱要求，字节码目标 17）+ `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testDebugUnitTest`（release 编译 + Lint 静态检查；JVM 单元测试按上游配置运行 debug 单元测试变体，不产出 APK）；`release.yml` = `needs: static-checks` 强门禁 + 环境变量签名 + 只执行 `:app:assembleRelease` + `apksigner verify` + 上传 `shufang-reader-release.apk` |
 
 ---
 
@@ -140,7 +140,7 @@
 
 > 每个 PR 单一职责、可独立回滚；合入前必须过 `ci.yml` 静态检查门禁。`✅` = 一期必做。
 >
-> **M0 首批已落地（2026-12-20）**：① MinerU 整批清理（`mineru/**`、`MineruPdfConversionWorker.kt`、`MineruSettingsScreen.kt`、`MineruEpubBuilderTest.kt` 删除；ReaderViewModel / RasterReaderScreen / SettingsViewModel / PdfConversionManager / DataStore / PortableSnapshotManager / 8 语言字符串 / 隐私条款页 / 备份规则 / baseline profile 引用清零）；② 接入 `io.github.feice11:mochi-compose:0.6.6` + `mochi-icons` + `mochi-ios`，新建 `app/src/main/java/com/huangder/lumibooks/shufang/design/ShufangTheme.kt` 与 `ShufangFonts.kt`；③ `app/build.gradle.kts` 环境变量 release 签名；④ `ci.yml` / `release.yml` 升级并在 GitHub Actions 实测。M0 其余项（backdrop / haze / LiquidGlass / 原生 Markdown 管线、`premiumEdition` 门控、`NOTICE-SHUFANG.md`、M0-2 包路径原子重命名、图标启动页换装）见下文与 `SHUFANG_MODIFICATIONS.md`。
+> **M0 首批已落地（2026-12-20）**：① MinerU 整批清理（`mineru/**`、`MineruPdfConversionWorker.kt`、`MineruSettingsScreen.kt`、`MineruEpubBuilderTest.kt` 删除；ReaderViewModel / RasterReaderScreen / SettingsViewModel / PdfConversionManager / DataStore / PortableSnapshotManager / 8 语言字符串 / 隐私条款页 / 备份规则 / baseline profile 引用清零）；② 接入 `io.github.feice11:mochi-compose:0.6.6` + `mochi-icons` + `mochi-ios`，新建 `app/src/main/java/com/huangder/lumibooks/shufang/design/ShufangTheme.kt` 与 `ShufangFonts.kt`；③ `app/build.gradle.kts` 环境变量 release 签名；④ `ci.yml` / `release.yml` 升级并在 GitHub Actions 实测（首轮实测发现上游 Compose/Robolectric 单测依赖 debug 的 `ui-test-manifest` 与 `BuildConfig.DEBUG` 追踪、SDK 36 沙箱需 Java 21，故静态检查 = `compileReleaseKotlin` + `lintRelease`，JVM 单元测试跑 `testDebugUnitTest`，仍不产出任何 APK）。M0 其余项（backdrop / haze / LiquidGlass / 原生 Markdown 管线、`premiumEdition` 门控、`NOTICE-SHUFANG.md`、M0-2 包路径原子重命名、图标启动页换装）见下文与 `SHUFANG_MODIFICATIONS.md`。
 
 ### M0 · 基线清理与工程骨架（第 1 周，约 4–6 个 PR）
 
@@ -199,7 +199,7 @@
 
 ## 4. CI/CD 与工程可维护性死线
 
-1. **静态检查门禁**：`.github/workflows/ci.yml` 的 `static-checks` job 为唯一门禁入口（`push main` / `pull_request` / `workflow_call` / `workflow_dispatch`）。先执行 `.github/scripts/check-baseline.sh`（合规文件、来源记录、CI 结构、签名文件、密钥泄露模式、**品牌残留扫描与 XML 语法校验**），再配置 JDK 17 + Gradle 缓存并运行 `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testReleaseUnitTest`（release 变体的静态检查与单元测试；不产出任何 APK）。
+1. **静态检查门禁**：`.github/workflows/ci.yml` 的 `static-checks` job 为唯一门禁入口（`push main` / `pull_request` / `workflow_call` / `workflow_dispatch`）。先执行 `.github/scripts/check-baseline.sh`（合规文件、来源记录、CI 结构、签名文件、密钥泄露模式、**品牌残留扫描与 XML 语法校验**），再配置 JDK 21 + Gradle 缓存并运行 `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testDebugUnitTest --continue`（release 编译 + Lint 静态检查；3,500+ JVM 单元测试沿用上游配置跑 debug 单元测试变体，不产出任何 APK）。
 2. **只编 `release` APK**：`release.yml` 仅 `workflow_dispatch` 或 `v*` tag 触发；`build-release` 以 `needs: static-checks` 强依赖门禁（并 `uses: ./.github/workflows/ci.yml`）；只执行 `./gradlew assembleRelease`；**严禁 `assembleDebug` / `testDebugUnitTest` 等 debug 构建任务**；产物只上传 `app/build/outputs/apk/release/*.apk`。
 3. **签名 Secrets 管理**：仅存 GitHub Encrypted Secrets——`SIGNING_KEYSTORE_BASE64`、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD`（**2026-12-20 已 4/4 配齐**）；`app/build.gradle.kts` 从环境变量 `SIGNING_KEYSTORE_PATH` / `SIGNING_STORE_PASSWORD` / `SIGNING_KEY_ALIAS` / `SIGNING_KEY_PASSWORD` 读取签名配置（本地缺失时跳过签名）；keystore 只在 runner 临时目录 `$RUNNER_TEMP` 还原，步骤末尾 `if: always()` 删除，绝不写入仓库文件或日志；`.gitignore` 禁止 `*.jks` / `*.keystore` / `*.p12` / `签名说明.txt` / `keystore.properties`。
 4. **锁版本纪律**：Gradle 依赖与版本目录统一锁定；前端资源（foliate-js、PDF.js、marked、KaTeX、Pele、highlight.js、DOMPurify、mammoth、JSZip）锁精确版本并抄录到 `assets/reader/versions.json` 与 `NOTICE-SHUFANG.md`；禁止使用 `+` 动态版本与 `SNAPSHOT`。

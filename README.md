@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-blue)](https://developer.android.com)
 
-> **仓库当前状态（2026-12-20）**：已完成 **去上游品牌化清理 + 可执行开发计划 + M0 第一批推进**。`applicationId` 已切换为 `app.shufang.reader`，App 名称、字符串资源、隐私/条款/许可页、反馈与更新链接全部改为「随身书房」体系；上游官网静态 `docs/` 资源、多语种 `README.*.md`、上游赞助/QQ/官网/下载镜像链接已移除；**MinerU 源码/入口/文案/依赖注释已整批清理（零残留）**，已接入 `io.github.feice11:mochi-compose:0.6.6`（`mochi-icons` / `mochi-ios` 同版）与 `shufang/design` 设计地基（`ShufangTheme.kt` / `ShufangFonts.kt`），已接通环境变量 release 签名并升级 `ci.yml` / `release.yml` 为真实静态检查门禁 + 只编 release 的发布流水线；图标/启动页换装、重玻璃/原生 Markdown 等其余减负与内部包路径改名按 [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) 在 M0–M3 继续推进，并逐项登记到 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md)。
+> **仓库当前状态（2026-12-20）**：已完成 **去上游品牌化清理 + 可执行开发计划 + M0 第一批推进**。`applicationId` 已切换为 `app.shufang.reader`，App 名称、字符串资源、隐私/条款/许可页、反馈与更新链接全部改为「随身书房」体系；上游官网静态 `docs/` 资源、多语种 `README.*.md`、上游赞助/QQ/官网/下载镜像链接已移除；**MinerU 源码/入口/文案/依赖注释已整批清理（零残留）**，已接入 `io.github.feice11:mochi-compose:0.6.6`（`mochi-icons` / `mochi-ios` 同版）与 `shufang/design` 设计地基（`ShufangTheme.kt` / `ShufangFonts.kt`），已接通环境变量 release 签名并升级 `ci.yml` / `release.yml` 为真实静态检查门禁（`:app:compileReleaseKotlin` + `:app:lintRelease` + JVM 单元测试） + 只编 release 的发布流水线；图标/启动页换装、重玻璃/原生 Markdown 等其余减负与内部包路径改名按 [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) 在 M0–M3 继续推进，并逐项登记到 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md)。
 
 ---
 
@@ -106,7 +106,7 @@
 1. `git clone https://github.com/ook826092-cloud/shufang-reader.git && cd shufang-reader`
 2. 先读 [`docs/随身书房_Android_完整开发文档_v1.0.md`](docs/随身书房_Android_完整开发文档_v1.0.md) 的 §0 一页速览、§5 技术栈与模块架构、§10 里程碑与开工第一步（M0 Check-list）。
 3. 确认合规基线：`bash .github/scripts/check-baseline.sh`（与 CI 同一脚本）。
-4. 本地开发按上游方式使用 Gradle（`gradlew` 已具备可执行权限），例如 `./gradlew :app:assembleRelease`；CI 门禁已接入 `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testReleaseUnitTest`（静态检查 + 单元测试）。
+4. 本地开发按上游方式使用 Gradle（`gradlew` 已具备可执行权限），例如 `./gradlew :app:assembleRelease`；CI 门禁已接入 `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testDebugUnitTest`（release 编译 + Lint 静态检查；3,500+ JVM 单元测试沿用上游配置在 debug 单元测试变体运行，不产出 APK）。
 5. 任何对上游文件的改动必须：文件头加 `Modified by 随身书房 (日期): 摘要` 注释，并在 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md) 登记。
 
 ### 5.3 仓库结构
@@ -136,7 +136,7 @@ shufang-reader/
 
 - `.github/workflows/ci.yml` 的 `static-checks` job 是唯一门禁入口，在每次 `push`（`main`）与 `pull_request` 自动运行（同时作为 `workflow_call` 可复用工作流，供 `release.yml` 调用）：
   - **当前**：校验 `LICENSE`、`NOTICE`、`NOTICE.txt`、`UPSTREAM.md`、`SHUFANG_MODIFICATIONS.md`、`README.md`、`docs/`（含 `DEVELOPMENT_PLAN.md`）存在且非空，校验上游许可标识与 XML 语法（`AndroidManifest.xml`、`res/xml/*.xml`、各 `strings.xml`），扫描品牌残留与常见密钥泄露模式。
-  - **已接入（2026-12-20）**：在同一个 `static-checks` 门禁内配置 JDK 17 + Gradle 缓存，运行 `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testReleaseUnitTest`（release 变体静态检查 + 单元测试，不产出 APK），必须全绿。
+  - **已接入（2026-12-20）**：在同一个 `static-checks` 门禁内配置 JDK 21（Robolectric SDK 36 沙箱要求，字节码目标仍为 17）+ Gradle 缓存，运行 `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testDebugUnitTest`（release 编译 + Lint 静态检查；JVM 单元测试按上游配置跑 debug 单元测试变体，不产出任何 APK），必须全绿。
 - **任何 APK 编译 job 必须通过 `needs:` 强依赖静态检查 / 单元测试 job（全部通过才能触发编译）。** `release.yml` 中 `build-release` job 已写死 `needs: static-checks`，且 `static-checks` 通过 `uses: ./.github/workflows/ci.yml` 复用同一门禁，禁止绕过或缩窄分支保护。
 
 ### 6.2 只编译 `release` APK（严禁编无用的 debug APK）

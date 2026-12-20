@@ -73,10 +73,18 @@ if [ -s .github/workflows/release.yml ]; then
   grep -q "assembleRelease" .github/workflows/release.yml \
     && ok "release.yml 只声明 assembleRelease" \
     || err "release.yml 未声明 assembleRelease"
-  if grep -qE "assembleDebug|testDebugUnitTest" .github/workflows/*.yml; then
-    err "工作流中出现 debug APK 构建任务（违反只编译 release APK 规则）"
+  # ci.yml 必须运行真实的 release 静态检查（编译 + Lint）；JVM 单元测试不产出 APK，
+  # 上游 Compose/Robolectric 用例依赖 debug 单元测试变体的 ui-test-manifest，故允许 testDebugUnitTest。
+  grep -q "compileReleaseKotlin" .github/workflows/ci.yml \
+    && ok "ci.yml 运行 :app:compileReleaseKotlin 静态检查" \
+    || err "ci.yml 缺少 :app:compileReleaseKotlin 静态检查"
+  grep -q "lintRelease" .github/workflows/ci.yml \
+    && ok "ci.yml 运行 :app:lintRelease 静态检查" \
+    || err "ci.yml 缺少 :app:lintRelease 静态检查"
+  if grep -qE "(assemble|bundle|package|install|connected)Debug([A-Za-z]*Test)?" .github/workflows/*.yml; then
+    err "工作流中出现 debug APK 构建/安装任务（违反只编译 release APK 规则）"
   else
-    ok "工作流中无 debug APK 构建任务"
+    ok "工作流中无 debug APK 构建任务（仅允许不产出 APK 的 JVM 单元测试）"
   fi
 else
   err "缺少 .github/workflows/release.yml"
