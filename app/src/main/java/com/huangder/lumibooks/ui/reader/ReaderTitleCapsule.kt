@@ -44,6 +44,7 @@ internal fun ReaderTitleCapsule(
                 modifier = Modifier
                     .height(36.dp)
                     .widthIn(max = 280.dp),
+                frostedOverlay = true,
                 contentAlignment = Alignment.Center
             ) {
                 Text(

@@ -216,6 +216,9 @@ internal fun settingsSearchCatalog(
     entry(R.string.category_feedback, Icon.Feedback, Tile.Red, "fan kui") {
         context.startActivity(Intent(context, FeedbackActivity::class.java))
     }
+    entry(R.string.log_center_title, Icon.Feedback, Tile.Red, "shuang ri zhi zhen duan zhong xin | ri zhi") {
+        context.startActivity(Intent(context, LogCenterActivity::class.java))
+    }
 }
 
 private class SearchPage(

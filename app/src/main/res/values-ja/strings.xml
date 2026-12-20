@@ -1495,4 +1495,6 @@
     <string name="floating_subtitle_color_reset">デフォルトに戻す</string>
     <string name="webdav_sync_reader_theme_deferred">現在の読書テーマを保持しました。元の画像やフォントが残っている端末でもう一度同期してください。</string>
     <string name="tts_allow_concurrent_playback">他のアプリとの同時再生を許可</string>
+    <string name="log_center_title">ダブルログ診断センター</string>
+    <string name="log_center_entry_desc">リクエストログとアプリのエラーを確認し、保持ポリシーで保存して JSON / TXT / Markdown で書き出します</string>
 </resources>

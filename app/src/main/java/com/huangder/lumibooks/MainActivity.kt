@@ -1,5 +1,8 @@
 package com.huangder.lumibooks
 
+import com.huangder.lumibooks.shufang.design.ShufangTheme
+import com.huangder.lumibooks.shufang.design.ShufangThemeMode
+
 import com.huangder.lumibooks.util.diagnostics.StartupTrace
 import com.huangder.lumibooks.data.local.StartupNavigationSnapshot
 import android.content.Intent
@@ -937,6 +940,13 @@ class MainActivity : ComponentActivity() {
                 .collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
             val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled
                 .collectAsState(initial = launchTheme.reduceTransparencyEnabled)
+            // 主 Compose 根统一提供随身书房（Shufang）三态 Token：随暗色 / OLED 主题状态实时联动。
+            val shufangMode = when {
+                eInkModeEnabled -> ShufangThemeMode.MORNING_WHITE
+                isDark -> ShufangThemeMode.OLED_BLACK
+                else -> ShufangThemeMode.MORNING_WHITE
+            }
+            ShufangTheme(mode = shufangMode) {
             EBookReaderTheme(
                 themePageGroup = com.huangder.lumibooks.ui.theme.AppPageGroup.GLOBAL,
                 liquidGlassStyle = liquidGlassStyle,
@@ -1205,6 +1215,7 @@ class MainActivity : ComponentActivity() {
                     }
                     }
                 }
+            }
             }
         }
     }

@@ -250,6 +250,8 @@
     <string name="diagnostic_title">生成诊断包</string>
     <string name="diagnostic_capture_title">抓取日志</string>
     <string name="diagnostic_entry_desc">记录并导出问题相关日志</string>
+    <string name="log_center_title">双日志诊断中心</string>
+    <string name="log_center_entry_desc">查看请求日志与应用报错，按策略保留并导出 JSON / TXT / Markdown</string>
     <string name="diagnostic_issue_type">问题类型</string>
     <string name="diagnostic_issue_import">导入/解析</string>
     <string name="diagnostic_issue_open_book">打开书籍</string>

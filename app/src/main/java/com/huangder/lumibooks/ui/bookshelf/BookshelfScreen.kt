@@ -155,6 +155,8 @@ import com.huangder.lumibooks.ui.animation.BookReaderTransitionPhase
 import com.huangder.lumibooks.ui.animation.LocalBookReaderAnchorScope
 import com.huangder.lumibooks.ui.animation.bookCoverTransitionAnchor
 import com.huangder.lumibooks.ui.animation.bookCoverMemoryCacheKey
+import com.huangder.lumibooks.shufang.ui.BookshelfCoverItem
+import com.huangder.lumibooks.shufang.ui.WordlessBookshelfGrid
 import com.huangder.lumibooks.ui.layout.currentAdaptiveWindowInfo
 import com.huangder.lumibooks.ui.components.CollapsingPageState
 import com.huangder.lumibooks.ui.components.StatusGradientOverlay
@@ -223,7 +225,10 @@ fun BookshelfScreen(
     onOpenHiddenLibrary: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
     onStartupContentDrawn: (() -> Unit)? = null,
-    spineEntranceReady: () -> Boolean = { false }
+    spineEntranceReady: () -> Boolean = { false },
+    /** Dock 搜索提交时自增，用于从主页直接呼出书架搜索并带入关键词。 */
+    searchRequestToken: Long = 0L,
+    requestedSearchQuery: String? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val tilesAvailable = com.huangder.lumibooks.edition.editionHasTileBookshelf &&
@@ -344,6 +349,15 @@ fun BookshelfScreen(
     var isSearchActive by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var expandedSearchBookId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(searchRequestToken) {
+        if (searchRequestToken > 0L) {
+            isEditing = false
+            selectedBookIds = emptySet()
+            expandedSearchBookId = null
+            searchQuery = requestedSearchQuery.orEmpty()
+            isSearchActive = true
+        }
+    }
     var expandedListBookId by remember { mutableStateOf<String?>(null) }
     var expandedListFolderId by remember { mutableStateOf<String?>(null) }
     var searchLauncherBounds by remember { mutableStateOf(Rect.Zero) }
@@ -2268,6 +2282,60 @@ internal fun BookshelfCollection(
                         }
                     }
                 }
+            } else if (renderedMode == BookshelfLayout.Grid && !isEditing && folders.isEmpty() &&
+                books.isNotEmpty() && gridReorder.draftOrder == null
+            ) {
+                // 默认 2 列无字大书封：真实封面下不显示书名，只留极淡进度微字 + `…`；
+                // 点击开书 / 长按菜单 / `…` 菜单全部沿用既有回调与上下文菜单。
+                val wordlessContext = LocalContext.current
+                val wordlessBooksById = remember(books) { books.associateBy { it.id } }
+                val coverBounds = remember { mutableMapOf<String, Rect>() }
+                val coverItems = remember(books, wordlessContext) {
+                    books.map { book ->
+                        val coverModel = book.coverPath?.let { coverPath ->
+                            ImageRequest.Builder(wordlessContext)
+                                .data(coverPath)
+                                .memoryCacheKey(bookCoverMemoryCacheKey(book.id, coverPath))
+                                .crossfade(false)
+                                .build()
+                        }
+                        BookshelfCoverItem(
+                            id = book.id,
+                            title = book.title,
+                            author = book.author,
+                            coverModel = coverModel,
+                            progress = book.readingProgress,
+                            isFinished = book.isReadingFinished
+                        )
+                    }
+                }
+                val openBookMenu: (BookshelfCoverItem, Rect) -> Unit = { item, bounds ->
+                    wordlessBooksById[item.id]?.let { book ->
+                        onHaptic()
+                        contextMenuState.onLongPressConfirmed(
+                            book = book,
+                            bounds = bounds,
+                            onHaptic = onHaptic
+                        )
+                    }
+                }
+                WordlessBookshelfGrid(
+                    items = coverItems,
+                    onBookClick = { item ->
+                        wordlessBooksById[item.id]?.let { book ->
+                            onBookClick(book, coverBounds[item.id] ?: Rect.Zero)
+                        }
+                    },
+                    onBookMoreClick = { item ->
+                        openBookMenu(item, coverBounds[item.id] ?: Rect.Zero)
+                    },
+                    onBookLongClick = { item ->
+                        openBookMenu(item, coverBounds[item.id] ?: Rect.Zero)
+                    },
+                    onItemBounds = { item, bounds -> coverBounds[item.id] = bounds },
+                    contentPadding = collectionPadding,
+                    modifier = Modifier.fillMaxSize()
+                )
             } else {
                 val gridSpacing = if (renderedMode == 3) 12.dp else AppSpace.lg
             LazyVerticalGrid(

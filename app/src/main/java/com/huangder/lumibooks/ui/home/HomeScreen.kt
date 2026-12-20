@@ -145,6 +145,9 @@ import com.huangder.lumibooks.ui.statistics.insightsDate
 import com.huangder.lumibooks.ui.statistics.insightsDuration
 import com.huangder.lumibooks.ui.statistics.insightsMotion
 import com.huangder.lumibooks.ui.statistics.styledFigure
+import com.huangder.lumibooks.shufang.ui.ContinueReadingHeroCard
+import com.huangder.lumibooks.shufang.ui.RecentlyReadCompactCard
+import com.huangder.lumibooks.shufang.ui.ReadingGoalGaugeCard
 
 @Composable
 fun HomeScreen(
@@ -202,7 +205,11 @@ fun HomeScreen(
         ?: avatarBackdrop
     // The most recent book already headlines the Continue-reading card; don't repeat it here.
     val recentBooks = readingOverview.recent
+    val recentCompactBooks = remember(recentBooks) {
+        recentBooks.filter { it.lastReadTime > 0L }.take(2)
+    }
     val toReadCount = readingOverview.toReadCount
+    val heroPaletteColor = rememberCoverColors(lastReadBook?.coverPath).firstOrNull()
     val openToRead = com.huangder.lumibooks.edition.rememberToReadHomeAction()
 
     // 顶部下拉「松手继续阅读」：只读取下拉位移，判定与回弹都由 OverscrollBounce 维持原样。
@@ -328,13 +335,22 @@ fun HomeScreen(
                 if (lastReadBook != null) {
                     item(key = "continue_reading") {
                         Box(contentInsets.mainTabEntrance()) {
-                            ContinueReadingCard(
-                                book = lastReadBook,
-                                backgroundBackdrop = cardBackdrop,
-                                downloadState = uiState.downloadStates[lastReadBook.id],
-                                onClick = { bounds -> onNavigateToReader(lastReadBook, bounds) },
-                                onToggleFavorite = { viewModel.updateBook(lastReadBook.copy(isFavorite = !lastReadBook.isFavorite)) },
-                                onDelete = { mode -> viewModel.deleteBook(lastReadBook, mode) },
+                            val heroCoverModel = remember(lastReadBook.id, lastReadBook.coverPath) {
+                                lastReadBook.coverPath?.let { coverPath ->
+                                    ImageRequest.Builder(context)
+                                        .data(coverPath)
+                                        .memoryCacheKey(bookCoverMemoryCacheKey(lastReadBook.id, coverPath))
+                                        .crossfade(false)
+                                        .build()
+                                }
+                            }
+                            ContinueReadingHeroCard(
+                                title = lastReadBook.title,
+                                chapterTitle = "继续上次位置",
+                                progress = lastReadBook.readingProgress,
+                                coverModel = heroCoverModel,
+                                paletteColor = heroPaletteColor,
+                                onClick = { onNavigateToReader(lastReadBook, null) },
                                 modifier = Modifier.padding(horizontal = AppSpace.lg)
                             )
                         }
@@ -342,35 +358,106 @@ fun HomeScreen(
                     }
                 }
 
-                if (recentBooks.isNotEmpty()) {
+                if (recentCompactBooks.isNotEmpty()) {
                     item(key = "recently_read") {
                         Column(Modifier.mainTabEntrance()) {
                             Box(contentInsets) {
                                 SectionHeader(stringResource(R.string.section_recently_read))
                             }
                             Spacer(Modifier.height(AppSpace.md))
-                            BooksReadGrid(
-                                books = recentBooks,
-                                downloadStates = uiState.downloadStates,
-                                useWideLayout = useWideLayout,
-                                contentStartInset = contentStart,
-                                contentEndInset = contentEnd,
-                                onBookClick = { book, bounds ->
-                                    onNavigateToReader(book, bounds)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = AppSpace.lg),
+                                horizontalArrangement = Arrangement.spacedBy(AppSpace.md)
+                            ) {
+                                recentCompactBooks.forEach { book ->
+                                    val recentCoverModel = remember(book.id, book.coverPath) {
+                                        book.coverPath?.let { coverPath ->
+                                            ImageRequest.Builder(context)
+                                                .data(coverPath)
+                                                .memoryCacheKey(bookCoverMemoryCacheKey(book.id, coverPath))
+                                                .crossfade(false)
+                                                .build()
+                                        }
+                                    }
+                                    RecentlyReadCompactCard(
+                                        title = book.title,
+                                        subtitle = recentBookSubtitle(book),
+                                        coverModel = recentCoverModel,
+                                        onClick = { onNavigateToReader(book, null) },
+                                        modifier = Modifier.weight(1f)
+                                    )
                                 }
-                            )
+                            }
                         }
                         Spacer(Modifier.height(AppSpace.lg))
                     }
                 }
 
                 item(key = "reading_goal") {
-                    Box(contentInsets.mainTabEntrance()) {
-                        ReadingGoalCard(
-                            readingTime = uiState.todayReadingTime,
-                            dailyGoal = uiState.dailyGoal,
+                    Column(contentInsets.mainTabEntrance()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = AppSpace.lg),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = stringResource(R.string.title_reading_goal),
+                                fontSize = AppType.Section,
+                                fontWeight = FontWeight.Bold,
+                                fontFamily = resolveAppFontFamily(if (isMaterial3) SansSerif else KaiTi),
+                                color = AppColors.TextPrimary,
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (uiState.streakDays > 0) {
+                                Text(
+                                    text = "连续阅读 " + stringResource(R.string.streak_days, uiState.streakDays),
+                                    fontSize = AppType.Caption,
+                                    color = AppColors.TextSecondary
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(AppSpace.sm))
+                        ReadingGoalGaugeCard(
+                            todayMinutes = (uiState.todayReadingTime / 60_000L).toInt().coerceAtLeast(0),
+                            goalMinutes = uiState.dailyGoal,
+                            elapsedSeconds = (uiState.todayReadingTime / 1_000L).toInt().coerceAtLeast(0),
+                            onContinueReading = {
+                                val book = lastReadBook
+                                if (book != null) onNavigateToReader(book, null) else setShowGoalSheet(true)
+                            },
+                            modifier = Modifier.padding(horizontal = AppSpace.lg)
+                        )
+                        Spacer(Modifier.height(AppSpace.md))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = AppSpace.lg),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(onClick = { setShowGoalSheet(true) }) {
+                                Text(
+                                    text = stringResource(R.string.set_daily_goal),
+                                    fontSize = AppType.Caption,
+                                    color = AppColors.Accent
+                                )
+                            }
+                            Spacer(Modifier.weight(1f))
+                            TextButton(onClick = onNavigateToStatistics) {
+                                Text(
+                                    text = stringResource(R.string.statistics_title) + " ›",
+                                    fontSize = AppType.Caption,
+                                    color = AppColors.Accent
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(AppSpace.sm))
+                        WeeklyCheckIn(
                             weeklyData = uiState.weeklyData,
-                            onCardClick = { setShowGoalSheet(true) }
+                            dailyGoal = uiState.dailyGoal,
+                            modifier = Modifier.padding(horizontal = AppSpace.lg)
                         )
                     }
                     Spacer(Modifier.height(AppSpace.lg))
@@ -947,7 +1034,7 @@ private fun ArcProgressBar(progress: Float, modifier: Modifier = Modifier) {
 // ─── 星期打卡 ──────────────────────────────────────────────────
 
 @Composable
-private fun WeeklyCheckIn(weeklyData: List<DailyReading> = emptyList(), dailyGoal: Int = 30) {
+private fun WeeklyCheckIn(weeklyData: List<DailyReading> = emptyList(), dailyGoal: Int = 30, modifier: Modifier = Modifier) {
     // weeklyData 是固定日历周 [日, 一, 二, 三, 四, 五, 六]
     // todayIndex 基于今天是星期几
     val todayIndex = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1  // 0=周日
@@ -956,7 +1043,7 @@ private fun WeeklyCheckIn(weeklyData: List<DailyReading> = emptyList(), dailyGoa
     val accentColor = AppColors.Accent
 
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         weeklyData.forEachIndexed { index, data ->
@@ -1159,4 +1246,16 @@ private fun DefaultBookCoverTitle(
         maxLines = 3,
         overflow = TextOverflow.Ellipsis
     )
+}
+
+
+private fun recentBookSubtitle(book: Book): String {
+    val status = if (book.isReadingFinished) {
+        "已读完"
+    } else {
+        "已读 ${(book.readingProgress.coerceIn(0f, 1f) * 100f + 0.5f).toInt()}%"
+    }
+    val date = java.text.SimpleDateFormat("M月d日", java.util.Locale.CHINA)
+        .format(java.util.Date(book.lastReadTime))
+    return "$status · $date"
 }

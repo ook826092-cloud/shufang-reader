@@ -55,6 +55,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.huangder.lumibooks.ui.theme.LocalAppTheme
+import com.huangder.lumibooks.ui.theme.LocalEInkMode
+import com.huangder.lumibooks.shufang.design.ShufangGlassTokens
 import com.huangder.lumibooks.ui.theme.LocalLumiBackgroundBackdrop
 import com.huangder.lumibooks.ui.theme.LocalIsDarkTheme
 import com.huangder.lumibooks.ui.theme.LocalLiquidGlassHdrHighlightEnabled
@@ -471,6 +473,12 @@ fun LiquidGlassSurface(
     tintColor: Color? = null,
     transparencyOverride: Float? = null,
     forceFallback: Boolean = false,
+    /**
+     * 呼出态浮层的防透字磨砂实底（浅色 white 92% / OLED #1C1C1E 94% + 0.5dp 描边）：
+     * 在 liquid_glass 主题下跳过实时折射，改用不透明实底叠加，杜绝覆盖 WebView 正文时的透字糊字。
+     * 非 liquid_glass 主题保持原样（仍走调用方给定实色）。
+     */
+    frostedOverlay: Boolean = false,
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
     interactive: Boolean = onClick != null,
@@ -495,10 +503,11 @@ fun LiquidGlassSurface(
     content: @Composable BoxScope.() -> Unit
 ) {
     val glassLayer = LocalLiquidGlassLayer.current + if (role == AppSurfaceRole.Content) 0 else 1
+    val frostedActive = frostedOverlay && LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass" &&
         role != AppSurfaceRole.Content &&
         LocalLiquidGlassCapability.current.supported &&
-        !forceFallback && glassLayer <= 3
+        !forceFallback && !frostedActive && glassLayer <= 3
     val isDark = LocalIsDarkTheme.current
     val useControlEdge = controlEdge && LocalLiquidGlassControlEdgeEnabled.current
     val forceCanvasEdge = LocalLiquidGlassControlEdgeForceCanvas.current
@@ -582,7 +591,19 @@ fun LiquidGlassSurface(
     val latestBlurBoostProvider = rememberUpdatedState(blurBoostProvider)
     val hasBlurBoostProvider = blurBoostProvider != null
     val reduceTransparency = LocalReduceTransparency.current
-    val surfaceModifier = if (isLiquidGlass && activeBackdrop != null) {
+    val surfaceModifier = if (frostedActive) {
+        // 防透字死线：先铺不透明实底，再叠 92% / 94% 同色层，加 0.5dp 细描边。
+        val frostedDark = fallbackColor.luminance() < 0.4f
+        Modifier
+            .then(surfaceClip)
+            .background(if (frostedDark) ShufangGlassTokens.OverlaySolidDark else ShufangGlassTokens.OverlaySolidLight)
+            .background(if (frostedDark) ShufangGlassTokens.OverlayTintDark else ShufangGlassTokens.OverlayTintLight)
+            .border(
+                width = ShufangGlassTokens.BorderWidth,
+                color = if (frostedDark) ShufangGlassTokens.BorderDark else ShufangGlassTokens.BorderLight,
+                shape = shape
+            )
+    } else if (isLiquidGlass && activeBackdrop != null) {
         // Same inputs must yield the same modifier: a fresh element makes the backdrop
         // node rebuild its whole RenderEffect chain on every recomposition.
         remember(

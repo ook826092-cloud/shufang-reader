@@ -53,7 +53,8 @@ import ui.feice.mochi.theme.MochiTheme
 enum class ShufangDockTab(val label: String, internal val lucideIcon: String) {
     HOME("主页", "house"),
     BOOKSHELF("书架", "library"),
-    FAVORITES("收藏", "bookmark")
+    FAVORITES("收藏", "bookmark"),
+    STATISTICS("统计", "chart-column")
 }
 
 /** Dock 默认几何：对照 UI_DESIGN_SPEC §1.4 / §2.2（58dp 高、每项 77dp、全胶囊）。 */
@@ -123,6 +124,8 @@ fun ShufangBottomDock(
     selected: ShufangDockTab,
     onSelect: (ShufangDockTab) -> Unit,
     modifier: Modifier = Modifier,
+    /** 胶囊里的主标签顺序；默认 主页 / 书架 / 收藏，主流程可替换为 主页 / 书架 / 统计。 */
+    tabs: List<ShufangDockTab> = listOf(ShufangDockTab.HOME, ShufangDockTab.BOOKSHELF, ShufangDockTab.FAVORITES),
     searchActive: Boolean = false,
     searchQuery: String = "",
     onSearchActiveChange: (Boolean) -> Unit = {},
@@ -137,12 +140,8 @@ fun ShufangBottomDock(
     material: MochiGlass? = MochiTheme.materials.bar,
     backdrop: MochiBackdrop? = LocalMochiBackdrop.current,
 ) {
-    val items = remember {
-        persistentListOf(
-            dockTabItem(ShufangDockTab.HOME),
-            dockTabItem(ShufangDockTab.BOOKSHELF),
-            dockTabItem(ShufangDockTab.FAVORITES)
-        )
+    val items = remember(tabs) {
+        persistentListOf(*tabs.map(::dockTabItem).toTypedArray())
     }
     val rememberedScrollBehavior = rememberMochiTabBarScrollBehavior()
     val effectiveScrollBehavior = scrollBehavior ?: rememberedScrollBehavior
@@ -164,10 +163,11 @@ fun ShufangBottomDock(
         onSearch = onSearchSubmit
     )
 
+    val selectedIndex = tabs.indexOf(selected).coerceAtLeast(0)
     MochiTabBar(
-        selectedIndex = selected.ordinal,
+        selectedIndex = selectedIndex,
         onSelect = { index ->
-            ShufangDockTab.entries.getOrNull(index)?.let(onSelect)
+            tabs.getOrNull(index)?.let(onSelect)
         },
         items = items,
         modifier = modifier,
