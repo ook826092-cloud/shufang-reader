@@ -1494,4 +1494,6 @@
     <string name="floating_subtitle_color_reset">恢復預設</string>
     <string name="webdav_sync_reader_theme_deferred">目前的閱讀主題已保留。請在仍有原始圖片或字型檔案的裝置上重新同步。</string>
     <string name="tts_allow_concurrent_playback">允許與其他應用程式同時播放</string>
+    <string name="log_center_title">雙日誌診斷中心</string>
+    <string name="log_center_entry_desc">查看請求日誌與應用程式報錯，按策略保留並匯出 JSON / TXT / Markdown</string>
 </resources>
