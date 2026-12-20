@@ -25,6 +25,9 @@ object ShufangFontCatalog {
     const val LXGW_WENKAI_LICENSE_URL = "https://openfontlicense.org/open-font-license-official-text/"
     const val LXGW_WENKAI_HOMEPAGE = "https://github.com/lxgw/LxgwWenKai"
 
+    /** 霞鹜文楷下载完成前的阅读正文回退字体（系统宋 / 黑），保证首启与离线场景零空白。 */
+    const val DEFAULT_READING_FALLBACK = "系统宋体（Noto Serif SC）/ 系统黑体（Noto Sans SC）"
+
     /** 正文默认中文字体：霞鹜文楷 Regular（按需下载，SHA-256 校验后离线可用）。 */
     val LXGW_WENKAI_REGULAR = ShufangFontSpec(
         id = "lxgw_wenkai_regular",

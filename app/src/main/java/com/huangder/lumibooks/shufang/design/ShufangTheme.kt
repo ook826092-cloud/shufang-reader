@@ -125,7 +125,7 @@ object ShufangBookshelfTokens {
 }
 
 /**
- * 语义色板：供 `shufang/feature/**` 页面直接读取，不写散落魔数。
+ * 语义色板：供 `shufang/feature/` 下的页面直接读取，不写散落魔数。
  */
 @Immutable
 data class ShufangThemeColors(
@@ -353,7 +353,7 @@ val ShufangTypography: MochiTextStyles by lazy { shufangTextStyles() }
  * `mochi-ios` 的 iOS 外观材质（液态玻璃 / 磨砂）已随依赖就位；但阅读器浮层必须遵守
  * [ShufangGlassTokens] 的防透字死线，不得在 WebView 正文上使用实时折射采样玻璃。
  *
- * M0 阶段仅提供地基与 Token，旧页面（`ui/theme/**`）保持原状，待 M1 逐页换装到 `shufang/feature/**`。
+ * M0 阶段仅提供地基与 Token，旧页面（`ui/theme/` 目录）保持原状，待 M1 逐页换装到 `shufang/feature/` 目录。
  */
 @Composable
 fun ShufangTheme(

@@ -3399,7 +3399,6 @@ private fun PdfConversionMethodButton(
     icon: ImageVector,
     title: String,
     description: String,
-    cloud: Boolean = false,
     onClick: () -> Unit
 ) {
     Row(
@@ -3418,7 +3417,7 @@ private fun PdfConversionMethodButton(
         ControlIcon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (cloud) AppColors.Accent else AppColors.TextPrimary,
+            tint = AppColors.TextPrimary,
             modifier = Modifier.size(22.dp)
         )
         Spacer(Modifier.width(12.dp))

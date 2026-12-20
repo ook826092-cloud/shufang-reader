@@ -53,7 +53,6 @@ class SettingsRowsInstrumentedTest {
     fun sliderDropdownAndRadioRowsUpdateSelection() {
         var sliderValue = 5f
         var dropdownValue by mutableStateOf("first")
-        var selected = false
         composeRule.setContent {
             EBookReaderTheme(darkTheme = false) {
                 Column {
