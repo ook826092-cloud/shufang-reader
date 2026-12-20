@@ -10,7 +10,7 @@
     <string name="space_zoom_fit">适合全部</string>
     <string name="space_import_first_book">导入第一本书</string>
     <string name="space_week_checkin">本周打卡</string>
-    <string name="space_home_enabled">首页使用 LUMI Space 书房</string>
+    <string name="space_home_enabled">首页使用 随身书房空间 书房</string>
     <string name="space_reunion_title">今日重逢</string>
     <string name="space_reunion_past_title">往日的信笺</string>
     <string name="space_reunion_empty">还没有可以重逢的句子。读书时划下一句，过些日子，它会回来找你。</string>
@@ -98,7 +98,7 @@
     <string name="space_pin_to_wall">贴到手帐</string>
     <string name="space_gate_title">测试码</string>
     <string name="space_gate_wrong">不对哦，再试试</string>
-    <string name="space_gate_opened">LUMI Space 已开启</string>
+    <string name="space_gate_opened">随身书房空间 已开启</string>
     <string name="space_font_wenkai">霞鹜文楷</string>
     <string name="space_auto_cutout">自动抠图</string>
     <string name="space_cutout_fallback">未识别到清晰主体，已保留原图。</string>

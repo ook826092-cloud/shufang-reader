@@ -327,7 +327,7 @@ fun WelcomeScreen(
                 onContinue = { currentPage = pages[(pages.indexOf(page) + 1).coerceAtMost(pages.lastIndex)] }
             )
 
-            // 官方版替换为会员试用引导；OSS 保留原赞助页。
+            // OSS 版本显示致谢与贡献者引导页。
             WelcomePage.SUPPORT -> com.huangder.lumibooks.edition.EditionWelcomeFinalPage(
                 isDark = isDark,
                 isLiquidGlass = isLiquidGlass,

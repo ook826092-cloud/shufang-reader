@@ -23,7 +23,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.huangder.lumibooks.R
 import com.huangder.lumibooks.data.local.DataStoreManager
-import com.huangder.lumibooks.domain.model.EARLY_DONOR_NOTICE_ID
 import com.huangder.lumibooks.domain.model.ReceivedNotice
 import com.huangder.lumibooks.ui.components.DisclosureChevron
 import com.huangder.lumibooks.ui.components.GroupedCard
@@ -114,7 +113,6 @@ internal fun NoticeHistoryScreen(notices: List<ReceivedNotice>?, onBack: () -> U
                 title = selectedNotice.title,
                 message = selectedNotice.message,
                 imageUrl = selectedNotice.imageUrl,
-                imageResId = R.drawable.early_donor_claim_code.takeIf { selectedNotice.id == EARLY_DONOR_NOTICE_ID },
                 dismissible = true,
                 onConfirm = { selectedNoticeId = null }
             )

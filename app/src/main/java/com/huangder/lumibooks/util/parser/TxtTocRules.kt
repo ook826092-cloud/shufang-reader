@@ -324,7 +324,7 @@ object TxtTocRuleCodec {
 
     fun decode(payload: String): List<TxtTocRule> {
         val root = JSONObject(payload)
-        require(root.optString("type") == TYPE) { "Not a Lumi TXT TOC rules file" }
+        require(root.optString("type") == TYPE) { "Not a Shufang TXT TOC rules file" }
         require(root.optInt("version") == VERSION) { "Unsupported TXT TOC rules version" }
         val result = mutableListOf<TxtTocRule>()
         val array = root.optJSONArray("rules") ?: JSONArray()

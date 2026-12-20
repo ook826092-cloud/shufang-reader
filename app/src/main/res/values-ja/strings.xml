@@ -112,8 +112,8 @@
     <string name="category_storage">ストレージ</string>
     <string name="category_backup">バックアップと復元</string>
     <string name="category_about">アプリについて</string>
-    <string name="category_sponsor">スポンサー</string>
-    <string name="settings_sponsor_note">Shufang の開発とメンテナンスには、多くの時間と労力がかかっています。Shufang を気に入っていただけたら、開発をご支援ください。支援は任意であり、機能には一切影響しません。支援するかどうかは、あなたの自由です~</string>
+    <string name="category_sponsor">謝辞と貢献者</string>
+    <string name="settings_sponsor_note">Shufang はオープンソースでローカルファーストの電子書リーダーです。</string>
     <string name="category_feedback">フィードバック</string>
     <string name="edit_nickname">ニックネーム変更</string>
     <string name="nickname_label">ニックネーム</string>
@@ -234,25 +234,18 @@
     <string name="restart_prompt">言語はアプリ再起動後に有効になります。今すぐ再起動しますか？</string>
 
     <!-- スポンサー -->
-    <string name="sponsor_title">Support &amp; Credits</string>
-    <string name="sponsor_desc">Shufang support channels are not configured yet. Local-first, no ads.</string>
-    <string name="sponsor_qr_desc">寄付用QRコード</string>
-    <string name="sponsor_quote">Thanks to everyone using and giving feedback on Shufang Reader.</string>
-    <string name="sponsor_code_label">Shufang の赞赏码</string>
-    <string name="sponsor_thanks_title">夢のスポンサー</string>
+    <string name="sponsor_title">謝辞と貢献者</string>
+    <string name="sponsor_desc">Shufang はオープンソースでローカルファーストの電子書リーダーです。</string>
+    <string name="sponsor_quote">Shufang Reader をご利用いただき、フィードバックをお寄せいただいた皆さまに感謝します。</string>
     <string name="sponsor_dev_title">開発者</string>
     <string name="sponsor_maintainer_badge">メンテナー</string>
 
     <!-- フィードバック -->
     <string name="feedback_title">フィードバック</string>
     <string name="feedback_desc">バグ報告や機能提案をお寄せください</string>
-    <string name="feedback_qr_desc">フィードバックフォームQRコード</string>
     <string name="feedback_thanks">Thank you for supporting Shufang Reader!</string>
-    <string name="feedback_website">GitHub Issues</string>
     <string name="feedback_github_issues">GitHub Issues</string>
     <string name="feedback_github_issues_desc">問題や提案を送信</string>
-    <string name="feedback_qq_channel">QQチャンネル</string>
-    <string name="feedback_qq_channel_desc">QQチャンネルで問題や提案を送信</string>
 
     <!-- ホームページ -->
     <string name="section_previously_read">以前読んだ</string>
@@ -567,12 +560,12 @@
     <string name="welcome_privacy_title">プライバシーポリシー</string>
     <string name="welcome_terms_title">利用規約</string>
     <string name="welcome_support_title">Shufang を気に入っていただけましたか？</string>
-    <string name="welcome_support_message">「設定 > スポンサー」から応援していただけるとうれしいです。いただいた寄付はすべて Shufang の継続的な開発と改善に活用します。</string>
+    <string name="welcome_support_message">「設定 &gt; 謝辞と貢献者」で貢献した皆さまをご覧いただけます。</string>
     <string name="welcome_start_using">使い始める</string>
     <string name="welcome_language_title">言語</string>
     <string name="welcome_language_subtitle">使用する言語を選択</string>
     <string name="welcome_previous">戻る</string>
-    <string name="welcome_open_sponsor">支援ページを開く</string>
+    <string name="welcome_open_sponsor">謝辞を見る</string>
     <string name="welcome_next">次へ</string>
     <string name="welcome_switching_theme">切り替え中</string>
     <string name="welcome_privacy_summary">読書データは既定で端末内に保存され、Shufang は分析や広告トラッキングを行いません。続行すると、次に同意したものとみなされます：</string>
@@ -1316,11 +1309,6 @@
     <string name="pdf_sdk_extension_required">この端末には PDF テキスト選択コンポーネントがありません（Android S システム拡張 13 以降が必要です）</string>
     <!-- Localization coverage -->
     <string name="pdf_annotation_tool">注釈</string>
-    <string name="sponsor_payment_wechat">WeChat 寄付</string>
-    <string name="sponsor_payment_paypal">PayPal 寄付</string>
-    <string name="sponsor_wechat_qr_desc">WeChat 寄付用 QR コード</string>
-    <string name="sponsor_paypal_qr_desc">PayPal 寄付用 QR コード</string>
-    <string name="sponsor_paypal_code_label">PayPal 支払いコード</string>
     <string name="today_read_status_done">今日は読書済み</string>
     <string name="today_read_status_empty">今日は未読</string>
     <string name="today_read_message_done">今日は本を読む時間を過ごしました</string>

@@ -22,7 +22,7 @@ class DefaultDiagnosticLogger @Inject constructor(
     @ApplicationContext private val context: Context
 ) : DiagnosticLogger {
     companion object {
-        private const val TAG = "LumiDiagnostic"
+        private const val TAG = "ShufangDiagnostic"
         private const val DEFAULT_MAX_MEMORY_EVENTS = 4000
         private const val DEFAULT_MAX_BYTES = 2L * 1024L * 1024L
         private const val DIAGNOSTIC_MAX_MEMORY_EVENTS = 8000

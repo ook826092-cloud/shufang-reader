@@ -17,8 +17,8 @@ data class Contributor(
 )
 
 /**
- * Fetches Lumi repository contributors from the GitHub API,
- * ordered by contribution count (huangder first, then others).
+ * Fetches Shufang Reader repository contributors from the GitHub API,
+ * ordered by contribution count.
  */
 @Singleton
 class GitHubContributorsClient @Inject constructor() {
@@ -35,7 +35,7 @@ class GitHubContributorsClient @Inject constructor() {
         val request = Request.Builder()
             .url("https://api.github.com/repos/$owner/$repo/contributors?per_page=100")
             .header("Accept", "application/vnd.github+json")
-            .header("User-Agent", "Lumi-App")
+            .header("User-Agent", "Shufang-Reader")
             .get()
             .build()
 
@@ -61,7 +61,7 @@ class GitHubContributorsClient @Inject constructor() {
     }
 
     companion object {
-        const val DEFAULT_OWNER = "huangder"
-        const val DEFAULT_REPO = "Lumi_Books"
+        const val DEFAULT_OWNER = "ook826092-cloud"
+        const val DEFAULT_REPO = "shufang-reader"
     }
 }

@@ -52,7 +52,7 @@ class SpaceTopBarTest {
     @Test fun homeLeavesTheWallVisibleAndRespectsSmallFonts() {
         show(handbook = false, width = 380, scale = .8f)
         val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText("LUMI").performSemanticsAction(
+        compose.onNodeWithText("SHUFANG").performSemanticsAction(
             androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult
         ) { it(layouts) }
         assertEquals(22.sp, layouts.single().layoutInput.style.fontSize)

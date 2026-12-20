@@ -135,8 +135,8 @@
     <string name="category_storage">Storage Management</string>
     <string name="category_backup">Backup &amp; Restore</string>
     <string name="category_about">About</string>
-    <string name="category_sponsor">Support Development</string>
-    <string name="settings_sponsor_note">Developing and maintaining Shufang takes significant time and effort. If you enjoy Shufang, you are welcome to support its development. Sponsorship is optional and does not affect any features; the choice is entirely yours~</string>
+    <string name="category_sponsor">Credits &amp; Contributors</string>
+    <string name="settings_sponsor_note">Shufang Reader is an open-source, local-first ebook reader.</string>
     <string name="category_feedback">Send Feedback</string>
     <string name="edit_nickname">Change Nickname</string>
     <string name="nickname_label">Nickname</string>
@@ -306,30 +306,18 @@
     <string name="restart_prompt">Language settings will take effect after restarting the app. Restart now?</string>
 
     <!-- Sponsor -->
-    <string name="sponsor_title">Support &amp; Credits</string>
-    <string name="sponsor_desc">Shufang support channels are not configured yet. Local-first, no ads.</string>
-    <string name="sponsor_qr_desc">Donation QR Code</string>
-    <string name="sponsor_payment_wechat">WeChat donation</string>
-    <string name="sponsor_payment_paypal">PayPal donation</string>
-    <string name="sponsor_wechat_qr_desc">WeChat donation QR code</string>
-    <string name="sponsor_paypal_qr_desc">PayPal donation QR code</string>
+    <string name="sponsor_title">Credits &amp; Contributors</string>
+    <string name="sponsor_desc">Shufang Reader is an open-source, local-first ebook reader.</string>
     <string name="sponsor_quote">Thanks to everyone using and giving feedback on Shufang Reader.</string>
-    <string name="sponsor_code_label">Donation code for Shufang</string>
-    <string name="sponsor_paypal_code_label">PayPal payment code</string>
-    <string name="sponsor_thanks_title">Dream Sponsors</string>
     <string name="sponsor_dev_title">Developers</string>
     <string name="sponsor_maintainer_badge">Maintainer</string>
 
     <!-- Feedback -->
     <string name="feedback_title">Send Feedback</string>
     <string name="feedback_desc">Submit bug reports or feature requests to help us improve</string>
-    <string name="feedback_qr_desc">Feedback Form QR Code</string>
     <string name="feedback_thanks">Thank you for supporting Shufang Reader!</string>
-    <string name="feedback_website">GitHub Issues</string>
     <string name="feedback_github_issues">GitHub Issues</string>
     <string name="feedback_github_issues_desc">Report an issue or suggestion</string>
-    <string name="feedback_qq_channel">QQ Channel</string>
-    <string name="feedback_qq_channel_desc">Submit issues and suggestions on the QQ Channel</string>
     <string name="diagnostic_title">Generate diagnostic package</string>
     <string name="diagnostic_capture_title">Capture logs</string>
     <string name="diagnostic_entry_desc">Record and export issue logs</string>
@@ -811,8 +799,8 @@
     <string name="welcome_privacy_title">Privacy Policy</string>
     <string name="welcome_terms_title">Terms of Service</string>
     <string name="welcome_support_title">Enjoying Shufang?</string>
-    <string name="welcome_support_message">You can support us in Settings > Support Development. Every donation goes entirely toward Shufang\'s continued development and improvement.</string>
-    <string name="welcome_open_sponsor">Open support page</string>
+    <string name="welcome_support_message">Visit Settings &gt; Credits &amp; Contributors to see the people who contributed.</string>
+    <string name="welcome_open_sponsor">View Credits</string>
     <string name="welcome_start_using">Get Started</string>
     <string name="welcome_language_title">Language</string>
     <string name="welcome_language_subtitle">Choose the language you use</string>

@@ -81,7 +81,6 @@ import com.huangder.lumibooks.ui.components.LiquidGlassDialogHost
 import com.huangder.lumibooks.ui.components.rememberLocalNetworkPermissionGate
 import com.huangder.lumibooks.ui.components.PolicyUpdateDialog
 import com.huangder.lumibooks.ui.components.RemoteNoticeDialog
-import com.huangder.lumibooks.domain.model.EARLY_DONOR_NOTICE_ID
 import com.huangder.lumibooks.domain.model.ReceivedNotice
 import com.huangder.lumibooks.ui.components.WebdavSyncUpgradeDialog
 import com.huangder.lumibooks.ui.settings.DetailActivity
@@ -96,7 +95,6 @@ import com.huangder.lumibooks.util.AuthorizedFolderDocumentSnapshot
 import com.huangder.lumibooks.util.AuthorizedFolderSnapshotStore
 import com.huangder.lumibooks.util.AuthorizedStorageManager
 import com.huangder.lumibooks.util.BookFileAccess
-import com.huangder.lumibooks.util.BuiltinGuideSeeder
 import com.huangder.lumibooks.util.LaunchThemeController
 import com.huangder.lumibooks.util.UpdateChecker
 import com.huangder.lumibooks.util.parser.BookParserFactory
@@ -218,9 +216,6 @@ class MainActivity : ComponentActivity() {
     lateinit var bookImportPipeline: BookImportPipeline
 
     @Inject
-    lateinit var builtinGuideSeeder: BuiltinGuideSeeder
-
-    @Inject
     lateinit var ttsController: dagger.Lazy<TtsController>
 
     @Inject
@@ -266,8 +261,6 @@ class MainActivity : ComponentActivity() {
 
     /** Pending remote notice dialog; non-null means show it after startup. */
     private var pendingRemoteNotice by mutableStateOf<UpdateChecker.NoticeConfig?>(null)
-    private var pendingEarlyDonorNotice by mutableStateOf(false)
-
     /** Pending terms/privacy policy update dialog; non-null means show it after startup. */
     private var pendingPolicyUpdate by mutableStateOf<PendingPolicyUpdate?>(null)
 
@@ -788,8 +781,18 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        // Install the bundled multi-language guide without delaying the first frame.
-        lifecycleScope.launch(Dispatchers.IO) { builtinGuideSeeder.seed() }
+        // 一次性清理旧版预置的多语言使用教程样书（用户升级后书架不再残留旧品牌样书）。
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching {
+                bookRepository.getAllBooks().first()
+                    .filter { it.id.startsWith("builtin-guide-") }
+                    .forEach { book ->
+                        bookRepository.deleteBook(book)
+                        runCatching { File(book.filePath).delete() }
+                        runCatching { book.coverPath?.let(::File)?.delete() }
+                    }
+            }.onFailure { error -> Log.w("MainActivity", "Failed to purge legacy bundled guides", error) }
+        }
 
         systemDarkMode = resources.configuration.isNightModeEnabled()
 
@@ -996,7 +999,7 @@ class MainActivity : ComponentActivity() {
                         val canShowStartupDialog = !onReaderRoute && !showSplash
                         val globalGlassDialogVisible = canShowStartupDialog && (
                             pendingAppUpdate != null ||
-                                pendingEarlyDonorNotice || pendingRemoteNotice != null ||
+                                pendingRemoteNotice != null ||
                                 policyDialog != null ||
                                 pendingWebdavSyncUpgrade ||
                                 // 外部导入询问弹窗也是玻璃容器，同样需要在它显示期间捕获主内容，
@@ -1075,7 +1078,6 @@ class MainActivity : ComponentActivity() {
                     // Startup dialog priority: app update > notice > policy > sync upgrade.
                     // 阅读页不渲染启动弹窗，避免 layerBackdrop 切换导致内容闪烁。
                     val appUpdate = pendingAppUpdate
-                    val earlyDonorNotice = pendingEarlyDonorNotice
                     val remoteNotice = pendingRemoteNotice
                     when {
                         canShowStartupDialog && appUpdate != null -> {
@@ -1101,14 +1103,6 @@ class MainActivity : ComponentActivity() {
                                         pendingAppUpdate = null
                                     }
                                 }
-                            )
-                        }
-                        canShowStartupDialog && earlyDonorNotice -> {
-                            RemoteNoticeDialog(
-                                title = stringResource(R.string.early_donor_notice_title),
-                                message = stringResource(R.string.early_donor_notice_message),
-                                imageResId = R.drawable.early_donor_claim_code,
-                                onConfirm = { acknowledgeStartupNotice(EARLY_DONOR_NOTICE_ID) }
                             )
                         }
                         canShowStartupDialog && remoteNotice != null -> {
@@ -1220,11 +1214,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun acknowledgeStartupNotice(id: String) {
-        if (id == EARLY_DONOR_NOTICE_ID) {
-            pendingEarlyDonorNotice = false
-        } else {
-            pendingRemoteNotice = null
-        }
+        pendingRemoteNotice = null
         lifecycleScope.launch { dataStoreManager.acknowledgeNotice(id) }
     }
 
@@ -1243,7 +1233,7 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** Load the bundled notice before starting the remote configuration request. */
+    /** Load the remote configuration (update / notice / policy versions). */
     private fun performStartupUpdateCheck() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
@@ -1258,16 +1248,6 @@ class MainActivity : ComponentActivity() {
                     dataStoreManager.hasAcceptedBundledPolicies.first { it }
                 }
                 val acknowledgedNoticeIds = dataStoreManager.acknowledgedNoticeIds.first()
-                // The bundled announcement can be recovered even if it was confirmed before history existed.
-                archiveStartupNotice(
-                    EARLY_DONOR_NOTICE_ID,
-                    getString(R.string.early_donor_notice_title),
-                    getString(R.string.early_donor_notice_message)
-                )
-                withContext(Dispatchers.Main) {
-                    pendingEarlyDonorNotice = EARLY_DONOR_NOTICE_ID !in acknowledgedNoticeIds
-                }
-
                 val config = UpdateChecker.fetchUpdateConfig() ?: return@launch
                 val packageInfo = try {
                     packageManager.getPackageInfo(packageName, 0)
@@ -1313,7 +1293,7 @@ class MainActivity : ComponentActivity() {
                         )
                     }
                 val nextNotice = remoteNotice
-                    ?.takeIf { it.id != EARLY_DONOR_NOTICE_ID && it.id !in acknowledgedNoticeIds }
+                    ?.takeIf { it.id !in acknowledgedNoticeIds }
                 val nextPolicy = if (result.hasTermsUpdate || result.hasPrivacyUpdate) {
                     PendingPolicyUpdate(
                         hasTermsUpdate = result.hasTermsUpdate,

@@ -1,14 +1,15 @@
 package com.huangder.lumibooks.shufang.feature.diagnostics
 
 import android.os.Build
+import android.util.Log
 import kotlinx.coroutines.CoroutineExceptionHandler
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
-import java.io.PrintWriter
-import java.io.StringWriter
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.coroutines.CoroutineContext
+
+private const val TAG = "ShufangLog"
 
 /** 报错来源。 */
 enum class ErrorSource(val label: String) {
@@ -275,10 +276,7 @@ class CrashAndErrorLogger(
                 )
             } catch (loggingError: Throwable) {
                 // 记录器自身异常绝不能反向击穿协程调度器；输出到 stderr 留痕，不静默吞掉。
-                System.err.println(
-                    "[ShufangLog] coroutine error recording failed: " +
-                        "${loggingError.javaClass.simpleName}: ${loggingError.message}"
-                )
+                Log.w(TAG, "coroutine error recording failed", loggingError)
             }
         }
 
@@ -298,7 +296,7 @@ class CrashAndErrorLogger(
         val device = try {
             deviceInfoProvider()
         } catch (e: Throwable) {
-            System.err.println("[ShufangLog] device info provider failed: ${e.javaClass.simpleName}: ${e.message}")
+            Log.w(TAG, "device info provider failed", e)
             DeviceInfo()
         }
         val rawMessage = message.ifBlank { throwable?.message.orEmpty() }
@@ -323,18 +321,14 @@ class CrashAndErrorLogger(
             engine.append(LogChannel.ERROR, timestamp, entry.toJsonLine())
         } catch (e: RuntimeException) {
             // 记录器自身失败不得影响业务线程/崩溃链；输出 stderr 留痕。
-            System.err.println("[ShufangLog] append error log failed: ${e.javaClass.simpleName}: ${e.message}")
+            Log.w(TAG, "append error log failed", e)
             false
         }
         return if (appended) entry else null
     }
 
     private fun formatStackTrace(error: Throwable): String {
-        val writer = StringWriter()
-        PrintWriter(writer).use { printWriter ->
-            error.printStackTrace(printWriter)
-        }
-        return writer.toString()
+        return error.stackTraceToString()
     }
 
     private fun nextId(timestamp: Long): String =
@@ -351,18 +345,15 @@ class CrashAndErrorLogger(
             try {
                 recordUncaught(thread, throwable)
             } catch (loggingError: Throwable) {
-                System.err.println(
-                    "[ShufangLog] uncaught crash recording failed: " +
-                        "${loggingError.javaClass.simpleName}: ${loggingError.message}"
-                )
+                Log.w(TAG, "uncaught crash recording failed", loggingError)
             } finally {
                 if (previous != null) {
                     previous.uncaughtException(thread, throwable)
                 } else {
-                    System.err.print("Exception in thread \"${thread.name}\" ")
-                    throwable.printStackTrace()
+                    Log.e(TAG, "Uncaught exception in thread ${thread.name}", throwable)
                 }
             }
         }
     }
 }
+

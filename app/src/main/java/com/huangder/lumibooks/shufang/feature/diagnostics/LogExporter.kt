@@ -1,5 +1,6 @@
 package com.huangder.lumibooks.shufang.feature.diagnostics
 
+import android.util.Log
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.BufferedWriter
@@ -125,7 +126,7 @@ class LogExporter(
         val device = try {
             deviceInfoProvider()
         } catch (e: Throwable) {
-            System.err.println("[ShufangLog] exporter device info failed: ${e.javaClass.simpleName}: ${e.message}")
+            Log.w("ShufangLog", "exporter device info failed", e)
             DeviceInfo()
         }
         val exportedAt = clock()

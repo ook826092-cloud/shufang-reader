@@ -17,7 +17,7 @@ class DiagnosticRedactor private constructor(private val salt: String) {
                 saltFile.parentFile?.mkdirs()
                 if (!saltFile.exists()) saltFile.writeText(UUID.randomUUID().toString())
                 saltFile.readText()
-            }.getOrDefault("lumi-diagnostic")
+            }.getOrDefault("shufang-diagnostic")
         }
     }
 

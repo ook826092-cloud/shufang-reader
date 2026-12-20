@@ -7,7 +7,7 @@
     <string name="scheduled_backup_time">Daily backup time</string>
     <string name="scheduled_backup_keep">Recent backups to keep</string>
     <string name="scheduled_backup_all">All</string>
-    <string name="scheduled_backup_policy">After verifying a new backup, Lumi only removes older automatic backups made by this device in this folder.</string>
+    <string name="scheduled_backup_policy">After verifying a new backup, Shufang only removes older automatic backups made by this device in this folder.</string>
     <string name="scheduled_backup_saved">%1$s · Backup saved</string>
     <string name="scheduled_backup_access">%1$s · Access lost. Choose the folder again.</string>
     <string name="scheduled_backup_failed">%1$s · Backup failed. Check free space and folder access.</string>

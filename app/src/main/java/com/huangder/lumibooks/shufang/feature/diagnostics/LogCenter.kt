@@ -2,6 +2,7 @@ package com.huangder.lumibooks.shufang.feature.diagnostics
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -292,7 +293,7 @@ object ShufangLogCenter {
             if (saltFile.exists()) saltFile.readText(Charsets.UTF_8).trim().ifEmpty { LogRedactor.DEFAULT_SALT }
             else UUID.randomUUID().toString()
         } catch (e: IOException) {
-            System.err.println("[ShufangLog] read redaction salt failed: ${e.javaClass.simpleName}: ${e.message}")
+            Log.w("ShufangLog", "read redaction salt failed", e)
             LogRedactor.DEFAULT_SALT
         }
     }

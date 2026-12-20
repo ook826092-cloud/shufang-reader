@@ -34,8 +34,6 @@ class ReaderBenchmarkReceiver : BroadcastReceiver() {
                     completeWelcomeFlow(installMarker)
                     saveWelcomeLanguageSetupCompleted()
                     acceptPolicyVersions(BundledPolicy.TERMS.version, BundledPolicy.PRIVACY.version)
-                    // The bundled announcement would otherwise cover the first screen.
-                    acknowledgeNotice(com.huangder.lumibooks.domain.model.EARLY_DONOR_NOTICE_ID)
                     saveStartupScreen(DataStoreManager.STARTUP_SCREEN_HOME)
                     saveEInkModeEnabled(false)
                     saveSplashEnabled(intent.getBooleanExtra("splash", false))

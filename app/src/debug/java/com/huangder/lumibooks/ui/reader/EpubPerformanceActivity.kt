@@ -181,11 +181,7 @@ class EpubPerformanceActivity : ComponentActivity() {
                                 "chapters=${it.chapterCount}")
                         }
                     } else {
-                        val book = if (fixture == "tutorial") {
-                            File(cacheDir, "epub-performance-tutorial.epub").also { file ->
-                                assets.open("builtin/lumi/guide_zh-CN.epub").use { input -> file.outputStream().use(input::copyTo) }
-                            }
-                        } else createFixture(chapters, fixture == "images")
+                        val book = createFixture(chapters, fixture == "images")
                         EpubRenderSession.open(book.path).also { session = it }
                     }
                 }

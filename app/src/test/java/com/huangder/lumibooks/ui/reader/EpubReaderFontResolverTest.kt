@@ -4,6 +4,8 @@ import android.app.Application
 import android.net.Uri
 import com.huangder.lumibooks.domain.model.CustomFontPreset
 import com.huangder.lumibooks.util.epub.EpubRenderSession
+import com.huangder.lumibooks.util.epub.epub3Entries
+import com.huangder.lumibooks.util.epub.writeEpub
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -51,8 +53,9 @@ class EpubReaderFontResolverTest {
         val context = RuntimeEnvironment.getApplication()
         // The response only needs the container signature to classify the file.
         val font = File(context.cacheDir, "legacy-import.ttf").apply { writeBytes("ttcf".toByteArray()) }
-        val tutorial = File("src/main/assets/builtin/lumi/guide_zh-CN.epub")
-        EpubRenderSession.open(tutorial.absolutePath).use { session ->
+        val fixture = File(context.cacheDir, "legacy-import.epub")
+        writeEpub(fixture, epub3Entries())
+        EpubRenderSession.open(fixture.absolutePath).use { session ->
             val preset = CustomFontPreset("legacy", font.absolutePath)
             val prepared = prepareEpubRuleFonts(context, session, setOf(preset.fontTypeKey), listOf(preset))
                 .getValue(preset.fontTypeKey)

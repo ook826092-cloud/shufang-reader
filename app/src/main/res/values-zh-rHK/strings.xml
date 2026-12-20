@@ -112,8 +112,8 @@
     <string name="category_storage">儲存管理</string>
     <string name="category_backup">備份與還原</string>
     <string name="category_about">關於應用程式</string>
-    <string name="category_sponsor">贊助開發</string>
-    <string name="settings_sponsor_note">随身书房 的開發與維護投入了大量時間和精力。如果你喜歡 随身书房，歡迎贊助支持。贊助並非強制，也不會影響任何功能，是否支持完全由你決定~</string>
+    <string name="category_sponsor">致謝與貢獻者</string>
+    <string name="settings_sponsor_note">随身书房 是一款開源、本地優先嘅閱讀器。</string>
     <string name="category_feedback">問題反映</string>
     <string name="edit_nickname">修改暱稱</string>
     <string name="nickname_label">暱稱</string>
@@ -233,26 +233,19 @@
     <string name="switch_language">切換語言</string>
     <string name="restart_prompt">語言設定將在重新啟動應用程式後生效，是否立即重新啟動？</string>
 
-    <!-- 贊助 -->
-    <string name="sponsor_title">支持与致谢</string>
-    <string name="sponsor_desc">随身书房支持渠道待配置；本地优先、零广告。</string>
-    <string name="sponsor_qr_desc">捐贈二維碼</string>
-    <string name="sponsor_quote">感谢每一位使用和反馈随身书房的朋友。</string>
-    <string name="sponsor_code_label">繪嶼浮 的讚賞碼</string>
-    <string name="sponsor_thanks_title">夢想贊助家</string>
+    <!-- 致謝與貢獻者 -->
+    <string name="sponsor_title">致謝與貢獻者</string>
+    <string name="sponsor_desc">随身书房 是一款開源、本地優先嘅閱讀器。</string>
+    <string name="sponsor_quote">感謝每一位使用同回饋随身书房嘅朋友。</string>
     <string name="sponsor_dev_title">開發人員</string>
     <string name="sponsor_maintainer_badge">維護者</string>
 
     <!-- 反映 -->
     <string name="feedback_title">問題反映</string>
     <string name="feedback_desc">歡迎提交 Bug 報告或功能建議，幫助我們做得更好</string>
-    <string name="feedback_qr_desc">反映表單二維碼</string>
     <string name="feedback_thanks">感谢您支持随身书房！</string>
-    <string name="feedback_website">GitHub Issues</string>
     <string name="feedback_github_issues">GitHub Issues</string>
     <string name="feedback_github_issues_desc">提交問題與建議</string>
-    <string name="feedback_qq_channel">QQ頻道</string>
-    <string name="feedback_qq_channel_desc">在 QQ 頻道提交問題與建議</string>
 
     <!-- 首頁 -->
     <string name="section_previously_read">之前讀過</string>
@@ -567,12 +560,12 @@
     <string name="welcome_privacy_title">私隱政策</string>
     <string name="welcome_terms_title">使用條款</string>
     <string name="welcome_support_title">喜歡 随身书房？</string>
-    <string name="welcome_support_message">歡迎前往「設定 > 贊助開發」支持我哋。每一筆捐贈都會全數用於 随身书房 嘅持續開發同完善。</string>
+    <string name="welcome_support_message">歡迎前往「設定 > 致謝與貢獻者」了解參與貢獻嘅朋友。</string>
     <string name="welcome_start_using">開始使用</string>
     <string name="welcome_language_title">語言</string>
     <string name="welcome_language_subtitle">揀選你所使用嘅語言</string>
     <string name="welcome_previous">上一步</string>
-    <string name="welcome_open_sponsor">前往捐贈頁</string>
+    <string name="welcome_open_sponsor">查看致謝</string>
     <string name="welcome_next">下一步</string>
     <string name="welcome_switching_theme">正在切換</string>
     <string name="welcome_privacy_summary">閱讀資料預設只保存在你的裝置上，随身书房 不做分析或廣告追蹤。點擊「開始使用」，即表示你已閱讀並同意</string>
@@ -1315,11 +1308,6 @@
     <string name="pdf_sdk_extension_required">此裝置缺少 PDF 文字選取元件（需要 Android S 系統擴充功能 13 或更高版本）</string>
     <!-- Localization coverage -->
     <string name="pdf_annotation_tool">註解</string>
-    <string name="sponsor_payment_wechat">微信捐款</string>
-    <string name="sponsor_payment_paypal">PayPal 捐款</string>
-    <string name="sponsor_wechat_qr_desc">微信捐款二維碼</string>
-    <string name="sponsor_paypal_qr_desc">PayPal 捐款二維碼</string>
-    <string name="sponsor_paypal_code_label">PayPal 收款碼</string>
     <string name="today_read_status_done">今日已閱讀</string>
     <string name="today_read_status_empty">今日未閱讀</string>
     <string name="today_read_message_done">今天已經和書頁碰面了</string>
