@@ -118,6 +118,19 @@
 - **正式发布规范**：新增根目录 `CHANGELOG.md`（中文更新日志，版本章节格式 `## [版本号] - YYYY-MM-DD`）；`release.yml` 在验签上传 artifact 后自动发布 GitHub Release（`permissions: contents: write`，`gh release create/upload` 挂载签名 `shufang-reader-release.apk` + ABI 拆分包 + `SHA256SUMS.txt`），Release 正文优先读取 `CHANGELOG.md` 中与发布 tag 对应的章节（未匹配时取最新章节）；支持 `v*` tag 触发与 `workflow_dispatch` 指定 `tag`（留空取 `versionName` 加 `v`）。
 - **CI 抗抖动加固**：`ci.yml` / `release.yml` 的 Gradle 缓存改为 `actions/cache/restore` + `if: always()` 的 `actions/cache/save`（失败也保存，后续运行热缓存）；Draft PR 跳过重型静态检查/单测；Gradle 配置与插件解析前预热并重试 3 次，抵御 `com.google.dagger.hilt.android:2.58` 等插件源瞬时网络失败；`paths-ignore` 增补 `CHANGELOG.md`。
 
+### 2026-12-20 · 地毯式上游残留清理与第三方审查硬伤加固（分支 `chore/deep-cleanup-and-hardening`）
+
+- **彻底移除早期捐赠者弹窗与资源**：`MainActivity.kt` 删除 `pendingEarlyDonorNotice` 状态、启动弹窗分支、启动时补录公告与 `EARLY_DONOR_NOTICE_ID` 过滤；`ReceivedNotice.kt` 删除 `EARLY_DONOR_NOTICE_ID`；`NoticeHistoryScreen.kt` 删除内置二维码分支；删除 `res/drawable-nodpi/early_donor_claim_code.png` 与默认 `strings.xml` 中 `early_donor_notice_title` / `early_donor_notice_message`；同步改写 `RemoteNoticeDialogTest`、`NoticeHistoryScreenTest`、`ReceivedNoticePersistenceTest` 与 `ReaderBenchmarkReceiver` 引用。
+- **彻底移除预置 `Lumi 使用教程` 样书**：删除 `util/BuiltinGuideSeeder.kt`、`assets/builtin/lumi/**`（7 本教程 EPUB、5 张封面、文件夹封面）与专属测试 `BuiltinGuideSeederTest` / `EpubTutorialDocumentTest`；`MainActivity` 不再注入/启动 seeder，并在启动时一次性清理旧版本已入库的 `builtin-guide-*` 书籍及文件；`EpubReaderFontResolverTest` 改用 `writeEpub(epub3Entries())` 内存夹具，`ExcerptRendererTest` 改用现有 `excerpt_reading.png`，debug `EpubPerformanceActivity` 的 tutorial 夹具回落为 `createFixture`。
+- **清理上游收费/推广文案与资源**：`assets/html/privacy.html`、`terms.html` 删除官方版 Premium 试用/激活、爱发电、微信/PayPal 购买、WPS 表单、Cloudflare 授权服务、支付/售后与交易记录等上游业务描述，改为纯开源版口径；`SponsorActivity.kt` 移除微信/PayPal 支付切换、上游「梦想赞助家」名单与上游作者回退数据，`GitHubContributorsClient` 改指向 `ook826092-cloud/shufang-reader`；8 个语言区 `strings.xml` 删除 12–14 个上游收款/QQ/反馈表单字符串，并将 `category_sponsor` / `settings_sponsor_note` / `sponsor_*` / `welcome_support_*` 改写为中性的「致谢与贡献者」；删除未再引用的 `donation_qr.png`、`feedback_qr.png`、`paypal_donation_qr.jpg`；`assets/changelog.md` 清理 Lumi 成本与旧品牌表述；`assets/dictionaries/catalog.json` 词条 `modifications` 改为随身书房口径。
+- **全仓补漏旧品牌文案**：除 `strings.xml` 外，各语言 `book_export.xml`、`dictionary_strings.xml`、`reader_customization_strings.xml`、`remote_library_strings.xml`、`replacement_help_strings.xml`、`space_slogans.xml`、`space_strings.xml`、`scheduled_backup_strings.xml` 中的 `Lumi` / `LUMI` / `LumiBooks` 全部替换为「随身书房 / Shufang」；`SplashScreen.kt`、`LumiWordmark.kt`、`LumiSpaceHome.kt` 的字标与无障碍描述改为 `SHUFANG / Shufang`；导出的摘录/书签卡片/图片/规则文件与图库目录、诊断包标题、外部 TTS 连接测试文本、HTTP User-Agent 等用户可见字符串去除 Lumi 品牌（同步更新 `LumiDawnRenderTest`、`SpaceTopBarTest`、`WelcomeScreenInstrumentedTest`、`ExcerptImagesTest`）。
+- **保留项（内部符号 / 合规归属 / 功能兼容）**：`com.huangder.lumibooks` 包名与资源标识符、`LICENSE` / `NOTICE` / `NOTICE.txt` 原样保留；`assets/html/licenses.html` 与 `privacy/terms` 中「基于 Lumi_Books 的合规二改」归属表述保留；规则/主题导入导出格式与 WebDAV 默认同步目录 `LumiBooks` 等既有功能标识暂保留兼容；图标/启动页位图旧品牌资源按 M0-5 换装，本轮未重绘。
+- **SSRF 唯一共享类**：新增 `shufang/net/SsrfGuard.kt`（`SsrfGuard` + `HostAddressResolver` + `SsrfUrlSafetyResult` + `SsrfBlockReason` + `SsrfBlockedHostException`），取两份旧实现的并集最严规则（http/https、拒凭据、IPv4/IPv6/mapped/compatible/6to4/Teredo/NAT64、192.88.99.0/24、DNS 全地址校验与连接期二次校验、`validateSyntax` 不发 DNS）；`OpenGraphFetcher.kt` 与 `WebClipperService.kt` 删除各自守卫实现并统一委托；`ArticleExtractor.kt` 的静态主机与 IP 判定也委托共享类；两份相关单测改用共享类型。
+- **诊断模块日志规范化**：`shufang/feature/diagnostics/**` 10 处 `System.err.println` / `printStackTrace` 全部改为 `android.util.Log.w/e` 或 `Throwable.stackTraceToString()`，零残留。
+- **上游 `EpubDocumentTransformer.kt` 极克制安全加固（+9 行）**：`sanitize()` 剥离 `href` / `xlink:href` 的 `javascript:` / `vbscript:`（忽略空白与控制字符）；JS `sanitizeFootnoteContent()` 剥离所有 `on*` 事件属性；未触碰分页/定位/CSS 业务逻辑。
+- **CodeQL 红灯排查与修复**：`CodeQL` run `50620142383` 失败根因为 `java-kotlin` job 未预热 Gradle 插件解析、无缓存与重试，解析 `com.google.dagger.hilt.android:2.58` 时遇瞬时网络失败；`.github/workflows/codeql.yml` 补 `actions/cache/restore`、3 次重试的 `./gradlew help` 预热与 `actions/cache/save`。
+- **显示文案（用户追加）**：默认 `values` 与 `values-zh-rCN` 中 `transition_curl`（原「仿真卷曲」）与 `page_animation_curl_short`（原「卷曲」）显示名改为「仿真」；仅改展示字符串，未改 Kotlin 枚举名或翻页逻辑。
+
 ### 待执行（M0 剩余项，尚未发生）
 
 - 按四象限删除 backdrop / haze / LiquidGlass / 原生 Markdown（commonmark / markwon / prism4j / jlatexmath）/ 老格式 / `premiumEdition` 门控，并 grep 零残留。
@@ -134,4 +147,5 @@
 | 2026-12-20 | Baseline | 新增/替换/删除（文档与 CI） | 见 §4 | 仓库初始化与合规基线 | 无（`LICENSE` / `NOTICE` / `NOTICE.txt` 原样保留） |
 | 2026-12-20 | Brand cleanup | 替换/删除/新增 | 见 §4 第二条 | 去上游品牌化清理 + DEVELOPMENT_PLAN | 无（归属声明原样保留） |
 | 2026-12-20 | M0 首批 | 删除/新增/替换 | 见 §4 第三条 | MinerU 零残留清理、mochi-compose 0.6.6 接入 + ShufangTheme / ShufangFonts 地基、环境变量签名、CI/CD 升级 | 新增 mochi-compose（Apache-2.0）依赖；LXGW WenKai 仅记录规格待 M1-5 接入 OFL 声明 |
+| 2026-12-20 | Deep cleanup & hardening | 删除/替换/新增 | 见 §4 第四条 | 上游残留清理、SSRF 合并、println 清理、sanitize 加固、CodeQL 修复、卷曲显示名改「仿真」 | 无（归属声明原样保留） |
 |  |  |  |  |  |  |

@@ -46,6 +46,36 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      - name: 还原 Gradle 缓存（仅 java-kotlin）
+        if: matrix.language == 'java-kotlin'
+        id: gradle-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-codeql-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-lint-${{ runner.os }}-
+            gradle-test-${{ runner.os }}-
+            gradle-${{ runner.os }}-
+
+      - name: 预热 Gradle 插件解析（仅 java-kotlin，瞬时网络抖动最多重试 3 次）
+        if: matrix.language == 'java-kotlin'
+        run: |
+          set -uo pipefail
+          chmod +x ./gradlew
+          ok=0
+          for attempt in 1 2 3; do
+            echo "gradle warm-up attempt ${attempt}/3"
+            if ./gradlew --no-daemon -q help; then ok=1; break; fi
+            sleep $((attempt * 15))
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
+            exit 1
+          fi
+
       - name: 初始化 CodeQL
         uses: github/codeql-action/init@v3
         with:
@@ -57,9 +87,18 @@ jobs:
         if: matrix.language == 'java-kotlin'
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:compileReleaseKotlin --no-daemon
+          ./gradlew :app:compileReleaseKotlin --no-daemon --stacktrace
 
       - name: 执行 CodeQL 分析并上传结果
         uses: github/codeql-action/analyze@v3
         with:
           category: "/language:${{ matrix.language }}"
+
+      - name: 保存 Gradle 缓存（仅 java-kotlin，成败均保存）
+        if: always() && matrix.language == 'java-kotlin' && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
