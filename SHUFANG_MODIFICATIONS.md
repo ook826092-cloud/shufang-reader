@@ -18,11 +18,11 @@
 |---|---|---|
 | 应用名称 | Lumi | 随身书房 |
 | `applicationId` | `com.huangder.lumibooks` | `app.shufang.reader`（2026-12-20 已落实） |
-| `namespace` / Kotlin 包路径 | `com.huangder.lumibooks` | 暂保留，M0-2 一次原子重构（详见 `docs/DEVELOPMENT_PLAN.md` §5） |
-| 商标/图标/宣传素材 | Lumi | 已删除上游官网静态 `docs/`、多语种 README、赞助/QQ/官网/下载镜像链接；文案与字符串已全部换为「随身书房 / Shufang Reader」；图标与启动页换装排入 M0-5 |
-| 关于页署名 | — | 将注明「基于 Lumi_Books（Copyright 2026 Huangder，Apache License 2.0）的合规二改」 |
+| `namespace` / Kotlin 包路径 | `com.huangder.lumibooks` | **`app.shufang.reader`**（2026-12-20 PR #9 原子切换：1,646 个 Kotlin 文件 + namespace + JNI 符号 + Manifest + ProGuard + baseline profile + lint 基线） |
+| 商标/图标/宣传素材 | Lumi | 已删除上游官网静态 `docs/`、多语种 README、赞助/QQ/官网/下载镜像链接；文案与字符串已全部换为「随身书房 / Shufang Reader」；**深靛光学磨砂书图标与启动页已随 PR #10 换装**（个别资源文件名仍沿用上游 `ic_launcher_lumi2*`，仅内部文件名，用户不可见，待大瘦身清理） |
+| 关于页署名 | — | 已注明「基于 Lumi_Books（Copyright 2026 Huangder，Apache License 2.0）的合规二改」；PR #11（进行中）将把「关于应用」重做为 Apple 风极简页并保留许可归属 |
 
-> **当前阶段说明**：2026-12-20 已完成「去上游品牌化清理」：`applicationId`、App 名、用户可见字符串（8 个语言区 + 8 个诊断版）、隐私/条款/许可 HTML、About/反馈/更新/赞助相关链接与文案已替换；详见 §4 当日第二条记录。源码级减负与内部包路径改名在 M0 里程碑完成。
+> **当前阶段说明**：2026-12-20 已合入 PR #1–#10（模块入库、M1 UI 接线、深度清理、包名原子切换、深靛图标）。真实接线状态见下方 §5；正在推进的 PR #11（视觉急救）、`chore/m2-deep-slim-and-minsdk33`（大瘦身）与全仓 UI 逐屏审计均**尚未合入 `main`**。
 
 ## 3. 四象限改造计划（复用 / 替换 / 删除 / 新增）
 
@@ -143,14 +143,51 @@
   - **测试与工具脚本**：`app/src/test/js/auto-reading-scroll.test.cjs` 与 `tools/*.cjs`、`tools/verify-reader-dex.ps1` 的源码路径 / adb 包名 / 类前缀同步更新；`.github/scripts/check-baseline.sh` 保留旧 `applicationId` 防回归正则并新增 `namespace = app.shufang.reader` 与旧源码包名零残留校验。
   - **零残留与兼容边界**：生产代码、测试、构建脚本、Manifest、资源与 `tools/` 中旧源码包名 `com.huangder.lumibooks` / `com/huangder/lumibooks` / `com_huangder_lumibooks` 零命中；`LICENSE`、`NOTICE`、`NOTICE.txt`、`UPSTREAM.md` 及 `assets/html/licenses.html` 原样保留，未触碰归属声明；`SHUFANG_MODIFICATIONS.md` 仅追加本记录。
 
-### 待执行（M0 剩余项，尚未发生）
+### 2026-12-20 · 独立模块入库（PR #1–#5）与顶配静态检查（PR #6）
+
+- **PR #1（`feat/track-d-md-engine`）**：合入离线 Markdown 渲染核与防深渊空间锚点 → `app/src/main/assets/md_engine/`（`index.html`、`md-boot.js`、`md-engine.css`、`md-engine.js`、`vendor/`：marked + KaTeX 0.19.1 + Pele 1.13.0 + highlight.js + DOMPurify）。**已入库，尚未被主仓 Kotlin 引用**。
+- **PR #2（`feat/track-c-diagnostics`）**：合入双日志诊断中心与 JSON / TXT / Markdown 三格式脱敏导出 → `shufang/feature/diagnostics/`（`LogCenter`、`LogCenterScreen`、`LogExporter`、`LogRedactor`、`LogRetentionEngine`、`LogRetentionPolicy`、`NetworkLogInterceptor`、`CrashAndErrorLogger` 等）。
+- **PR #3（`feat/track-b-og-bookmarks`）**：合入 OG 网页收藏卡片与必应轻搜 → `shufang/feature/webbookmark/`（`OpenGraphFetcher`、`WebBookmarkCard`、`WebBookmarkModels`）。**已入库，尚未通电**。
+- **PR #4（`feat/track-f-web-clipper`）**：合入网页剪藏 → `shufang/feature/webclipper/`（`ArticleExtractor`、`WebClipperService`、`WebClipperModels`）。**已入库，尚未通电**。
+- **PR #5（`feat/track-g-m1-ui`）**：合入 M1 核心原生 UI 组件（直编 `mochi-compose 0.6.6`）→ `shufang/ui/components/`（`ShufangBottomDock`、`BookCoverHardcover`、`ShufangHomeCards`、`ShufangReaderOverlay`）。
+- **PR #6（`ci/top-tier-static-checks`）**：合入顶配静态检查三件套（CodeQL + Detekt + Slack compose-lints）。
+- 同时接入 `shufang/net/SsrfGuard.kt` 唯一共享类，并新增 `docs/modules/*-INTEGRATION.md` 集成说明。
+
+### 2026-12-20 · M1 核心 UI 接线（PR #7，`feat/m1-ui-wiring`）
+
+- `ShufangTheme` 成为全 App 主根（三态 Token + 苹果味中文排版）；接入官方 `MochiTabBar` 搜索布局底栏（`ShufangBottomDock`，左胶囊 主页 / 书架 / 统计 + 右独立放大镜圆钮 + TTS 附件条）。
+- 书架接入 `WordlessBookshelfGrid` + 虚拟精装皮层（默认 2 列无字大书封）；主页接入 `ContinueReadingHeroCard` / `ReadingGoalGaugeCard` / 最近阅读紧凑卡。
+- 日常导书优先 `ACTION_GET_CONTENT` 系统安全访问（保留 `ACTION_OPEN_DOCUMENT` 兜底，目录授权仍为 `OpenDocumentTree`）。
+- 双日志诊断中心接线：启动链挂载 `ShufangLogCenter`，反馈页与设置搜索提供入口（设置主列表直达行待 PR #11）。
+- 阅读器呼出态浮层启用高可读磨砂实底（浅色 `white 92%` / OLED `#1C1C1E 94%` + `0.5dp` 描边），防透字。
+- 版本号 bump 至 `0.2.0-m1`，发布 `v0.2.0-m1`（说明：该 Release 构建提交早于 PR #9/#10，不含新包名与新图标）。
+
+### 2026-12-20 · M0-5 深靛光学磨砂书图标与启动页（PR #10，`feat/new-app-icon-and-splash`）
+
+- 替换桌面图标（`mipmap-*/ic_launcher{,_foreground,_round}.png`、`mipmap-nodpi/ic_launcher.webp` 等）与自适应图标（`ic_launcher_background.xml`、`ic_launcher_monochrome.xml`、`ic_lumi2_*` 矢量层），新增深色变体；浅/深启动图（`drawable/splash_light.webp`、`splash_dark.webp`）与 `values/colors.xml`、`values-night/colors.xml` 同步。
+- 仅换装视觉资源，未改任何业务逻辑；合规归属不变。
+
+### 待执行（尚未发生）
 
 - 按四象限删除 backdrop / haze / LiquidGlass / 原生 Markdown（commonmark / markwon / prism4j / jlatexmath）/ 老格式 / `premiumEdition` 门控，并 grep 零残留。
 - 新增 `NOTICE-SHUFANG.md` 与 `assets/licenses/` 登记新增第三方依赖（mochi-compose、foliate-js、PDF.js、marked、KaTeX、Pele、highlight.js、DOMPurify、mammoth、JSZip、LXGW WenKai OFL 等）及许可全文。
-- M0-2（✅ 2026-12-20 已完成，见上方「M0-2 内部包名原子切换」记录）：`com.huangder.lumibooks` → `app.shufang.reader` 内部包路径一次性原子重命名。
-- 图标与启动页换装（移除 `ic_launcher_lumi*` 旧品牌资源）。
+- 四象限新增能力接线：`md-engine`、`og-cards`、`web-clipper`、`MochiBrowserSheet` 外链内开（待全仓 UI 逐屏审计蓝图定稿后统一接入）。
 
-## 5. 后续改动记录模板
+## 5. 真实接线总账单（截至 2026-12-20 晚间）
+
+| 类别 | 项目 | 状态 |
+|---|---|---|
+| ✅ 已通电 | 纯血包名 `app.shufang.reader`（PR #9） | 已合入 `main` |
+| ✅ 已通电 | 深靛图标 / 启动页（PR #10） | 已合入 `main` |
+| ✅ 已通电 | 双日志诊断中心 | 启动已挂载，反馈页 / 设置搜索直达；设置主列表直达待 PR #11 |
+| ✅ 已通电 | `ACTION_GET_CONTENT` 系统安全访问（PR #7） | 已合入 `main` |
+| 🟦 上游原本已有 | `ScheduledBackupWorker.kt`、`PdfTextExtractor.kt`、原生 `Markwon` Markdown 阅读器、`EpubDocumentTransformer.kt` | 非本项目新增，原样保留 |
+| 🟨 已入库尚未通电 | `md-engine`、`og-cards`、`web-clipper`、`MochiBrowserSheet` 外链内开 | 待 UI 蓝图定稿后统一接线 |
+| 🟧 进行中 | PR #11 `fix/m1-visual-rescue`（OPEN） | 真玻璃 `MochiTabBar`、冷灰白换血、删空 `lumi`、删升级弹窗、Apple 风「关于应用」、设置主列表直达双日志 |
+| 🟧 进行中 | `chore/m2-deep-slim-and-minsdk33`（本地分支，未开 PR） | 砍 `Lumi Space`、删旧吉祥物、`minSdk = 34`、仅 `arm64-v8a` 单包 |
+| 🟧 进行中 | 全仓 UI 逐屏审计与重构蓝图（只读调研） | 先定死导航与每一屏设计，再统一接功能 |
+
+## 6. 后续改动记录模板
 
 后续每次改动上游文件或新增/删除功能，请在下表追加一行（或在对应里程碑章节展开）：
 
@@ -161,4 +198,7 @@
 | 2026-12-20 | M0 首批 | 删除/新增/替换 | 见 §4 第三条 | MinerU 零残留清理、mochi-compose 0.6.6 接入 + ShufangTheme / ShufangFonts 地基、环境变量签名、CI/CD 升级 | 新增 mochi-compose（Apache-2.0）依赖；LXGW WenKai 仅记录规格待 M1-5 接入 OFL 声明 |
 | 2026-12-20 | Deep cleanup & hardening | 删除/替换/新增 | 见 §4 第四条 | 上游残留清理、SSRF 合并、println 清理、sanitize 加固、CodeQL 修复、卷曲显示名改「仿真」 | 无（归属声明原样保留） |
 |  |  |  |  |  |  |
-| 2026-12-20 | M0-2 package rename | 替换（原子重构） | 见 §4 第五条 | `com.huangder.lumibooks` → `app.shufang.reader` 内部包名、Gradle namespace、JNI 符号、Manifest、ProGuard、Baseline Profile、lint baseline 与测试/工具脚本同步 | 无（`LICENSE` / `NOTICE` / `NOTICE.txt` / `UPSTREAM.md` 归属声明原样保留） |
+| 2026-12-20 | M0-2 package rename（PR #9） | 替换（原子重构） | 见 §4 第五条 | `com.huangder.lumibooks` → `app.shufang.reader` 内部包名、Gradle namespace、JNI 符号、Manifest、ProGuard、Baseline Profile、lint baseline 与测试/工具脚本同步 | 无（`LICENSE` / `NOTICE` / `NOTICE.txt` / `UPSTREAM.md` 归属声明原样保留） |
+| 2026-12-20 | PR #1–#6 | 新增 | 见 §4 第六条 | `md-engine` 渲染核、双日志诊断中心、OG 网页收藏、网页剪藏、M1 核心 UI 组件、顶配静态检查入库 | 新增 mochi-compose（Apache-2.0）等依赖；`NOTICE-SHUFANG.md` 待补 |
+| 2026-12-20 | PR #7 M1 UI 接线 | 替换 / 接线 | 见 §4 第七条 | `ShufangTheme`、`MochiTabBar`、无字精装书架、主页卡片、`ACTION_GET_CONTENT`、日志挂载、防透字浮层 | 无 |
+| 2026-12-20 | PR #10 深靛图标与启动页 | 替换（资源） | 见 §4 第八条 | 桌面图标、自适应/单色图标与浅/深启动页换装 | 无 |
