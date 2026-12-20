@@ -1,0 +1,1704 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="5" by="lint 8.13.2">
+    <issue id="AppLinkUrlError" message="At least one `host` must be specified">
+        <location file="app/src/main/AndroidManifest.xml" line="308" column="17" />
+    </issue>
+    <issue id="RestrictedApi" message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`shufang-reader`)">
+        <location file="app/src/main/java/com/huangder/lumibooks/MainActivity.kt" line="244" column="18" />
+    </issue>
+    <issue id="RestrictedApi" message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`shufang-reader`)">
+        <location file="app/src/main/java/com/huangder/lumibooks/MainActivity.kt" line="260" column="22" />
+    </issue>
+    <issue id="RestrictedApi" message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`shufang-reader`)">
+        <location file="app/src/main/java/com/huangder/lumibooks/MainActivity.kt" line="260" column="39" />
+    </issue>
+    <issue id="ByteOrderMark" message="Found byte-order-mark in the middle of a file">
+        <location file="app/src/main/java/com/huangder/lumibooks/data/remote/RemoteFileSniffer.kt" line="31" column="61" />
+    </issue>
+    <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
+        <location file="app/src/main/java/com/huangder/lumibooks/dictionary/DictionaryUi.kt" line="215" column="38" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.os.Trace#beginAsyncSection`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/animation/PagePushVisual.kt" line="190" column="23" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.os.Trace#endAsyncSection`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/animation/PagePushVisual.kt" line="192" column="27" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshare/BookShareActivity.kt" line="142" column="20" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/AnnotationFeedScreen.kt" line="159" column="25" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/AnnotationFeedScreen.kt" line="161" column="25" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookDetailsActivity.kt" line="307" column="21" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookDetailsActivity.kt" line="317" column="16" />
+    </issue>
+    <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookDetailsActivity.kt" line="449" column="59" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookNotesScreen.kt" line="191" column="25" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookNotesScreen.kt" line="201" column="25" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="337" column="43" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="937" column="34" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="999" column="17" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1008" column="16" />
+    </issue>
+    <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1085" column="56" />
+    </issue>
+    <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1210" column="41" />
+    </issue>
+    <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1221" column="48" />
+    </issue>
+    <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfCategoriesActivity.kt" line="1224" column="41" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfFolderSheets.kt" line="95" column="21" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfScreen.kt" line="841" column="23" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfScreen.kt" line="848" column="16" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfScreen.kt" line="1451" column="25" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfScreen.kt" line="1693" column="25" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/bookshelf/BookshelfScreen.kt" line="1696" column="29" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 33 (current min is 26): `createControlEdgeShader`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/components/LiquidGlassControlEdge.kt" line="102" column="9" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 33 (current min is 26): `effect`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/components/LiquidMenuOptics.kt" line="157" column="49" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 33 (current min is 26): `padding`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/components/ProgressiveTopBlur.kt" line="217" column="50" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 33 (current min is 26): `effect`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/components/ProgressiveTopBlur.kt" line="225" column="39" />
+    </issue>
+    <issue id="NewApi" message="Field requires API level 33 (current min is 26): `failed`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/components/ProgressiveTopBlur.kt" line="243" column="28" />
+    </issue>
+    <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/excerpt/ExcerptRenderer.kt" line="184" column="51" />
+    </issue>
+    <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/home/remote/RemoteBookDetailsScreen.kt" line="90" column="59" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/home/remote/RemoteLibraryRoute.kt" line="74" column="17" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/home/remote/RemoteLibraryRoute.kt" line="99" column="41" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/home/remote/RemoteLibraryRoute.kt" line="135" column="49" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/home/remote/RemoteSourceScreens.kt" line="364" column="49" />
+    </issue>
+    <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="351" column="50" />
+    </issue>
+    <issue id="StateFlowValueCalledInComposition" message="StateFlow.value should not be called within composition">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="630" column="105" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="792" column="32" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2102" column="44" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2112" column="44" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2120" column="44" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2200" column="17" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2202" column="42" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2205" column="17" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2207" column="17" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/navigation/NavGraph.kt" line="2210" column="17" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/privacy/GateSystemAuth.kt" line="72" column="21" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/EpubImagePreview.kt" line="229" column="25" />
+    </issue>
+    <issue id="RestrictedApi" message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`shufang-reader`)">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/FullScreenTtsActivity.kt" line="79" column="18" />
+    </issue>
+    <issue id="RestrictedApi" message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`shufang-reader`)">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/FullScreenTtsActivity.kt" line="81" column="22" />
+    </issue>
+    <issue id="RestrictedApi" message="ComponentActivity.dispatchKeyEvent can only be called from within the same library group prefix (referenced groupId=`androidx.core` with prefix androidx from groupId=`shufang-reader`)">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/FullScreenTtsActivity.kt" line="81" column="39" />
+    </issue>
+    <issue id="UnusedBoxWithConstraintsScope" message="BoxWithConstraints scope is not used">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/FullScreenTtsScreen.kt" line="546" column="54" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/HighlightRulesSheet.kt" line="1242" column="17" />
+    </issue>
+    <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/MarkdownNativeReader.kt" line="1404" column="29" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/PdfTextAnnotations.kt" line="490" column="43" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/PdfTextSelectionActions.kt" line="88" column="17" />
+    </issue>
+    <issue id="NewApi" message="Field requires API level 29 (current min is 26): `android.graphics.Insets#bottom`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderOrientationPreparation.kt" line="33" column="79" />
+    </issue>
+    <issue id="NewApi" message="Field requires API level 29 (current min is 26): `android.graphics.Insets#left`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderOrientationPreparation.kt" line="33" column="14" />
+    </issue>
+    <issue id="NewApi" message="Field requires API level 29 (current min is 26): `android.graphics.Insets#right`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderOrientationPreparation.kt" line="33" column="36" />
+    </issue>
+    <issue id="NewApi" message="Field requires API level 29 (current min is 26): `android.graphics.Insets#top`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderOrientationPreparation.kt" line="33" column="58" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="1476" column="29" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="1482" column="33" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="1491" column="44" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="6012" column="25" />
+    </issue>
+    <issue id="JavascriptInterface" message="None of the methods in the added interface (T) have been annotated with `@android.webkit.JavascriptInterface`; they will not be visible in API 17">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="7234" column="17" />
+    </issue>
+    <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="10019" column="45" />
+    </issue>
+    <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReaderScreen.kt" line="14043" column="61" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ReplacementRuleHelpContent.kt" line="156" column="60" />
+    </issue>
+    <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ThemeSettingsSheet.kt" line="461" column="61" />
+    </issue>
+    <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/ThemeSettingsSheet.kt" line="525" column="61" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/TxtEditorScreen.kt" line="319" column="13" />
+    </issue>
+    <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/PageContentView.kt" line="138" column="25" />
+    </issue>
+    <issue id="WrongConstant" message="Must be one of: LineBreaker.JUSTIFICATION_MODE_NONE, LineBreaker.JUSTIFICATION_MODE_INTER_WORD, LineBreaker.JUSTIFICATION_MODE_INTER_CHARACTER">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/PageContentView.kt" line="393" column="42" />
+    </issue>
+    <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/ReaderIllustrations.kt" line="123" column="35" />
+    </issue>
+    <issue id="WrongConstant" message="Must be one of: LineBreaker.JUSTIFICATION_MODE_NONE, LineBreaker.JUSTIFICATION_MODE_INTER_WORD, LineBreaker.JUSTIFICATION_MODE_INTER_CHARACTER">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/ReaderLineGeometry.kt" line="778" column="77" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.graphics.Paint#getTextRunAdvances`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/ReaderPunctuationCompression.kt" line="55" column="18" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.graphics.Paint#getTextBounds`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/ReaderPunctuationCompression.kt" line="67" column="11" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.graphics.Paint#getTextRunAdvances`">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/ReaderTextPainter.kt" line="198" column="35" />
+    </issue>
+    <issue id="ResourceType" message="Expected resource of type raw">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/reader/engine/ReaderVariableFonts.kt" line="74" column="66" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/FeedbackActivity.kt" line="238" column="16" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/FeedbackActivity.kt" line="270" column="29" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/FeedbackActivity.kt" line="322" column="65" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/FeedbackActivity.kt" line="327" column="31" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="131" column="45" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="132" column="42" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="460" column="19" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="461" column="19" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="461" column="67" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="514" column="21" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="517" column="45" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="553" column="29" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="555" column="53" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="624" column="41" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="625" column="38" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="639" column="45" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="643" column="45" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/RuleManagementScreens.kt" line="644" column="42" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="707" column="29" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="730" column="29" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="750" column="29" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="788" column="29" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="808" column="29" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="837" column="29" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="859" column="29" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="2568" column="21" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="2572" column="21" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="2576" column="21" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="2641" column="60" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/SettingsDetailScreens.kt" line="2688" column="80" />
+    </issue>
+    <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/settings/WebdavSettingsScreen.kt" line="79" column="56" />
+    </issue>
+    <issue id="LocalContextConfigurationRead" message="Reading Configuration using LocalContext.current.resources.configuration">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/space/wall/SpaceFonts.kt" line="28" column="80" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/space/wall/SpaceFonts.kt" line="32" column="47" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/splash/SplashScreen.kt" line="141" column="24" />
+    </issue>
+    <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/statistics/ReadingInsightsUi.kt" line="426" column="85" />
+    </issue>
+    <issue id="NonObservableLocale" message="Reading locale in a non-observable way in a composable function">
+        <location file="app/src/main/java/com/huangder/lumibooks/ui/statistics/ReadingInsightsUi.kt" line="667" column="106" />
+    </issue>
+    <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
+        <location file="app/src/main/java/com/huangder/lumibooks/util/markdown/native/MarkdownPageProvider.kt" line="45" column="68" />
+    </issue>
+    <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
+        <location file="app/src/main/java/com/huangder/lumibooks/util/markdown/native/MarkdownPageProvider.kt" line="59" column="93" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.os.Trace#endAsyncSection`">
+        <location file="app/src/main/java/com/huangder/lumibooks/util/performance/ReaderPageTurnPerformance.kt" line="60" column="38" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.os.Trace#endAsyncSection`">
+        <location file="app/src/main/java/com/huangder/lumibooks/util/performance/ReaderPageTurnPerformance.kt" line="61" column="35" />
+    </issue>
+    <issue id="NewApi" message="Call requires API level 29 (current min is 26): `android.os.Trace#endAsyncSection`">
+        <location file="app/src/main/java/com/huangder/lumibooks/util/performance/ReaderPageTurnPerformance.kt" line="62" column="15" />
+    </issue>
+    <issue id="WrongConstant" message="Must be one of: LineBreaker.BREAK_STRATEGY_SIMPLE, LineBreaker.BREAK_STRATEGY_HIGH_QUALITY, LineBreaker.BREAK_STRATEGY_BALANCED">
+        <location file="app/src/main/java/com/huangder/lumibooks/widget/QuoteExcerptFormatter.kt" line="144" column="31" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_entry_source&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="3" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="4" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_management_intro&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="5" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_refresh&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="6" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_not_published&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="7" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_download_install_size&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="8" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_installed_version&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="9" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_download_paused&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="10" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_installing&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="11" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_retry&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="12" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_download&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="13" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_update&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="14" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_sources&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="15" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_move_up&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="16" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_move_down&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="17" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_delete&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="18" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_delete_message&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="19" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_disclaimer_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="20" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_feedback&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="21" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_confirm_download&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="22" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_confirm_update&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="23" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_enable_after_download&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="24" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_back_results&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="25" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_partial_filtered&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="26" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_all_filtered&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="27" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_no_installed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="28" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_no_result&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="29" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_lookup_failed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="30" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_manage&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="31" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_external&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="32" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_web&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="33" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_disclaimer_short&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="34" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;dictionary_disclaimer_full&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/dictionary_strings.xml" line="35" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;excerpt_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/excerpt.xml" line="3" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;excerpt_style&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/excerpt.xml" line="4" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;excerpt_save&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/excerpt.xml" line="5" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;excerpt_share&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/excerpt.xml" line="6" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;excerpt_saved&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/excerpt.xml" line="7" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;excerpt_failed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/excerpt.xml" line="8" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;excerpt_save_failed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/excerpt.xml" line="9" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;excerpt_share_failed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/excerpt.xml" line="10" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_listening_resume_title&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="3" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_listening_resume_message&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="4" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_listening_resume_jump&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="5" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_listening_resume_keep&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="6" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_listening_resume_furthest&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="7" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_listening_resume_last_used&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="8" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_listening_resume_setting&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="9" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_start_title&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="10" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_start_message&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="11" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_start_current_page&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="12" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_start_saved_position&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="13" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_start_remember_choice&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="14" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_start_setting&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="15" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_start_ask_each_time&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="16" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_listening_resume_show_prompt&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/listening_strings.xml" line="17" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;remote_library_legal_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/remote_library_strings.xml" line="15" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;remote_library_legal_message&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/remote_library_strings.xml" line="16" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;remote_library_legal_confirm_wait&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/remote_library_strings.xml" line="17" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;remote_library_legal_confirm&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/remote_library_strings.xml" line="18" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;remote_library_feedback&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/remote_library_strings.xml" line="19" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;remote_library_feedback_hint&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/remote_library_strings.xml" line="20" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;remote_library_settings_opds_summary&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/remote_library_strings.xml" line="21" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;remote_library_settings_webdav_summary&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/remote_library_strings.xml" line="22" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="3" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_tab_tutorial&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="4" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_tab_ai&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="5" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_ai_screenshot_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="6" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_ai_screenshot_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="7" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_ai_copy_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="8" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_ai_copy_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="9" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_ai_copy&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="10" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_ai_copied&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="11" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_ai_prompt_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="12" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_ai_apply_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="13" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_ai_apply_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="14" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_intro_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="15" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_intro_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="16" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_steps_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="17" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_steps_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="18" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_symbols_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="19" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_symbols_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="20" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_escape_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="21" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_escape_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="22" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_examples_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="23" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_examples_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="24" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_example_names_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="25" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_example_names_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="26" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_example_ads_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="27" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_example_ads_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="28" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_example_brackets_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="29" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_example_brackets_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="30" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_example_spaces_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="31" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_example_spaces_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="32" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_example_groups_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="33" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_example_groups_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="34" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_example_case_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="35" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_example_case_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="36" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_empty&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="37" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_one_space&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="38" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_groups_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="39" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_groups_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="40" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_flags_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="41" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_flags_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="42" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_order_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="43" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_order_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="44" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_faq_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="45" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;replacement_help_faq_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/replacement_help_strings.xml" line="46" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;selection_menu_settings_description&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/selection_menu.xml" line="3" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;selection_menu_drag&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/selection_menu.xml" line="4" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;selection_menu_txt_only&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/selection_menu.xml" line="5" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;selection_menu_move_up&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/selection_menu.xml" line="6" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;selection_menu_move_down&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/selection_menu.xml" line="7" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tags&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="3" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_manage&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="4" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_global_hint&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="5" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_delete_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="6" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_add&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="7" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_new&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="8" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_rename&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="9" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_filter&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="10" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_all&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="11" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_none&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="12" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_color&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="13" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_all_colors&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="14" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_all_lines&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="15" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_color_number&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="16" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;annotation_tag_line&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="17" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;motion_preference_fast&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="23" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;format_markdown&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="110" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;markdown_source_updated&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="111" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;markdown_source_updated_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="112" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;markdown_source_update&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="113" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;markdown_keep_snapshot&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="114" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;markdown_source_unavailable&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="115" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;markdown_original_changed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="116" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;markdown_update_failed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="117" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_title&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="351" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_capture_title&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="352" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_entry_desc&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="353" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_issue_type&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="354" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_issue_import&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="355" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_issue_open_book&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="356" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_issue_render&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="357" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_issue_page_turn&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="358" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_issue_selection&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="359" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_issue_tts&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="360" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_issue_sync&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="361" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_issue_backup&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="362" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_issue_other&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="363" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_description_label&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="364" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_description_hint&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="365" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_missing_description&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="366" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_consent_title&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="367" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_consent_body&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="368" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_consent_body_extra&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="369" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_consent_agree&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="370" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_consent_decline&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="371" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_start&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="372" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_stop&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="373" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_add_screenshot&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="374" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_generating&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="375" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_share&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="376" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_save&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="377" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_previous_crash&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="378" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_preview&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="379" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_preview_files&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="380" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_preview_range&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="381" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_screenshot_preview&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="382" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_failed&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="383" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_saved&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="384" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_export_recent&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="385" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_recent_description&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="386" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_recording_note&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="387" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_step_one&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="388" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_step_one_desc&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="389" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_step_two&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="390" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;diagnostic_step_two_desc&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="391" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;bookshelf_import_book&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="397" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;bookshelf_sort_group&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="398" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;bookshelf_sort_last_read&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="399" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;bookshelf_sort_date_added&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="400" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;bookshelf_sort_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="401" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;bookshelf_sort_author&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="402" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;bookshelf_sort_custom&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="403" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_pin&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="404" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_unpin&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="405" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_mark_read&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="490" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_unmark_read&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="491" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="492" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_subtitle&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="493" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_rating_label&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="494" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_count&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="495" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_write&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="496" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_edit&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="497" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_hint&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="498" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_save&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="499" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_saved&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="500" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_score_unit&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="501" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_unrated&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="502" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_rating_hint&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="503" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_rating_state&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="504" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_rating_1&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="505" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_rating_2&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="506" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_rating_3&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="507" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_rating_4&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="508" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_review_rating_5&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="509" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;menu_web_search&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="694" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_selection_hint_switch_page&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="715" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_selection_hint_tap_target&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="716" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;theme_bundle_import&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="746" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;theme_bundle_export&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="747" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;theme_bundle_export_confirm_title&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="748" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;theme_bundle_export_confirm_message&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="749" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;theme_bundle_export_success&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="750" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;theme_bundle_export_failed&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="751" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;theme_bundle_import_success&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="752" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;theme_bundle_missing_background_fallback&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="753" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;theme_bundle_import_failed&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="754" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;theme_bundle_copy_name&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="755" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;theme_bundle_copy_name_number&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="756" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_theme_mode_light&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="757" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_theme_mode_dark&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="758" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_theme_mode_settings&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="759" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_appearance&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="788" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_appearance_summary&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="789" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_accessibility&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="790" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_accessibility_summary&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="791" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_page_image&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="792" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_page_image_summary&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="793" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_text_layout&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="794" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_text_layout_summary&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="795" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_text_spacing&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="796" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_text_spacing_summary&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="797" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_page_layout&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="798" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_page_layout_summary&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="799" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_reader_controls&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="800" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_reader_controls_summary&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="801" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_font&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="802" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_tab_appearance&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="803" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_tab_text&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="804" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_tab_page&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="805" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_tab_controls&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="806" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_settings_font_summary&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="807" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_image_adjustment&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="808" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_image_adjustment_entry&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="809" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_raster_horizontal_crop&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="810" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_crop_off&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="811" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_crop_auto&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="812" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_crop_manual&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="813" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_crop_left_px&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="814" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_crop_right_px&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="815" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_image_adjustment_hint&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="816" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_image_brightness&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="817" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_image_contrast&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="818" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_image_sharpen&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="819" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_image_adjustment_unavailable&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="820" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_image_adjustment_not_configured&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="821" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;pdf_zoom_lock&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="897" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;pdf_zoom_unlock&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="898" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;icon_style_lumi_chan&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="972" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;refresh_authorized_folders&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1173" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_already_opened&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1182" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_summary_with_opened&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1183" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_refresh_summary&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1187" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;import_sort_time&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1194" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;folder_storage_section_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1368" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;folder_storage_virtual&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1369" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;folder_storage_virtual_description&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1370" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;folder_storage_authorized&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1371" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;folder_storage_authorized_description&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1372" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;folder_storage_missing&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1373" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;folder_physical_move_blocked&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1406" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;folder_cross_storage_confirmation&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1407" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;folder_cross_storage_confirmation_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1408" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;folder_cross_storage_confirmation_message&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1409" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;folder_storage_linked&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1410" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;folder_move_partial&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1411" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;book_file_unavailable&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1412" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_return_to_progress&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1545" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_return_to_reading_page&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1546" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_from_this_page&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1547" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_pitch_label&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1548" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_follow_engine&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1549" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_follow_engine_short&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1550" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_pitch_short&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1551" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;chapter_preface_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1596" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_txt_toc_rule&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1597" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_navigation_preparing&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1605" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_navigation_loading&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1606" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_navigation_configuring&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1607" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_navigation_rendering&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1608" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_navigation_failed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1609" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_navigation_timeout&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1610" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_renderer_recovered&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1611" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_prosody_rejected_error&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1612" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;startup_diagnostic_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1638" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;startup_diagnostic_help&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1639" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;startup_diagnostic_export&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1640" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_copy_name&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1645" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_imported_name&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1646" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_title&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1647" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_subtitle&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1648" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_note_switch&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1649" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_note_switch_hint&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1650" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_add&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1651" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_import&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1652" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_export_json&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1653" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_export_zip&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1654" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_empty&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1655" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_count&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1656" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_new_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1657" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_edit_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1658" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_name&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1659" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_pattern&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1660" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_sample&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1661" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_text_color&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1662" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_font&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1663" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_font_body&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1664" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_font_import&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1665" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_font_unavailable&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1666" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_no_color&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1667" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_custom_color&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1668" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_custom_color_invalid&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1669" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_underline&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1670" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_highlight_style&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1671" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_mark_color&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1672" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_mark_color_preview&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1673" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_style_filled&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1674" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_style_outline&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1675" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_style_none&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1676" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_underline_none&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1677" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_underline_straight&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1678" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_underline_wave&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1679" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_underline_double&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1680" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_underline_dashed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1681" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_bold&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1682" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_italic&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1683" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_preview&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1684" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_preview_empty&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1685" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_required&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1686" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_unsupported&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1687" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_duplicate&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1688" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_delete_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1689" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rule_delete_message&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1690" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_import_preview&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1691" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_import_valid&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1692" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_import_duplicate&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1693" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_import_conflict&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1694" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_import_unsupported&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1695" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_import_keep&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1696" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_import_replace&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1697" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_import_result&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1698" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_import_failed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1699" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_export_success&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1700" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_export_failed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1701" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_scan_progress&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1702" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_scan_waiting&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1703" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_scan_complete&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1704" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_scan_failed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1705" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_scan_cancelled&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1706" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_cancel_scan&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1707" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_rebuild&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1708" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_rebuild_hint&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1709" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;highlight_rules_compat_notice&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/strings.xml" line="1710" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_image_adjustment_saved_hint&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1711" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_image_sharpen_eink&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1712" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;reader_image_adjustment_reset&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1713" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_switch_reader_layout&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1714" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_close_book&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1715" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_load_timeout_kept&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1716" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_renderer_stopped_kept&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1717" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_script_missing_kept&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1718" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_script_error_kept&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1719" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;epub_document_error_kept&quot; is not translated in &quot;ko&quot; (Korean) or &quot;ja&quot; (Japanese)">
+        <location file="app/src/main/res/values/strings.xml" line="1720" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;kindle_error_encrypted&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English)">
+        <location file="app/src/main/res/values/strings_kindle.xml" line="2" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;kindle_error_invalid&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English)">
+        <location file="app/src/main/res/values/strings_kindle.xml" line="3" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;kindle_error_unsupported&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English)">
+        <location file="app/src/main/res/values/strings_kindle.xml" line="4" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;kindle_error_limit&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English)">
+        <location file="app/src/main/res/values/strings_kindle.xml" line="5" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;kindle_error_no_space&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English)">
+        <location file="app/src/main/res/values/strings_kindle.xml" line="6" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;kindle_error_io&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English)">
+        <location file="app/src/main/res/values/strings_kindle.xml" line="7" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;kindle_error_conversion&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;en&quot; (English)">
+        <location file="app/src/main/res/values/strings_kindle.xml" line="8" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tag_picker_uncategorized&quot; is not translated in &quot;en&quot; (English)">
+        <location file="app/src/main/res/values/tag_picker_strings.xml" line="3" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tag_picker_group_count&quot; is not translated in &quot;en&quot; (English)">
+        <location file="app/src/main/res/values/tag_picker_strings.xml" line="4" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tag_picker_save_failed&quot; is not translated in &quot;en&quot; (English)">
+        <location file="app/src/main/res/values/tag_picker_strings.xml" line="5" column="13" />
+    </issue>
+    <issue id="NewApi" message="`android:navigationBarDividerColor` requires API level 27 (current min is 26)">
+        <location file="app/src/main/res/values/themes.xml" line="6" column="15" />
+    </issue>
+    <issue id="NewApi" message="`android:enforceNavigationBarContrast` requires API level 29 (current min is 26)">
+        <location file="app/src/main/res/values/themes.xml" line="7" column="15" />
+    </issue>
+    <issue id="NewApi" message="`android:forceDarkAllowed` requires API level 29 (current min is 26)">
+        <location file="app/src/main/res/values/themes.xml" line="52" column="15" />
+    </issue>
+    <issue id="NewApi" message="`android:isLightTheme` requires API level 29 (current min is 26)">
+        <location file="app/src/main/res/values/themes.xml" line="61" column="15" />
+    </issue>
+    <issue id="NewApi" message="`android:isLightTheme` requires API level 29 (current min is 26)">
+        <location file="app/src/main/res/values/themes.xml" line="65" column="15" />
+    </issue>
+    <issue id="NewApi" message="`android:windowLightNavigationBar` requires API level 27 (current min is 26)">
+        <location file="app/src/main/res/values/themes.xml" line="74" column="15" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_restore_reader_controls&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="3" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_fullscreen&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="4" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_expand_controls&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="5" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_collapse_controls&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="6" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_exit_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="7" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_exit_setting&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="8" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_exit_message&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="9" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_exit_message_without_subtitles&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="10" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_exit_continue&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="11" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_exit_stop&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="12" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_overlay_permission_needed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="13" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_return_to_book&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="14" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_return_reading_progress&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="15" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_restore_subtitle&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="16" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_pause_duration&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="17" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_pause_standard&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="18" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_pause_long&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="19" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_pause_short&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="20" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_pause_very_short&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="21" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_listening_more&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_controls.xml" line="22" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_page_settings_title&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="3" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_page_default_style&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="4" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_page_style_cover&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="5" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_page_style_subtitles&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="6" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_page_seek_gesture&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="7" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_page_seek_double_tap&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="8" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_page_seek_single_tap&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="9" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_cover&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="10" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_subtitles&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="11" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_previous_chapter&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="12" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_next_chapter&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="13" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_previous_page&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="14" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_next_page&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="15" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_progress&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="16" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_engine&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="17" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_system&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="18" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_ai&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="19" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_engine_failed&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="20" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_chapter&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="21" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_page&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="22" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_close&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="23" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_empty&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="24" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_rate_value&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="25" column="13" />
+    </issue>
+    <issue id="MissingTranslation" message="&quot;tts_full_pitch_value&quot; is not translated in &quot;ko&quot; (Korean), &quot;ja&quot; (Japanese), &quot;zh&quot; (Chinese)">
+        <location file="app/src/main/res/values/tts_fullscreen.xml" line="26" column="13" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/oss/java/com/huangder/lumibooks/ui/excerpt/ExcerptPreviewContent.kt" line="133" column="24" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/test/java/com/huangder/lumibooks/ui/bookshelf/spine/SpineMenuTest.kt" line="61" column="25" />
+    </issue>
+    <issue id="RememberReturnType" message="`remember` calls must not return `Unit`">
+        <location file="app/src/test/java/com/huangder/lumibooks/ui/navigation/ReaderMountGateTest.kt" line="25" column="17" />
+    </issue>
+    <issue id="RememberReturnType" message="`remember` calls must not return `Unit`">
+        <location file="app/src/test/java/com/huangder/lumibooks/ui/navigation/ReaderMountGateTest.kt" line="43" column="17" />
+    </issue>
+    <issue id="LocalContextGetResourceValueCall" message="Querying resource values using LocalContext.current">
+        <location file="app/src/test/java/com/huangder/lumibooks/ui/reader/ReaderMenuLayoutTest.kt" line="58" column="65" />
+    </issue>
+</issues>

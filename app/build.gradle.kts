@@ -174,6 +174,9 @@ android {
         xmlReport = true
         htmlReport = true
         textReport = true
+        // M0：冻结上游既有 567 条 Lint Error（基线由 release 变体实测报告生成）；
+        // 任何不在基线内的新增 Error（含后续改动）仍会阻断 ci.yml 静态检查门禁。
+        baseline = file("lint-baseline.xml")
     }
     testOptions {
         unitTests {

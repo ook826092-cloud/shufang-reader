@@ -21,7 +21,7 @@
 | 核心格式 | EPUB / PDF / Markdown / DOCX / TXT（+ MOBI/AZW3/FB2/CBZ 无 DRM）；`.zip` / `.html` 网页迷你应用 |
 | 砍掉 | MinerU / 任何云端扫描 PDF 解析、上游闭源/付费模块、实时重玻璃、原生 Markdown 管线（Markwon 等） |
 | CI 死线 | `ci.yml` 静态检查门禁全绿才允许编 APK；**只编 `release`，严禁 debug APK** |
-| CI/CD 实测状态（2026-12-20） | 4/4 签名 Secrets 已配齐；`ci.yml` static-checks = `check-baseline.sh` + JDK 21（Robolectric SDK 36 沙箱要求，字节码目标 17）+ `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testDebugUnitTest`（release 编译 + Lint 静态检查；JVM 单元测试按上游配置运行 debug 单元测试变体，不产出 APK）；`release.yml` = `needs: static-checks` 强门禁 + 环境变量签名 + 只执行 `:app:assembleRelease` + `apksigner verify` + 上传 `shufang-reader-release.apk` |
+| CI/CD 实测状态（2026-12-20） | 4/4 签名 Secrets 已配齐；`ci.yml` static-checks = `check-baseline.sh` + JDK 21（Robolectric SDK 36 沙箱要求，字节码目标 17）+ `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testDebugUnitTest`（release 编译 + Lint 静态检查，`app/lint-baseline.xml` 冻结上游既有 567 条 Lint Error，新增 Error 仍阻断；JVM 单元测试按上游配置运行 debug 单元测试变体，不产出 APK；static-checks 与 unit-tests 并行）；`release.yml` = `needs: static-checks` 强门禁 + 环境变量签名 + 只执行 `:app:assembleRelease` + `apksigner verify` + 上传 `shufang-reader-release.apk` |
 
 ---
 
