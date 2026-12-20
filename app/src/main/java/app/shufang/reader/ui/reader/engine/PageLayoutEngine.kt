@@ -234,13 +234,7 @@ class PageLayoutEngine {
                 customTypeface ?: Typeface.DEFAULT
             else -> Typeface.DEFAULT
         }
-        val tf = if (typeface != null) {
-            typeface
-        } else if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
-            Typeface.create(baseTypeface, fontWeight.roundToInt().coerceIn(100, 900), false)
-        } else {
-            Typeface.create(baseTypeface, if (fontWeight >= 600f) Typeface.BOLD else Typeface.NORMAL)
-        }
+        val tf = typeface ?: Typeface.create(baseTypeface, fontWeight.roundToInt().coerceIn(100, 900), false)
         synchronized(cacheLock) {
         val previousKey = geometryKey()
         val previousSnapshot = snapshot()
@@ -415,15 +409,7 @@ class PageLayoutEngine {
         fun StaticLayout.requiredBottom(line: Int): Float {
             val bottom = getLineBottom(line)
             if (input.glossBand <= 0f) return bottom.toFloat()
-            val inkBottom = when {
-                line == lineCount - 1 -> bottom
-                android.os.Build.VERSION.SDK_INT >= 34 -> getLineBottom(line, false)
-                else -> {
-                    // Invert StaticLayout's rounded line height on older Android versions.
-                    val top = getLineTop(line)
-                    top + ((bottom - top - input.lineSpacingExtra) / input.lineSpacingMultiplier).roundToInt()
-                }
-            }
+            val inkBottom = if (line == lineCount - 1) bottom else getLineBottom(line, false)
             return inkBottom + input.glossBand
         }
 

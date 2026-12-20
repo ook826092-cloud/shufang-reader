@@ -50,7 +50,7 @@ class BackupArchiveManager @Inject constructor(
         val staging = Files.createTempDirectory(context.cacheDir.toPath(), "backup_theme_").toFile()
         try {
             val themeFiles = EditionAppThemeBackup.capture(context, staging)
-            val bundle = snapshotManager.capture(includeSpacePhotoLibrary = true, appThemeFiles = themeFiles)
+            val bundle = snapshotManager.capture(appThemeFiles = themeFiles)
             writeArchive(outputUri, checksum, bundle)
         } finally {
             staging.deleteRecursively()

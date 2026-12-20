@@ -284,12 +284,10 @@ class FloatingSubtitleOverlayController @Inject constructor(
     }
 
     private fun maxPassThroughAlpha(): Float =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            runCatching {
-                context.getSystemService(android.hardware.input.InputManager::class.java)
-                    .maximumObscuringOpacityForTouch
-            }.getOrDefault(LOCKED_ALPHA).coerceIn(0.2f, LOCKED_ALPHA)
-        } else LOCKED_ALPHA
+        runCatching {
+            context.getSystemService(android.hardware.input.InputManager::class.java)
+                .maximumObscuringOpacityForTouch
+        }.getOrDefault(LOCKED_ALPHA).coerceIn(0.2f, LOCKED_ALPHA)
 
     private fun updateInfo() {
         val view = overlayView ?: return
@@ -336,12 +334,7 @@ class FloatingSubtitleOverlayController @Inject constructor(
         return WindowManager.LayoutParams(
             dp(settings.widthDp),
             dp(settings.heightDp),
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            } else {
-                @Suppress("DEPRECATION")
-                WindowManager.LayoutParams.TYPE_PHONE
-            },
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
@@ -538,20 +531,15 @@ class FloatingSubtitleOverlayController @Inject constructor(
         (previewSettings.takeIf { previewActive } ?: persistedSettings).normalized()
 
     private fun safeDisplayBounds(): Rect {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            val metrics = windowManager.currentWindowMetrics
-            val bounds = Rect(metrics.bounds)
-            val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
-                WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
-            )
-            // TOP/START offsets are relative to the frame already fitted by WindowManager.
-            return Rect(0, 0,
-                (bounds.width() - insets.left - insets.right).coerceAtLeast(1),
-                (bounds.height() - insets.top - insets.bottom).coerceAtLeast(1))
-        }
-        @Suppress("DEPRECATION")
-        val metrics = context.resources.displayMetrics
-        return Rect(0, 0, metrics.widthPixels, metrics.heightPixels)
+        val metrics = windowManager.currentWindowMetrics
+        val bounds = Rect(metrics.bounds)
+        val insets = metrics.windowInsets.getInsetsIgnoringVisibility(
+            WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+        )
+        // TOP/START offsets are relative to the frame already fitted by WindowManager.
+        return Rect(0, 0,
+            (bounds.width() - insets.left - insets.right).coerceAtLeast(1),
+            (bounds.height() - insets.top - insets.bottom).coerceAtLeast(1))
     }
 
     private fun removeOverlay() {

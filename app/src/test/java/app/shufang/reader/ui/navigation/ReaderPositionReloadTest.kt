@@ -16,7 +16,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [30, 35], application = Application::class)
+@Config(sdk = [34, 35], application = Application::class)
 class ReaderPositionReloadTest {
     @get:Rule val compose = createComposeRule()
 

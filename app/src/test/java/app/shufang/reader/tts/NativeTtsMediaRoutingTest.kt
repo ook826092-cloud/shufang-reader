@@ -16,7 +16,7 @@ import org.robolectric.shadows.ShadowMediaPlayer.State
 import org.robolectric.shadows.util.DataSource
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28, 35, 36], manifest = Config.NONE)
+@Config(sdk = [35, 36], manifest = Config.NONE)
 class NativeTtsMediaRoutingTest {
     @Test fun completionReleasesTheNonLoopingPlayerWithoutRearmingNextSentence() {
         val players = mutableListOf<MediaPlayer>()

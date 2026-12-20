@@ -45,12 +45,7 @@ class TtsNotificationManager @Inject constructor(
     fun showFloatingLocked() {
         createChannel()
         val unlock = FloatingSubtitleUnlockReceiver.pendingIntent(context)
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, CHANNEL_ID)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(context)
-        }
+        val builder = Notification.Builder(context, CHANNEL_ID)
         val notification = builder
             .setSmallIcon(R.mipmap.ic_launcher)
             .setContentTitle(context.getString(R.string.floating_subtitle_locked_notification_title))
@@ -80,7 +75,6 @@ class TtsNotificationManager @Inject constructor(
     }
 
     fun createChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
             context.getString(R.string.tts_notification_channel),
@@ -111,12 +105,7 @@ class TtsNotificationManager @Inject constructor(
         val stopIntent = serviceAction(TtsForegroundService.ACTION_STOP, 4)
         val unlockIntent = FloatingSubtitleUnlockReceiver.pendingIntent(context)
 
-        val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Notification.Builder(context, CHANNEL_ID)
-        } else {
-            @Suppress("DEPRECATION")
-            Notification.Builder(context)
-        }
+        val builder = Notification.Builder(context, CHANNEL_ID)
 
         return builder
             .setSmallIcon(R.mipmap.ic_launcher)

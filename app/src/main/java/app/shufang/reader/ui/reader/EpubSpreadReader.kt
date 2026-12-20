@@ -1633,29 +1633,18 @@ internal class EpubSpreadTurnHost(
 
     private fun capture(view: View, reusable: Bitmap?, size: androidx.compose.ui.unit.IntSize): Bitmap? {
         if (view.width <= 0 || view.height <= 0 || size.width <= 0 || size.height <= 0) return null
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            runCatching {
-                EpubHardwareSnapshot(size.width, size.height).use { pipeline ->
-                    pipeline.capture(view, reusable, resources.displayMetrics.densityDpi,
-                        size.width.toFloat() / view.width, size.height.toFloat() / view.height) {
-                            it.drawColor(if (spreadBackground.hasImage) Color.TRANSPARENT else pageBackgroundColor,
-                                android.graphics.PorterDuff.Mode.SRC)
-                        }
-                }
-            }.onFailure { trace("snapshot", "hardwareFailure=$it") }.getOrNull()?.let { return it }
-            // Software WebView.draw can use different viewport geometry too.
-            // Do not use a distorted software fallback as a curl/wave frame.
-            return null
-        }
-        val bitmap = reusable?.takeIf { !it.isRecycled && it.width == size.width && it.height == size.height }
-            ?: Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)
-        bitmap.density = resources.displayMetrics.densityDpi
-        val canvas = Canvas(bitmap)
-        canvas.scale(size.width.toFloat() / view.width, size.height.toFloat() / view.height)
-        canvas.drawColor(if (spreadBackground.hasImage) Color.TRANSPARENT else pageBackgroundColor,
-            android.graphics.PorterDuff.Mode.SRC)
-        view.draw(canvas)
-        return bitmap
+        runCatching {
+            EpubHardwareSnapshot(size.width, size.height).use { pipeline ->
+                pipeline.capture(view, reusable, resources.displayMetrics.densityDpi,
+                    size.width.toFloat() / view.width, size.height.toFloat() / view.height) {
+                        it.drawColor(if (spreadBackground.hasImage) Color.TRANSPARENT else pageBackgroundColor,
+                            android.graphics.PorterDuff.Mode.SRC)
+                    }
+            }
+        }.onFailure { trace("snapshot", "hardwareFailure=$it") }.getOrNull()?.let { return it }
+        // Software WebView.draw can use different viewport geometry too.
+        // Do not use a distorted software fallback as a curl/wave frame.
+        return null
     }
 
     fun captureGlassBackdrop(quality: LiquidGlassSamplingQuality): GlassBitmapBackdrop? {

@@ -250,12 +250,11 @@ object ReaderOpenPerformance {
     }
 
     inline fun <T> trace(section: String, block: () -> T): T {
-        val tracing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR2
-        if (tracing) Trace.beginSection(section)
+        Trace.beginSection(section)
         return try {
             block()
         } finally {
-            if (tracing) Trace.endSection()
+            Trace.endSection()
         }
     }
 
@@ -427,15 +426,11 @@ object ReaderOpenPerformance {
     }
 
     private fun beginAsync(section: String, cookie: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            Trace.beginAsyncSection(section, cookie)
-        }
+        Trace.beginAsyncSection(section, cookie)
     }
 
     private fun endAsync(section: String, cookie: Int) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            Trace.endAsyncSection(section, cookie)
-        }
+        Trace.endAsyncSection(section, cookie)
     }
 
     private const val FIRST_SLOW_CHECKPOINT_MS = 10_000L

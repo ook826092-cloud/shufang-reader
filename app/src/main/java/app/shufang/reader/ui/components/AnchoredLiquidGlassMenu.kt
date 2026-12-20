@@ -1427,8 +1427,8 @@ private fun AnchoredLiquidGlassMenu(
     val currentSourceRect by rememberUpdatedState(sourceRect)
     val currentSpec by rememberUpdatedState(spec)
 
-    val refractContent = Build.VERSION.SDK_INT >= 33 && motionEnabled && glassSurface
-    val blurContent = Build.VERSION.SDK_INT >= 31 && animated && !reduceTransparency
+    val refractContent = motionEnabled && glassSurface
+    val blurContent = animated && !reduceTransparency
     val densityScale = density.density
     // The squeezed trigger replaces the glass at both ends of the exchange.
     val surfaceAlpha = Modifier.graphicsLayer {

@@ -199,11 +199,7 @@ class PdfConversionWorker @AssistedInject constructor(
             )
             .build()
         val notificationId = PdfConversionContract.progressNotificationId(sourceBookId)
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            ForegroundInfo(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-        } else {
-            ForegroundInfo(notificationId, notification)
-        }
+        return ForegroundInfo(notificationId, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
     }
 
     private fun notifyCompleted(
@@ -271,7 +267,6 @@ class PdfConversionWorker @AssistedInject constructor(
     }
 
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             CHANNEL_ID,
             applicationContext.getString(R.string.pdf_convert_notification_channel),

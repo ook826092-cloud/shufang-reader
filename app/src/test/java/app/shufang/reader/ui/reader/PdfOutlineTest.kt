@@ -23,7 +23,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [26], application = Application::class)
+@Config(sdk = [35], application = Application::class)
 class PdfOutlineTest {
     @Test
     fun readsNestedDirectAndNamedDestinationsInDocumentOrder() = runBlocking {

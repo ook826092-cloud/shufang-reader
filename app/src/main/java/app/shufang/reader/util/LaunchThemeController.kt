@@ -313,37 +313,19 @@ object LaunchThemeController {
         }
 
         runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                packageManager.setComponentEnabledSettings(
-                    desired.map { (name, shouldBeEnabled) ->
-                        PackageManager.ComponentEnabledSetting(
-                            ComponentName(context, name),
-                            if (shouldBeEnabled) {
-                                PackageManager.COMPONENT_ENABLED_STATE_ENABLED
-                            } else {
-                                PackageManager.COMPONENT_ENABLED_STATE_DISABLED
-                            },
-                            PackageManager.DONT_KILL_APP
-                        )
-                    }
-                )
-            } else {
-                // Disable every alternative first so the launcher never observes two styles.
-                desired.filterValues { !it }.keys.forEach { name ->
-                    packageManager.setComponentEnabledSetting(
+            packageManager.setComponentEnabledSettings(
+                desired.map { (name, shouldBeEnabled) ->
+                    PackageManager.ComponentEnabledSetting(
                         ComponentName(context, name),
-                        PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                        if (shouldBeEnabled) {
+                            PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+                        } else {
+                            PackageManager.COMPONENT_ENABLED_STATE_DISABLED
+                        },
                         PackageManager.DONT_KILL_APP
                     )
                 }
-                desired.filterValues { it }.keys.forEach { name ->
-                    packageManager.setComponentEnabledSetting(
-                        ComponentName(context, name),
-                        PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
-                        PackageManager.DONT_KILL_APP
-                    )
-                }
-            }
+            )
             true
         }.onFailure { error ->
             Log.e("LaunchThemeController", "Failed to switch launcher component", error)

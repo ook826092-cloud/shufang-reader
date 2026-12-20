@@ -247,10 +247,8 @@ private class ContinuousLineHeight(
                 .filter { text.getSpanStart(it) < runEnd && text.getSpanEnd(it) > runStart }
                 .forEach { it.updateMeasureState(runPaint) }
             val metrics = runPaint.fontMetricsInt
-            if (android.os.Build.VERSION.SDK_INT >= 33) {
-                runPaint.getFontMetricsInt(text, runStart, runEnd - runStart,
-                    runStart, runEnd - runStart, false, metrics)
-            }
+            runPaint.getFontMetricsInt(text, runStart, runEnd - runStart,
+                runStart, runEnd - runStart, false, metrics)
             if (runPaint.baselineShift < 0) {
                 metrics.ascent += runPaint.baselineShift
                 metrics.top += runPaint.baselineShift

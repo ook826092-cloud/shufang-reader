@@ -158,13 +158,6 @@ fun SettingsScreen(
     AdaptiveSettingsOverview(
         onBack = onNavigateBack,
         searchEntries = searchEntries,
-        actions = {
-            LiquidGlassIconButton(
-                imageVector = AppIcons.ChatCircle,
-                contentDescription = stringResource(R.string.notice_history_title),
-                onClick = { context.startActivity(DetailActivity.createIntent(context, NOTICE_HISTORY_CATEGORY)) }
-            )
-        },
         overview = {
             Spacer(Modifier.height(AppSpace.sm))
 

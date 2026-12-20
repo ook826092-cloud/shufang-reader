@@ -147,9 +147,6 @@ internal class BookShareViewModel @Inject constructor(
             finally { busy = false }
         }
     }
-    val storage = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) permission(activeStyle) { export(false) }
-    }
     val pageBackdrop = rememberLayerBackdrop()
     val backdrop = pageBackdrop.takeIf { LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current }
     val canExport = document != null && valid && !busy && !failed
@@ -186,11 +183,7 @@ internal class BookShareViewModel @Inject constructor(
                             Text(stringResource(R.string.insights_share), fontWeight = FontWeight.SemiBold)
                             BookShareExportBadge(activeStyle)
                         }
-                        LiquidGlassButton(onClick = { permission(activeStyle) {
-                            if (Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED)
-                                storage.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                            else export(false)
-                        } }, enabled = canExport, modifier = Modifier.weight(1f), tintedColor = AppColors.Accent) {
+                        LiquidGlassButton(onClick = { permission(activeStyle) { export(false) } }, enabled = canExport, modifier = Modifier.weight(1f), tintedColor = AppColors.Accent) {
                             if (busy) CircularProgressIndicator(Modifier.size(16.dp), color = AppColors.OnAccent, strokeWidth = 2.dp)
                             else ControlIcon(AppIcons.DownloadSimple, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))

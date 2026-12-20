@@ -310,15 +310,11 @@ internal class SystemTtsAudioPlayer(
                 created.release()
                 return null
             }
-            if (Build.VERSION.SDK_INT >= 31) {
-                created.setStartThresholdInFrames(minOf(created.bufferSizeInFrames,
-                    maxOf(1, pcm.sampleRate / 50)))
-            }
+            created.setStartThresholdInFrames(minOf(created.bufferSizeInFrames,
+                maxOf(1, pcm.sampleRate / 50)))
             return object : PcmTrack {
                 override val bufferSizeInFrames get() = created.bufferSizeInFrames
-                override val startThresholdInFrames get() = if (Build.VERSION.SDK_INT >= 31) {
-                    created.startThresholdInFrames
-                } else created.bufferSizeInFrames
+                override val startThresholdInFrames get() = created.startThresholdInFrames
                 override val playbackHeadPosition get() = created.playbackHeadPosition.toLong() and 0xffffffffL
                 override fun play() = created.play()
                 override fun pause() = created.pause()

@@ -49,10 +49,6 @@ class LiquidGlassStyleRenderTest {
         return result
     }
 
-    // Android 12 exercises the original native highlight without a hardware-only shader.
-    @Test @Config(sdk = [31])
-    fun liveStyleSwitchReachesNestedThemesButtonsCardsMenusAndTabs() = verifyLiveStyles(false)
-
     // Modern glass uses continuous outlines; its original fine border can also be captured locally.
     @Test fun continuousOutlinesSwitchOnModernAndroid() = verifyLiveStyles(true)
 

@@ -4,7 +4,7 @@
 
 [![CI · 静态检查门禁](https://github.com/ook826092-cloud/shufang-reader/actions/workflows/ci.yml/badge.svg)](https://github.com/ook826092-cloud/shufang-reader/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
-[![Android](https://img.shields.io/badge/Android-8.0%2B%20%E2%86%92%2014%2B-blue)](https://developer.android.com)
+[![Android](https://img.shields.io/badge/Android-14%2B-blue)](https://developer.android.com)
 
 > **仓库当前状态（2026-12-20 晚间，GitHub API 核验）**：M0/M1 主干已合入 `main`（**PR #1–#10 全部已合并**），最新正式发布为 **`v0.2.0-m1`**（含签名 APK）。UI 换装第一批已落地，但**多个新增模块「已入库、尚未通电」**——请以下方「真实接线总账单」为准，不虚标、不夸大。下一批正在并行推进：视觉急救（PR #11，open）、大瘦身、全仓 UI 逐屏审计蓝图。
 
@@ -43,7 +43,7 @@
 | 🟨 **已入库但尚未通电** | `web-clipper` 网页剪藏 | `shufang/feature/webclipper/` 已入库，未接入口 |
 | 🟨 **已入库但尚未通电** | `MochiBrowserSheet` 外链内开 | `mochi-compose` 依赖与组件可用，主仓尚未接入调用 |
 | 🟧 **进行中**（尚未合入 `main`） | 视觉急救 PR #11（分支 `fix/m1-visual-rescue`） | 真玻璃 `MochiTabBar` + 冷灰白换血 + 删空 `lumi` 文件夹 + 删升级弹窗 + Apple 风「关于应用」页 + 设置主列表直达双日志 |
-| 🟧 **进行中** | 大瘦身（分支 `chore/m2-deep-slim-and-minsdk33`） | 砍 `Lumi Space` + 删旧吉祥物 + `minSdk = 34`（Android 14+）+ 仅编译 `arm64-v8a` 单包；本地开发中（尚未推送 / 未开 PR） |
+| 🟧 **进行中 · PR #12（OPEN）** | 大瘦身（分支 `chore/m2-deep-slim-and-minsdk33`） | 砍 `Lumi Space` + 删旧吉祥物 + 删除远程公告 / 公告历史 / 运营弹窗 + `minSdk = 34`（Android 14+）+ 仅编译 `arm64-v8a` 单包；已推送并开 PR #12，等待 CI 双绿 |
 | 🟧 **进行中** | 全仓 UI 逐屏审计与重构蓝图 | 只读调研；先定死全 App 导航与每一屏设计，再统一接功能 |
 
 ### 0.3 已拍板铁律（任何提交不得违反）
@@ -82,7 +82,7 @@
 
 | 层 | 选型 |
 |---|---|
-| 语言 / 构建 | Kotlin + Jetpack Compose，JDK 17；上游基线 AGP 8.13.2、Kotlin 2.3.10、`compileSdk/targetSdk 37`；当前 `main` 为 `minSdk 26`，**目标收口 `minSdk 34`（Android 14+）**（`chore/m2-deep-slim-and-minsdk33` 合入后生效） |
+| 语言 / 构建 | Kotlin + Jetpack Compose，JDK 17；上游基线 AGP 8.13.2、Kotlin 2.3.10、`compileSdk/targetSdk 37`；**`minSdk 34`（Android 14+）** 与 **仅 `arm64-v8a` 单包** 已在 PR #12（`chore/m2-deep-slim-and-minsdk33`）完成，合入后于 `main` 生效（当前 `main` 仍为 `minSdk 26`） |
 | UI 第一优先 | `io.github.feice11:mochi-compose:0.6.6`（`mochi-icons` / `mochi-ios` 同版，Apache-2.0；**随稳定版跟进升级**） |
 | UI 第二优先 | Jetpack Compose + Google Material 3 Expressive（M3E），经 Mochi 桥接同源主题 |
 | UI 最后兜底 | `compose-miuix-ui/miuix`（默认不引入；仅个别场景按需借用，`miuix-blur` 仅 API 33+） |
@@ -147,7 +147,7 @@
 ### 5.1 环境要求
 
 - JDK 17+（上游构建脚本使用 Java 17 目标）
-- Android SDK：`compileSdk / targetSdk 37`、`minSdk 26`（**正在收口至 `minSdk 34` / Android 14+，见 §0.3**；`chore/m2-deep-slim-and-minsdk33` 合入后正式生效）
+- Android SDK：`compileSdk / targetSdk 37`、`minSdk 34`（Android 14+；PR #12 合入后正式生效，当前 `main` 仍为 `minSdk 26`）；release 仅构建单一 `arm64-v8a` APK
 - Android Studio / Gradle Wrapper（仓库自带 `gradlew`）；NDK / CMake 仅上游 `third_party/libmobi` 等原生组件需要
 - 无需任何上游私有模块；`app/src/premium/` 被 `.gitignore` 排除，公开 checkout 可独立构建
 
@@ -196,7 +196,7 @@ shufang-reader/
 
 - **GitHub Actions 中严禁运行 `assembleDebug` 等产出 debug APK 的任务**，以节省 Actions 额度；`ci.yml` 中 `testDebugUnitTest` 为纯 JVM 单元测试（不产出任何 APK），按上游 Compose/Robolectric 用例配置运行于 debug 单元测试变体。
 - 发布构建只在 **手动 `workflow_dispatch`** 或 **推送 `v*` tag** 时触发（`.github/workflows/release.yml`），不随 `push` 到 `main` 自动运行。
-- 编译命令只允许 `./gradlew :app:assembleRelease`；`release.yml` 已启用实际构建与签名校验步骤，当前产物整理为 `shufang-reader-release.apk`（通用包）+ ABI 拆分包（`arm64-v8a` / `armeabi-v7a` / `x86` / `x86_64`）+ `SHA256SUMS.txt` 上传（**大瘦身 PR 合入后只产单个 `arm64-v8a` APK**），验签后自动发布为 GitHub Release 并挂载签名 APK；Release 正文读取 [`CHANGELOG.md`](CHANGELOG.md) 中与发布 tag 对应的版本章节（每次发版前必须先写好中文更新日志）。
+- 编译命令只允许 `./gradlew :app:assembleRelease`；`release.yml` 已启用实际构建与签名校验步骤，产物整理为单一 `shufang-reader-release.apk`（仅 `arm64-v8a`，PR #12 起脚本强制只认这 1 个 APK 并校验 `lib/*` 仅含 `arm64-v8a`，不再产出通用包与其它 ABI 拆分包）+ `SHA256SUMS.txt` 上传，验签后自动发布为 GitHub Release 并挂载签名 APK；Release 正文读取 [`CHANGELOG.md`](CHANGELOG.md) 中与发布 tag 对应的版本章节（每次发版前必须先写好中文更新日志）。
 - 两段式架构固定为：`ci.yml` = 静态检查门禁；`release.yml` = `static-checks`（`needs` 前置）→ `build-release`（只编 release）。
 
 ### 6.3 发布签名 Secrets（仅存于 GitHub Encrypted Secrets，绝不入库）

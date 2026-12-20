@@ -2153,8 +2153,7 @@ class ReadView(context: Context, externalLayoutEngine: PageLayoutEngine? = null)
                     gestureRegionHeight = height.toFloat(),
                     topExclusionPx = maxOf(32f * resources.displayMetrics.density,
                         rootWindowInsets?.systemWindowInsetTop?.toFloat() ?: 0f,
-                        if (android.os.Build.VERSION.SDK_INT >= 28)
-                            rootWindowInsets?.displayCutout?.safeInsetTop?.toFloat() ?: 0f else 0f)
+                        rootWindowInsets?.displayCutout?.safeInsetTop?.toFloat() ?: 0f)
                 )
                 rvImageLongPressHandled = false
                 val hitView = if (rvTouchStartedDuringPageTurn) null else pageViewAt(ev.x, ev.y)

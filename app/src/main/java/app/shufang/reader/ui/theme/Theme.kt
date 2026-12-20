@@ -185,11 +185,10 @@ fun EBookReaderTheme(
 
     val colorScheme = when {
         eInkMode -> EInkColorScheme
-        effectiveDynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+        effectiveDynamicColor -> {
             val context = LocalContext.current
             if (effectiveDarkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         }
-        effectiveDynamicColor -> if (effectiveDarkTheme) DarkColorScheme else LightColorScheme
         effectiveDarkTheme -> darkAppColorScheme(darkAccentArgb, lightAccentArgb)
         else -> lightAppColorScheme(lightAccentArgb, darkAccentArgb,
             if (appTheme == "lumi") LumiLightWindowBackground else LightColorScheme.background)

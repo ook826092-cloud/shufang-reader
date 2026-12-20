@@ -60,5 +60,4 @@ internal fun PortableSnapshot.referencedAssetIds(): Set<String> = buildSet {
     preferences.forEach { addAll(it.assetReferenceIds()) }
     val photoIds = notes.flatMap { NotePhotos.decode(it.photoIds) }.toSet()
     assets.filter { it.kind == NotePhotos.KIND && it.sha256 in photoIds }.forEach { add(it.id) }
-    spaceWallItems.forEach { item -> item.spacePhotoAssetId()?.let(::add) }
 }

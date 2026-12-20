@@ -51,7 +51,7 @@ internal fun resolveReaderTypeface(
 
     // Android's weight factory is reliable for platform families, but can lose
     // the family metadata of file-backed fonts and make them fall back.
-    val typeface = if (!isCustomFamily && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+    val typeface = if (!isCustomFamily) {
         Typeface.create(base, normalizedWeight.roundToInt(), false)
     } else {
         base

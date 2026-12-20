@@ -42,7 +42,7 @@ import org.robolectric.annotation.GraphicsMode
 class SelectionMenuShadowRenderTest {
     @get:Rule val compose = createComposeRule()
 
-    @Test @Config(sdk = [31])
+    @Test @Config(sdk = [35])
     fun realGlassInteriorRemainsIdenticalWithSampledAndSolidSurfaces() {
         val enabled = mutableStateOf(false)
         val dark = mutableStateOf(false)

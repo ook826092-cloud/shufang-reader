@@ -57,20 +57,17 @@ internal fun quantizeBlurStrength(strength: Float, steps: Int = PROGRESSIVE_BLUR
     return ((clamped * steps).roundToInt().toFloat() / steps).coerceIn(0f, 1f)
 }
 
-/** This API 33 gate is independent of Liquid Glass's API 31 RenderEffect support. */
 internal fun progressiveBlurEnabled(
     supported: Boolean,
     eInkMode: Boolean,
     reduceTransparency: Boolean = false,
-    sdkInt: Int = Build.VERSION.SDK_INT,
-): Boolean = sdkInt >= 33 && supported && !eInkMode && !reduceTransparency
+): Boolean = supported && !eInkMode && !reduceTransparency
 
 internal fun progressiveTopScrimEnabled(
     supported: Boolean,
     eInkMode: Boolean,
     reduceTransparency: Boolean = false,
-    sdkInt: Int = Build.VERSION.SDK_INT,
-): Boolean = !eInkMode && !progressiveBlurEnabled(supported, eInkMode, reduceTransparency, sdkInt)
+): Boolean = !eInkMode && !progressiveBlurEnabled(supported, eInkMode, reduceTransparency)
 
 internal fun progressiveTintAlpha(fraction: Float): Float = 1f - progressiveBlurFraction(fraction)
 
@@ -190,7 +187,7 @@ internal fun ProgressiveSurface(
         LocalView.current.isHardwareAccelerated
     // The API guard precedes construction, including RuntimeShader compilation.
     val effect = remember(canBlur) {
-        if (canBlur && Build.VERSION.SDK_INT >= 33) runCatching { MiuixProgressiveBlurEffect() }.getOrNull()
+        if (canBlur) runCatching { MiuixProgressiveBlurEffect() }.getOrNull()
         else null
     }
     val fallbackTint = (tint ?: AppColors.ChromeTint).copy(alpha = 1f)

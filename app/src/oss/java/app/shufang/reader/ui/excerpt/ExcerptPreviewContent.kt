@@ -90,7 +90,6 @@ internal fun ExcerptPreviewContent(
     val currentRequest by rememberUpdatedState(request)
     var busy by remember { mutableStateOf(false) }
     val motionEnabled = LocalMotionEnabled.current && !LocalEInkMode.current
-    var pendingSave by remember { mutableStateOf<PendingExcerptSave?>(null) }
     val renderState = key(request, selection) {
         produceState(ExcerptRenderState(), request, selection) {
             val selected = selection ?: return@produceState
@@ -144,24 +143,11 @@ internal fun ExcerptPreviewContent(
             }
         }
     }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        val target = pendingSave
-        pendingSave = null
-        if (granted && target != null) export(target, false)
-        else if (!granted) Toast.makeText(context, R.string.excerpt_save_failed, Toast.LENGTH_SHORT).show()
-    }
     fun requestExport(share: Boolean) {
         val selected = selection ?: return
         val ready = document ?: return
         if (busy) return
-        val target = PendingExcerptSave(request, selected, ready)
-        run {
-            if (!share && Build.VERSION.SDK_INT < 29 && ContextCompat.checkSelfPermission(context,
-                    Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
-                pendingSave = target
-                permission.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-            } else export(target, share)
-        }
+        export(PendingExcerptSave(request, selected, ready), share)
     }
     BackHandler(enabled = handleBack, onBack = onClose)
 

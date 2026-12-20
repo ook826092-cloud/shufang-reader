@@ -19,7 +19,7 @@ object ReaderPageTurnPerformance {
 
     @Synchronized
     fun beginIntent(preloaded: Boolean, crossChapter: Boolean) {
-        if (pending != null || Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return
+        if (pending != null) return
         val turn = PendingTurn(
             cookie = nextCookie.getAndUpdate { current ->
                 if (current == Int.MAX_VALUE) 1 else current + 1

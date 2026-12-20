@@ -137,7 +137,6 @@ class DetailActivity : ComponentActivity() {
                     val onBack = { finishWithPush() }
 
                     when (category) {
-                        NOTICE_HISTORY_CATEGORY -> NoticeHistoryRoute(dataStoreManager, onBack)
                         WEBDAV_LOGS_CATEGORY -> WebdavLogRoute(webdavSyncLogStore, onBack)
                         "reading" -> DetailPage(
                             stringResource(R.string.title_reading_settings),
@@ -231,10 +230,7 @@ class DetailActivity : ComponentActivity() {
                             )
                         }
                         "changelog" -> DetailPage(stringResource(R.string.title_changelog), onBack) {
-                            ChangelogDetail(
-                                spaceUnlocked = uiState.spaceHomeUnlocked,
-                                onSpaceCode = viewModel::tryUnlockSpaceHome
-                            )
+                            ChangelogDetail()
                         }
                         ReaderCustomization.CATEGORY -> ReaderCustomizationOverview(
                             onOpen = { target ->

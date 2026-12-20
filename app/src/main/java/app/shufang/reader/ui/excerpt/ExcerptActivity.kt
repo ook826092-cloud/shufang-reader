@@ -208,15 +208,13 @@ internal object ExcerptImages {
         val values = ContentValues().apply {
             put(MediaStore.Images.Media.DISPLAY_NAME, "${fileNamePrefix}${System.currentTimeMillis()}.png")
             put(MediaStore.Images.Media.MIME_TYPE, "image/png")
-            if (Build.VERSION.SDK_INT >= 29) {
-                put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Shufang")
-                put(MediaStore.Images.Media.IS_PENDING, 1)
-            }
+            put(MediaStore.Images.Media.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/Shufang")
+            put(MediaStore.Images.Media.IS_PENDING, 1)
         }
         val uri = checkNotNull(resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values))
         try {
             checkNotNull(resolver.openOutputStream(uri)).use(encode)
-            if (Build.VERSION.SDK_INT >= 29) resolver.update(uri, ContentValues().apply {
+            resolver.update(uri, ContentValues().apply {
                 put(MediaStore.Images.Media.IS_PENDING, 0)
             }, null, null)
             return uri

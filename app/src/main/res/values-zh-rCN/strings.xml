@@ -1419,7 +1419,6 @@
     <string name="policy_update_accept">同意并继续</string>
     <string name="policy_update_decline">不同意并退出</string>
     <string name="policy_update_view_content">查看更新内容</string>
-    <string name="remote_notice_acknowledge">收到</string>
     <string name="latest_label">最新</string>
     <string name="font_monospace">等宽</string>
     <string name="cache_cleared">缓存已清除</string>

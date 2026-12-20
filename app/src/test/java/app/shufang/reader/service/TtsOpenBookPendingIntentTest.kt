@@ -13,7 +13,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [30, 35], application = Application::class, manifest = Config.NONE)
+@Config(sdk = [34, 35], application = Application::class, manifest = Config.NONE)
 class TtsOpenBookPendingIntentTest {
     @Test fun mediaEntryPointOpensTheCurrentBookAndClearsTheTargetWhenPlaybackStops() {
         val context = RuntimeEnvironment.getApplication()

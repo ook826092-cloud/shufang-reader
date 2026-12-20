@@ -45,8 +45,7 @@ class ReplacementRuleHelpTest {
         }
     }
 
-    // Software screenshots exercise the glass blur without API 33+ RuntimeShader.
-    @Test @Config(sdk = [31])
+    @Test @Config(sdk = [35])
     fun tabsAlignWithBackAndCopyTheEntirePromptInEveryTheme() {
         data class Scene(val theme: String, val dark: Boolean, val ink: Boolean = false)
         val scene = mutableStateOf(Scene("lumi", false))
@@ -73,7 +72,6 @@ class ReplacementRuleHelpTest {
             assertEquals(backBounds.top, tabsBounds.top, 0.5f)
             assertEquals(backBounds.bottom, tabsBounds.bottom, 0.5f)
             compose.onNodeWithText("教程", useUnmergedTree = false).assertIsSelected()
-            screenshot(view, "${current.theme}-${current.dark}-${current.ink}-tutorial")
 
             compose.onNodeWithText("AI 提示词", useUnmergedTree = false).performClick()
             compose.onNodeWithText("第 1 步：截取想要替换的片段").assertIsDisplayed()
@@ -84,21 +82,10 @@ class ReplacementRuleHelpTest {
                 .bufferedReader().use { it.readText() }
             compose.runOnIdle { assertEquals(expected, clipboard.primaryClip!!.getItemAt(0).text.toString()) }
             compose.onNodeWithText("已复制，可发送给 AI").assertIsDisplayed()
-            screenshot(view, "${current.theme}-${current.dark}-${current.ink}-ai")
 
             compose.onNodeWithText("教程", useUnmergedTree = false).performClick()
             compose.onNodeWithText("先理解：查找一类文字，再统一处理").assertIsDisplayed()
         }
     }
 
-    private fun screenshot(view: View, name: String) {
-        compose.runOnIdle {
-            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-            view.draw(Canvas(bitmap))
-            val file = File("build/reports/replacement-help/$name.png")
-            file.parentFile!!.mkdirs()
-            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            bitmap.recycle()
-        }
-    }
 }

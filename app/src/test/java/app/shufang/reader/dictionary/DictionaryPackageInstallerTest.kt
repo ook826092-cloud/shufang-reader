@@ -15,7 +15,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [28], application = android.app.Application::class)
+@Config(sdk = [35], application = android.app.Application::class)
 class DictionaryPackageInstallerTest {
     @get:Rule val temporary = TemporaryFolder()
     private fun fixture(extra: String? = null): Pair<File, DictionaryDescriptor> {

@@ -32,7 +32,7 @@ import org.robolectric.annotation.GraphicsMode
 import kotlinx.coroutines.runBlocking
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33, 35], application = Application::class)
+@Config(sdk = [34, 35], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ReaderLandscapeImageLayoutTest {
     @get:Rule val temporary = TemporaryFolder()

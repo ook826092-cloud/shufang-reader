@@ -100,7 +100,7 @@
 - **离线网页迷你应用**：`.zip`（识别 `manifest.json` 全屏 PWA）/ `.html` 沙盒容器（防 Zip Slip 路径穿越，禁用非必要权限）。
 
 ### PR 7 · 工程收尾（包名迁移 + 专属图标 + 性能压测）—— 包名迁移与专属图标已分别随 PR #9/#10 合入；性能压测待大瘦身与接线后收口
-- **内部包路径原子迁移**：`com.huangder.lumibooks` → `app.shufang.reader`（一次独立原子 PR，含 JNI `Java_*` 符号、Room、Hilt、`baseline-prof.txt`）。
+- **内部包路径原子迁移**：`com.huangder.lumibooks` → `app.shufang.reader`（✅ 2026-12-20 已由 PR #9 完成并合入 `main`，含 JNI `Java_*` 符号、Room、Hilt、`baseline-prof.txt`；仅 `LICENSE` / `NOTICE` / `NOTICE.txt` / `UPSTREAM.md` 保留 Apache-2.0 合法归属声明）。
 - **专属视觉门面**：制作「随身书房」专属新启动图标与启动页（清理旧 `ic_launcher_lumi*`）。
 - **性能与体积**：对照 Google 官方 `android/skills` 的 `jetpack-compose-performance`、`anr-audit-and-fix`、`r8-analyzer` 收口，保留 R8 `mapping.txt` 配合堆栈报错日志定位线上问题。
 

@@ -35,19 +35,17 @@ class LiquidGlassControlEdgeTest {
         assertEquals(dark, blackButton)
     }
 
-    @Test fun shaderSelectionRequiresAndroid13AndSupportedActualOutline() {
+    @Test fun shaderSelectionRequiresSupportedActualOutline() {
         val density = Density(3f)
         val capsule = CircleShape.createOutline(Size(480f, 144f), LayoutDirection.Ltr, density)
         val circle = CircleShape.createOutline(Size(144f, 144f), LayoutDirection.Rtl, density)
-        assertFalse(controlEdgeUsesShader(31, capsule))
-        assertFalse(controlEdgeUsesShader(32, capsule))
-        assertTrue(controlEdgeUsesShader(33, capsule))
-        assertTrue(controlEdgeUsesShader(35, circle))
+        assertTrue(controlEdgeUsesShader(capsule))
+        assertTrue(controlEdgeUsesShader(circle))
         val unequal = RoundedCornerShape(topStart = 4.dp, topEnd = 12.dp).createOutline(
             Size(120f, 60f), LayoutDirection.Ltr, density
         )
-        assertFalse(controlEdgeUsesShader(35, unequal))
-        assertFalse(controlEdgeUsesShader(35, RectangleShape.createOutline(Size(20f, 20f), LayoutDirection.Ltr, density)))
+        assertFalse(controlEdgeUsesShader(unequal))
+        assertFalse(controlEdgeUsesShader(RectangleShape.createOutline(Size(20f, 20f), LayoutDirection.Ltr, density)))
         assertTrue(capsule is Outline.Rounded)
     }
 }

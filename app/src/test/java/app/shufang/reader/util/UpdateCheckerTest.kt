@@ -36,26 +36,6 @@ class UpdateCheckerTest {
         }
     }
 
-
-    @Test
-    fun `reads optional photo alongside notice text`() {
-        val notice = UpdateChecker.parseNotice(noticeJson().put("image_url", " https://example.com/photo.jpg "))!!
-
-        assertEquals("通知正文", notice.message)
-        assertEquals("https://example.com/photo.jpg", notice.imageUrl)
-    }
-
-    @Test
-    fun `missing or invalid photo preserves text-only notice`() {
-        val textOnly = UpdateChecker.parseNotice(noticeJson())!!
-        assertNull(textOnly.imageUrl)
-        assertEquals("通知正文", textOnly.message)
-
-        for (invalid in listOf(JSONObject.NULL, 123, "", "https:photo.jpg", "file:///photo.jpg", "http://example.com/photo.jpg")) {
-            assertEquals(textOnly, UpdateChecker.parseNotice(noticeJson().put("image_url", invalid)))
-        }
-    }
-
     @Test
     fun `does not report a remote older version as an update`() {
         assertFalse(evaluateAppUpdate(remoteVersion = "1.0.03", currentVersion = "1.0.06"))
@@ -138,30 +118,6 @@ class UpdateCheckerTest {
     }
 
     @Test
-    fun `pending app update still returns an eligible notice for archiving`() {
-        val notice = UpdateChecker.parseNotice(noticeJson()
-            .put("min_version_code", 17)
-            .put("max_version_code", 17))!!
-        val config = UpdateChecker.UpdateConfig(
-            latestVersion = "2.3.12",
-            latestVersionCode = 18,
-            releaseUrl = "",
-            updateTitle = "",
-            updateMessage = "",
-            changelog = "",
-            forceUpdateBelowVersionCode = 18,
-            termsVersion = 0,
-            privacyVersion = 0,
-            notice = notice
-        )
-        val result = UpdateChecker.evaluate(config, "2.3.11", 17, 0, 0)
-        assertTrue(result.isForceUpdate)
-        assertEquals(notice, result.notice)
-        assertNull(UpdateChecker.evaluate(config, "2.3.10", 16, 0, 0).notice)
-        assertNull(UpdateChecker.evaluate(config.copy(notice = notice.copy(enabled = false)), "2.3.11", 17, 0, 0).notice)
-    }
-
-    @Test
     fun `stable channel ignores a newer beta`() {
         val result = UpdateChecker.evaluate(channelConfig(stableCode = 18, betaCode = 19), "2.3.11", 18, 0, 0)
         assertFalse(result.hasAppUpdate)
@@ -241,7 +197,6 @@ class UpdateCheckerTest {
         forceUpdateBelowVersionCode = 0L,
         termsVersion = 0,
         privacyVersion = 0,
-        notice = null,
         beta = UpdateChecker.BetaRelease(
             versionName = "2.4.0-beta1",
             versionCode = betaCode,
@@ -256,12 +211,6 @@ class UpdateCheckerTest {
         const val BETA_RELEASE = "https://github.com/huangder/Lumi_Books/releases/tag/Glow-beta1"
     }
 
-    private fun noticeJson() = JSONObject()
-        .put("id", "notice-test")
-        .put("enabled", true)
-        .put("title", "通知")
-        .put("message", "通知正文")
-
     private fun evaluatePolicies(acceptedTerms: Int, acceptedPrivacy: Int): UpdateChecker.CheckResult {
         return UpdateChecker.evaluate(
             config = UpdateChecker.UpdateConfig(
@@ -274,7 +223,6 @@ class UpdateCheckerTest {
                 forceUpdateBelowVersionCode = 0L,
                 termsVersion = 3,
                 privacyVersion = 4,
-                notice = null
             ),
             currentVersion = "1.0.06",
             acceptedTerms = acceptedTerms,
@@ -294,7 +242,6 @@ class UpdateCheckerTest {
                 forceUpdateBelowVersionCode = 0L,
                 termsVersion = 0,
                 privacyVersion = 0,
-                notice = null
             ),
             currentVersion = currentVersion,
             acceptedTerms = 0,

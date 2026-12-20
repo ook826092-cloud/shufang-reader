@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 import org.xmlpull.v1.XmlPullParser
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [32, 35], application = Application::class)
+@Config(sdk = [34, 35], application = Application::class)
 class LauncherAutoAppearanceTest {
     @Test
     fun autoKeepsTheSameLauncherWhileAndroidResolvesDayNightArtwork() {

@@ -114,9 +114,7 @@ internal fun AppLoadingIndicator(
 
     when {
         glass -> {
-            val shadow = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                !LocalReduceTransparency.current
-            ) {
+            val shadow = if (!LocalReduceTransparency.current) {
                 Modifier.loadingSilhouetteShadow(lightGlyph = color == Color.White)
             } else Modifier
             MorphingLoadingGlyph(indicator.then(shadow), color, ExpressiveLoadingMorphs)

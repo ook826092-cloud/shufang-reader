@@ -19,7 +19,7 @@ import java.io.File
 import java.nio.ByteBuffer
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33, 35], application = Application::class)
+@Config(sdk = [34, 35], application = Application::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ReaderVariableFontsTest {
     private val context get() = RuntimeEnvironment.getApplication()

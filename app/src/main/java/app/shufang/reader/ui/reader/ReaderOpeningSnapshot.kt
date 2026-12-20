@@ -460,9 +460,7 @@ class ReaderOpeningSnapshotStore @Inject constructor(
                     output.writeUTF(key.position)
                     output.writeUTF(key.appearance)
                     output.writeUTF(key.viewport)
-                    val compressed = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                        page.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 0, output)
-                    } else page.compress(Bitmap.CompressFormat.PNG, 100, output)
+                    val compressed = page.compress(Bitmap.CompressFormat.WEBP_LOSSLESS, 0, output)
                     check(compressed)
                 }
                 synchronized(lock) {

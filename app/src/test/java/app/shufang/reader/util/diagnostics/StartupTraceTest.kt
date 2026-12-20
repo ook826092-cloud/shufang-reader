@@ -21,7 +21,7 @@ import java.util.zip.GZIPInputStream
 import org.json.JSONObject
 
 @RunWith(RobolectricTestRunner::class)
-@Config(application = Application::class, sdk = [28])
+@Config(application = Application::class, sdk = [35])
 class StartupTraceTest {
     @Test fun activityRecreationAndBuildGateAreRecordedWithoutIntentData() = runBlocking {
         val logger = DefaultDiagnosticLogger(RuntimeEnvironment.getApplication())

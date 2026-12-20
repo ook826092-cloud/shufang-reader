@@ -35,7 +35,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /** Native CPU pixels verify the actual fallback brushes, without installing a test APK. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [32, 35], application = Application::class, qualifiers = "w360dp-h740dp-mdpi")
+@Config(sdk = [34, 35], application = Application::class, qualifiers = "w360dp-h740dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ProgressiveBlurFallbackRenderTest {
     @get:Rule val compose = createComposeRule()
@@ -75,16 +75,6 @@ class ProgressiveBlurFallbackRenderTest {
             val bottom = bitmap.getPixel(b.center.x.toInt(), b.bottom.toInt() - 1)
             assertTrue("opaque top pixel: $top", AndroidColor.green(top) >= 250)
             assertTrue("clear bottom pixel: $bottom", AndroidColor.green(bottom) <= 3)
-        }
-    }
-
-    @Test @Config(sdk = [32]) fun api32FallsBackEvenWhenUniformBlurIsSupported() {
-        strip(supported = true) {
-            ProgressiveTopBlur(rememberLayerBackdrop(), 1f, bandHeight = 96.dp, tint = Color.White)
-        }
-        pixels { bitmap, b ->
-            assertTrue(AndroidColor.green(bitmap.getPixel(b.center.x.toInt(), b.top.toInt())) >= 250)
-            assertTrue(AndroidColor.green(bitmap.getPixel(b.center.x.toInt(), b.bottom.toInt() - 1)) <= 3)
         }
     }
 

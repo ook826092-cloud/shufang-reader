@@ -40,7 +40,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /** Generated pages and pixels only. No external EPUB, network or fonts required. */
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [33, 35], application = Application::class, qualifiers = "zh-rCN-mdpi")
+@Config(sdk = [34, 35], application = Application::class, qualifiers = "zh-rCN-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EpubReaderIllustrationTest {
     @get:Rule val temporary = TemporaryFolder()

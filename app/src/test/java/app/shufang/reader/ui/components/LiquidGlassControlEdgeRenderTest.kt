@@ -84,7 +84,6 @@ class LiquidGlassControlEdgeRenderTest {
     }
 
     @Test fun softwareSnapshotFallsBackEvenWhenRuntimeShaderIsAvailable() = verifyRim(false)
-    @Test @Config(sdk = [31]) fun android12CanvasRendersTheSameOpticalLayers() = verifyRim(false)
     @Test fun canvasFallbackCanBeExercisedOnModernAndroid() = verifyRim(true)
     @Test fun continuousPathRetainsDarkRimAndInnerLight() = verifyRim(true, continuous = true)
 

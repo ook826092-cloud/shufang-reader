@@ -125,8 +125,7 @@ class ExternalTtsAudioPlayer(
     // Only used when a short clip cannot reach MODE_STREAM's startup threshold.
     suspend fun primeIfStalled(head: Long) {
         val activeTrack = track ?: return
-        val threshold = if (android.os.Build.VERSION.SDK_INT >= 31) activeTrack.startThresholdInFrames
-            else activeTrack.bufferSizeInFrames
+        val threshold = activeTrack.startThresholdInFrames
         val pending = writtenFrames - head
         if (pending in 1L until threshold.toLong()) {
             val bytes = ((threshold - pending) * PCM_FRAME_BYTES).toInt()

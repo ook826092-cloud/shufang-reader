@@ -43,7 +43,7 @@ internal class ReaderNativeLine private constructor(
         /** Uses public Canvas callbacks; no reflection into Layout's hidden hyphen APIs. */
         fun measure(layout: Layout, line: Int, justification: Int, forceLast: Boolean = false,
             trailingHyphenEdit: Int = 0): ReaderNativeLine? {
-            if (Build.VERSION.SDK_INT < 29 || layout.getParagraphDirection(line) != Layout.DIR_LEFT_TO_RIGHT) return null
+            if (layout.getParagraphDirection(line) != Layout.DIR_LEFT_TO_RIGHT) return null
             val text = layout.text
             val start = layout.getLineStart(line)
             val rawEnd = layout.getLineEnd(line)

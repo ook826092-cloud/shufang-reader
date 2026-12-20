@@ -17,8 +17,7 @@ internal fun ttsMediaButtonPendingIntent(context: Context): PendingIntent = Pend
     context,
     1,
     Intent(Intent.ACTION_MEDIA_BUTTON).setClass(context, TtsMediaButtonReceiver::class.java),
-    PendingIntent.FLAG_UPDATE_CURRENT or
-        (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0)
+    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
 )
 
 /**

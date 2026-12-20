@@ -280,7 +280,6 @@ internal open class RoundedHighlightTextView(context: Context) : ReaderGeometryT
     }
 
     internal fun configureReaderSelectionHandles(color: Int) {
-        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return
         if (selectionHandleColor == color &&
             leftSelectionHandle != null && rightSelectionHandle != null
         ) return

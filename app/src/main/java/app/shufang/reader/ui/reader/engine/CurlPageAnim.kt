@@ -66,7 +66,7 @@ class CurlPageAnim(
 
     init {
         // Compile the GPU program while the reader settles, not on the first turn.
-        if (Build.VERSION.SDK_INT >= 33) readView.postDelayed(300L) {
+        readView.postDelayed(300L) {
             if (!destroyed && readView.isHardwareAccelerated) PaperCurlShaderRenderer.warmUp()
         }
     }
@@ -382,10 +382,10 @@ class CurlPageAnim(
     }
 
     private fun rendererFor(): PaperCurlRenderer {
-        val wantsShader = Build.VERSION.SDK_INT >= 33 && readView.isHardwareAccelerated && !shaderUnavailable
+        val wantsShader = readView.isHardwareAccelerated && !shaderUnavailable
         renderer?.let { if (shaderRenderer == wantsShader) return it }
         renderer?.destroy()
-        if (wantsShader && Build.VERSION.SDK_INT >= 33) {
+        if (wantsShader) {
             try {
                 return PaperCurlShaderRenderer().also { renderer = it; shaderRenderer = true }
             } catch (error: RuntimeException) {

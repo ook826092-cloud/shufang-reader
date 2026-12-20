@@ -29,7 +29,7 @@
 | 工作 | 分支 / PR | 状态 | 内容 |
 |---|---|---|---|
 | **视觉急救** | `fix/m1-visual-rescue` · **PR #11（OPEN）** | 🟧 CI 运行中 / 待审合入 | 真玻璃 `MochiTabBar` + 冷灰白换血（默认强调 Apple 蓝 `#007AFF`、窗口底色 `#F2F2F7`）+ 删空 `lumi` 文件夹 + 升级不再弹欢迎页 + Apple 风「关于应用」页 + 设置主列表直达双日志 |
-| **大瘦身** | `chore/m2-deep-slim-and-minsdk33`（本地分支） | 🟧 开发中，**尚未推送 / 未开 PR** | 砍 `Lumi Space` + 删旧吉祥物与贴纸 + `minSdk = 34`（Android 14+）+ 仅编译 `arm64-v8a` 单包（`release.yml` 同步收口） |
+| **大瘦身** | `chore/m2-deep-slim-and-minsdk33` · **PR #12（OPEN）** | 🟧 已推送开 PR，等待 CI 双绿 | 砍 `Lumi Space` + 删旧吉祥物与贴纸 + 删除远程公告 / 公告历史 / 运营弹窗 + `minSdk = 34`（Android 14+）清理 134 处旧 SDK 判断 + 仅编译 `arm64-v8a` 单包（`release.yml` 同步收口） |
 | **全仓 UI 逐屏审计与重构蓝图** | 只读调研 | 🟧 进行中 | 先定死全 App 导航与每一屏设计，再统一接功能 |
 
 ---
@@ -68,6 +68,6 @@
 ## 四、下一步顺序
 
 1. 审阅并合入 **PR #11（视觉急救）**。
-2. 推送并合入 **`chore/m2-deep-slim-and-minsdk33`（大瘦身）**，随后更新 README / UI_GUIDELINES 的状态标注。
+2. 审阅并合入 **PR #12（`chore/m2-deep-slim-and-minsdk33`，大瘦身）**，随后更新 README / UI_GUIDELINES 的状态标注。
 3. 等 **全仓 UI 逐屏审计蓝图** 定稿 → 按蓝图统一接线 `md-engine` → `og-cards` → `web-clipper` → `MochiBrowserSheet`。
 4. 每合一块：自审 → `ci.yml` 静态检查全绿；阶段收口触发 `release.yml` 出签名 APK 并更新 `CHANGELOG.md` 与 `docs/status/**`。

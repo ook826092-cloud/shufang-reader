@@ -46,9 +46,7 @@ internal fun rememberAdaptiveLiquidGlassSamplingQuality(
             null
         }
 
-        if (!enabled || !selected.adaptive || window == null ||
-            (Build.VERSION.SDK_INT < Build.VERSION_CODES.S && fallbackBudgetNanos == null)
-        ) {
+        if (!enabled || !selected.adaptive || window == null) {
             onDispose { }
         } else {
             val governor = LiquidGlassSamplingGovernor(selected)
@@ -62,11 +60,7 @@ internal fun rememberAdaptiveLiquidGlassSamplingQuality(
             val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
                 if (!active.get() || !listening.get()) return@OnFrameMetricsAvailableListener
                 val duration = metrics.getMetric(FrameMetrics.TOTAL_DURATION)
-                val reportedBudget = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    metrics.getMetric(FrameMetrics.DEADLINE).takeIf { it > 0L }
-                } else {
-                    null
-                }
+                val reportedBudget = metrics.getMetric(FrameMetrics.DEADLINE).takeIf { it > 0L }
                 val budget = reportedBudget ?: fallbackBudgetNanos
                 if (budget != null) {
                     val next = governor.recordFrame(duration, budget, android.os.SystemClock.elapsedRealtime())

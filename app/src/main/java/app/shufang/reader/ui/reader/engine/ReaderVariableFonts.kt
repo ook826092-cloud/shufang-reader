@@ -74,7 +74,7 @@ internal fun readerVariableWeightRange(context: Context, fontType: String,
         fontType == "serif" -> context.resources.openRawResource(R.font.source_serif4_regular).use {
             variableWeightRange(ByteBuffer.wrap(it.readBytes()))
         }
-        fontType in listOf("system", "sans_serif", "monospace") && Build.VERSION.SDK_INT >= 31 -> {
+        fontType in listOf("system", "sans_serif", "monospace") -> {
             val name = if (fontType == "monospace") "monospace" else "sans-serif"
             val glyphs = TextRunShaper.shapeTextRun("Aa", 0, 2, 0, 2, 0f, 0f, false,
                 Paint().apply { typeface = Typeface.create(name, Typeface.NORMAL) })
@@ -99,7 +99,7 @@ internal fun readerSerifTypeface(context: Context, requestedWeight: Float): Type
     val cacheKey = weight.toString()
     synchronized(serifCache) {
         serifCache.get(cacheKey)?.let { return it }
-        val face = if (Build.VERSION.SDK_INT >= 29) {
+        val face = run {
             var family: FontFamily.Builder? = null
             val familyWeights = setOf(weight, 700f)
             for (w in familyWeights) for (italic in listOf(false, true)) {
@@ -115,13 +115,6 @@ internal fun readerSerifTypeface(context: Context, requestedWeight: Float): Type
             Typeface.CustomFallbackBuilder(family!!.build())
                 .setSystemFallback("serif")
                 .setStyle(FontStyle(weight.roundToInt(), FontStyle.FONT_SLANT_UPRIGHT)).build()
-        } else {
-            val resource = android.util.TypedValue()
-            context.resources.getValue(R.font.source_serif4_regular, resource, true)
-            Typeface.Builder(context.assets, resource.string.toString())
-                .setFontVariationSettings("'wght' $weight").setWeight(weight.roundToInt())
-                .setFallback("serif").build()
-                ?: ResourcesCompat.getFont(context, R.font.source_serif4) ?: Typeface.SERIF
         }
         serifCache.put(cacheKey, face)
         return face

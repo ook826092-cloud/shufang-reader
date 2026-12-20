@@ -30,7 +30,7 @@ fun effectiveAppTheme(appTheme: String, capability: LiquidGlassCapability): Stri
     else appTheme
 
 fun detectLiquidGlassCapability(view: View, eInkMode: Boolean = false): LiquidGlassCapability {
-    if (eInkMode || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+    if (eInkMode) {
         return LiquidGlassCapability(supported = false, hdrSupported = false)
     }
 

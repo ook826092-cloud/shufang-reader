@@ -28,7 +28,6 @@
     <string name="policy_update_terms_subtitle">Review the updated terms</string>
     <string name="policy_update_terms_title">Terms update</string>
     <string name="policy_update_view_content">View</string>
-    <string name="remote_notice_acknowledge">OK</string>
     <string name="today_read_message_done">You have read today</string>
     <string name="today_read_message_empty">Start reading today</string>
     <string name="today_read_status_done">Read today</string>

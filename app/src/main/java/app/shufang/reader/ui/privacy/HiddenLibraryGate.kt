@@ -184,7 +184,7 @@ fun HiddenLibraryGate(
     }
 
     val isDark = LocalIsDarkTheme.current
-    val solidVeil = eInk || LocalReduceTransparency.current || Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+    val solidVeil = eInk || LocalReduceTransparency.current
     val veilAlpha = if (solidVeil) 0.97f else if (isDark) 0.62f else 0.55f
     val veilColor = AppColors.WindowBg
     val glyphColor by animateColorAsState(

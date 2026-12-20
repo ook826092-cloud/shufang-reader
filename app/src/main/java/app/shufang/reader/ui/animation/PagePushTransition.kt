@@ -82,37 +82,30 @@ object PagePushTransitions : Application.ActivityLifecycleCallbacks {
             activity.isTaskRoot, savedInstanceState != null,
             MotionPreference.fromStoredValue(snapshot.motionPreference), snapshot.eInkModeEnabled)
         if (spec == null) {
-            if (page && Build.VERSION.SDK_INT >= 30) suppress(activity)
+            if (page) suppress(activity)
             return
         }
         speeds[activity] = spec.speed
         state.speed = spec.speed
-        if (Build.VERSION.SDK_INT >= 30) {
-            suppress(activity)
-            if (spec.animateOpen && spec.speed != PagePushSpeed.NONE) {
-                state.progress = 0f
-                state.moving = true
-                state.opener = java.lang.ref.WeakReference(parent)
-                parent?.coveredBy = state
-            }
-            // Registered before screen handlers: dialogs/search get priority over page back.
-            activity.onBackPressedDispatcher.addCallback(activity,
-                object : androidx.activity.OnBackPressedCallback(true) {
-                    override fun handleOnBackPressed() = finish(activity)
-                    override fun handleOnBackStarted(backEvent: androidx.activity.BackEventCompat) {
-                        if (state.predictiveEnabled) state.gestureStart?.invoke()
-                    }
-                    override fun handleOnBackProgressed(backEvent: androidx.activity.BackEventCompat) {
-                        if (state.predictiveEnabled) state.gestureProgress?.invoke(backEvent.progress)
-                    }
-                    override fun handleOnBackCancelled() { state.gestureCancel?.invoke() }
-                })
-        } else {
-            activity.window.setWindowAnimations(style(spec.speed))
-            val (enter, exit) = if (spec.animateOpen) openAnimations(spec.speed) else 0 to 0
-            @Suppress("DEPRECATION")
-            activity.overridePendingTransition(enter, exit)
+        suppress(activity)
+        if (spec.animateOpen && spec.speed != PagePushSpeed.NONE) {
+            state.progress = 0f
+            state.moving = true
+            state.opener = java.lang.ref.WeakReference(parent)
+            parent?.coveredBy = state
         }
+        // Registered before screen handlers: dialogs/search get priority over page back.
+        activity.onBackPressedDispatcher.addCallback(activity,
+            object : androidx.activity.OnBackPressedCallback(true) {
+                override fun handleOnBackPressed() = finish(activity)
+                override fun handleOnBackStarted(backEvent: androidx.activity.BackEventCompat) {
+                    if (state.predictiveEnabled) state.gestureStart?.invoke()
+                }
+                override fun handleOnBackProgressed(backEvent: androidx.activity.BackEventCompat) {
+                    if (state.predictiveEnabled) state.gestureProgress?.invoke(backEvent.progress)
+                }
+                override fun handleOnBackCancelled() { state.gestureCancel?.invoke() }
+            })
     }
 
     override fun onActivityStarted(activity: Activity) { scenes[activity]?.started = true }
@@ -134,50 +127,24 @@ object PagePushTransitions : Application.ActivityLifecycleCallbacks {
         scenes[activity]?.speed = speed
         if (speeds.containsKey(activity)) {
             speeds[activity] = speed
-            if (Build.VERSION.SDK_INT < 30) activity.window.setWindowAnimations(style(speed))
         }
     }
 
     internal fun finish(activity: Activity) {
         val state = scenes[activity]
-        if (Build.VERSION.SDK_INT >= 30 && state?.close != null) {
+        if (state?.close != null) {
             state.close?.invoke()
         } else {
             activity.finish()
-            if (Build.VERSION.SDK_INT < 30) speeds[activity]?.let { speed ->
-                val (enter, exit) = closeAnimations(speed)
-                @Suppress("DEPRECATION")
-                activity.overridePendingTransition(enter, exit)
-            }
         }
     }
 
     internal fun suppress(activity: Activity) {
         activity.window.setWindowAnimations(R.style.Animation_Lumi_Push_None)
-        if (Build.VERSION.SDK_INT >= 34) {
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0)
-            activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0)
-        } else {
-            @Suppress("DEPRECATION")
-            activity.overridePendingTransition(0, 0)
-        }
+        activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0)
+        activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0)
     }
 
-    private fun style(speed: PagePushSpeed) = when (speed) {
-        PagePushSpeed.STANDARD -> R.style.Animation_Lumi_Push
-        PagePushSpeed.FAST -> R.style.Animation_Lumi_Push_Fast
-        PagePushSpeed.NONE -> R.style.Animation_Lumi_Push_None
-    }
-    private fun openAnimations(speed: PagePushSpeed): Pair<Int, Int> = when (speed) {
-        PagePushSpeed.STANDARD -> R.anim.lumi_push_open_enter to R.anim.lumi_push_open_exit
-        PagePushSpeed.FAST -> R.anim.lumi_push_open_enter_fast to R.anim.lumi_push_open_exit_fast
-        PagePushSpeed.NONE -> 0 to 0
-    }
-    private fun closeAnimations(speed: PagePushSpeed): Pair<Int, Int> = when (speed) {
-        PagePushSpeed.STANDARD -> R.anim.lumi_push_close_enter to R.anim.lumi_push_close_exit
-        PagePushSpeed.FAST -> R.anim.lumi_push_close_enter_fast to R.anim.lumi_push_close_exit_fast
-        PagePushSpeed.NONE -> 0 to 0
-    }
 }
 
 /** Navigation uses the platform window transition in both editions. */

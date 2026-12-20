@@ -604,8 +604,7 @@ internal class ContinuousSelectableTextView(context: Context) : RoundedHighlight
         if (spanned is Spannable && spanned.getSpanStart(drawingGeometryWatcher) < 0) {
             spanned.setSpan(drawingGeometryWatcher, 0, spanned.length, Spanned.SPAN_INCLUSIVE_INCLUSIVE)
         }
-        val samePaint = android.os.Build.VERSION.SDK_INT >= 28 &&
-            drawingPaint?.equalsForTextMeasurement(textLayout.paint) == true
+        val samePaint = drawingPaint?.equalsForTextMeasurement(textLayout.paint) == true
         if (drawingGeometry == null || drawingLayout !== textLayout ||
             drawingLayoutWidth != textLayout.width || !samePaint ||
             drawingJustification != readerJustificationMode ||
@@ -775,9 +774,7 @@ internal class ContinuousSelectableTextView(context: Context) : RoundedHighlight
         highlightColor = android.graphics.Color.TRANSPARENT
         configureReaderSelectionHandles(0xFF448AFF.toInt())
         setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP)
-        }
+        setTextClassifier(android.view.textclassifier.TextClassifier.NO_OP)
         setOnClickListener {
             clickDispatched = true
             // 听书进行中，单击/双击统一由 onTouchEvent 的手势判定处理。
@@ -801,9 +798,7 @@ internal class ContinuousSelectableTextView(context: Context) : RoundedHighlight
             }
         }
         customSelectionActionModeCallback = hiddenSelectionToolbarCallback()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            customInsertionActionModeCallback = hiddenSelectionToolbarCallback()
-        }
+        customInsertionActionModeCallback = hiddenSelectionToolbarCallback()
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
@@ -5194,15 +5189,13 @@ private fun ReaderScreenContent(
         // 底部系统手势排除：正文边距为 0 时最后几行会伸进系统手势导航预留区，
         // 且下滑唤出的临时导航栏显示期间会吃掉该区域的触摸（表现为"最后几行时灵时不灵"）。
         // 此处声明排除（系统上限 200dp），左右边缘不动，保留返回手势。
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .height(200.dp)
-                    .systemGestureExclusion()
-            )
-        }
+        Box(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(200.dp)
+                .systemGestureExclusion()
+        )
 
         val bookmarkCommitThresholdPx = with(density) {
             BookmarkPullGestureTracker.COMMIT_THRESHOLD_DP.dp.toPx()
@@ -9816,33 +9809,29 @@ internal fun ContinuousScrollReaderContent(
                     ImageView(context).apply {
                         scaleType = ImageView.ScaleType.CENTER_CROP
                         alpha = backgroundImageOpacity.coerceIn(0f, 1f)
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            val radius = backgroundImageBlurDp.coerceIn(0f, 40f) *
-                                resources.displayMetrics.density
-                            setRenderEffect(
-                                if (radius >= 0.5f) android.graphics.RenderEffect.createBlurEffect(
-                                    radius,
-                                    radius,
-                                    android.graphics.Shader.TileMode.CLAMP
-                                ) else null
-                            )
-                        }
-                        load(java.io.File(backgroundImagePath))
-                    }
-                },
-                update = { imageView ->
-                    imageView.alpha = backgroundImageOpacity.coerceIn(0f, 1f)
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                         val radius = backgroundImageBlurDp.coerceIn(0f, 40f) *
-                            imageView.resources.displayMetrics.density
-                        imageView.setRenderEffect(
+                            resources.displayMetrics.density
+                        setRenderEffect(
                             if (radius >= 0.5f) android.graphics.RenderEffect.createBlurEffect(
                                 radius,
                                 radius,
                                 android.graphics.Shader.TileMode.CLAMP
                             ) else null
                         )
+                        load(java.io.File(backgroundImagePath))
                     }
+                },
+                update = { imageView ->
+                    imageView.alpha = backgroundImageOpacity.coerceIn(0f, 1f)
+                    val radius = backgroundImageBlurDp.coerceIn(0f, 40f) *
+                        imageView.resources.displayMetrics.density
+                    imageView.setRenderEffect(
+                        if (radius >= 0.5f) android.graphics.RenderEffect.createBlurEffect(
+                            radius,
+                            radius,
+                            android.graphics.Shader.TileMode.CLAMP
+                        ) else null
+                    )
                     imageView.load(java.io.File(backgroundImagePath))
                 },
                 modifier = Modifier.fillMaxSize()

@@ -9,7 +9,7 @@
 | 版本 | **v1.0（定稿·开工版）** |
 | 编制日期 | 2026-12-20（Asia/Shanghai） |
 | 适用产品 | 随身书房 Android 原生版（包名建议 `app.shufang.reader`，M0 定死） |
-| 目标平台 | Android 8.0（API 26）～ Android 16/17（API 36–37，上游 `targetSdk 37`，Mochi 要求 `compileSdk 36`），手机竖屏优先，平板/横屏二期适配 |
+| 目标平台 | Android 14+（API 34+）～ Android 16/17（API 36–37，`targetSdk 37`，Mochi 要求 `compileSdk 36`）；release 仅支持 `arm64-v8a`；手机竖屏优先，平板/横屏二期适配 |
 | 主语言 | Kotlin 2.3.x + Jetpack Compose（AndroidX） |
 | 文档状态 | 已吸收 2026-12-20 用户全部拍板决策与后续补充修订：Lumi_Books（Apache-2.0）合规二改总路线、网页迷你应用（.zip/.html + 离线迷你 PWA + 沉浸/浏览器双模式）、预测性返回手势、全屏媒体/SVG 灯箱、代码预算校准（20k–40k 行 + UI 极简·工程稳健）、EPUB 书版原排版（默认）与仿真卷曲、文字型 PDF 书级重排、Markdown 富文本全家桶与分块流式渲染、SAF 授权目录直读与 Markdown 原位写回、Web Markdown 编辑器、AGPL（rikkahub）隔离 |
 | 配套现行产物 | 纯 Web 版 v0.3（`/workspace/随身书房_Web版/`）仅作交互与内容参考，**本期不改其代码** |
@@ -710,7 +710,7 @@ v1.0 的任务：以 **`huangder/Lumi_Books`（Apache-2.0）公开仓为上游�
 - **横向切换**：若当前章节/文档有多张可预览媒体，左右滑（`HorizontalPager`）在当前图与相邻图之间切换，底部小圆点 `MochiPageControl` 指示；单图时无圆点。
 - **顶部栏**：左上 44dp 正圆玻璃 `×`（关闭并回到原滚动位）；中间 13sp `onSurfaceVariant` 标题（如「架构流程图 · 2/3」）；无其他按钮。
 - **右下角精简操作**（竖排 44dp 正圆玻璃按钮，距安全区 12dp；三项）：
-  1. **保存高清 PNG** —— 按 3× 或 ≥ 2048px 长边渲染为 PNG，写入 `MediaStore.Pictures/随身书房`（Android 10+ 免存储权限；API 26–28 需 `WRITE_EXTERNAL_STORAGE` 运行时权限，或降级为 SAF 保存）；成功后 Toast「已保存到相册」
+  1. **保存高清 PNG** —— 按 3× 或 ≥ 2048px 长边渲染为 PNG，写入 `MediaStore.Pictures/随身书房`（`minSdk 34` 起统一走 MediaStore，免存储权限）；成功后 Toast「已保存到相册」
   2. **分享** —— 「分享原 SVG」优先（FileProvider 临时授权 `.svg`，MIME `image/svg+xml`）；位图/EPUB 插图分享原图文件（`image/png|jpeg`）；走系统 Sharesheet（`MochiShareSheet` 可选）
   3. **适应屏幕** —— 复位缩放与位移到 fit-center（`1×`），图标 `scan` / `minimize-2`
 - **预测性返回**：灯箱层注册返回回调——**预测性返回收起灯箱**（跟手下移/缩小 + 背景淡出，取消回弹，提交后关闭并恢复阅读器滚动锚点，不退出阅读器、不触发页面返回）。命中灯箱时返回优先级高于阅读器（§3.11.2 优先级 2 的「浮层」一类）。
@@ -1013,7 +1013,7 @@ v1.0 的任务：以 **`huangder/Lumi_Books`（Apache-2.0）公开仓为上游�
 | Android 13+（API 33+） | AGSL 折射与融合（液态玻璃 beta） | 壁纸取色 + 系统模糊 | 默认开启；`MochiIosTheme` 冷白/纯黑，不用壁纸动态色染脏书房 |
 | Android 12–12L（API 31–32） | 系统模糊霜面 | 壁纸色 + 系统模糊 | 允许；`legacyFullLiquidGlass` 保持 `false` |
 | Android 10–11（API 29–30） | GLSL 模糊霜面 | 种子色板 + GLSL | 允许；`MochiGraphics.glslEnabled = true` |
-| Android 8–9（API 26–28） | 实色面（solid） | 种子色板、淡入/缩放 | 自动降级为 `glassFallback` + `0.5dp` 发丝线，不做版本判断分支 |
+| Android 14+（API 34+） | AGSL 折射 / 系统模糊（按机型能力分流） | 种子色板 / 壁纸取色 | 当前 `minSdk 34`，已无 Android 8–13 兼容分支 |
 
 **本项目额外降级开关**（一次根上配置，不在各屏 if-else）：
 1. 设置「玻璃效果：始终降级」→ `MochiGraphics.glslEnabled = false` 且 materials 用 fallback；老机型用户手动选项。
@@ -1129,7 +1129,7 @@ fun AppTheme(mode: ThemeMode, content: @Composable () -> Unit) {
 
 | 层 | 组件 | 处置 | 说明 |
 |---|---|---|---|
-| 语言 / 构建 | Kotlin 2.3.x（须满足 mochi 0.6.6 要求，若上游 Kotlin 版本低则随之上调）、AGP、JDK 17+ | 保留并升级 | `compileSdk = 36/37`（按 mochi 0.6.6 要求 `compileSdk 36`，上游 37 兼容）、`targetSdk = 37`、`minSdk = 26`；`applicationId = "app.shufang.reader"`，`namespace` 保留 `com.huangder.lumibooks` 减少无意义 diff（来源署名见 §5.3） |
+| 语言 / 构建 | Kotlin 2.3.x（须满足 mochi 0.6.6 要求，若上游 Kotlin 版本低则随之上调）、AGP、JDK 17+ | 保留并升级 | `compileSdk = 36/37`（按 mochi 0.6.6 要求 `compileSdk 36`，上游 37 兼容）、`targetSdk = 37`、`minSdk = 34`（Android 14+）；`applicationId = "app.shufang.reader"`，`namespace` 已切换为 `app.shufang.reader`（M0-2 完成，来源署名见 §5.3）；release 仅编 `arm64-v8a` |
 | Compose | `androidx.compose:compose-bom:2026.06.01`、Material3（M3E） | 保留 | M3E 仅补缺；经 `mochi-material3` 桥接同源主题 |
 | **UI 主力（新增，锁版）** | `io.github.feice11:mochi-compose:0.6.6`、`mochi-icons:0.6.6`、`mochi-ios:0.6.6`（+ 可选 `mochi-material3:0.6.6`）、`kotlinx-collections-immutable` | **新增** | `MochiTheme` + `MochiIosTheme`（`pureBlackDark = true`）、`MochiNavHost`、`MochiTabScaffold`、`MochiSheet`、`MochiBrowserSheet`、`MochiBarChart/LineChart/SectorChart`、`MochiWavyProgressBar/Ring`、`MochiSkeleton`、`MochiDownloadButton`、`MochiLucideIcon` |
 | 辅助 / 后备 | `compose-miuix-ui/miuix`（`miuix-blur` 等） | **默认不引入** | 后备；仅 M3 评审确有需要时按单个子库引入（`miuix-blur` minSdk 33） |
@@ -1187,7 +1187,7 @@ fun AppTheme(mode: ThemeMode, content: @Composable () -> Unit) {
 1. **上游标识**：Fork 时在 `UPSTREAM.md` 记录上游仓库 URL、fork 的 commit SHA 与日期；每个被改动的上游文件在文件头加一行 `// Modified by 随身书房 (2026-12-20): <一句话>`（Kotlin/TS/CSS/XML 用对应注释）。
 2. **许可证与 NOTICE**：仓库根目录原样保留上游 `LICENSE`（Apache-2.0 全文）、`NOTICE`、`NOTICE.txt`；新增 `NOTICE-SHUFANG.md` 列出新增第三方（mochi-compose、foliate-js、PDF.js、marked、Pele、KaTeX、highlight.js、DOMPurify、mammoth、Lucide、Noto、Literata 等）的版权与许可证全文（并随 APK 打入 `assets/licenses/`，设置→开源许可可查）。
 3. **改动声明**：`SHUFANG_MODIFICATIONS.md` 按四象限列出删/改/增的文件与原因，注明日期与版本；发布 APK 时随包（或关于页链接）提供。
-4. **不冒充官方**：App 名称改为「随身书房」，`applicationId = app.shufang.reader`，更换应用图标与启动页品牌（删除 `ui/brand` 中的 Lumi 标志与「Lumi」文案）；不得使用 Lumi 名称/Logo 暗示官方背书。保留代码内 `com.huangder.lumibooks` 包名并在关于页显著署名「基于 Lumi_Books（Copyright 2026 Huangder，Apache License 2.0）的合规二改」。
+4. **不冒充官方**：App 名称改为「随身书房」，`applicationId = app.shufang.reader`，更换应用图标与启动页品牌（删除 `ui/brand` 中的 Lumi 标志与「Lumi」文案）；不得使用 Lumi 名称/Logo 暗示官方背书。内部包名已切换为 `app.shufang.reader`（M0-2 完成），仅在 `LICENSE` / `NOTICE` / `NOTICE.txt` / `UPSTREAM.md` 与关于页保留 Apache-2.0 合法归属声明「基于 Lumi_Books（Copyright 2026 Huangder，Apache License 2.0）的合规二改」。
 5. **只用公开 Apache-2.0 内容**：上游 `NOTICE` 明确 public checkout 仅含 base edition，官方版的私有 checkout（`premiumEdition` / 阅读报告付费模板等）不在公开仓库。**禁止**尝试获取、复原或引用任何闭源私有模块；删除 `upload`/官方版门控代码路径。
 6. **许可证兼容审计**：新增依赖必须与 Apache-2.0 兼容——mochi-compose（Apache-2.0）、foliate-js（MIT）、PDF.js（Apache-2.0）、marked（MIT）、Pele（MIT）、KaTeX（MIT）、highlight.js（BSD-3-Clause）、DOMPurify（Apache-2.0 或 MPL-2.0，按上游声明文本）、mammoth.js（BSD-2-Clause）、AndroidSVG（Apache-2.0）；**不引入 GPL/AGPL**；随上游删除 `jlatexmath-android`（GPL-2.0-or-later + linking exception）后更干净。CI 增加许可证清单检查（`./gradlew` 依赖报告 + `licenses/` 校验）。
 7. **商标与素材**：不使用上游 `docs/` 中 Lumi 宣传图与名称作为本产品宣传；字体均为 OFL，未改字体名（如改子集须遵守 OFL 保留字体名规则——子集化不改名或改名时遵守 OFL）。
@@ -1202,12 +1202,12 @@ fun AppTheme(mode: ThemeMode, content: @Composable () -> Unit) {
 ├── settings.gradle.kts        # include(":app", ":benchmark", ":third_party:subsampling-scale-image-view",
 │                              #         ":third_party:word-converters")  —— 删除 :third_party:backdrop 等
 ├── app/
-│   ├── build.gradle.kts        # applicationId app.shufang.reader；namespace com.huangder.lumibooks；
+│   ├── build.gradle.kts        # applicationId app.shufang.reader；namespace app.shufang.reader；minSdk 34；仅 arm64-v8a；
 │   │                           # +mochi-* 0.6.6, kotlinx-collections-immutable；-haze,-backdrop,-markwon,-jlatexmath…
 │   ├── proguard-rules.pro      # 上游 + JSBridge keep（附录 A）
 │   └── src/
 │       ├── main/AndroidManifest.xml   # enableOnBackInvokedCallback、usesCleartextTraffic=false、保留上游 ACTION_VIEW/SEND
-│       ├── main/java/com/huangder/lumibooks/
+│       ├── main/java/app/shufang/reader/
 │       │   ├── data/ di/ domain/ highlight/ reading/ service/ tts/ dictionary/ vocabulary/ replacement/  # 上游保留
 │       │   ├── util/epub/  pdfconversion/（剔除 MinerU） util/zip/ util/parser/  …                       # 上游保留
 │       │   ├── ui/…（仅保留被引擎/服务直接引用的非视觉文件；旧页面文件随替换删除）
@@ -2582,7 +2582,7 @@ Step 5 原子提交：staging → files/miniapps/{appId}/；写 .shufang/meta.js
 | 主力 / 高刷 OLED | Redmi Turbo 4 Pro 级（骁龙 8s Gen4、1.5K 120Hz OLED、12GB RAM） | 所有 120Hz 指标与发布验收基线 |
 | 中端 | 3 年前中端（骁龙 7 系、90/120Hz、8GB） | 主力指标允许 +20% 时间；玻璃自动降级测试 |
 | 低端 / 老机 | 4GB RAM、Android 10–11（API 29–30） | 功能完整、GLSL/实色降级、无预热池；不闪退不 OOM |
-| 模拟器 | API 26 / 33 / 36 AOSP + 最新 System WebView | 兼容与预测性返回自动化 |
+| 模拟器 | API 34 / 36 AOSP + 最新 System WebView | 兼容与预测性返回自动化 |
 
 ### 9.2 启动与页面就绪指标（中端机，P50 / P90）
 
@@ -2820,7 +2820,7 @@ Step 5 原子提交：staging → files/miniapps/{appId}/；写 .shufang/meta.js
 1. `git clone https://github.com/huangder/Lumi_Books.git shufang && cd shufang`，`git checkout <commit>` 作为上游基线；`git remote add upstream …`；写 `UPSTREAM.md`。
 2. 通读上游 `NOTICE`/`NOTICE.txt`/`devdocs/atomic-onboarding.md`/`devdocs/design-spec.md`/`devdocs/reader-fluidity-validation.md`/`devdocs/STARTUP-DIAGNOSTIC.md`（尤其阅读引擎与流畅度验证方法）；跑 `./gradlew testDebugUnitTest` 与 `:benchmark` 基线，记录数值。
 3. 建分支 `shufang/main`；按 §5.3.1 ③ 先删除（MinerU、backdrop/haze/LiquidGlass、native markdown、老格式、edition/premium），修到编译通过并 grep 零残留；写 `SHUFANG_MODIFICATIONS.md`。
-4. 改 `applicationId = "app.shufang.reader"`、App 名「随身书房」、换图标/启动页；保留包名 `com.huangder.lumibooks`；关于页加署名。
+4. 改 `applicationId = "app.shufang.reader"`、App 名「随身书房」、换图标/启动页；内部包路径原子切换为 `app.shufang.reader`（M0-2 已完成）；关于页与合规文件保留 Apache-2.0 合法署名。
 5. 加 `mochi-compose/icons/ios:0.6.6`（+ `mochi-material3` 可选、`kotlinx-collections-immutable`），把 Kotlin/Compose 版本对齐 mochi 要求；建 `shufang/design` + `shufang/navigation` 空壳 4 Tab，`mochiEnableEdgeToEdge()` + `MochiNavHost(windowGlass=false)` + `enableOnBackInvokedCallback=true`；跑 `./gradlew lint` 通过 `Mochi*`。
 6. 加 `MiniAppEntity`/`MiniAppJobEntity` + `MIGRATION_N_N1` + `MiniAppDao` + 迁移测试；建 `files/miniapps/` 存储辅助与 `WebViewWarmPool` 接口占位。
 7. 建 M0 验收记录 `docs/M0-验收.md`（性能基线、删除清单、合规文件、测试输出）；进入 M1。
@@ -3017,7 +3017,7 @@ serializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json
 
 | 类别 | 规范 |
 |---|---|
-| 新增 Kotlin 包 | `com.huangder.lumibooks.shufang.<area>`（`design`/`navigation`/`feature/*`/`reader`/`lightbox`/`markdown`/`miniapp`/`web`）；上游包名保留不动 |
+| 新增 Kotlin 包 | `app.shufang.reader.shufang.<area>`（`design`/`navigation`/`feature/*`/`reader`/`lightbox`/`markdown`/`miniapp`/`web`）；全仓已统一为 `app.shufang.reader` |
 | 上游改动注释 | 文件头首行：`// Modified by 随身书房 (2026-12-20): <reason>`（TS/CSS 用对应注释） |
 | 新增文件许可头（可选但推荐） | `// Part of 随身书房, based on Lumi_Books (Apache-2.0, Copyright 2026 Huangder).` |
 | 虚拟源 | `https://reader.local/`（引擎/资产/书籍/编辑器）、`https://app-{12位hex}.local/`（迷你应用，每个不同） |

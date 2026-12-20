@@ -58,7 +58,7 @@ fun ConfigurableActivityBack(
     onBack: () -> Unit
 ) {
     val scene = app.shufang.reader.ui.animation.LocalPageScene.current
-    if (android.os.Build.VERSION.SDK_INT >= 30 && scene?.page == true) {
+    if (scene?.page == true) {
         androidx.compose.runtime.SideEffect { scene.predictiveEnabled = predictiveBackEnabled }
         return
     }

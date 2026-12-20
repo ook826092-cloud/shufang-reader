@@ -164,24 +164,14 @@ class ProgressiveTopBlurTest {
     }
 
     @Test
-    fun progressiveBlurStartsAtApi33WhileOlderHardwareUsesTheGradient() {
-        for (sdk in listOf(26, 30, 31, 32, 33, 35, 37)) {
-            assertEquals(sdk >= 33, progressiveBlurEnabled(true, false, sdkInt = sdk))
-            assertEquals(sdk < 33, progressiveTopScrimEnabled(true, false, sdkInt = sdk))
-        }
-    }
-
-    @Test
     fun capabilityAndTransparencyFailuresFallBackAndEInkKeepsPriority() {
-        for (sdk in listOf(26, 32, 33, 37)) {
-            for (supported in listOf(false, true)) {
-                for (reduced in listOf(false, true)) {
-                    assertFalse(progressiveBlurEnabled(supported, true, reduced, sdk))
-                    assertFalse(progressiveTopScrimEnabled(supported, true, reduced, sdk))
-                    val expected = supported && !reduced && sdk >= 33
-                    assertEquals(expected, progressiveBlurEnabled(supported, false, reduced, sdk))
-                    assertEquals(!expected, progressiveTopScrimEnabled(supported, false, reduced, sdk))
-                }
+        for (supported in listOf(false, true)) {
+            for (reduced in listOf(false, true)) {
+                assertFalse(progressiveBlurEnabled(supported, true, reduced))
+                assertFalse(progressiveTopScrimEnabled(supported, true, reduced))
+                val expected = supported && !reduced
+                assertEquals(expected, progressiveBlurEnabled(supported, false, reduced))
+                assertEquals(!expected, progressiveTopScrimEnabled(supported, false, reduced))
             }
         }
     }
