@@ -28,17 +28,17 @@
 ## 2. 与上游的关系（不冒充官方）
 
 - 本仓库是第三方**合规二改**，与上游作者 Huangder 不存在隶属、赞助或官方背书关系。
-- App 名称定为「随身书房」，`applicationId` 定为 `app.shufang.reader`（将在 M0 里程碑落实到代码）；不将 Lumi 名称、图标或宣传素材作为本产品品牌使用。
-- 保留上游 `namespace = com.huangder.lumibooks` 仅为减少无意义 diff 与保留来源署名；关于页将显著注明「基于 Lumi_Books（Copyright 2026 Huangder，Apache License 2.0）的合规二改」。
+- App 名称定为「随身书房」，`applicationId` 已落实为 `app.shufang.reader`（2026-12-20 品牌清理）；不将 Lumi 名称、图标或宣传素材作为本产品品牌使用。
+- 内部 Kotlin 包路径与 `namespace = com.huangder.lumibooks` 暂保留（JNI 符号、Hilt/Room 生成代码与 baseline profile 依赖），计划在 M0-2 于可编译 CI 环境一次原子重构；关于页已注明「基于 Lumi_Books（Copyright 2026 Huangder，Apache License 2.0）的合规二改」。
 
 ## 3. 已在本仓库内对上游快照做的结构调整
 
 > 完整清单与日期见 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md)。
 
-- 根目录 `README.md` 替换为本项目中文首页；`README.dev.*.md` / `README.en.md` 等上游多语言说明原样保留，供对照上游实现。
-- 移除上游站点部署与上游品牌模板：`.github/workflows/static.yml`、`.github/FUNDING.yml`、`.github/ISSUE_TEMPLATE/*`、`docs/CNAME`（上游域名）。上游 `docs/` 中的网站静态资源原样保留，仅作上游资料参考，不作为本产品宣传。
+- 根目录 `README.md` 替换为本项目中文首页；上游多语言说明（`README.dev.*.md` / `README.en.md` 等）已删除。
+- 移除上游站点部署与上游品牌模板：`.github/workflows/static.yml`、`.github/FUNDING.yml`、`.github/ISSUE_TEMPLATE/*`、`docs/CNAME`（上游域名）。2026-12-20 进一步清理上游官网 `docs/` 静态资源（保留本项目文档）。
 - 新增 `UPSTREAM.md`、`SHUFANG_MODIFICATIONS.md`、`docs/README.md`、本项目四份定稿开发文档，以及 `.github/workflows/` 门禁工作流。
-- 截至本基线阶段，**应用源码（`app/`、`third_party/`、`benchmark/`、Gradle 构建脚本）仍与上游基线逐字节一致**，M0 清理与换装尚未开始。
+- 2026-12-20 已完成应用 ID、用户可见品牌文案、资源与上游链接清理；源码级减负（MinerU、重玻璃、原生 Markdown 等）与内部包路径重构按 `docs/DEVELOPMENT_PLAN.md` 在 M0 完成，详见 `SHUFANG_MODIFICATIONS.md` §4。
 
 ## 4. 后续上游同步约定
 

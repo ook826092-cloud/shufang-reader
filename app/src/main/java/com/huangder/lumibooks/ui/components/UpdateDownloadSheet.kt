@@ -91,25 +91,13 @@ internal fun UpdateDownloadSheet(
                     textAlign = TextAlign.Center
                 )
             } else {
-                Row(
+                Text(
+                    text = "https://github.com/ook826092-cloud/shufang-reader/releases",
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(AppSpace.sm)
-                ) {
-                    val password = stringResource(R.string.app_update_download_code, "lumi")
-                    BackupDownloadButton(
-                        title = stringResource(R.string.app_update_download_baidu),
-                        detail = password,
-                        modifier = Modifier.weight(1f)
-                    ) { onOpenChannel("https://pan.baidu.com/s/1vDdFsoqQuuZlntUTUjssZw?pwd=lumi") }
-                    BackupDownloadButton(
-                        title = stringResource(R.string.app_update_download_lanzou),
-                        detail = password,
-                        modifier = Modifier.weight(1f)
-                    ) { onOpenChannel("https://wwaug.lanzoub.com/b0xxfmxvi") }
-                    BackupDownloadButton(title = "Gitee", modifier = Modifier.weight(1f)) {
-                        onOpenChannel("https://gitee.com/huangder/lumi_-books_-gitee")
-                    }
-                }
+                    color = AppColors.TextSecondary,
+                    fontSize = AppType.Caption,
+                    textAlign = TextAlign.Center
+                )
             }
         }
     }

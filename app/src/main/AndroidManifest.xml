@@ -320,7 +320,7 @@
                 <data android:pathPattern=".*\\.DOCX" />
             </intent-filter>
 
-            <!-- 在系统分享菜单中显示 LUMI，并支持一次导入一本或多本书 -->
+            <!-- 在系统分享菜单中显示「随身书房」，并支持一次导入一本或多本书 -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
                 <action android:name="android.intent.action.SEND_MULTIPLE" />

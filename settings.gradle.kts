@@ -16,7 +16,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "EBookReader"
+rootProject.name = "shufang-reader"
 include(":app")
 include(":benchmark")
 include(":third_party:subsampling-scale-image-view")

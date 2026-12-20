@@ -17,12 +17,12 @@
 | 项目 | 上游 | 随身书房 |
 |---|---|---|
 | 应用名称 | Lumi | 随身书房 |
-| `applicationId` | `com.huangder.lumibooks` | `app.shufang.reader`（M0 落实） |
-| `namespace` | `com.huangder.lumibooks` | 保留 `com.huangder.lumibooks`（减少无意义 diff，关于页署名来源） |
-| 商标/图标/宣传素材 | Lumi | 不使用上游商标；M0 更换图标与启动页，删除 Lumi 品牌文案 |
+| `applicationId` | `com.huangder.lumibooks` | `app.shufang.reader`（2026-12-20 已落实） |
+| `namespace` / Kotlin 包路径 | `com.huangder.lumibooks` | 暂保留，M0-2 一次原子重构（详见 `docs/DEVELOPMENT_PLAN.md` §5） |
+| 商标/图标/宣传素材 | Lumi | 已删除上游官网静态 `docs/`、多语种 README、赞助/QQ/官网/下载镜像链接；文案与字符串已全部换为「随身书房 / Shufang Reader」；图标与启动页换装排入 M0-5 |
 | 关于页署名 | — | 将注明「基于 Lumi_Books（Copyright 2026 Huangder，Apache License 2.0）的合规二改」 |
 
-> **当前阶段说明**：截至 2026-12-20 的「合规基线导入」阶段，上述品牌变更**仅完成规划与文档落盘**；`app/build.gradle.kts` 中的 `applicationId` 等源码仍是上游原值，将于 M0 统一修改并在此逐条登记。
+> **当前阶段说明**：2026-12-20 已完成「去上游品牌化清理」：`applicationId`、App 名、用户可见字符串（8 个语言区 + 8 个诊断版）、隐私/条款/许可 HTML、About/反馈/更新/赞助相关链接与文案已替换；详见 §4 当日第二条记录。源码级减负与内部包路径改名在 M0 里程碑完成。
 
 ## 3. 四象限改造计划（复用 / 替换 / 删除 / 新增）
 
@@ -80,6 +80,23 @@
 - 已配置 `SIGNING_KEYSTORE_BASE64`（`lumen-release.jks` 的 Base64）。
 - `SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD`：签名说明文件明确写明 alias 与密码**不在**该签名文件包内，尚未配置，需由密钥持有人另行提供后写入 Secrets。**任何口令、别名值均未写入仓库或日志。**
 
+### 2026-12-20 · 去上游品牌化清理与开发计划入库
+
+- **应用标识**：`app/build.gradle.kts` 中 `applicationId` `com.huangder.lumibooks` → `app.shufang.reader`，`versionCode 19 → 1`，`versionName "2.4 Beta" → "0.1.0-m0"`；`settings.gradle.kts` `rootProject.name "EBookReader" → "shufang-reader"`。`namespace` 与 Kotlin 包路径暂留 `com.huangder.lumibooks`（禁止半吊子改名，留待 M0-2 原子重构）。Authority 使用 `${applicationId}.fileprovider`，随 `applicationId` 自动生效。
+- **字符串资源**：`app/src/main/res/values*/strings.xml`（8 语言区）与 `app/src/diagnostic/res/values*/strings.xml`（8 版）中 App 名改为「随身书房 / Shufang Reader」，全部用户可见 `Lumi` / `LUMI` / `LumiBooks` / `Lumi Books` 文案替换为「随身书房 / Shufang」；赞助、反馈、QQ 群等上游文案与「绘屿浮」署名已中和为待配置占位。全部 XML 经 `xml.etree.ElementTree` 校验合法。
+- **上游链接清理**：
+  - `FeedbackActivity.kt`：移除上游反馈二维码图与 `huangder.top` / QQ 频道链接，仅保留指向本仓库 Issues 的反馈入口。
+  - `SettingsDetailScreens.kt`：QQ 群 / Discussions / 上游仓库链接统一改为 `https://github.com/ook826092-cloud/shufang-reader`（及 `/issues`）。
+  - `UpdateChecker.kt`：更新配置源改为本仓库 `raw.githubusercontent.com/ook826092-cloud/shufang-reader/main/docs/app-config.json`（上游 `docs/app-config.json` 已删除，更新检查待 M0 配置）。
+  - `UpdateDownloadSheet.kt`：移除百度网盘 / 蓝奏云 / Gitee 上游下载镜像，仅保留本仓库 Releases 提示。
+  - `BundledPolicy.kt`：条款/隐私外链改指本仓库。
+  - `SponsorActivity.kt`：移除上游微信 / PayPal 收款码与赞赏名单展示入口（保留贡献者致谢与待配置说明）；不再跳转上游作者个人链接。
+  - `app/src/main/assets/html/{privacy,terms,licenses}.html` 与 `res/raw/replacement_regex_ai_prompt.txt`：品牌与联系方式替换为随身书房 / 本仓库 Issues；`licenses.html` 保留上游版权归属（Apache-2.0 要求）。
+- **冗余清理（116 个文件）**：删除上游官网 `docs/` 静态资源（`index.html`、`features.html`、`sponsor.html`、`fonts/`、`media/`、截图、`app-config.json`、`dictionaries/`、`捐赠.md`、上游研究 md 等）与根目录多语种 `README.{en,ja,ko}.md`、`README.dev.{md,en,ja,ko}.md`；仅保留 `docs/README.md`、4 份中文定稿文档与新增 `docs/DEVELOPMENT_PLAN.md`。
+- **新增** `docs/DEVELOPMENT_PLAN.md`：可执行开发计划（北极星、UI/体验铁律、阅读器浮层防透字死线、霞鹜文楷按需下载方案、M0–M3 里程碑与 PR 拆解、CI/CD 死线、待办与风险）。
+- **增强** `.github/scripts/check-baseline.sh`：新增 `DEVELOPMENT_PLAN.md` 存在性校验、`AndroidManifest.xml` / `res/xml/*.xml` / 全部 `strings.xml` 的 XML 合法性校验、用户可见资源品牌残留扫描（`Lumi*` / `huangder.top` 等）。
+- **未在本轮处理（已登记为 M0）**：MinerU 源码与字符串（53 文件）、`third_party:backdrop` / `haze` / 原生 Markdown 依赖与相关源码、`devdocs/` 上游技术参考、词典下载源 `catalog.json` 与 `DictionaryRepository` 上游地址、测试夹具中的上游 URL 字面量、图标与启动页品牌资源、内部包路径 `com.huangder.lumibooks`。所有 `LICENSE` / `NOTICE` / `NOTICE.txt` 原样未改。
+
 ### 待执行（M0 里程碑，尚未发生）
 
 - `applicationId` 改为 `app.shufang.reader`、App 名「随身书房」、更换图标与启动页品牌。
@@ -94,4 +111,5 @@
 | 日期 | 里程碑/PR | 改动类型（复用/替换/删除/新增） | 文件或目录 | 改动摘要与原因 | 涉及许可证/署名的变化 |
 |---|---|---|---|---|---|
 | 2026-12-20 | Baseline | 新增/替换/删除（文档与 CI） | 见 §4 | 仓库初始化与合规基线 | 无（`LICENSE` / `NOTICE` / `NOTICE.txt` 原样保留） |
+| 2026-12-20 | Brand cleanup | 替换/删除/新增 | 见 §4 第二条 | 去上游品牌化清理 + DEVELOPMENT_PLAN | 无（归属声明原样保留） |
 |  |  |  |  |  |  |

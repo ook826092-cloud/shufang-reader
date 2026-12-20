@@ -22,6 +22,7 @@ REQUIRED_FILES=(
   "docs/随身书房_Android_开发文档_资料索引.md"
   "docs/iOS_顶级阅读器_UI_设计与_Compose_落地档案.md"
   "docs/Android_Markdown_渲染方案对比调研_2026.md"
+  "docs/DEVELOPMENT_PLAN.md"
 )
 for f in "${REQUIRED_FILES[@]}"; do
   if [ -s "$f" ]; then
@@ -134,6 +135,88 @@ if hits:
     sys.exit(1)
 print(f"  OK   已扫描 {scanned} 个文本文件，未发现常见密钥泄露模式")
 PY
+
+echo "== 6. XML 语法校验（AndroidManifest / res/xml / strings.xml） =="
+python3 - <<'PY'
+import glob, sys, xml.etree.ElementTree as ET
+files = ["app/src/main/AndroidManifest.xml"] + sorted(glob.glob("app/src/main/res/xml/*.xml")) + sorted(glob.glob("app/src/**/strings.xml", recursive=True))
+bad = 0
+for path in files:
+    try:
+        ET.parse(path)
+    except Exception as exc:
+        print(f"::error::XML 语法不合法 {path}: {exc}", file=sys.stderr)
+        bad += 1
+if bad:
+    sys.exit(1)
+print(f"  OK   {len(files)} 个 XML 文件（Manifest / res/xml / strings.xml）语法合法")
+PY
+
+[ "$fail" -ne 0 ] && exit 1
+echo "== 7. 用户可见品牌残留扫描（随身书房 / Shufang Reader） =="
+python3 - <<'PY'
+import os, re, sys
+
+# 合规/归属保留与上游参考资料白名单（必须如实保留或仅作内部参考）
+WHITELIST_FILES = {
+    "LICENSE", "NOTICE", "NOTICE.txt", "UPSTREAM.md", "SHUFANG_MODIFICATIONS.md",
+    "app/src/main/assets/html/licenses.html",
+    "app/src/main/assets/dictionaries/catalog.json",
+}
+WHITELIST_PREFIXES = (
+    "docs/", "devdocs/", "third_party/", "tools/", ".github/",
+    "app/src/test/", "app/src/androidTest/", "app/src/release/generated/",
+    "app/src/main/cpp/",
+)
+# 只扫描用户可见资源与构建标识
+TARGETS = [
+    "app/build.gradle.kts", "settings.gradle.kts",
+    "app/src/main/AndroidManifest.xml",
+    "app/src/main/assets/html/privacy.html",
+    "app/src/main/assets/html/terms.html",
+    "app/src/main/res/raw/replacement_regex_ai_prompt.txt",
+] + sorted(__import__("glob").glob("app/src/main/res/values*/strings.xml")) \
+  + sorted(__import__("glob").glob("app/src/diagnostic/res/values*/strings.xml"))
+
+BANNED_TEXT = re.compile(r"Lumi_Books|Lumi Books|LumiBooks|\bLUMI\b|\bLumi\b|huangder\.top|huangder0104|qm\.qq\.com|pd\.qq\.com")
+BANNED_BUILD_APPLICATION_ID = re.compile(r"applicationId\s*=\s*\"com\.huangder\.lumibooks\"")
+hits = []
+for path in TARGETS:
+    if path in WHITELIST_FILES or path.startswith(WHITELIST_PREFIXES) or not os.path.isfile(path):
+        continue
+    text = open(path, encoding="utf-8", errors="ignore").read()
+    # Apache-2.0 归属声明中允许出现的上游名称（仅限该固定表述）
+    text = text.replace("基于 Lumi_Books 的合规二改", "").replace(
+        "上游 Lumi_Books：Copyright 2026 Huangder，Apache-2.0 归属保留", ""
+    )
+    if path.endswith("strings.xml"):
+        # 仅检查 string 节点的值，资源 key 中的 lumi 属于内部标识符
+        import xml.etree.ElementTree as ET
+        root = ET.parse(path).getroot()
+        for node in root.iter("string"):
+            value = "".join(node.itertext())
+            if BANNED_TEXT.search(value):
+                hits.append((path, node.attrib.get("name", "?"), value[:80]))
+                break
+    else:
+        if BANNED_TEXT.search(text) or BANNED_BUILD_APPLICATION_ID.search(text):
+            hits.append((path, "-", "brand/upstream residue"))
+if hits:
+    for path, name, detail in hits:
+        print(f"::error::品牌残留 {path} ({name}): {detail}", file=sys.stderr)
+    sys.exit(1)
+print(f"  OK   已扫描 {len(TARGETS)} 个用户可见资源/构建文件，未发现上游品牌残留")
+PY
+
+[ "$fail" -ne 0 ] && exit 1
+echo "== 8. 关键品牌口径校验 =="
+grep -q 'applicationId = "app.shufang.reader"' app/build.gradle.kts \
+  && ok "applicationId = app.shufang.reader" \
+  || err "app/build.gradle.kts 缺少 applicationId = app.shufang.reader"
+
+grep -q '随身书房' app/src/main/res/values/strings.xml \
+  && ok "默认 strings.xml 使用「随身书房」品牌" \
+  || err "默认 strings.xml 未使用「随身书房」品牌"
 
 if [ "$fail" -ne 0 ]; then
   echo "基线检查失败。" >&2

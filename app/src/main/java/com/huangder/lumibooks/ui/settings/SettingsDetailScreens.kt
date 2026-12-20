@@ -2529,7 +2529,7 @@ fun AboutDetail(viewModel: SettingsViewModel) {
         ActionRow(label = stringResource(R.string.official_qq_group)) {
             val opened = runCatching {
                 context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://qm.qq.com/q/pq77woweNG"))
+                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ook826092-cloud/shufang-reader/issues"))
                 )
             }.isSuccess
             if (!opened) {
@@ -2540,7 +2540,7 @@ fun AboutDetail(viewModel: SettingsViewModel) {
         ActionRow(label = stringResource(R.string.github_discussions)) {
             val opened = runCatching {
                 context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/huangder/Lumi_Books/discussions"))
+                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ook826092-cloud/shufang-reader/issues"))
                 )
             }.isSuccess
             if (!opened) {
@@ -2551,7 +2551,7 @@ fun AboutDetail(viewModel: SettingsViewModel) {
         ActionRow(label = stringResource(R.string.github_repository)) {
             val opened = runCatching {
                 context.startActivity(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/huangder/Lumi_Books"))
+                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/ook826092-cloud/shufang-reader"))
                 )
             }.isSuccess
             if (!opened) {

@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-blue)](https://developer.android.com)
 
-> **仓库当前状态（2026-12-20）**：处于 **M0 前的「合规基线导入」阶段**。仓库里的应用代码（`app/`、`third_party/`、`benchmark/` 与 Gradle 构建脚本）目前是上游 [huangder/Lumi_Books](https://github.com/huangder/Lumi_Books) 基线 commit `b9f734a9fd0b0497320144f2b961c2a0efa3fe5d` 的**原样快照**；本阶段已完成合规文件、开发文档入库以及 CI/CD 门禁骨架搭建。品牌变更、减负清理、Mochi UI 换装与三大独家功能将按 [`docs/`](docs/README.md) 中的 v1.0 开发文档在 M0–M3 落地，届时逐项登记到 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md)。
+> **仓库当前状态（2026-12-20）**：已完成 **去上游品牌化清理 + 可执行开发计划**。`applicationId` 已切换为 `app.shufang.reader`，App 名称、字符串资源、隐私/条款/许可页、反馈与更新链接全部改为「随身书房」体系；上游官网静态 `docs/` 资源、多语种 `README.*.md`、上游赞助/QQ/官网/下载镜像链接已移除；图标/启动页换装、MinerU 与重玻璃/原生 Markdown 等源码级减负、内部包路径改名按 [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) 在 M0–M3 推进，并逐项登记到 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md)。
 
 ---
 
@@ -25,8 +25,8 @@
 - 上游精确基线：commit [`b9f734a9fd0b0497320144f2b961c2a0efa3fe5d`](https://github.com/huangder/Lumi_Books/commit/b9f734a9fd0b0497320144f2b961c2a0efa3fe5d)（2026-12-17），拉取日期 2026-12-20；详见 [`UPSTREAM.md`](UPSTREAM.md)。
 - 上游根目录 `LICENSE`、`NOTICE`、`NOTICE.txt` **原样保留，未作删改**。上游 `NOTICE` 说明公开仓只含 base edition；本项目**不获取、不引用、不复原任何官方版闭源私有模块**。
 - 修改内容与四象限改动计划逐项登记在 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md)；新增第三方的许可将在 M0 建立 `NOTICE-SHUFANG.md` 并随包附带全文。
-- **品牌独立**：App 名称「随身书房」，`applicationId = app.shufang.reader`（M0 落实到代码）；不使用 Lumi 名称、图标、宣传素材冒充官方版。`namespace` 保留 `com.huangder.lumibooks` 以保留来源署名并减少无意义 diff。
-- 上游 `docs/` 目录中的网页静态资源与字体是上游基线的一部分，仅作上游资料参考，不用于本产品宣传。
+- **品牌独立**：App 名称「随身书房」，`applicationId = app.shufang.reader`（M0 落实到代码）；不使用 Lumi 名称、图标、宣传素材冒充官方版。`applicationId = app.shufang.reader` 已落实；内部 Kotlin 包路径与 `namespace` 暂保留 `com.huangder.lumibooks`（避免无 Gradle 环境下改名造成断裂），计划在 M0-2 一次性原子重构，详见 [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) §5。
+- 上游官网静态 `docs/` 资源已清理（仅保留本项目文档）；上游 `devdocs/` 技术文档保留作 M0 重构参考。
 
 ## 3. 核心特性与拍板口径
 
@@ -90,7 +90,7 @@
 | [`docs/iOS_顶级阅读器_UI_设计与_Compose_落地档案.md`](docs/iOS_顶级阅读器_UI_设计与_Compose_落地档案.md) | 145 张截图 / 45 个 App 的视觉调研、七大界面原语、三套 Token、Compose + WebView 落地蓝图 |
 | [`docs/Android_Markdown_渲染方案对比调研_2026.md`](docs/Android_Markdown_渲染方案对比调研_2026.md) | Markdown 渲染路线对比、混合双轨选型、许可证合规（AGPL 隔离）与证据索引 |
 
-上游开发资料（`README.dev.md`、`devdocs/design-spec.md`、`devdocs/reader-fluidity-validation.md`、`devdocs/original-layout-spreads.md`、`devdocs/STARTUP-DIAGNOSTIC.md`、`devdocs/technical-spec.md` 等）原样保留，M0 必读。
+上游多语种 README 与官网静态资源已清理；上游开发资料（`devdocs/design-spec.md`、`devdocs/reader-fluidity-validation.md`、`devdocs/original-layout-spreads.md`、`devdocs/STARTUP-DIAGNOSTIC.md`、`devdocs/technical-spec.md` 等）原样保留，M0 必读。
 
 ## 5. 接手 / 编译指南
 
@@ -118,7 +118,7 @@ shufang-reader/
 ├── SHUFANG_MODIFICATIONS.md          # 二改计划、品牌变更、改动记录
 ├── README.md                         # 本文件
 ├── docs/                             # 本项目定稿开发文档 + docs/README.md 索引
-│   └── （其余为上游 docs/ 站点静态资源，原样保留）
+│   └── DEVELOPMENT_PLAN.md         # 可执行开发计划（M0–M3）
 ├── devdocs/                          # 上游开发文档（M0 必读）
 ├── app/ benchmark/ gradle/ third_party/ tools/   # 上游基线源码（M0 起开始二改）
 └── .github/
@@ -135,7 +135,7 @@ shufang-reader/
 ### 6.1 静态检查门禁（必须 `needs:` 通过）
 
 - `.github/workflows/ci.yml` 的 `static-checks` job 是唯一门禁入口，在每次 `push`（`main`）与 `pull_request` 自动运行（同时作为 `workflow_call` 可复用工作流，供 `release.yml` 调用）：
-  - **当前（基线阶段）**：校验 `LICENSE`、`NOTICE`、`NOTICE.txt`、`UPSTREAM.md`、`SHUFANG_MODIFICATIONS.md`、`README.md`、`docs/` 存在且非空，校验上游许可标识，扫描常见密钥泄露模式（`ghp_` / `github_pat_` / `AKIA` / 私钥块等）。
+  - **当前**：校验 `LICENSE`、`NOTICE`、`NOTICE.txt`、`UPSTREAM.md`、`SHUFANG_MODIFICATIONS.md`、`README.md`、`docs/`（含 `DEVELOPMENT_PLAN.md`）存在且非空，校验上游许可标识与 XML 语法（`AndroidManifest.xml`、`res/xml/*.xml`、各 `strings.xml`），扫描品牌残留与常见密钥泄露模式。
   - **M0 清理完成后**：在同一个 `static-checks` 门禁内接入 JDK 17 与 `./gradlew lint test`（静态检查 + 单元测试），必须全绿。
 - **任何 APK 编译 job 必须通过 `needs:` 强依赖静态检查 / 单元测试 job（全部通过才能触发编译）。** `release.yml` 中 `build-release` job 已写死 `needs: static-checks`，且 `static-checks` 通过 `uses: ./.github/workflows/ci.yml` 复用同一门禁，禁止绕过或缩窄分支保护。
 

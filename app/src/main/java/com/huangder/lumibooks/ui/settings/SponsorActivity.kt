@@ -183,50 +183,16 @@ private fun SponsorPage(
 
         Spacer(Modifier.height(AppSpace.md))
 
-        SponsorPaymentTagSwitcher(
-            selectedPayment = selectedPayment,
-            onPaymentSelected = { paymentMethod = it.name },
-            modifier = Modifier.padding(horizontal = AppSpace.lg)
-        )
-
-        Spacer(Modifier.height(AppSpace.md))
-
-        // 二维码卡片
+        // 随身书房：上游赞助/收款码已移除，支持渠道待配置（见 docs/DEVELOPMENT_PLAN.md）
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = AppSpace.lg)
-                .shadow(12.dp, AppRoundedCornerShape(AppRadius.lg), ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
                 .clip(AppRoundedCornerShape(AppRadius.lg))
                 .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.lg))
                 .padding(AppSpace.lg),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // 二维码
-            Image(
-                painter = painterResource(
-                    id = if (selectedPayment == PaymentMethod.WECHAT) {
-                        R.drawable.donation_qr
-                    } else {
-                        R.drawable.paypal_donation_qr
-                    }
-                ),
-                contentDescription = stringResource(
-                    if (selectedPayment == PaymentMethod.WECHAT) {
-                        R.string.sponsor_wechat_qr_desc
-                    } else {
-                        R.string.sponsor_paypal_qr_desc
-                    }
-                ),
-                modifier = Modifier
-                    .size(220.dp)
-                    .clip(AppRoundedCornerShape(AppRadius.md)),
-                contentScale = ContentScale.Fit
-            )
-
-            Spacer(Modifier.height(AppSpace.md))
-
-            // 文案
             Text(
                 text = stringResource(R.string.sponsor_quote),
                 fontSize = AppType.Body,
@@ -234,41 +200,6 @@ private fun SponsorPage(
                 color = AppColors.TextPrimary,
                 textAlign = TextAlign.Center
             )
-            Text(
-                text = "( ^ - ^ )o 🍱\"",
-                fontSize = AppType.Caption,
-                color = AppColors.TextSecondary,
-                textAlign = TextAlign.Center
-            )
-
-            Spacer(Modifier.height(AppSpace.md))
-
-            // 绘屿浮的赞赏码
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp)
-                    .clip(AppRoundedCornerShape(AppRadius.capsule))
-                    .background(Color(0xFFD4A542))
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() }
-                    ) { /* 复制或分享 */ },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = stringResource(
-                        if (selectedPayment == PaymentMethod.WECHAT) {
-                            R.string.sponsor_code_label
-                        } else {
-                            R.string.sponsor_paypal_code_label
-                        }
-                    ),
-                    fontSize = AppType.Body,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White
-                )
-            }
         }
 
         Spacer(Modifier.height(AppSpace.lg))
@@ -285,11 +216,7 @@ private fun SponsorPage(
         DeveloperSection(
             contributors = contributors,
             onContributorClick = { contributor ->
-                val url = if (contributor.login.equals("huangder", ignoreCase = true)) {
-                    "https://xhslink.com/m/5AbhNhfh7hE"
-                } else {
-                    contributor.htmlUrl.ifBlank { "https://github.com/${contributor.login}" }
-                }
+                val url = contributor.htmlUrl.ifBlank { "https://github.com/${contributor.login}" }
                 openExternalLink(context, url)
             }
         )
@@ -477,7 +404,7 @@ private val fallbackContributors = listOf(
     Contributor(
         login = "huangder",
         avatarUrl = "https://avatars.githubusercontent.com/u/69392191?v=4",
-        htmlUrl = "https://github.com/huangder",
+        htmlUrl = "https://github.com/ook826092-cloud",
         contributions = 0
     ),
     Contributor(

@@ -14,7 +14,7 @@ val releaseStartupTrace = providers.gradleProperty("lumiStartupTrace")
     .map { it.toBooleanStrict() }
     .orElse(false)
 
-// The optional private checkout supplies the official edition. A public clone builds on its own.
+// 合规基线：仅构建 Apache-2.0 公开基线（不使用任何上游闭源/私有模块）。
 val forceOss = providers.gradleProperty("lumi.oss").map { it.toBooleanStrict() }.orElse(false)
 val premiumEdition = !forceOss.get() && file("src/premium/java").isDirectory
 // KSP/Hilt outputs must not survive a switch to a source set with fewer declarations.
@@ -41,11 +41,11 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.huangder.lumibooks"
+        applicationId = "app.shufang.reader"
         minSdk = 26
         targetSdk = 37
-        versionCode = 19
-        versionName = "2.4 Beta"
+        versionCode = 1
+        versionName = "0.1.0-m0"
 
         buildConfigField("boolean", "DIAGNOSTIC_BUILD", "false")
         buildConfigField("boolean", "STARTUP_TRACE_ENABLED", "false")

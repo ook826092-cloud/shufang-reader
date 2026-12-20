@@ -12,19 +12,19 @@ import java.net.URL
 /**
  * Remote notice and update checker.
  *
- * The app reads docs/app-config.json from the GitHub repository Raw URL at startup
+ * The app reads docs/app-config.json from this repository Raw URL at startup
  * or when the user manually checks for updates. This static file drives notice,
  * normal update, and forced update dialogs without a separate server.
  *
  * Config URL:
- * https://raw.githubusercontent.com/huangder/Lumi_Books/main/docs/app-config.json
+ * https://raw.githubusercontent.com/ook826092-cloud/shufang-reader/main/docs/app-config.json
  */
 object UpdateChecker {
 
     private const val TAG = "UpdateChecker"
 
     /** GitHub repository Raw config URL. Do not use a custom domain for mobile reliability. */
-    private const val CONFIG_URL = "https://raw.githubusercontent.com/huangder/Lumi_Books/main/docs/app-config.json"
+    private const val CONFIG_URL = "https://raw.githubusercontent.com/ook826092-cloud/shufang-reader/main/docs/app-config.json"
 
     /** Which release lines the user wants to be offered. */
     enum class Channel(val storageValue: String) {

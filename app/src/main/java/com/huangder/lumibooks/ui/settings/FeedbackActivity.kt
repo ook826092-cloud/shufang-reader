@@ -174,25 +174,19 @@ private fun FeedbackOverviewPage(onBack: () -> Unit) {
         )
         Spacer(Modifier.height(AppSpace.lg))
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.lg).shadow(12.dp, AppRoundedCornerShape(AppRadius.lg), ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow).clip(AppRoundedCornerShape(AppRadius.lg)).lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).padding(AppSpace.lg), horizontalAlignment = Alignment.CenterHorizontally) {
-            Image(painterResource(R.drawable.feedback_qr), stringResource(R.string.feedback_qr_desc), Modifier.size(220.dp).clip(AppRoundedCornerShape(AppRadius.md)), contentScale = ContentScale.Fit)
-            Spacer(Modifier.height(AppSpace.md))
             Text(stringResource(R.string.feedback_thanks), fontSize = AppType.Body, fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(AppSpace.lg))
         FeedbackLinksCard(
             links = listOf(
-                stringResource(R.string.feedback_website) to "huangder.top",
-                stringResource(R.string.feedback_github_issues) to stringResource(R.string.feedback_github_issues_desc),
-                stringResource(R.string.feedback_qq_channel) to stringResource(R.string.feedback_qq_channel_desc)
+                stringResource(R.string.feedback_github_issues) to "github.com/ook826092-cloud/shufang-reader/issues"
             ),
-            onClick = { index ->
+            onClick = {
                 openFeedbackUrl(
                     context,
                     listOf(
-                        "https://huangder.top",
-                        "https://github.com/huangder/Lumi_Books/issues",
-                        "https://pd.qq.com/s/29t6pms4a?b=9"
-                    )[index]
+                        "https://github.com/ook826092-cloud/shufang-reader/issues"
+                    )[0]
                 )
             }
         )
