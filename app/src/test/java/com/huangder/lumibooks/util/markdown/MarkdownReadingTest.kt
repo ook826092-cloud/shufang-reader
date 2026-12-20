@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import com.huangder.lumibooks.data.backup.PortableSnapshotManager
 import com.huangder.lumibooks.data.local.DataStoreManager
 import com.huangder.lumibooks.data.sync.SyncIdentityStore
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.tts.ExternalTtsTokenStore
 import com.huangder.lumibooks.translation.TranslationTokenStore
 import com.huangder.lumibooks.util.FileUtils
@@ -164,7 +163,7 @@ class MarkdownReadingTest {
             preferences.initializeBookLayoutMode(bookId, useDefaultRenderMode = false)
             assertEquals(EpubRenderMode.READER_LAYOUT, preferences.readerPreferences(bookId).first().renderMode)
             val manager = PortableSnapshotManager(context, db, preferences, SyncIdentityStore(db.syncStateDao()),
-                MineruTokenStore(context), ExternalTtsTokenStore(context), TranslationTokenStore(context))
+                ExternalTtsTokenStore(context), TranslationTokenStore(context))
             val state = manager.capture(includeBookFiles = false)
             manager.apply(state.snapshot, emptyMap(), replace = false, replaceAssetDirectories = false)
             assertEquals(original.path, db.bookDao().getBookById(bookId)?.sourceUri)

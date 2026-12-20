@@ -8,7 +8,6 @@ import com.huangder.lumibooks.data.local.entity.AnnotationTagEntity
 import com.huangder.lumibooks.data.local.entity.TagEntity
 import com.huangder.lumibooks.data.local.entity.TagGroupEntity
 import com.huangder.lumibooks.data.sync.SyncIdentityStore
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.translation.TranslationTokenStore
 import com.huangder.lumibooks.tts.ExternalTtsTokenStore
 import kotlinx.coroutines.runBlocking
@@ -27,7 +26,7 @@ class PortableTagGroupPersistenceTest {
         val context = RuntimeEnvironment.getApplication()
         val db = Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build()
         val manager = PortableSnapshotManager(context, db, DataStoreManager(context), SyncIdentityStore(db.syncStateDao()),
-            MineruTokenStore(context), ExternalTtsTokenStore(context), TranslationTokenStore(context))
+            ExternalTtsTokenStore(context), TranslationTokenStore(context))
         try {
             db.tagGroupDao().upsertGroups(listOf(TagGroupEntity("g", "book", "Shelf", "shelf", 10),
                 TagGroupEntity("a", "annotation", "Review", "review", 10)))

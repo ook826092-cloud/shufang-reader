@@ -9,7 +9,6 @@ import com.huangder.lumibooks.data.repository.BookRepositoryImpl
 import com.huangder.lumibooks.domain.model.Book
 import com.huangder.lumibooks.domain.model.BookFormat
 import com.huangder.lumibooks.domain.model.WebdavConfig
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.translation.TranslationTokenStore
 import com.huangder.lumibooks.tts.ExternalTtsTokenStore
 import kotlinx.coroutines.runBlocking
@@ -73,7 +72,7 @@ class WebdavBookDeletionTest {
             val books = BookRepositoryImpl(db.bookDao(), db.syncStateDao(), identityStore)
             val snapshots = PortableSnapshotManager(
                 context, db, DataStoreManager(context), identityStore,
-                MineruTokenStore(context), ExternalTtsTokenStore(context), TranslationTokenStore(context)
+                ExternalTtsTokenStore(context), TranslationTokenStore(context)
             )
             val stale = Book(
                 "deleted", "Deleted book", "Author", "", null, BookFormat.EPUB,

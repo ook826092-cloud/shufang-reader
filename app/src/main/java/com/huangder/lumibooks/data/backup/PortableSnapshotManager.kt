@@ -13,7 +13,6 @@ import com.huangder.lumibooks.data.local.entity.AnnotationTagEntity
 import com.huangder.lumibooks.domain.model.AnnotationTags
 import com.huangder.lumibooks.data.sync.SyncIdentityStore
 import com.huangder.lumibooks.edition.EditionActivityObserver
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.tts.ExternalTtsTokenStore
 import com.huangder.lumibooks.util.BookFileAccess
 import com.huangder.lumibooks.util.FileUtils
@@ -46,7 +45,6 @@ class PortableSnapshotManager internal constructor(
     private val database: AppDatabase,
     private val dataStoreManager: DataStoreManager,
     private val syncIdentityStore: SyncIdentityStore,
-    private val mineruTokenStore: MineruTokenStore,
     private val externalTtsTokenStore: ExternalTtsTokenStore,
     private val translationTokenStore: com.huangder.lumibooks.translation.TranslationTokenStore,
     private val beforeApply: suspend () -> Unit = {}
@@ -56,11 +54,10 @@ class PortableSnapshotManager internal constructor(
         database: AppDatabase,
         dataStoreManager: DataStoreManager,
         syncIdentityStore: SyncIdentityStore,
-        mineruTokenStore: MineruTokenStore,
         externalTtsTokenStore: ExternalTtsTokenStore,
         translationTokenStore: com.huangder.lumibooks.translation.TranslationTokenStore,
         activityObserver: EditionActivityObserver
-    ) : this(context, database, dataStoreManager, syncIdentityStore, mineruTokenStore,
+    ) : this(context, database, dataStoreManager, syncIdentityStore,
         externalTtsTokenStore, translationTokenStore, beforeApply = activityObserver::prepare)
 
     internal suspend fun capturePersonalDictionary() = database.personalDictionaryDao().getAll()
@@ -404,7 +401,6 @@ class PortableSnapshotManager internal constructor(
     }
 
     private suspend fun disableServicesWithoutCredentials() {
-        if (!mineruTokenStore.hasToken()) dataStoreManager.saveMineruMode("disabled")
         if (!externalTtsTokenStore.hasToken()) dataStoreManager.disableExternalTts()
         val translationSettings = dataStoreManager.translationSettings.first()
         if (!translationTokenStore.hasToken(translationSettings.credentialScope)) {

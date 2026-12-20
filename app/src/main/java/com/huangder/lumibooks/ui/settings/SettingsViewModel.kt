@@ -50,10 +50,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
-import com.huangder.lumibooks.mineru.MineruConfig
-import com.huangder.lumibooks.mineru.MineruApiException
-import com.huangder.lumibooks.mineru.MineruManualImportManager
-import com.huangder.lumibooks.mineru.MineruMode
 import com.huangder.lumibooks.tts.ExternalTtsConfig
 import com.huangder.lumibooks.tts.ExternalTtsAudioCache
 import com.huangder.lumibooks.tts.ExternalTtsEndpointValidator
@@ -67,7 +63,6 @@ import com.huangder.lumibooks.tts.TtsEngine
 import com.huangder.lumibooks.tts.TtsProviderSelection
 import com.huangder.lumibooks.tts.FloatingSubtitleSettings
 import com.huangder.lumibooks.service.FloatingSubtitleOverlayController
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.data.backup.BackupArchiveManager
 import com.huangder.lumibooks.util.parser.TxtTocRule
 import com.huangder.lumibooks.util.parser.TxtTocRuleImportResult
@@ -79,12 +74,10 @@ import com.huangder.lumibooks.domain.model.HighlightRule
 class SettingsViewModel @Inject constructor(
     private val dataStoreManager: DataStoreManager,
     private val bookRepository: BookRepository,
-    private val mineruTokenStore: MineruTokenStore,
     private val externalTtsTokenStore: ExternalTtsTokenStore,
     private val externalTtsEngine: ExternalTtsEngine,
     private val ttsEngine: TtsEngine,
     private val ttsController: TtsController,
-    private val mineruManualImportManager: MineruManualImportManager,
     private val externalTtsAudioCache: ExternalTtsAudioCache,
     private val webdavSyncManager: com.huangder.lumibooks.data.sync.WebdavSyncManager,
     private val webdavTokenStore: com.huangder.lumibooks.data.local.WebdavTokenStore,
@@ -457,19 +450,6 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             dataStoreManager.splashEnabled.collectLatest { enabled ->
                 _uiState.value = _uiState.value.copy(splashEnabled = enabled)
-            }
-        }
-        viewModelScope.launch {
-            dataStoreManager.mineruMode.collectLatest { mode ->
-                _uiState.value = _uiState.value.copy(
-                    mineruMode = MineruMode.fromKey(mode).key,
-                    mineruHasToken = mineruTokenStore.hasToken()
-                )
-            }
-        }
-        viewModelScope.launch {
-            dataStoreManager.mineruConsentVersion.collectLatest { version ->
-                _uiState.value = _uiState.value.copy(mineruConsentVersion = version)
             }
         }
         viewModelScope.launch {
@@ -996,67 +976,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    fun enableMineru(mode: MineruMode, token: String? = null, acceptConsent: Boolean = false) {
-        require(mode != MineruMode.DISABLED)
-        viewModelScope.launch(Dispatchers.IO) {
-            if (mode == MineruMode.PRECISE) {
-                val normalizedToken = token?.trim().orEmpty()
-                if (normalizedToken.isNotEmpty()) {
-                    mineruTokenStore.save(normalizedToken)
-                }
-                if (!mineruTokenStore.hasToken()) return@launch
-            }
-            if (acceptConsent) {
-                dataStoreManager.acceptMineruConsent(MineruConfig.CONSENT_VERSION)
-            }
-            dataStoreManager.saveMineruMode(mode.key)
-            _uiState.value = _uiState.value.copy(
-                mineruMode = mode.key,
-                mineruConsentVersion = if (acceptConsent) {
-                    MineruConfig.CONSENT_VERSION
-                } else {
-                    _uiState.value.mineruConsentVersion
-                },
-                mineruHasToken = mineruTokenStore.hasToken()
-            )
-        }
-    }
-
-    fun disableMineru(clearToken: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
-            if (clearToken) mineruTokenStore.clear()
-            dataStoreManager.disableMineru()
-            _uiState.value = _uiState.value.copy(
-                mineruMode = MineruMode.DISABLED.key,
-                mineruConsentVersion = 0,
-                mineruHasToken = mineruTokenStore.hasToken()
-            )
-        }
-    }
-
-    fun clearMineruToken() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val wasPrecise = _uiState.value.mineruMode == MineruMode.PRECISE.key
-            mineruTokenStore.clear()
-            if (wasPrecise) {
-                dataStoreManager.disableMineru()
-            }
-            _uiState.value = _uiState.value.copy(
-                mineruMode = if (wasPrecise) {
-                    MineruMode.DISABLED.key
-                } else {
-                    _uiState.value.mineruMode
-                },
-                mineruConsentVersion = if (wasPrecise) {
-                    0
-                } else {
-                    _uiState.value.mineruConsentVersion
-                },
-                mineruHasToken = false
-            )
-        }
-    }
-
     // ─── 外部 TTS 听书 ───
 
     fun updateExternalTtsDraft(settings: ExternalTtsSettings) {
@@ -1155,35 +1074,6 @@ class SettingsViewModel @Inject constructor(
             }
             withContext(Dispatchers.Main) {
                 Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-            }
-        }
-    }
-
-    fun importManualMineruResult(uri: Uri) {
-        if (_uiState.value.mineruManualImporting) return
-        _uiState.value = _uiState.value.copy(mineruManualImporting = true)
-        viewModelScope.launch {
-            try {
-                val result = mineruManualImportManager.importStandalone(
-                    uri = uri,
-                    fallbackTitle = context.getString(R.string.mineru_manual_default_title),
-                    author = context.getString(R.string.book_author_unknown)
-                )
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.mineru_manual_import_success, result.title),
-                    Toast.LENGTH_LONG
-                ).show()
-            } catch (error: MineruApiException) {
-                val message = when (error.kind) {
-                    MineruApiException.Kind.FILE_LIMIT -> R.string.mineru_manual_import_too_large
-                    else -> R.string.mineru_manual_import_invalid
-                }
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-            } catch (_: Throwable) {
-                Toast.makeText(context, R.string.mineru_manual_import_failed, Toast.LENGTH_LONG).show()
-            } finally {
-                _uiState.value = _uiState.value.copy(mineruManualImporting = false)
             }
         }
     }

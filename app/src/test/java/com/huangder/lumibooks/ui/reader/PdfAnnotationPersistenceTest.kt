@@ -9,7 +9,6 @@ import com.huangder.lumibooks.data.local.database.AppDatabase
 import com.huangder.lumibooks.data.repository.ReadingRepositoryImpl
 import com.huangder.lumibooks.data.sync.SyncIdentityStore
 import com.huangder.lumibooks.domain.model.Note
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.translation.TranslationTokenStore
 import com.huangder.lumibooks.tts.ExternalTtsTokenStore
 import kotlinx.coroutines.flow.first
@@ -32,7 +31,7 @@ class PdfAnnotationPersistenceTest {
         fun repository() = ReadingRepositoryImpl(db.readingRecordDao(), db.bookmarkDao(), db.noteDao(),
             db.syncStateDao(), SyncIdentityStore(db.syncStateDao()), db)
         fun manager() = PortableSnapshotManager(context, db, preferences, SyncIdentityStore(db.syncStateDao()),
-            MineruTokenStore(context), ExternalTtsTokenStore(context), TranslationTokenStore(context))
+            ExternalTtsTokenStore(context), TranslationTokenStore(context))
         val model = buildPdfTextPage(3, "portable-file", (0..5).map { index ->
             val x = 0.1f + index * 0.02f
             PdfPositionedText(('a' + index).toString(), PdfTextQuad(listOf(

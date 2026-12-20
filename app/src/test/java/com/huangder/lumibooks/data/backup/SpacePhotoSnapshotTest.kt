@@ -6,7 +6,6 @@ import com.huangder.lumibooks.data.local.DataStoreManager
 import com.huangder.lumibooks.data.local.database.AppDatabase
 import com.huangder.lumibooks.data.local.entity.SpaceWallItemEntity as Item
 import com.huangder.lumibooks.data.sync.SyncIdentityStore
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.translation.TranslationTokenStore
 import com.huangder.lumibooks.tts.ExternalTtsTokenStore
 import java.io.File
@@ -34,7 +33,7 @@ class SpacePhotoSnapshotTest {
             val settings = DataStoreManager(app)
             val identity = SyncIdentityStore(db.syncStateDao())
             val manager = PortableSnapshotManager(app, db, settings, identity,
-                MineruTokenStore(app), ExternalTtsTokenStore(app), TranslationTokenStore(app))
+                ExternalTtsTokenStore(app), TranslationTokenStore(app))
             val photo = Item("p", Item.TYPE_STICKER, x = 0f, y = 0f, rotation = 0f, z = 0, createdAt = 1L,
                 styleJson = """{"file":"$SPACE_PHOTO_DIR/pinned.webp"}""")
             db.spaceWallDao().upsertAll(listOf(photo))
@@ -74,7 +73,7 @@ class SpacePhotoSnapshotTest {
         file.writeBytes(byteArrayOf(1, 2, 3, 4))
         try {
             val manager = PortableSnapshotManager(app, db, DataStoreManager(app), SyncIdentityStore(db.syncStateDao()),
-                MineruTokenStore(app), ExternalTtsTokenStore(app), TranslationTokenStore(app))
+                ExternalTtsTokenStore(app), TranslationTokenStore(app))
             val photo = Item("p", Item.TYPE_STICKER, x = 0f, y = 0f, rotation = 0f, z = 0, createdAt = 1L,
                 styleJson = """{"file":"$SPACE_PHOTO_DIR/sample.webp"}""")
             db.spaceWallDao().upsertAll(listOf(photo, photo.copy(id = "copy")))

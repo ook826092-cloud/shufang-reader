@@ -18,7 +18,6 @@ import com.huangder.lumibooks.domain.model.ReaderLayoutTarget
 import com.huangder.lumibooks.domain.model.ReaderThemeSettings
 import com.huangder.lumibooks.domain.model.ReaderThemeSuites
 import com.huangder.lumibooks.domain.model.WebdavConfig
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.translation.TranslationTokenStore
 import com.huangder.lumibooks.tts.ExternalTtsTokenStore
 import kotlinx.coroutines.flow.first
@@ -214,7 +213,7 @@ class WebdavReaderThemeSyncTest {
         val prefs = DataStoreManager(context)
         var beforeApply: suspend () -> Unit = {}
         val manager = PortableSnapshotManager(
-            context, db, prefs, SyncIdentityStore(db.syncStateDao()), MineruTokenStore(context),
+            context, db, prefs, SyncIdentityStore(db.syncStateDao()),
             ExternalTtsTokenStore(context), TranslationTokenStore(context), beforeApply = { beforeApply() }
         )
         val sync = WebdavPortableStateSync(context, WebdavClient(), manager)

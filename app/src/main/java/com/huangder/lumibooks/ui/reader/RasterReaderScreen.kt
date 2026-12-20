@@ -189,8 +189,6 @@ import com.huangder.lumibooks.domain.model.PageRenderMode
 import com.huangder.lumibooks.pdfconversion.PdfConversionContract
 import com.huangder.lumibooks.pdfconversion.PdfConversionEngine
 import com.huangder.lumibooks.pdfconversion.PdfConversionState
-import com.huangder.lumibooks.mineru.MineruMode
-import com.huangder.lumibooks.ui.settings.DetailActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -454,14 +452,11 @@ private enum class PdfPagerAxis {
 private sealed interface PdfConversionSheet {
     data class Confirm(val replaceExisting: Boolean = false) : PdfConversionSheet
     data class Existing(val convertedBookId: String) : PdfConversionSheet
-    data class MineruNotConfigured(val replaceExisting: Boolean) : PdfConversionSheet
-    data class MineruManual(val replaceExisting: Boolean) : PdfConversionSheet
     data object Progress : PdfConversionSheet
     data class Completed(
         val convertedBookId: String,
         val textPages: Int,
-        val totalPages: Int,
-        val manualImport: Boolean = false
+        val totalPages: Int
     ) : PdfConversionSheet
     data object Cancel : PdfConversionSheet
     data class Failure(val errorCode: String) : PdfConversionSheet
@@ -503,7 +498,6 @@ fun RasterReaderScreen(
     }
     val notes by viewModel.notes.collectAsState()
     val conversionState by viewModel.pdfConversionState.collectAsState()
-    val mineruMode by viewModel.mineruMode.collectAsState()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val activity = context as? MainActivity
@@ -576,8 +570,6 @@ fun RasterReaderScreen(
         enabled = !isAnySheetOpen,
         onBack = exitReader
     )
-    var pendingReplaceAfterMineruSettings by remember { mutableStateOf(false) }
-    var pendingManualReplace by remember { mutableStateOf(false) }
     var observedActiveConversion by remember { mutableStateOf(false) }
     var pendingModePage by remember { mutableStateOf<Int?>(null) }
     val eInkMode = LocalEInkMode.current || uiState.eInkModeEnabled
@@ -603,25 +595,10 @@ fun RasterReaderScreen(
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
-    val mineruSettingsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
-        conversionSheet = PdfConversionSheet.Confirm(pendingReplaceAfterMineruSettings)
-    }
-    val manualResultPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.OpenDocument()
-    ) { uri ->
-        if (uri != null) {
-            observedActiveConversion = true
-            conversionSheet = PdfConversionSheet.Progress
-            viewModel.importManualMineruResult(uri, pendingManualReplace)
-        }
-    }
 
     fun startConversion(
         replaceExisting: Boolean,
-        engine: PdfConversionEngine,
-        selectedMineruMode: MineruMode = MineruMode.DISABLED
+        engine: PdfConversionEngine
     ) {
         observedActiveConversion = true
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -632,7 +609,7 @@ fun RasterReaderScreen(
                 notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
-        viewModel.startPdfConversion(replaceExisting, engine, selectedMineruMode)
+        viewModel.startPdfConversion(replaceExisting, engine)
     }
 
     LaunchedEffect(conversionState) {
@@ -643,8 +620,7 @@ fun RasterReaderScreen(
                     conversionSheet = PdfConversionSheet.Completed(
                         convertedBookId = state.bookId,
                         textPages = state.textPages,
-                        totalPages = state.totalPages,
-                        manualImport = state.manualImport
+                        totalPages = state.totalPages
                     )
                     observedActiveConversion = false
                 }
@@ -2380,62 +2356,11 @@ fun RasterReaderScreen(
                 conversionState = conversionState,
                 onDismiss = { conversionSheet = null },
                 onSheetChange = { conversionSheet = it },
-                mineruMode = mineruMode,
                 onStartLocal = { replaceExisting ->
                     startConversion(
                         replaceExisting = replaceExisting,
                         engine = PdfConversionEngine.LOCAL
                     )
-                },
-                onStartMineru = { replaceExisting, selectedMode ->
-                    startConversion(
-                        replaceExisting = replaceExisting,
-                        engine = PdfConversionEngine.MINERU,
-                        selectedMineruMode = selectedMode
-                    )
-                },
-                onOpenMineruSettings = { replaceExisting ->
-                    pendingReplaceAfterMineruSettings = replaceExisting
-                    runCatching {
-                        mineruSettingsLauncher.launch(
-                            android.content.Intent(context, DetailActivity::class.java)
-                                .putExtra("category", "mineru")
-                        )
-                    }.onFailure {
-                        Toast.makeText(
-                            context,
-                            R.string.pdf_convert_error_mineru_not_configured,
-                            Toast.LENGTH_LONG
-                        ).show()
-                    }
-                },
-                onOpenMineruWebsite = {
-                    runCatching {
-                        context.startActivity(
-                            android.content.Intent(
-                                android.content.Intent.ACTION_VIEW,
-                                android.net.Uri.parse(com.huangder.lumibooks.mineru.MineruConfig.MANUAL_WEB_URL)
-                            )
-                        )
-                    }.onFailure {
-                        Toast.makeText(context, R.string.network_error, Toast.LENGTH_LONG).show()
-                    }
-                },
-                onPickManualResult = { replaceExisting ->
-                    pendingManualReplace = replaceExisting
-                    runCatching {
-                        manualResultPicker.launch(
-                            arrayOf(
-                                "application/zip",
-                                "application/x-zip-compressed",
-                                "text/markdown",
-                                "text/plain",
-                                "application/octet-stream"
-                            )
-                        )
-                    }.onFailure {
-                        Toast.makeText(context, R.string.mineru_manual_import_failed, Toast.LENGTH_LONG).show()
-                    }
                 },
                 onOpenExisting = openBookFromReader,
                 onCancelConversion = viewModel::cancelPdfConversion,
@@ -3271,12 +3196,7 @@ private fun PdfConversionBottomSheet(
     conversionState: PdfConversionState,
     onDismiss: () -> Unit,
     onSheetChange: (PdfConversionSheet) -> Unit,
-    mineruMode: MineruMode,
     onStartLocal: (Boolean) -> Unit,
-    onStartMineru: (Boolean, MineruMode) -> Unit,
-    onOpenMineruSettings: (Boolean) -> Unit,
-    onOpenMineruWebsite: () -> Unit,
-    onPickManualResult: (Boolean) -> Unit,
     onOpenExisting: (String) -> Unit,
     onCancelConversion: () -> Unit,
     onStayPdf: () -> Unit,
@@ -3380,93 +3300,9 @@ private fun PdfConversionBottomSheet(
                                     onSheetChange(PdfConversionSheet.Progress)
                                 }
                             )
-                            PdfConversionMethodButton(
-                                icon = AppIcons.CloudArrowUp,
-                                title = stringResource(R.string.pdf_convert_mineru_title),
-                                description = if (mineruMode == MineruMode.DISABLED) {
-                                    stringResource(R.string.pdf_convert_mineru_not_configured_short)
-                                } else {
-                                    stringResource(
-                                        R.string.pdf_convert_mineru_mode_description,
-                                        if (mineruMode == MineruMode.AGENT) {
-                                            stringResource(R.string.mineru_mode_agent_short)
-                                        } else {
-                                            stringResource(R.string.mineru_mode_precise_short)
-                                        }
-                                    )
-                                },
-                                cloud = true,
-                                onClick = {
-                                    if (mineruMode == MineruMode.DISABLED) {
-                                        onSheetChange(
-                                            PdfConversionSheet.MineruNotConfigured(
-                                                currentSheet.replaceExisting
-                                            )
-                                        )
-                                    } else {
-                                        onStartMineru(currentSheet.replaceExisting, mineruMode)
-                                        onSheetChange(PdfConversionSheet.Progress)
-                                    }
-                                }
-                            )
-                            PdfConversionMethodButton(
-                                icon = AppIcons.File,
-                                title = stringResource(R.string.pdf_convert_mineru_manual_title),
-                                description = stringResource(R.string.pdf_convert_mineru_manual_description),
-                                cloud = true,
-                                onClick = {
-                                    onSheetChange(
-                                        PdfConversionSheet.MineruManual(currentSheet.replaceExisting)
-                                    )
-                                }
-                            )
                             PdfSheetButton(
                                 label = stringResource(R.string.cancel),
                                 onClick = { closeThen() }
-                            )
-                        }
-                        is PdfConversionSheet.MineruNotConfigured -> {
-                            PdfSheetText(
-                                title = stringResource(R.string.pdf_convert_mineru_not_configured_title),
-                                message = stringResource(R.string.pdf_convert_mineru_not_configured_body)
-                            )
-                            PdfSheetButton(
-                                label = stringResource(R.string.pdf_convert_go_to_mineru_settings),
-                                primary = true,
-                                onClick = {
-                                    closeThen { onOpenMineruSettings(currentSheet.replaceExisting) }
-                                }
-                            )
-                            PdfSheetButton(
-                                label = stringResource(R.string.cancel),
-                                onClick = { closeThen() }
-                            )
-                        }
-                        is PdfConversionSheet.MineruManual -> {
-                            PdfSheetText(
-                                title = stringResource(R.string.pdf_convert_mineru_manual_sheet_title),
-                                message = stringResource(R.string.pdf_convert_mineru_manual_sheet_body)
-                            )
-                            PdfConversionMethodButton(
-                                icon = AppIcons.Globe,
-                                title = stringResource(R.string.mineru_manual_open_website),
-                                description = stringResource(R.string.pdf_convert_mineru_manual_website_hint),
-                                cloud = true,
-                                onClick = onOpenMineruWebsite
-                            )
-                            PdfConversionMethodButton(
-                                icon = AppIcons.File,
-                                title = stringResource(R.string.mineru_manual_import_result),
-                                description = stringResource(R.string.pdf_convert_mineru_manual_import_hint),
-                                onClick = { onPickManualResult(currentSheet.replaceExisting) }
-                            )
-                            PdfSheetButton(
-                                label = stringResource(R.string.back),
-                                onClick = {
-                                    onSheetChange(
-                                        PdfConversionSheet.Confirm(currentSheet.replaceExisting)
-                                    )
-                                }
                             )
                         }
                         is PdfConversionSheet.Existing -> {
@@ -3502,15 +3338,11 @@ private fun PdfConversionBottomSheet(
                         is PdfConversionSheet.Completed -> {
                             PdfSheetText(
                                 title = stringResource(R.string.pdf_convert_complete_title),
-                                message = if (currentSheet.manualImport) {
-                                    stringResource(R.string.pdf_convert_mineru_manual_complete_body)
-                                } else {
-                                    stringResource(
-                                        R.string.pdf_convert_complete_body,
-                                        currentSheet.textPages,
-                                        currentSheet.totalPages
-                                    )
-                                }
+                                message = stringResource(
+                                    R.string.pdf_convert_complete_body,
+                                    currentSheet.textPages,
+                                    currentSheet.totalPages
+                                )
                             )
                             PdfSheetButton(
                                 label = stringResource(R.string.pdf_convert_open_result),
@@ -3632,13 +3464,7 @@ private fun androidx.compose.foundation.layout.ColumnScope.PdfConversionProgress
 ) {
     val progress = running?.progress?.coerceIn(0, 100) ?: 0
     Text(
-        text = stringResource(
-            if (running?.manualImport == true) {
-                R.string.pdf_convert_mineru_manual_progress_title
-            } else {
-                R.string.pdf_convert_progress_title
-            }
-        ),
+        text = stringResource(R.string.pdf_convert_progress_title),
         fontSize = AppType.Section,
         fontWeight = FontWeight.Bold,
         fontFamily = resolveAppFontFamily(KaiTi),
@@ -3730,18 +3556,6 @@ private fun pdfConversionErrorResource(errorCode: String): Int {
         PdfConversionContract.ERROR_ENCRYPTED -> R.string.pdf_convert_error_encrypted
         PdfConversionContract.ERROR_FILE_MISSING -> R.string.pdf_convert_error_file_missing
         PdfConversionContract.ERROR_STORAGE -> R.string.pdf_convert_error_storage
-        PdfConversionContract.ERROR_MINERU_NOT_CONFIGURED -> R.string.pdf_convert_error_mineru_not_configured
-        PdfConversionContract.ERROR_MINERU_FILE_LIMIT -> R.string.pdf_convert_error_mineru_file_limit
-        PdfConversionContract.ERROR_MINERU_PAGE_LIMIT -> R.string.pdf_convert_error_mineru_page_limit
-        PdfConversionContract.ERROR_MINERU_AUTH -> R.string.pdf_convert_error_mineru_auth
-        PdfConversionContract.ERROR_MINERU_RATE_LIMIT -> R.string.pdf_convert_error_mineru_rate_limit
-        PdfConversionContract.ERROR_MINERU_NETWORK -> R.string.pdf_convert_error_mineru_network
-        PdfConversionContract.ERROR_MINERU_UPLOAD -> R.string.pdf_convert_error_mineru_upload
-        PdfConversionContract.ERROR_MINERU_SERVICE -> R.string.pdf_convert_error_mineru_service
-        PdfConversionContract.ERROR_MINERU_RESULT -> R.string.pdf_convert_error_mineru_result
-        PdfConversionContract.ERROR_MINERU_MANUAL_FORMAT -> R.string.pdf_convert_error_mineru_manual_format
-        PdfConversionContract.ERROR_MINERU_MANUAL_TOO_LARGE -> R.string.pdf_convert_error_mineru_manual_too_large
-        PdfConversionContract.ERROR_MINERU_MANUAL_IMPORT -> R.string.pdf_convert_error_mineru_manual_import
         else -> R.string.pdf_convert_error_unknown
     }
 }

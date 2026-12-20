@@ -109,11 +109,6 @@ data class SettingsUiState(
     val splashEnabled: Boolean = true,
     val readerTheme: String = "day",       // "day" / "night" / "sepia" / "green"
 
-    // MinerU 第三方云解析
-    val mineruMode: String = "disabled",   // "disabled" / "agent" / "precise"
-    val mineruConsentVersion: Int = 0,
-    val mineruHasToken: Boolean = false,
-
     // 外部 TTS 听书
     val externalTtsSettings: com.huangder.lumibooks.tts.ExternalTtsSettings = com.huangder.lumibooks.tts.ExternalTtsSettings(),
     val externalTtsHasToken: Boolean = false,
@@ -125,7 +120,6 @@ data class SettingsUiState(
     val ttsProviderSelection: com.huangder.lumibooks.tts.TtsProviderSelection =
         com.huangder.lumibooks.tts.TtsProviderSelection.SystemDefault,
     val installedTtsEngines: List<com.huangder.lumibooks.tts.InstalledTtsEngine> = emptyList(),
-    val mineruManualImporting: Boolean = false,
 
     // 语言
     val appLanguage: String = "system",    // "system" / "zh-CN" / "zh-TW" / "zh-HK" / "zh-MO" / "ko" / "ja" / "en"

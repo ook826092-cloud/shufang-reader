@@ -17,10 +17,11 @@
 | UI 主力 | `io.github.feice11:mochi-compose:0.6.6`（`mochi-icons` / `mochi-ios` 同版锁定）+ Jetpack Compose M3E 底座；`miuix` 仅辅助后备 |
 | 色彩铁律 | 纯白 `#FFFFFF` / 冷灰白 `#F2F2F7` / OLED `#000000`；**严禁米黄、暖黄、灰纸壳、陶土红** |
 | 视觉死线 | 阅读器浮层**禁止实时折射采样玻璃**，防透字（见 §2.7）；iOS 27.2 极简四角分工 |
-| 推荐中文字体 | 系统宋/黑为默认 + 一键按需下载**霞鹜文楷（LXGW WenKai，SIL OFL 1.1）** + 支持导入自定义 `.ttf/.otf`（见 §2.8） |
+| 推荐中文字体 | 阅读正文默认**霞鹜文楷 Regular（LXGW WenKai，SIL OFL 1.1，按需下载、不随 APK 打包）**，回退系统宋 / 黑；UI 默认系统无衬线 + 苹果味中文排版精调（标题 600 SemiBold、按钮 500 Medium、紧致字距、利落行高）；支持导入自定义 `.ttf/.otf`（见 §2.8） |
 | 核心格式 | EPUB / PDF / Markdown / DOCX / TXT（+ MOBI/AZW3/FB2/CBZ 无 DRM）；`.zip` / `.html` 网页迷你应用 |
 | 砍掉 | MinerU / 任何云端扫描 PDF 解析、上游闭源/付费模块、实时重玻璃、原生 Markdown 管线（Markwon 等） |
 | CI 死线 | `ci.yml` 静态检查门禁全绿才允许编 APK；**只编 `release`，严禁 debug APK** |
+| CI/CD 实测状态（2026-12-20） | 4/4 签名 Secrets 已配齐；`ci.yml` static-checks = `check-baseline.sh` + JDK 17 + `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testReleaseUnitTest`（真实静态检查 + 单元测试，不产出 APK）；`release.yml` = `needs: static-checks` 强门禁 + 环境变量签名 + 只执行 `:app:assembleRelease` + `apksigner verify` + 上传 `shufang-reader-release.apk` |
 
 ---
 
@@ -47,7 +48,7 @@
 - **辅助 / 后备**：`compose-miuix-ui/miuix` 默认不引入；仅个别场景按需借用（`miuix-blur` 仅 API 33+）。
 - **色彩**：默认晨白纯白 `#FFFFFF` + 极浅冷灰白 `#F2F2F7`；OLED 纯黑 `#000000` 必做；**彻底禁止米黄 / 暖黄 / 灰纸壳 / 陶土红 / 脏阴影**。
 - **两层结构**：内容层 / 控件层分离；阴影与玻璃只出现在悬浮控件白名单；WebView 绝不放入 `mochiBackdropSource`。
-- **字体双轨**：Compose UI 全无衬线；正文默认宋体，可切换黑体或霞鹜文楷（见 §2.8）。
+- **字体双轨**：Compose UI 全无衬线 + 苹果味中文排版精调（标题 600 SemiBold、按钮 500 Medium、紧致字距、利落行高）；阅读正文默认**霞鹜文楷 Regular**（按需下载），可切系统宋 / 黑或导入自定义 `.ttf/.otf`（见 §2.8）。
 
 ### 2.2 底部悬浮胶囊 TabBar
 
@@ -126,9 +127,9 @@
 ### 2.8 Aa 排版面板与字体规格
 
 - **Aa Sheet 必含**：字号滑杆、行距（中文 1.65–1.75）、段距、页边距（24–28dp）、字体选择、对齐、主题（晨白 / 冷灰 / OLED 纯黑 / 跟随系统）、亮度与深色遮罩。
-- **默认字体**：系统宋体（Noto Serif SC）为正文默认，可切系统黑体（Noto Sans SC）；UI 全无衬线。
-- **推荐中文字体：霞鹜文楷（LXGW WenKai / 屏幕阅读版 LXGW WenKai Screen）**
-  - 开源 **SIL Open Font License 1.1**，用户已拍板接入作为推荐中文字体；在 `NOTICE-SHUFANG.md` 与 `assets/licenses/` 合规保留字体版权声明与 OFL 全文。
+- **默认字体**：阅读正文默认 **霞鹜文楷 Regular（LXGW WenKai）**；按需下载到应用私有字体目录并校验 SHA-256 后离线可用（首次使用前与下载失败时回退系统宋体 Noto Serif SC / 系统黑体 Noto Sans SC）；UI 全无衬线 + 苹果味中文排版精调（标题 600 SemiBold、按钮 500 Medium、紧致字距、利落行高）。
+- **默认阅读字体：霞鹜文楷（LXGW WenKai / 屏幕阅读版 LXGW WenKai Screen）**
+  - 开源 **SIL Open Font License 1.1**，用户已拍板接入作为阅读正文默认字体；在 `NOTICE-SHUFANG.md` 与 `assets/licenses/` 合规保留字体版权声明与 OFL 全文。M0 已在 `app/src/main/java/com/huangder/lumibooks/shufang/design/ShufangFonts.kt` 记录规格与下载点：`LXGWWenKai-Regular.ttf` v1.530 为 25,928,940 字节（≈24.7 MiB，SHA-256 `2d73eea94ad808999d90c0000c239a84a33b09d4bc6ab6c5b8bbf1eda8a7fc8b`），**不随基础 APK 打包**（`bundledInApk = false`）。
   - 为控制 release APK 体积：**默认只内置系统宋 / 黑 + 字体列表展示「霞鹜文楷（推荐）」一键按需下载**（下载后缓存到应用私有字体目录并做 SHA-256 校验；离线可用、可删除重下），**不把完整 TTF/OTF 直接打进基础 APK**。
   - 同时支持用户**导入自定义 `.ttf` / `.otf`**（SAF 选择，复制到应用私有目录，按家族名登记到 Aa 面板）。
   - WebView 正文与 Compose 预览共用同一字体解析器（`@font-face` / 本地缓存路径映射），保证所见即所得。
@@ -138,6 +139,8 @@
 ## 3. 分阶段里程碑与 PR 拆解
 
 > 每个 PR 单一职责、可独立回滚；合入前必须过 `ci.yml` 静态检查门禁。`✅` = 一期必做。
+>
+> **M0 首批已落地（2026-12-20）**：① MinerU 整批清理（`mineru/**`、`MineruPdfConversionWorker.kt`、`MineruSettingsScreen.kt`、`MineruEpubBuilderTest.kt` 删除；ReaderViewModel / RasterReaderScreen / SettingsViewModel / PdfConversionManager / DataStore / PortableSnapshotManager / 8 语言字符串 / 隐私条款页 / 备份规则 / baseline profile 引用清零）；② 接入 `io.github.feice11:mochi-compose:0.6.6` + `mochi-icons` + `mochi-ios`，新建 `app/src/main/java/com/huangder/lumibooks/shufang/design/ShufangTheme.kt` 与 `ShufangFonts.kt`；③ `app/build.gradle.kts` 环境变量 release 签名；④ `ci.yml` / `release.yml` 升级并在 GitHub Actions 实测。M0 其余项（backdrop / haze / LiquidGlass / 原生 Markdown 管线、`premiumEdition` 门控、`NOTICE-SHUFANG.md`、M0-2 包路径原子重命名、图标启动页换装）见下文与 `SHUFANG_MODIFICATIONS.md`。
 
 ### M0 · 基线清理与工程骨架（第 1 周，约 4–6 个 PR）
 
@@ -196,9 +199,9 @@
 
 ## 4. CI/CD 与工程可维护性死线
 
-1. **静态检查门禁**：`.github/workflows/ci.yml` 的 `static-checks` job 为唯一门禁入口（`push main` / `pull_request` / `workflow_call` / `workflow_dispatch`）。当前执行 `.github/scripts/check-baseline.sh`（合规文件、来源记录、CI 结构、签名文件、密钥泄露模式、**品牌残留扫描与 XML 语法校验**）；M0-4 接入 `./gradlew lint test`。
+1. **静态检查门禁**：`.github/workflows/ci.yml` 的 `static-checks` job 为唯一门禁入口（`push main` / `pull_request` / `workflow_call` / `workflow_dispatch`）。先执行 `.github/scripts/check-baseline.sh`（合规文件、来源记录、CI 结构、签名文件、密钥泄露模式、**品牌残留扫描与 XML 语法校验**），再配置 JDK 17 + Gradle 缓存并运行 `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testReleaseUnitTest`（release 变体的静态检查与单元测试；不产出任何 APK）。
 2. **只编 `release` APK**：`release.yml` 仅 `workflow_dispatch` 或 `v*` tag 触发；`build-release` 以 `needs: static-checks` 强依赖门禁（并 `uses: ./.github/workflows/ci.yml`）；只执行 `./gradlew assembleRelease`；**严禁 `assembleDebug` / `testDebugUnitTest` 等 debug 构建任务**；产物只上传 `app/build/outputs/apk/release/*.apk`。
-3. **签名 Secrets 管理**：仅存 GitHub Encrypted Secrets——`SIGNING_KEYSTORE_BASE64`、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD`；keystore 只在 runner 临时目录 `$RUNNER_TEMP` 还原，绝不写入仓库文件或日志；`.gitignore` 禁止 `*.jks` / `*.keystore` / `*.p12` / `签名说明.txt` / `keystore.properties`。
+3. **签名 Secrets 管理**：仅存 GitHub Encrypted Secrets——`SIGNING_KEYSTORE_BASE64`、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD`（**2026-12-20 已 4/4 配齐**）；`app/build.gradle.kts` 从环境变量 `SIGNING_KEYSTORE_PATH` / `SIGNING_STORE_PASSWORD` / `SIGNING_KEY_ALIAS` / `SIGNING_KEY_PASSWORD` 读取签名配置（本地缺失时跳过签名）；keystore 只在 runner 临时目录 `$RUNNER_TEMP` 还原，步骤末尾 `if: always()` 删除，绝不写入仓库文件或日志；`.gitignore` 禁止 `*.jks` / `*.keystore` / `*.p12` / `签名说明.txt` / `keystore.properties`。
 4. **锁版本纪律**：Gradle 依赖与版本目录统一锁定；前端资源（foliate-js、PDF.js、marked、KaTeX、Pele、highlight.js、DOMPurify、mammoth、JSZip）锁精确版本并抄录到 `assets/reader/versions.json` 与 `NOTICE-SHUFANG.md`；禁止使用 `+` 动态版本与 `SNAPSHOT`。
 5. **改动登记**：凡改上游文件，文件头加 `Modified by 随身书房 (YYYY-MM-DD): 摘要`，并在 `SHUFANG_MODIFICATIONS.md` 追加记录；Apache-2.0 的 `LICENSE` / `NOTICE` / `NOTICE.txt` 永不删改。
 6. **接手清单**：读 `README.md` §5 → 本文档 §0/§2 → 主文档 §0/§5/§10 → 跑 `bash .github/scripts/check-baseline.sh` → 认领 M0/M1 未勾选 PR → 提 PR 过门禁。
@@ -271,7 +274,7 @@
 
 | # | 事项 | 现状 / 风险 | 负责人 / 下一步 |
 |---|---|---|---|
-| 1 | 签名 Secrets 还差 3 项：`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD` | `SIGNING_KEYSTORE_BASE64` 已配置；其余 3 项需密钥持有人提供后用 `gh secret set <NAME> -R ook826092-cloud/shufang-reader` 写入。**本轮无法产出可安装的已签名 release APK。** | 用户 / 主 Agent 补齐后运行 `release.yml` |
+| 1 | ✅ 签名 Secrets（4/4） | 2026-12-20 已全部配置：`SIGNING_KEYSTORE_BASE64`、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD`；`app/build.gradle.kts` 已从环境变量接入 `signingConfigs.release`，`release.yml` 还原临时 keystore 并校验 `apksigner verify`。 | 运行 `release.yml`（手动触发或 `v*` tag）产出已签名 `shufang-reader-release.apk` |
 | 2 | 内部 Kotlin/Java 包路径 `com.huangder.lumibooks` 与 `namespace` | 本轮已把 `applicationId`、Authority、`app_name`、用户可见文案 / URL / 资源 / 文档全部切换为「随身书房 / `app.shufang.reader`」，但**包路径 + `namespace` + 类名（`Lumi*` 标识符）保留**：全仓 1,700+ 文件、JNI 符号 `Java_com_huangder_lumibooks_*`、Hilt/Room 生成代码与 `baseline-prof.txt` 均依赖它，无 Gradle 可编译环境下改名极易留下半吊子断裂。**留待 M0-2 在可编译 CI 环境一次原子 PR 完成**（或经评估长期保留 `namespace` 仅作来源署名，须同步更新合规说明）。 | M0-2 PR；在那之前禁止零散改包路径 |
 | 3 | `Lumi_Books` 公开仓与闭源版边界 | 仅使用 Apache-2.0 公开基线；`app/src/premium/` 被 `.gitignore` 排除；不得获取 / 复原 / 引用官方版私有模块；上游 `NOTICE` 声明公开仓只含 base edition。 | 所有 PR 遵守；合规脚本持续校验 |
 | 4 | 开发文档附录 E 待确认小项 | 主文档 [`随身书房_Android_完整开发文档_v1.0.md`](随身书房_Android_完整开发文档_v1.0.md) 附录 E 中仍有若干待用户确认的交互细节（如书摘卡片导出样式、TTS 默认引擎等）。 | 开发中按默认值推进，遇到阻塞项由主 Agent 与用户确认 |

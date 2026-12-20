@@ -30,21 +30,15 @@ class PdfConversionManager @Inject constructor(
     fun enqueue(
         sourceBookId: String,
         replaceExisting: Boolean,
-        engine: PdfConversionEngine,
-        mineruMode: String? = null
+        engine: PdfConversionEngine
     ) {
         val input = workDataOf(
             PdfConversionContract.KEY_SOURCE_BOOK_ID to sourceBookId,
             PdfConversionContract.KEY_REPLACE_EXISTING to replaceExisting,
-            PdfConversionContract.KEY_ENGINE to engine.key,
-            PdfConversionContract.KEY_MINERU_MODE to mineruMode.orEmpty()
+            PdfConversionContract.KEY_ENGINE to engine.key
         )
         val request = when (engine) {
             PdfConversionEngine.LOCAL -> OneTimeWorkRequestBuilder<PdfConversionWorker>()
-                .setInputData(input)
-                .addTag(PdfConversionContract.uniqueWorkName(sourceBookId))
-                .build()
-            PdfConversionEngine.MINERU -> OneTimeWorkRequestBuilder<MineruPdfConversionWorker>()
                 .setInputData(input)
                 .addTag(PdfConversionContract.uniqueWorkName(sourceBookId))
                 .build()

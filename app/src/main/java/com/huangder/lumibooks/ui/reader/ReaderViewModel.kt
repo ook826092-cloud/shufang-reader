@@ -82,12 +82,7 @@ import com.huangder.lumibooks.highlight.RuleStyleJson
 import com.huangder.lumibooks.pdfconversion.PdfConversionManager
 import com.huangder.lumibooks.pdfconversion.PdfConversionContract
 import com.huangder.lumibooks.pdfconversion.PdfConversionEngine
-import com.huangder.lumibooks.mineru.MineruApiException
-import com.huangder.lumibooks.mineru.MineruConfig
 import com.huangder.lumibooks.pdfconversion.PdfTextExtractor
-import com.huangder.lumibooks.mineru.MineruManualImportManager
-import com.huangder.lumibooks.mineru.MineruMode
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.pdfconversion.PdfConversionState
 import com.huangder.lumibooks.util.DownloadedFonts
 import com.huangder.lumibooks.util.BookFileAccess
@@ -626,8 +621,6 @@ class ReaderViewModel @Inject constructor(
     private val activityTracker: ReadingActivityTracker,
     private val pdfConversionManager: PdfConversionManager,
     private val pdfTextExtractor: PdfTextExtractor,
-    private val mineruManualImportManager: MineruManualImportManager,
-    private val mineruTokenStore: MineruTokenStore,
     private val webdavSyncManager: com.huangder.lumibooks.data.sync.WebdavSyncManager,
     private val webdavAutoSyncScheduler: com.huangder.lumibooks.data.sync.WebdavAutoSyncScheduler,
     private val fontDownloadManager: com.huangder.lumibooks.util.FontDownloadManager,
@@ -986,9 +979,6 @@ class ReaderViewModel @Inject constructor(
 
     private val _pdfConversionState = MutableStateFlow<PdfConversionState>(PdfConversionState.Idle)
     val pdfConversionState: StateFlow<PdfConversionState> = _pdfConversionState.asStateFlow()
-    private val _mineruMode = MutableStateFlow(MineruMode.DISABLED)
-    val mineruMode: StateFlow<MineruMode> = _mineruMode.asStateFlow()
-    private var manualImportJob: Job? = null
     private var continuousProgressJob: Job? = null
     private var readerNotesJob: Job? = null
     private var processedBackgroundJob: Job? = null
@@ -1307,23 +1297,6 @@ class ReaderViewModel @Inject constructor(
                 _pdfConversionState.value = state
             }
         }
-        viewModelScope.launch {
-            combine(
-                dataStoreManager.mineruMode,
-                dataStoreManager.mineruConsentVersion
-            ) { mode, consentVersion ->
-                mode to consentVersion
-            }.collectLatest { (modeKey, consentVersion) ->
-                val mode = MineruMode.fromKey(modeKey)
-                _mineruMode.value = withContext(Dispatchers.IO) {
-                    when {
-                        consentVersion < MineruConfig.CONSENT_VERSION -> MineruMode.DISABLED
-                        mode == MineruMode.PRECISE && !mineruTokenStore.hasToken() -> MineruMode.DISABLED
-                        else -> mode
-                    }
-                }
-            }
-        }
     }
 
     suspend fun findConvertedPdfBookId(): String? {
@@ -1332,62 +1305,14 @@ class ReaderViewModel @Inject constructor(
 
     fun startPdfConversion(
         replaceExisting: Boolean,
-        engine: PdfConversionEngine = PdfConversionEngine.LOCAL,
-        mineruMode: MineruMode = MineruMode.DISABLED
+        engine: PdfConversionEngine = PdfConversionEngine.LOCAL
     ) {
         _pdfConversionState.value = PdfConversionState.Running(0, 0, 0)
-        pdfConversionManager.enqueue(bookId, replaceExisting, engine, mineruMode.key)
+        pdfConversionManager.enqueue(bookId, replaceExisting, engine)
     }
 
     fun cancelPdfConversion() {
-        if (manualImportJob?.isActive == true) {
-            manualImportJob?.cancel()
-            return
-        }
         pdfConversionManager.cancel(bookId)
-    }
-
-    fun importManualMineruResult(uri: Uri, replaceExisting: Boolean) {
-        if (manualImportJob?.isActive == true) return
-        _pdfConversionState.value = PdfConversionState.Running(
-            currentPage = 0,
-            totalPages = 0,
-            progress = 0,
-            manualImport = true
-        )
-        manualImportJob = viewModelScope.launch {
-            try {
-                val result = mineruManualImportManager.importForPdf(
-                    uri = uri,
-                    sourceBookId = bookId,
-                    replaceExisting = replaceExisting
-                )
-                _pdfConversionState.value = PdfConversionState.Succeeded(
-                    bookId = result.bookId,
-                    textPages = result.chapterCount,
-                    totalPages = result.chapterCount,
-                    manualImport = true
-                )
-            } catch (_: CancellationException) {
-                _pdfConversionState.value = PdfConversionState.Cancelled
-            } catch (error: MineruApiException) {
-                _pdfConversionState.value = PdfConversionState.Failed(
-                    when (error.kind) {
-                        MineruApiException.Kind.FILE_LIMIT -> PdfConversionContract.ERROR_MINERU_MANUAL_TOO_LARGE
-                        MineruApiException.Kind.INVALID_RESULT -> PdfConversionContract.ERROR_MINERU_MANUAL_FORMAT
-                        else -> PdfConversionContract.ERROR_MINERU_MANUAL_IMPORT
-                    }
-                )
-            } catch (_: FileNotFoundException) {
-                _pdfConversionState.value = PdfConversionState.Failed(PdfConversionContract.ERROR_FILE_MISSING)
-            } catch (_: IOException) {
-                _pdfConversionState.value = PdfConversionState.Failed(PdfConversionContract.ERROR_STORAGE)
-            } catch (_: Throwable) {
-                _pdfConversionState.value = PdfConversionState.Failed(PdfConversionContract.ERROR_MINERU_MANUAL_IMPORT)
-            } finally {
-                manualImportJob = null
-            }
-        }
     }
 
     fun consumePdfConversionResult() {

@@ -334,18 +334,6 @@ fun ThirdPartyServicesDetail(viewModel: SettingsViewModel) {
         ) {
             com.huangder.lumibooks.translation.openTranslationSettings(context)
         }
-        SettingsGroupDivider()
-        CategoryItem(
-            label = stringResource(R.string.category_mineru),
-            supportingText = when (uiState.mineruMode) {
-                "agent" -> stringResource(R.string.mineru_mode_agent_short)
-                "precise" -> stringResource(R.string.mineru_mode_precise_short)
-                else -> stringResource(R.string.mineru_not_configured)
-            },
-            grouped = true
-        ) {
-            context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "mineru"))
-        }
     }
 
     Spacer(Modifier.height(AppSpace.sm))

@@ -38,7 +38,7 @@ import com.huangder.lumibooks.ui.animation.finishWithPush
  * 设置二级页面 — 统一 Activity
  *
  * 根据 intent extra "category" 渲染不同内容：
- * reading / display / goal / storage / third_party_services / mineru / about
+ * reading / display / goal / storage / third_party_services / about
  *
  * 过渡动画：继承系统默认（各 OEM 原生动画），不自定义。
  */
@@ -198,7 +198,6 @@ class DetailActivity : ComponentActivity() {
                             com.huangder.lumibooks.dictionary.LocalDictionarySettings()
                         }
                         "ai_translation" -> DetailPage(stringResource(R.string.translation_title), onBack) { TranslationSettingsDetail() }
-                        "mineru" -> DetailPage(stringResource(R.string.title_mineru), onBack) { MineruSettingsDetail(viewModel) }
                         "external_tts" -> DetailPage(stringResource(R.string.title_external_tts), onBack) {
                             ExternalTtsSettingsDetail(viewModel) {
                                 startActivity(

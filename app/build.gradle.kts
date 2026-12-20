@@ -14,6 +14,18 @@ val releaseStartupTrace = providers.gradleProperty("lumiStartupTrace")
     .map { it.toBooleanStrict() }
     .orElse(false)
 
+// Release 签名：从环境变量读取（CI 由 GitHub Encrypted Secrets 注入；本地未配置时跳过签名，保证同步/构建不失败）。
+// 绝不硬编码任何口令，也不把 keystore 写入仓库。
+val signingKeystorePath = providers.environmentVariable("SIGNING_KEYSTORE_PATH").orNull?.takeIf { it.isNotBlank() }
+    ?: providers.environmentVariable("SHUFANG_KEYSTORE_PATH").orNull?.takeIf { it.isNotBlank() }
+val signingStorePassword = providers.environmentVariable("SIGNING_STORE_PASSWORD").orNull
+val signingKeyAlias = providers.environmentVariable("SIGNING_KEY_ALIAS").orNull
+val signingKeyPassword = providers.environmentVariable("SIGNING_KEY_PASSWORD").orNull
+val hasReleaseSigning = signingKeystorePath?.let { file(it).isFile } == true &&
+    !signingStorePassword.isNullOrEmpty() &&
+    !signingKeyAlias.isNullOrEmpty() &&
+    !signingKeyPassword.isNullOrEmpty()
+
 // 合规基线：仅构建 Apache-2.0 公开基线（不使用任何上游闭源/私有模块）。
 val forceOss = providers.gradleProperty("lumi.oss").map { it.toBooleanStrict() }.orElse(false)
 val premiumEdition = !forceOss.get() && file("src/premium/java").isDirectory
@@ -66,9 +78,23 @@ android {
         }
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(signingKeystorePath!!)
+                storePassword = signingStorePassword
+                keyAlias = signingKeyAlias
+                keyPassword = signingKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             buildConfigField("boolean", "STARTUP_TRACE_ENABLED", releaseStartupTrace.get().toString())
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -205,6 +231,11 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.graphics:graphics-shapes:1.0.1")
+    // UI 主力：mochi-compose 0.6.6（Apache-2.0）—— MochiTheme / iOS 外观 / Lucide 图标
+    implementation("io.github.feice11:mochi-compose:0.6.6")
+    implementation("io.github.feice11:mochi-icons:0.6.6")
+    implementation("io.github.feice11:mochi-ios:0.6.6")
+    implementation("org.jetbrains.kotlinx:kotlinx-collections-immutable:0.5.2")
     // Vendored subset of Fluent UI System Icons containing only vectors used by AppIcons.
     implementation(files("libs/fluentui-system-icons-used.jar"))
     implementation("dev.chrisbanes.haze:haze:1.1.1")
@@ -243,7 +274,7 @@ dependencies {
     implementation("androidx.hilt:hilt-work:1.2.0")
     ksp("androidx.hilt:hilt-compiler:1.2.0")
 
-    // MinerU Markdown results -> safe local EPUB
+    // Markdown -> 安全本地 EPUB（CommonMark 扩展）
     implementation("org.commonmark:commonmark:0.24.0")
     implementation("org.commonmark:commonmark-ext-gfm-tables:0.24.0")
     implementation("org.commonmark:commonmark-ext-gfm-strikethrough:0.24.0")
@@ -260,7 +291,7 @@ dependencies {
         exclude(group = "org.jetbrains", module = "annotations-java5")
     }
     implementation("ru.noties:jlatexmath-android:0.2.0")
-    // Direct dependency: MinerU signed-URL uploads use OkHttp's streaming request body.
+    // Direct dependency: 本地网络请求使用 OkHttp 的流式请求体。
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     // Coil (Image Loading)

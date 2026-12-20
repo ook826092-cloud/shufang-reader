@@ -22,7 +22,7 @@ import javax.inject.Singleton
 /**
  * 远程字体按需下载（配置驱动，见 docs/app-config.json 的 fonts 段）。
  * 配置复用 UpdateChecker 的 app-config.json 拉取（含小时级缓存击穿），
- * 下载实现参照 MineruApiClient.download() 的流式写法。
+ * 下载实现采用流式写法，避免一次性把字体包读入内存。
  */
 @Singleton
 class FontDownloadManager @Inject constructor(

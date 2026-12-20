@@ -12,7 +12,6 @@ import com.huangder.lumibooks.data.repository.ReadingRepositoryImpl
 import com.huangder.lumibooks.domain.model.Book
 import com.huangder.lumibooks.domain.model.BookFormat
 import com.huangder.lumibooks.domain.model.WebdavConfig
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.translation.TranslationTokenStore
 import com.huangder.lumibooks.tts.ExternalTtsTokenStore
 import java.io.File
@@ -469,7 +468,7 @@ class WebdavReconciliationTest {
         private val client = WebdavClient()
         private val local = File(context.filesDir, name).apply { mkdirs() }
         private val snapshots = PortableSnapshotManager(context, db, data, identity,
-            MineruTokenStore(context), ExternalTtsTokenStore(context), TranslationTokenStore(context))
+            ExternalTtsTokenStore(context), TranslationTokenStore(context))
         val manager = WebdavSyncManager(books, ReadingRepositoryImpl(db.readingRecordDao(), db.bookmarkDao(),
             db.noteDao(), db.syncStateDao(), identity, db), client, WebdavTokenStore(context), data,
             WebdavPortableStateSync(context, client, snapshots), LocalNetworkAccessManager(context), aliases,

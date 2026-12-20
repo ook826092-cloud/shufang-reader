@@ -58,7 +58,7 @@ class ChapterTitleAlignmentTest {
 
     @Test
     fun detectsHtmlHeadingParagraphWithoutTocTitle() {
-        val heading = "8. PDF 与 MinerU"
+        val heading = "8. PDF 解析"
         val text = SpannableStringBuilder("$heading\n$body\n").apply {
             setSpan(RelativeSizeSpan(1.6f), 0, heading.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             setSpan(StyleSpan(Typeface.BOLD), 0, heading.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)

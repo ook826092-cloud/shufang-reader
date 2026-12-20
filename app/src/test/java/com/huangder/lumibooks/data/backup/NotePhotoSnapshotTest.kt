@@ -8,7 +8,6 @@ import com.huangder.lumibooks.data.local.entity.BookEntity
 import com.huangder.lumibooks.data.local.entity.NoteEntity
 import com.huangder.lumibooks.domain.model.NotePhotos
 import com.huangder.lumibooks.data.sync.SyncIdentityStore
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.translation.TranslationTokenStore
 import com.huangder.lumibooks.tts.ExternalTtsTokenStore
 import java.io.File
@@ -40,7 +39,7 @@ class NotePhotoSnapshotTest {
             val settings = DataStoreManager(app)
             val identity = SyncIdentityStore(db.syncStateDao())
             val manager = PortableSnapshotManager(app, db, settings, identity,
-                MineruTokenStore(app), ExternalTtsTokenStore(app), TranslationTokenStore(app))
+                ExternalTtsTokenStore(app), TranslationTokenStore(app))
             val snapshot = manager.capture(includeBookFiles = false).snapshot
             assertEquals(id, snapshot.assets.single { it.kind == NotePhotos.KIND }.sha256)
             val backup = BackupArchiveManager(app, manager, LegacyBackupImporter(settings, identity))

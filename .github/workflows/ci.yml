@@ -1,17 +1,18 @@
-# CI · 静态检查门禁
+# CI · 静态检查门禁（唯一门禁入口）
 #
-# 职责（唯一门禁入口）：
+# 职责：
 #   1) 校验仓库合规基线文件存在且非空（LICENSE / NOTICE / NOTICE.txt / UPSTREAM.md /
 #      SHUFANG_MODIFICATIONS.md / README.md / docs/），校验 CI/CD 门禁结构，
 #      并扫描常见密钥泄露模式与禁止入库的签名文件；
-#   2) M0 清理完成后，在同一 static-checks job 中接入 JDK 17 + `./gradlew lint test`
-#      （静态检查 + 单元测试）。
+#   2) 配置 JDK 17 + Gradle 缓存，运行真实静态检查与单元测试：
+#        ./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testReleaseUnitTest
+#      （release 变体的编译 / Lint / 单测；不产出任何 APK）。
 #
 # 死线规则：
-#   - 后续接入 Gradle 构建时，任何 APK 编译 job 必须通过 `needs:` 强依赖本文件的
-#     static-checks job（全部通过才能触发编译）；release.yml 已以可复用工作流方式调用本文件。
+#   - 任何 APK 编译 job 必须通过 `needs:` 强依赖本文件的 static-checks job
+#     （全部通过才能触发编译）；release.yml 通过 workflow_call 复用本文件。
 #   - GitHub Actions 中严禁构建 debug APK（节省 Actions 额度）；发布构建只在 release.yml
-#     手动触发或打 v* tag 时运行，且只执行 `./gradlew assembleRelease`。
+#     手动触发或打 v* tag 时运行，且只执行 `:app:assembleRelease`。
 name: CI · 静态检查门禁
 
 on:
@@ -32,7 +33,7 @@ jobs:
   static-checks:
     name: 静态检查与合规基线
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 90
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -42,13 +43,24 @@ jobs:
       - name: 仓库基线、合规与密钥泄露扫描
         run: bash .github/scripts/check-baseline.sh
 
-      # TODO(M0): 上游清理（applicationId 改名、删除 MinerU/重玻璃/原生 Markdown 等）完成后，
-      # 在本 job 内加入 Gradle 静态检查与单元测试门禁，例如：
-      #   - uses: actions/setup-java@v4
-      #     with:
-      #       distribution: temurin
-      #       java-version: '17'
-      #   - name: 静态检查与单元测试
-      #     run: ./gradlew lint test
-      # 注意：static-checks 必须保持为所有 APK 编译 job 的 `needs:` 前置门禁；
-      # 不要在此工作流中添加任何 APK 编译任务（编译只属于 release.yml 的 release 变体）。
+      - name: 配置 JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: 配置 Gradle 缓存
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      - name: 静态检查与单元测试（release 变体，不产出 APK）
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testReleaseUnitTest --no-daemon --stacktrace

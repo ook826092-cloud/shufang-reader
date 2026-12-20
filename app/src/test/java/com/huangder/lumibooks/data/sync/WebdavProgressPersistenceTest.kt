@@ -9,7 +9,6 @@ import com.huangder.lumibooks.data.repository.BookRepositoryImpl
 import com.huangder.lumibooks.domain.model.Book
 import com.huangder.lumibooks.domain.model.BookFormat
 import com.huangder.lumibooks.domain.model.WebdavConfig
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.translation.TranslationTokenStore
 import com.huangder.lumibooks.tts.ExternalTtsTokenStore
 import java.io.File
@@ -38,7 +37,7 @@ class WebdavProgressPersistenceTest {
         val identities = SyncIdentityStore(db.syncStateDao())
         val repository = BookRepositoryImpl(db.bookDao(), db.syncStateDao(), identities)
         val manager = PortableSnapshotManager(context, db, DataStoreManager(context), identities,
-            MineruTokenStore(context), ExternalTtsTokenStore(context), TranslationTokenStore(context))
+            ExternalTtsTokenStore(context), TranslationTokenStore(context))
         try {
             val original = book().copy(remoteLibraryKey = "library-a", remoteFileName = "cloud.epub")
             repository.insertBook(original)
@@ -106,7 +105,7 @@ class WebdavProgressPersistenceTest {
         val identities = SyncIdentityStore(db.syncStateDao())
         val repository = BookRepositoryImpl(db.bookDao(), db.syncStateDao(), identities)
         val manager = PortableSnapshotManager(context, db, DataStoreManager(context), identities,
-            MineruTokenStore(context), ExternalTtsTokenStore(context), TranslationTokenStore(context))
+            ExternalTtsTokenStore(context), TranslationTokenStore(context))
         val remoteFiles = ConcurrentHashMap<String, String>()
         val server = MockWebServer()
         server.dispatcher = object : Dispatcher() {
@@ -168,7 +167,7 @@ class WebdavProgressPersistenceTest {
         val identities = SyncIdentityStore(db.syncStateDao())
         val repository = BookRepositoryImpl(db.bookDao(), db.syncStateDao(), identities)
         val manager = PortableSnapshotManager(context, db, DataStoreManager(context), identities,
-            MineruTokenStore(context), ExternalTtsTokenStore(context), TranslationTokenStore(context))
+            ExternalTtsTokenStore(context), TranslationTokenStore(context))
         val remoteFiles = ConcurrentHashMap<String, ByteArray>()
         val server = MockWebServer()
         server.dispatcher = object : Dispatcher() {

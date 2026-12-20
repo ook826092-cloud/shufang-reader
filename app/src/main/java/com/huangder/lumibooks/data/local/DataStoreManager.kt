@@ -620,11 +620,6 @@ class DataStoreManager @Inject constructor(
         private val READER_FIRST_OPEN_HINTS_DISABLED =
             booleanPreferencesKey("reader_first_open_hints_disabled")
 
-        // MinerU 第三方云解析设置
-        private val MINERU_MODE = stringPreferencesKey("mineru_mode")
-        private val MINERU_CONSENT_VERSION = intPreferencesKey("mineru_consent_version")
-        private val MINERU_CONSENT_ACCEPTED_AT = longPreferencesKey("mineru_consent_accepted_at")
-
         // 外部 TTS 听书设置
         private val AI_TRANSLATION_SETTINGS = stringPreferencesKey("ai_translation_settings")
         private val EXTERNAL_TTS_ENABLED = booleanPreferencesKey("external_tts_enabled")
@@ -1570,18 +1565,6 @@ class DataStoreManager @Inject constructor(
      */
     val hasCompletedWelcomeLanguageSetup: Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[HAS_COMPLETED_WELCOME_LANGUAGE_SETUP] ?: false
-    }
-
-    val mineruMode: Flow<String> = context.dataStore.data.map { preferences ->
-        preferences[MINERU_MODE] ?: "disabled"
-    }
-
-    val mineruConsentVersion: Flow<Int> = context.dataStore.data.map { preferences ->
-        preferences[MINERU_CONSENT_VERSION] ?: 0
-    }
-
-    val mineruConsentAcceptedAt: Flow<Long> = context.dataStore.data.map { preferences ->
-        preferences[MINERU_CONSENT_ACCEPTED_AT] ?: 0L
     }
 
     // 外部 TTS 听书设置
@@ -3500,30 +3483,6 @@ class DataStoreManager @Inject constructor(
         }
     }
 
-    suspend fun saveMineruMode(mode: String) {
-        context.dataStore.edit { preferences ->
-            preferences[MINERU_MODE] = when (mode) {
-                "agent", "precise" -> mode
-                else -> "disabled"
-            }
-        }
-    }
-
-    suspend fun acceptMineruConsent(version: Int, acceptedAt: Long = System.currentTimeMillis()) {
-        context.dataStore.edit { preferences ->
-            preferences[MINERU_CONSENT_VERSION] = version.coerceAtLeast(0)
-            preferences[MINERU_CONSENT_ACCEPTED_AT] = acceptedAt.coerceAtLeast(0L)
-        }
-    }
-
-    suspend fun disableMineru() {
-        context.dataStore.edit { preferences ->
-            preferences[MINERU_MODE] = "disabled"
-            preferences[MINERU_CONSENT_VERSION] = 0
-            preferences[MINERU_CONSENT_ACCEPTED_AT] = 0L
-        }
-    }
-
     // 外部 TTS
     suspend fun saveExternalTtsSettings(settings: ExternalTtsSettings) {
         val normalized = settings.normalized()
@@ -4125,8 +4084,6 @@ class DataStoreManager @Inject constructor(
             "completed_welcome_install_time",
             "has_completed_welcome_language_setup",
             "builtin_guides_seeded_version",
-            "mineru_consent_version",
-            "mineru_consent_accepted_at",
             "external_tts_consent_version",
             "external_tts_consent_accepted_at",
             "preferred_tts_engine",

@@ -70,7 +70,6 @@ class SettingsRowsInstrumentedTest {
                         selected = dropdownValue,
                         onSelect = { dropdownValue = it }
                     )
-                    MineruModeCard("Radio", "Description", selected) { selected = true }
                 }
             }
         }
@@ -81,12 +80,10 @@ class SettingsRowsInstrumentedTest {
         composeRule.onNode(slider).performSemanticsAction(SemanticsActions.SetProgress) { it(8f) }
         composeRule.onNodeWithText("First").performClick()
         composeRule.onNodeWithText("Second").performClick()
-        composeRule.onNodeWithText("Radio").performClick()
 
         composeRule.runOnIdle {
             assertEquals(8f, sliderValue, 0.01f)
             assertEquals("second", dropdownValue)
-            assertTrue(selected)
         }
     }
 }

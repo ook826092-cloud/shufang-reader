@@ -6,7 +6,7 @@
 [![License](https://img.shields.io/badge/license-Apache%202.0-blue)](LICENSE)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-blue)](https://developer.android.com)
 
-> **仓库当前状态（2026-12-20）**：已完成 **去上游品牌化清理 + 可执行开发计划**。`applicationId` 已切换为 `app.shufang.reader`，App 名称、字符串资源、隐私/条款/许可页、反馈与更新链接全部改为「随身书房」体系；上游官网静态 `docs/` 资源、多语种 `README.*.md`、上游赞助/QQ/官网/下载镜像链接已移除；图标/启动页换装、MinerU 与重玻璃/原生 Markdown 等源码级减负、内部包路径改名按 [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) 在 M0–M3 推进，并逐项登记到 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md)。
+> **仓库当前状态（2026-12-20）**：已完成 **去上游品牌化清理 + 可执行开发计划 + M0 第一批推进**。`applicationId` 已切换为 `app.shufang.reader`，App 名称、字符串资源、隐私/条款/许可页、反馈与更新链接全部改为「随身书房」体系；上游官网静态 `docs/` 资源、多语种 `README.*.md`、上游赞助/QQ/官网/下载镜像链接已移除；**MinerU 源码/入口/文案/依赖注释已整批清理（零残留）**，已接入 `io.github.feice11:mochi-compose:0.6.6`（`mochi-icons` / `mochi-ios` 同版）与 `shufang/design` 设计地基（`ShufangTheme.kt` / `ShufangFonts.kt`），已接通环境变量 release 签名并升级 `ci.yml` / `release.yml` 为真实静态检查门禁 + 只编 release 的发布流水线；图标/启动页换装、重玻璃/原生 Markdown 等其余减负与内部包路径改名按 [`docs/DEVELOPMENT_PLAN.md`](docs/DEVELOPMENT_PLAN.md) 在 M0–M3 继续推进，并逐项登记到 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md)。
 
 ---
 
@@ -106,7 +106,7 @@
 1. `git clone https://github.com/ook826092-cloud/shufang-reader.git && cd shufang-reader`
 2. 先读 [`docs/随身书房_Android_完整开发文档_v1.0.md`](docs/随身书房_Android_完整开发文档_v1.0.md) 的 §0 一页速览、§5 技术栈与模块架构、§10 里程碑与开工第一步（M0 Check-list）。
 3. 确认合规基线：`bash .github/scripts/check-baseline.sh`（与 CI 同一脚本）。
-4. 本地开发按上游方式使用 Gradle，例如 `./gradlew :app:assembleRelease`；单元测试与 lint 将在 M0 接入 CI 门禁。
+4. 本地开发按上游方式使用 Gradle（`gradlew` 已具备可执行权限），例如 `./gradlew :app:assembleRelease`；CI 门禁已接入 `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testReleaseUnitTest`（静态检查 + 单元测试）。
 5. 任何对上游文件的改动必须：文件头加 `Modified by 随身书房 (日期): 摘要` 注释，并在 [`SHUFANG_MODIFICATIONS.md`](SHUFANG_MODIFICATIONS.md) 登记。
 
 ### 5.3 仓库结构
@@ -136,14 +136,14 @@ shufang-reader/
 
 - `.github/workflows/ci.yml` 的 `static-checks` job 是唯一门禁入口，在每次 `push`（`main`）与 `pull_request` 自动运行（同时作为 `workflow_call` 可复用工作流，供 `release.yml` 调用）：
   - **当前**：校验 `LICENSE`、`NOTICE`、`NOTICE.txt`、`UPSTREAM.md`、`SHUFANG_MODIFICATIONS.md`、`README.md`、`docs/`（含 `DEVELOPMENT_PLAN.md`）存在且非空，校验上游许可标识与 XML 语法（`AndroidManifest.xml`、`res/xml/*.xml`、各 `strings.xml`），扫描品牌残留与常见密钥泄露模式。
-  - **M0 清理完成后**：在同一个 `static-checks` 门禁内接入 JDK 17 与 `./gradlew lint test`（静态检查 + 单元测试），必须全绿。
+  - **已接入（2026-12-20）**：在同一个 `static-checks` 门禁内配置 JDK 17 + Gradle 缓存，运行 `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testReleaseUnitTest`（release 变体静态检查 + 单元测试，不产出 APK），必须全绿。
 - **任何 APK 编译 job 必须通过 `needs:` 强依赖静态检查 / 单元测试 job（全部通过才能触发编译）。** `release.yml` 中 `build-release` job 已写死 `needs: static-checks`，且 `static-checks` 通过 `uses: ./.github/workflows/ci.yml` 复用同一门禁，禁止绕过或缩窄分支保护。
 
 ### 6.2 只编译 `release` APK（严禁编无用的 debug APK）
 
 - **GitHub Actions 中严禁运行 `assembleDebug`、`build`、`testDebugUnitTest` 产 APK 等会额外构建 debug 包的任务**，以节省 Actions 额度。
 - 发布构建只在 **手动 `workflow_dispatch`** 或 **推送 `v*` tag** 时触发（`.github/workflows/release.yml`），不随 `push` 到 `main` 自动运行。
-- 编译命令只允许 `./gradlew assembleRelease`（M0 完成后启用实际构建步骤），产物仅上传 `app/build/outputs/apk/release/` 下的 release APK。
+- 编译命令只允许 `./gradlew :app:assembleRelease`；`release.yml` 已启用实际构建与签名校验步骤，产物整理为 `shufang-reader-release.apk`（通用包）+ ABI 拆分包 + `SHA256SUMS.txt` 上传。
 - 两段式架构固定为：`ci.yml` = 静态检查门禁；`release.yml` = `static-checks`（`needs` 前置）→ `build-release`（只编 release）。
 
 ### 6.3 发布签名 Secrets（仅存于 GitHub Encrypted Secrets，绝不入库）
@@ -158,7 +158,7 @@ shufang-reader/
 | `SIGNING_KEY_PASSWORD` | 签名 key password |
 
 - **严禁**把 `.jks` / `.keystore` / `.p12`、`签名说明.txt`、`keystore.properties`、任何口令或 Base64 内容提交进仓库；`.gitignore` 已显式忽略这些文件。
-- 当前状态：`SIGNING_KEYSTORE_BASE64` 已写入仓库 Secrets。签名说明文件明确写明 alias 与口令**不在**该签名文件包内，`SIGNING_STORE_PASSWORD` / `SIGNING_KEY_ALIAS` / `SIGNING_KEY_PASSWORD` 需密钥持有人提供后，用 `gh secret set <NAME> -R ook826092-cloud/shufang-reader` 写入。
+- 当前状态（2026-12-20）：**4/4 已全部配置**——`SIGNING_KEYSTORE_BASE64`、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD` 均已写入仓库 Encrypted Secrets；`app/build.gradle.kts` 从环境变量 `SIGNING_KEYSTORE_PATH` / `SIGNING_STORE_PASSWORD` / `SIGNING_KEY_ALIAS` / `SIGNING_KEY_PASSWORD` 读取签名配置（本地缺失时自动跳过签名，不影响同步与构建）。
 - 本地构建如使用 `keystore.properties`，必须保持其未跟踪状态；CI 中由 `release.yml` 从 Secrets 还原到临时路径（`$RUNNER_TEMP`）并只在构建步骤使用。
 
 ## 7. 贡献与许可

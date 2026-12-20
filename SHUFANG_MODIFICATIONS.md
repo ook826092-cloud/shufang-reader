@@ -78,7 +78,7 @@
 ### 2026-12-20 · GitHub Actions Encrypted Secrets
 
 - 已配置 `SIGNING_KEYSTORE_BASE64`（`lumen-release.jks` 的 Base64）。
-- `SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD`：签名说明文件明确写明 alias 与密码**不在**该签名文件包内，尚未配置，需由密钥持有人另行提供后写入 Secrets。**任何口令、别名值均未写入仓库或日志。**
+- 2026-12-20 更新：`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD` 已由密钥持有人补齐，仓库 **4/4 Encrypted Secrets 全部配置完成**（仅以 GitHub 加密 Secret 形式存在，任何口令 / 别名 / keystore 均未写入仓库或日志）。
 
 ### 2026-12-20 · 去上游品牌化清理与开发计划入库
 
@@ -97,12 +97,31 @@
 - **增强** `.github/scripts/check-baseline.sh`：新增 `DEVELOPMENT_PLAN.md` 存在性校验、`AndroidManifest.xml` / `res/xml/*.xml` / 全部 `strings.xml` 的 XML 合法性校验、用户可见资源品牌残留扫描（`Lumi*` / `huangder.top` 等）。
 - **未在本轮处理（已登记为 M0）**：MinerU 源码与字符串（53 文件）、`third_party:backdrop` / `haze` / 原生 Markdown 依赖与相关源码、`devdocs/` 上游技术参考、词典下载源 `catalog.json` 与 `DictionaryRepository` 上游地址、测试夹具中的上游 URL 字面量、图标与启动页品牌资源、内部包路径 `com.huangder.lumibooks`。所有 `LICENSE` / `NOTICE` / `NOTICE.txt` 原样未改。
 
-### 待执行（M0 里程碑，尚未发生）
+### 2026-12-20 · M0 首批推进：MinerU 清理、mochi-compose 接入、签名与 CI/CD 实测
 
-- `applicationId` 改为 `app.shufang.reader`、App 名「随身书房」、更换图标与启动页品牌。
-- 按四象限删除 MinerU / backdrop / haze / LiquidGlass / 原生 Markdown / 老格式 / `premiumEdition` 门控，并 grep 零残留。
-- 新增 `NOTICE-SHUFANG.md` 登记新增第三方依赖（mochi-compose、foliate-js、PDF.js、marked、KaTeX、Pele、highlight.js、DOMPurify、mammoth、JSZip 等）及许可全文。
-- 接入 `./gradlew lint test` 到 `ci.yml` 的静态检查门禁；实现 `release.yml` 的签名配置读取 4 个 Secrets 并产出 release APK。
+- **删除 MinerU（零残留）**：删除 `mineru/**` 全部 5 个源文件（`MineruApiClient.kt`、`MineruConfig.kt`、`MineruEpubBuilder.kt`、`MineruManualImportManager.kt`、`MineruTokenStore.kt`）、`pdfconversion/MineruPdfConversionWorker.kt`、`ui/settings/MineruSettingsScreen.kt`、`test/.../mineru/MineruEpubBuilderTest.kt`，共 **8 个文件**；清理其余 **42 个文件**中的全部 MinerU 引用（清理前 `app/`、`benchmark/`、`third_party/` 与 Gradle 脚本共 **50 个文件**含 `mineru` 字样 → 删除 8 + 修改 42 → 清理后 **0 处**，`docs/`/`devdocs/` 上游参考除外）：
+  - `ui/reader/ReaderViewModel.kt`：移除 `mineruMode` 状态流、`mineruTokenStore` / `mineruManualImportManager` 注入、`importManualMineruResult`、`startPdfConversion` 的 MinerU 参数；`cancelPdfConversion` 仅保留本地任务。
+  - `ui/reader/RasterReaderScreen.kt`：移除 `MineruNotConfigured` / `MineruManual` Sheet 分支、云端解析与手动导入入口、MinerU 错误码映射与 `manualImport` 字段。
+  - `ui/settings/{SettingsViewModel,SettingsUiState,SettingsScreen,DetailActivity,SettingsSearchCatalog}.kt`：移除 `enableMineru` / `disableMineru` / `clearMineruToken` / `importManualMineruResult`、MinerU 设置页与搜索项。
+  - `pdfconversion/{PdfConversionContract,PdfConversionManager}.kt`：仅保留 `PdfConversionEngine.LOCAL`，删除 `KEY_MINERU_MODE`、`ERROR_MINERU_*`、`mineru*File` 与 Worker 分支。
+  - `data/local/DataStoreManager.kt`：移除 `MINERU_MODE` / `MINERU_CONSENT_*` 键、Flow 与读写方法及不可移植偏好键。
+  - `data/backup/PortableSnapshotManager.kt`：移除 `MineruTokenStore` 构造注入与恢复后禁用 MinerU 的逻辑；同步更新 13 个单元测试与 1 个 androidTest 的构造调用 / 文案。
+  - 资源与文案：8 个语言区 `strings.xml` 共删除 **608 条** MinerU 字符串（76×8），并改写 `welcome_desc` / `pdf_convert_choose_method_body` 中残留的 MinerU 表述；`res/xml/{backup_rules,data_extraction_rules}.xml` 移除 `mineru_secure.xml` 排除项；`assets/html/{privacy,terms}.html`、`assets/changelog.md`、`baseline-prof.txt`（31 行）与两处代码注释同步清理。
+- **接入 `mochi-compose:0.6.6` 与设计地基**：
+  - `app/build.gradle.kts` 新增 `io.github.feice11:mochi-compose:0.6.6`、`io.github.feice11:mochi-icons:0.6.6`、`io.github.feice11:mochi-ios:0.6.6`、`org.jetbrains.kotlinx:kotlinx-collections-immutable:0.5.2`（Maven Central 实测坐标：Android 变体 `io.github.feice11:mochi-compose-android:0.6.6`，`minCompileSdk=36`、Compose BOM `2026.02.00`、Kotlin 2.3.21；与上游 `compileSdk 37` / Compose BOM `2026.06.01` 兼容）。
+  - 新增 `app/src/main/java/com/huangder/lumibooks/shufang/design/ShufangTheme.kt`：`ShufangThemeMode`（`FOLLOW_SYSTEM` / `MORNING_WHITE` 晨白 `#FFFFFF` / `COOL_GRAY` 冷灰白 `#F2F2F7` / `OLED_BLACK` OLED 纯黑 `#000000`）、`ShufangPalette`、`shufangMochiColorScheme()`（以 `MochiTheme` 的 `lightColorScheme` / `darkColorScheme(pureBlackDark = true)` 为底覆盖三态 Token）、`shufangTextStyles()`（系统无衬线 + 苹果味中文排版精调：标题 600 SemiBold、按钮 500 Medium、紧致字距、利落行高）、`ShufangGlassTokens`（防透字磨砂浮层：`SurfaceGlassLight = white 90%`、`SurfaceGlassContrastLight = white 92%`、`SurfaceGlassDark = black 88%`、`SurfaceGlassContrastDark = black 90%`、0.5dp 细描边）、`ShufangBookshelfTokens`（书架 2 列无字大书封 + 虚拟精装皮层 Token）、`ShufangTheme` 根 Composable（包裹 `MochiTheme`）。
+  - 新增 `app/src/main/java/com/huangder/lumibooks/shufang/design/ShufangFonts.kt`：字体双轨配置，阅读正文默认霞鹜文楷 Regular（SIL OFL 1.1；`LXGWWenKai-Regular.ttf` v1.530 实测 25,928,940 字节、SHA-256 `2d73eea94ad808999d90c0000c239a84a33b09d4bc6ab6c5b8bbf1eda8a7fc8b`；**不随 APK 打包**，M1-5 按需下载并校验）。
+  - M0 阶段未改动旧页面（`ui/theme/**` 与既有业务 UI 保持原状），仅交付可编译的设计地基与 Token。
+- **环境变量 release 签名**：`app/build.gradle.kts` 从 `SIGNING_KEYSTORE_PATH`（兼容 `SHUFANG_KEYSTORE_PATH`）、`SIGNING_STORE_PASSWORD`、`SIGNING_KEY_ALIAS`、`SIGNING_KEY_PASSWORD` 读取并创建 `signingConfigs.release`；本地缺省时自动跳过签名；无任何口令 / keystore 入库。
+- **CI/CD 升级**：`.github/workflows/ci.yml` 的 `static-checks` job = `check-baseline.sh` + JDK 17 + Gradle 缓存 + `./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testReleaseUnitTest`（不产出 APK）；`.github/workflows/release.yml` 保持 `needs: static-checks` 强门禁与 `workflow_dispatch` / `v*` tag 触发，补全 `chmod +x ./gradlew`、`$RUNNER_TEMP` 临时 keystore（`if: always()` 删除）、`:app:assembleRelease`、`apksigner verify` 签名校验，并整理上传 `shufang-reader-release.apk`（通用包）+ ABI 拆分包 + `SHA256SUMS.txt`。`gradlew` 补可执行位（100755）。
+- **文档同步**：`docs/DEVELOPMENT_PLAN.md`（4/4 Secrets、默认字体霞鹜文楷、静态检查/发布实测口径、M0 首批状态）、`README.md`、`docs/README.md` 与本文件。
+
+### 待执行（M0 剩余项，尚未发生）
+
+- 按四象限删除 backdrop / haze / LiquidGlass / 原生 Markdown（commonmark / markwon / prism4j / jlatexmath）/ 老格式 / `premiumEdition` 门控，并 grep 零残留。
+- 新增 `NOTICE-SHUFANG.md` 与 `assets/licenses/` 登记新增第三方依赖（mochi-compose、foliate-js、PDF.js、marked、KaTeX、Pele、highlight.js、DOMPurify、mammoth、JSZip、LXGW WenKai OFL 等）及许可全文。
+- M0-2：`com.huangder.lumibooks` → `app.shufang.reader` 内部包路径一次性原子重命名。
+- 图标与启动页换装（移除 `ic_launcher_lumi*` 旧品牌资源）。
 
 ## 5. 后续改动记录模板
 
@@ -112,4 +131,5 @@
 |---|---|---|---|---|---|
 | 2026-12-20 | Baseline | 新增/替换/删除（文档与 CI） | 见 §4 | 仓库初始化与合规基线 | 无（`LICENSE` / `NOTICE` / `NOTICE.txt` 原样保留） |
 | 2026-12-20 | Brand cleanup | 替换/删除/新增 | 见 §4 第二条 | 去上游品牌化清理 + DEVELOPMENT_PLAN | 无（归属声明原样保留） |
+| 2026-12-20 | M0 首批 | 删除/新增/替换 | 见 §4 第三条 | MinerU 零残留清理、mochi-compose 0.6.6 接入 + ShufangTheme / ShufangFonts 地基、环境变量签名、CI/CD 升级 | 新增 mochi-compose（Apache-2.0）依赖；LXGW WenKai 仅记录规格待 M1-5 接入 OFL 声明 |
 |  |  |  |  |  |  |

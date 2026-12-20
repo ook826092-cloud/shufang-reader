@@ -183,7 +183,6 @@ internal fun settingsSearchCatalog(
     val services = page(R.string.category_third_party_services, "third_party_services", Icon.Services, Tile.Cyan, "di san fang fu wu")
     services.action(R.string.dictionary_title, "ci dian | zi dian") { openDictionarySettings(context) }
     services.action(R.string.translation_title, "fan yi | ai fan yi") { openTranslationSettings(context) }
-    page(R.string.category_mineru, "mineru", Icon.Services, Tile.Cyan, "mineru", services)
     val tts = page(R.string.category_external_tts, "external_tts", Icon.Services, Tile.Cyan, "di san fang ting shu | tts", services)
     page(R.string.title_external_tts_configuration, "external_tts_config", Icon.Services, Tile.Cyan, "tts pei zhi", tts)
     val webdav = page(

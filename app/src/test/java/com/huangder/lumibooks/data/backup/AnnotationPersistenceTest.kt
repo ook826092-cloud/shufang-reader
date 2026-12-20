@@ -8,7 +8,6 @@ import com.huangder.lumibooks.data.local.entity.BookmarkEntity
 import com.huangder.lumibooks.data.local.entity.NoteEntity
 import com.huangder.lumibooks.data.repository.ReadingRepositoryImpl
 import com.huangder.lumibooks.data.sync.SyncIdentityStore
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.translation.TranslationTokenStore
 import com.huangder.lumibooks.tts.ExternalTtsTokenStore
 import kotlinx.coroutines.flow.first
@@ -31,7 +30,7 @@ class AnnotationPersistenceTest {
         var db = Room.databaseBuilder(context, AppDatabase::class.java, name).build()
         fun manager() = PortableSnapshotManager(
             context, db, preferences, SyncIdentityStore(db.syncStateDao()),
-            MineruTokenStore(context), ExternalTtsTokenStore(context), TranslationTokenStore(context)
+            ExternalTtsTokenStore(context), TranslationTokenStore(context)
         )
         fun reading() = ReadingRepositoryImpl(
             db.readingRecordDao(), db.bookmarkDao(), db.noteDao(), db.syncStateDao(),
@@ -84,7 +83,7 @@ class AnnotationPersistenceTest {
         var db = Room.databaseBuilder(context, AppDatabase::class.java, name).build()
         fun manager() = PortableSnapshotManager(
             context, db, preferences, SyncIdentityStore(db.syncStateDao()),
-            MineruTokenStore(context), ExternalTtsTokenStore(context), TranslationTokenStore(context)
+            ExternalTtsTokenStore(context), TranslationTokenStore(context)
         )
         fun repository() = ReadingRepositoryImpl(
             db.readingRecordDao(), db.bookmarkDao(), db.noteDao(), db.syncStateDao(),

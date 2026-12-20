@@ -2,14 +2,16 @@
 #
 # 两段式架构（死线规则）：
 #   1) static-checks：复用 ci.yml（uses: ./.github/workflows/ci.yml），执行仓库合规基线、
-#      密钥泄露扫描与（M0 后的）`./gradlew lint test` 静态检查/单元测试门禁；
+#      密钥泄露扫描、release 变体编译 / Lint / 单元测试静态检查门禁；
 #   2) build-release：`needs: static-checks` 强依赖，静态检查未全部通过时绝不会运行。
 #
 # 额度与变体规则：
 #   - 本工作流不随 push 到 main 触发，只在 workflow_dispatch 或 v* tag 时触发；
-#   - 只执行 `./gradlew assembleRelease`；严禁在 GitHub Actions 中编译 debug APK，
+#   - 只执行 `./gradlew :app:assembleRelease`；严禁在 GitHub Actions 中编译 debug APK，
 #     也不使用会同时产出 debug 包的聚合任务；
-#   - 产物只上传 app/build/outputs/apk/release/ 下的 release APK。
+#   - 签名材料只从 GitHub Encrypted Secrets 临时还原到 `$RUNNER_TEMP`，步骤末尾（if: always()）
+#     删除临时 keystore，绝不写入仓库文件或日志；
+#   - 产物整理为 `shufang-reader-release.apk`（通用包）+ ABI 拆分包 + SHA256SUMS.txt 后上传。
 name: Release · 只编 release APK
 
 on:
@@ -39,7 +41,9 @@ jobs:
     name: 编译 release APK（严格只编 release）
     needs: static-checks
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
+    env:
+      SIGNING_KEYSTORE_PATH: ${{ runner.temp }}/shufang-release.jks
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -77,31 +81,108 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: 配置 Gradle 缓存
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-release-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-release-${{ runner.os }}-
+            gradle-${{ runner.os }}-
+
       - name: 还原 release keystore 到 runner 临时目录
         env:
           SIGNING_KEYSTORE_BASE64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
         run: |
           set -euo pipefail
-          KS_PATH="$RUNNER_TEMP/lumen-release.jks"
-          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$KS_PATH"
-          chmod 600 "$KS_PATH"
-          echo "SHUFANG_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
-          # M0 接入签名配置时从环境变量读取 keystore 路径与口令（SIGNING_STORE_PASSWORD /
-          # SIGNING_KEY_ALIAS / SIGNING_KEY_PASSWORD），绝不写入仓库文件或日志。
+          printf '%s' "$SIGNING_KEYSTORE_BASE64" | base64 -d > "$SIGNING_KEYSTORE_PATH"
+          chmod 600 "$SIGNING_KEYSTORE_PATH"
 
-      - name: 编译 release APK（严格只执行 assembleRelease）
+      - name: 编译 release APK（严格只执行 :app:assembleRelease）
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          # 只允许 release 变体：./gradlew assembleRelease
-          ./gradlew assembleRelease --no-daemon
+          chmod +x ./gradlew
+          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+
+      - name: 校验已签名并整理产物
+        run: |
+          set -euo pipefail
+          ls -lh app/build/outputs/apk/release/
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          APKSIGNER="$(ls -d "$SDK_DIR"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1 || true)"
+          if [ -z "$APKSIGNER" ] || [ ! -x "$APKSIGNER" ]; then
+            echo "::error::未找到 apksigner（$SDK_DIR/build-tools/*/apksigner）"
+            exit 1
+          fi
+          shopt -s nullglob
+          APKS=(app/build/outputs/apk/release/*.apk)
+          if [ "${#APKS[@]}" -eq 0 ]; then
+            echo "::error::assembleRelease 未产出任何 APK"
+            exit 1
+          fi
+          MAIN_APK=""
+          for apk in "${APKS[@]}"; do
+            if [ "$(basename "$apk")" = "app-universal-release.apk" ]; then
+              MAIN_APK="$apk"
+            fi
+          done
+          if [ -z "$MAIN_APK" ] && [ "${#APKS[@]}" -eq 1 ]; then
+            MAIN_APK="${APKS[0]}"
+          fi
+          if [ -z "$MAIN_APK" ]; then
+            for apk in "${APKS[@]}"; do
+              if [ "$(basename "$apk")" = "app-arm64-v8a-release.apk" ]; then
+                MAIN_APK="$apk"
+              fi
+            done
+          fi
+          if [ -z "$MAIN_APK" ]; then
+            echo "::error::未找到通用或 arm64-v8a release APK"
+            exit 1
+          fi
+          for apk in "${APKS[@]}"; do
+            "$APKSIGNER" verify --print-certs "$apk" >/dev/null
+            echo "  OK 已签名：$(basename "$apk")"
+          done
+          mkdir -p dist
+          cp "$MAIN_APK" dist/shufang-reader-release.apk
+          for apk in "${APKS[@]}"; do
+            if [ "$apk" = "$MAIN_APK" ]; then
+              continue
+            fi
+            abi="$(basename "$apk" | sed -E 's/^app-(.*)-release\.apk$/\1/')"
+            cp "$apk" "dist/shufang-reader-release-${abi}.apk"
+          done
+          (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          echo "=== 产物清单 ==="
+          ls -l dist
+          cat dist/SHA256SUMS.txt
+          {
+            echo "### Release APK 产物"
+            echo ""
+            echo "| 文件 | 大小（bytes） | SHA-256 |"
+            echo "|---|---:|---|"
+            (cd dist && for f in *.apk; do printf '| %s | %s | %s |\n' "$f" "$(stat -c%s "$f")" "$(sha256sum "$f" | cut -d' ' -f1)"; done)
+          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 上传 release APK
         uses: actions/upload-artifact@v4
         with:
-          name: shufang-release-apk
-          path: app/build/outputs/apk/release/*.apk
+          name: shufang-reader-release-apk
+          path: |
+            dist/*.apk
+            dist/SHA256SUMS.txt
           if-no-files-found: error
+          retention-days: 30
+
+      - name: 清理临时签名文件（始终执行）
+        if: always()
+        run: |
+          rm -f "${SIGNING_KEYSTORE_PATH:-$RUNNER_TEMP/shufang-release.jks}"
+          rm -f "$RUNNER_TEMP"/*.jks

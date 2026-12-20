@@ -10,7 +10,6 @@ import com.huangder.lumibooks.data.repository.BookRepositoryImpl
 import com.huangder.lumibooks.data.repository.FolderRepositoryImpl
 import com.huangder.lumibooks.data.sync.SyncIdentityStore
 import com.huangder.lumibooks.data.sync.webdavBookFileName
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.translation.TranslationTokenStore
 import com.huangder.lumibooks.tts.ExternalTtsTokenStore
 import com.huangder.lumibooks.ui.home.BookImportPipeline
@@ -72,7 +71,7 @@ class WordImportStorageTest {
                 assertTrue(webdavBookFileName(book, book.id).endsWith(".$extension"))
             }
             fun snapshots(db: AppDatabase) = PortableSnapshotManager(context, db, DataStoreManager(context),
-                SyncIdentityStore(db.syncStateDao()), MineruTokenStore(context), ExternalTtsTokenStore(context),
+                SyncIdentityStore(db.syncStateDao()), ExternalTtsTokenStore(context),
                 TranslationTokenStore(context))
             val backup = snapshots(sourceDb).capture()
             val assets = backup.assetSources.mapValues { (_, asset) ->

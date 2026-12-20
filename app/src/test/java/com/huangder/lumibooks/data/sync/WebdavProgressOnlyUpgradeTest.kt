@@ -11,7 +11,6 @@ import com.huangder.lumibooks.data.repository.BookRepositoryImpl
 import com.huangder.lumibooks.domain.model.Book
 import com.huangder.lumibooks.domain.model.BookFormat
 import com.huangder.lumibooks.domain.model.WebdavConfig
-import com.huangder.lumibooks.mineru.MineruTokenStore
 import com.huangder.lumibooks.translation.TranslationTokenStore
 import com.huangder.lumibooks.tts.ExternalTtsTokenStore
 import java.util.concurrent.ConcurrentHashMap
@@ -57,7 +56,7 @@ class WebdavProgressOnlyUpgradeTest {
         val databases = List(2) { Room.inMemoryDatabaseBuilder(context, AppDatabase::class.java).build() }
         val repos = databases.map { BookRepositoryImpl(it.bookDao(), it.syncStateDao(), SyncIdentityStore(it.syncStateDao())) }
         val managers = databases.map { db -> PortableSnapshotManager(context, db, DataStoreManager(context),
-            SyncIdentityStore(db.syncStateDao()), MineruTokenStore(context), ExternalTtsTokenStore(context), TranslationTokenStore(context)) }
+            SyncIdentityStore(db.syncStateDao()), ExternalTtsTokenStore(context), TranslationTokenStore(context)) }
         val remoteFiles = ConcurrentHashMap<String, String>()
         val uploads = CopyOnWriteArrayList<String>()
         val server = MockWebServer()

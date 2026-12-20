@@ -21,7 +21,7 @@ data class MarkdownDocument(
     val headings: List<MarkdownHeading>, val imageSources: List<String>
 )
 
-/** Shared by standalone Markdown and MinerU. Parse the entire source before rendering. */
+/** Shared by standalone Markdown. Parse the entire source before rendering. */
 object MarkdownRenderer {
     private val extensions = listOf(
         TablesExtension.create(), StrikethroughExtension.create(), TaskListItemsExtension.create(),
