@@ -14,7 +14,7 @@
 | **轨道 C** | **双日志诊断中心 + 三格式导出**：网络请求日志拦截器（脱敏 + 省略大载荷）+ 业务层堆栈崩溃日志 + 总开关（默认关）/默认永久/按时间或大小**先到先删** + `JSON / TXT / Markdown` 导出 + 极简 UI + 单测 | `/workspace/shufang-modules/diagnostics/` | ✅ **已完工自审**（10 文件 / 21 单测，待 M0 绿灯合入） | M0 绿灯后并入并扩建上游 `util/diagnostics/` 与 `shufang/feature/diagnostics/` |
 | **轨道 D** | **离线 Markdown 渲染核 + 防深渊空间锚点**：强制纯上下连续滚动 + 4 个克制锚点（右侧 2px 刻度轨 / 顶部微字提示 / 章节留白收束线 / 跳回淡闪）+ `KaTeX` 0.19.1 + `Pele` 1.13.0 Mermaid（点击灯箱钩子）+ `highlight.js` + `DOMPurify` + 分块流式渲染（18.4 万字首屏 352 ms）+ **51/51 断网实测断言全绿** | `/workspace/shufang-modules/md-engine/` | ✅ **已完工审图**（51/51 断言全通过，待合入 `assets/md_engine/`） | M0 绿灯后并入 `app/src/main/assets/md_engine/` |
 | **轨道 E** | **全 App 7 屏高保真 UI 定稿原型**：严格按 `UI_GUIDELINES.md` 用离线 HTML/CSS + 真实封面图拍 7 张 390×844 @2x 定稿图（主页/2列无字书架/防透字阅读器/OLED/OG 卡片/日志中心+设置 Sheet/列表+弹出菜单）+ 665 行 `UI_DESIGN_SPEC.md` | `/workspace/shufang-modules/ui-prototype/` | ✅ **已完工审图**（7/7 高清图 + 665 行规范文档全通过） | 定稿后推入公开仓 `docs/ui/` 作 M1 唯一视觉基准 |
-| **轨道 F** | **网页剪藏（存为纯净离线文章）**：`Jsoup` + `Mozilla Readability` 注入桥接，剥离广告/导航/script，输出带 YAML frontmatter 的离线 `.md` 直喂轨道 D `md-engine`（霞鹜文楷读）+ 离线图片魔数校验 + **20/20 单测 + 19/19 JS 断言全绿** | `/workspace/shufang-modules/web-clipper/` | ✅ **已完工实测**（20/20 Kotlin 单测 + 19/19 离线桥接断言全绿，合入时统一共享唯一 `SsrfGuard`） | M0 绿灯后接进 `WebBookmarkCard` 与 `MochiBrowserSheet` |
+| **轨道 H** | **上游源码真实地基普查（防重造轮子）**：只读核查 26 大功能域、71 个 `backdrop` 引用文件、查重 B/C/D/F 重合点，并产出 `MIGRATION_BLUEPRINT.md` 总装配施工图 | `/workspace/shufang-modules/UPSTREAM_INVENTORY.md` + `MIGRATION_BLUEPRINT.md` | ✅ **已完工推送**（419 行真实源码证据 + PR 1→7 总施工图） | 已同步 GitHub `docs/`，指导后续全部合入 |
 
 ---
 

@@ -35,5 +35,7 @@
 
 - [HANDOFF.md](status/HANDOFF.md) — **3 分钟接手总手册**（新开发者/新会话入口）
 - [PARALLEL_BOARD.md](status/PARALLEL_BOARD.md) — 六轨道并行开发实时总看板
+- [UPSTREAM_INVENTORY.md](UPSTREAM_INVENTORY.md) — 上游源码真实地基普查（26 功能域 / 71 个 backdrop 清单 / 防重造轮子查重）
+- [MIGRATION_BLUEPRINT.md](MIGRATION_BLUEPRINT.md) — **总装配与 UI 彻底改造施工图（PR 1→7）**
 - [UI_GUIDELINES.md](UI_GUIDELINES.md) — **唯一权威 UI 接入规范**（一页纸版）
 - [ui/UI_DESIGN_SPEC.md](ui/UI_DESIGN_SPEC.md) — 全 App 7 屏高保真视觉定稿与 Compose 标注（含 [shots/](ui/shots/) 7 张高清截图）
