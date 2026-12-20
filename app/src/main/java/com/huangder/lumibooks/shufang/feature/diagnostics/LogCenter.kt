@@ -182,7 +182,7 @@ class LogCenterController(
         limitPerChannel: Int = Int.MAX_VALUE,
         onReady: (File?) -> Unit = {}
     ) {
-        scope.launch {
+        this@LogCenterController.scope.launch {
             val file = exportNow(format, scope, limitPerChannel)
             withContext(mainDispatcher) {
                 state = state.copy(
