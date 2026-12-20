@@ -24,7 +24,17 @@ name: CI · 静态检查门禁
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "README.md"
+      - "UPSTREAM.md"
+      - "SHUFANG_MODIFICATIONS.md"
   pull_request:
+    paths-ignore:
+      - "docs/**"
+      - "README.md"
+      - "UPSTREAM.md"
+      - "SHUFANG_MODIFICATIONS.md"
   workflow_call:
   workflow_dispatch:
 
