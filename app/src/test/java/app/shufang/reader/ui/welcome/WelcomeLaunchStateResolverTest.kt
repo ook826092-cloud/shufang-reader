@@ -66,7 +66,8 @@ class WelcomeLaunchStateResolverTest {
             readPersisted = true
             completed
         }
-        assertFalse(readPersisted)
+        assertTrue(readPersisted)
+        assertEquals(completed, resolved)
         assertFalse(updated.shouldShowWelcome(resolved.completedInstallTime))
     }
 }
