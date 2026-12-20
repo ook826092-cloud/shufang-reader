@@ -1,5 +1,6 @@
 package com.huangder.lumibooks.shufang.feature.diagnostics
 
+import android.util.Log
 import okhttp3.Headers
 import okhttp3.Interceptor
 import okhttp3.Request
@@ -318,7 +319,7 @@ class NetworkLogInterceptor(
             )
         } catch (loggingError: RuntimeException) {
             // 日志记录失败绝不能影响正常响应返回。
-            System.err.println("[ShufangLog] failed to record response log: ${loggingError.javaClass.simpleName}: ${loggingError.message}")
+            Log.w("ShufangLog", "failed to record response log", loggingError)
         }
         return response
     }
@@ -327,7 +328,7 @@ class NetworkLogInterceptor(
         try {
             engine.append(LogChannel.REQUEST, entry.timestamp, entry.toJsonLine())
         } catch (loggingError: RuntimeException) {
-            System.err.println("[ShufangLog] failed to append request log: ${loggingError.javaClass.simpleName}: ${loggingError.message}")
+            Log.w("ShufangLog", "failed to append request log", loggingError)
         }
     }
 

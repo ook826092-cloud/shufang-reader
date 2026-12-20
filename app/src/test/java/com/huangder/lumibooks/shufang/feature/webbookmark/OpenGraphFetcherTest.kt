@@ -7,6 +7,10 @@ package com.huangder.lumibooks.shufang.feature.webbookmark
 // - 网络管线用 MockWebServer（localhost），测试专用 SsrfGuard.forLocalTest 仅放行本机回环；
 // - 内网 / 链路本地 / 畸形 scheme 仍然全部拦截。
 
+import com.huangder.lumibooks.shufang.net.HostAddressResolver
+import com.huangder.lumibooks.shufang.net.SsrfBlockReason
+import com.huangder.lumibooks.shufang.net.SsrfGuard
+import com.huangder.lumibooks.shufang.net.SsrfUrlSafetyResult
 import java.io.ByteArrayInputStream
 import java.net.InetAddress
 import java.net.UnknownHostException
@@ -66,9 +70,9 @@ class OpenGraphFetcherTest {
     private fun localFetcher(maxBytes: Int = WebBookmarkLimits.MAX_RESPONSE_BYTES): OpenGraphFetcher =
         OpenGraphFetcher(guard = localGuard(), maxResponseBytes = maxBytes)
 
-    private fun blockedReason(result: UrlSafetyResult): OpenGraphFailureReason {
-        assertTrue("预期被拦截，实际：$result", result is UrlSafetyResult.Blocked)
-        return (result as UrlSafetyResult.Blocked).reason
+    private fun blockedReason(result: SsrfUrlSafetyResult): SsrfBlockReason {
+        assertTrue("预期被拦截，实际：$result", result is SsrfUrlSafetyResult.Blocked)
+        return (result as SsrfUrlSafetyResult.Blocked).reason
     }
 
     private fun failureOf(result: OpenGraphFetchResult): OpenGraphFetchResult.Failure {
@@ -268,22 +272,22 @@ class OpenGraphFetcherTest {
         )
         for (url in blockedUrls) {
             val result = guard.validate(url)
-            assertEquals("应该拦截 $url", OpenGraphFailureReason.BLOCKED_HOST, blockedReason(result))
+            assertEquals("应该拦截 $url", SsrfBlockReason.BLOCKED_HOST, blockedReason(result))
         }
     }
 
     @Test
     fun ssrfGuardRejectsUnsupportedSchemesCredentialsAndMalformedInput() {
         val guard = SsrfGuard()
-        assertEquals(OpenGraphFailureReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("file:///etc/passwd")))
-        assertEquals(OpenGraphFailureReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("ftp://example.com/a")))
-        assertEquals(OpenGraphFailureReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("javascript:alert(1)")))
-        assertEquals(OpenGraphFailureReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("intent://scan/#Intent;end")))
-        assertEquals(OpenGraphFailureReason.INVALID_URL, blockedReason(guard.validate("not a url")))
-        assertEquals(OpenGraphFailureReason.INVALID_URL, blockedReason(guard.validate("http://")))
-        assertEquals(OpenGraphFailureReason.INVALID_URL, blockedReason(guard.validate("https://user:pass@example.com/")))
-        assertEquals(OpenGraphFailureReason.INVALID_URL, blockedReason(guard.validate("")))
-        assertEquals(OpenGraphFailureReason.INVALID_URL, blockedReason(guard.validate("   ")))
+        assertEquals(SsrfBlockReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("file:///etc/passwd")))
+        assertEquals(SsrfBlockReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("ftp://example.com/a")))
+        assertEquals(SsrfBlockReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("javascript:alert(1)")))
+        assertEquals(SsrfBlockReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("intent://scan/#Intent;end")))
+        assertEquals(SsrfBlockReason.INVALID_URL, blockedReason(guard.validate("not a url")))
+        assertEquals(SsrfBlockReason.INVALID_URL, blockedReason(guard.validate("http://")))
+        assertEquals(SsrfBlockReason.INVALID_URL, blockedReason(guard.validate("https://user:pass@example.com/")))
+        assertEquals(SsrfBlockReason.INVALID_URL, blockedReason(guard.validate("")))
+        assertEquals(SsrfBlockReason.INVALID_URL, blockedReason(guard.validate("   ")))
     }
 
     @Test
@@ -298,11 +302,11 @@ class OpenGraphFetcherTest {
         }
 
         val allowed = guard.validate("https://public.example/path")
-        assertTrue(allowed is UrlSafetyResult.Allowed)
+        assertTrue(allowed is SsrfUrlSafetyResult.Allowed)
 
-        assertEquals(OpenGraphFailureReason.BLOCKED_HOST, blockedReason(guard.validate("https://mixed.example/")))
-        assertEquals(OpenGraphFailureReason.BLOCKED_HOST, blockedReason(guard.validate("https://ten.example/")))
-        assertEquals(OpenGraphFailureReason.DNS_FAILURE, blockedReason(guard.validate("https://missing.example/")))
+        assertEquals(SsrfBlockReason.BLOCKED_HOST, blockedReason(guard.validate("https://mixed.example/")))
+        assertEquals(SsrfBlockReason.BLOCKED_HOST, blockedReason(guard.validate("https://ten.example/")))
+        assertEquals(SsrfBlockReason.DNS_FAILURE, blockedReason(guard.validate("https://missing.example/")))
     }
 
     @Test

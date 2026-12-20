@@ -14,6 +14,7 @@ package com.huangder.lumibooks.shufang.feature.webclipper
 //
 // 设计纪律：零空 catch 吞异常（每个 catch 都有明确回落或结构化失败）、不依赖 Android API，可在纯 JVM 单测运行。
 
+import com.huangder.lumibooks.shufang.net.SsrfGuard
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -117,11 +118,7 @@ object ReadingTime {
 
 /** URL 清洗：绝对化、仅 http/https、拒绝内网字面量与凭据、去除 fragment 与常见跟踪参数。 */
 internal object ArticleUrls {
-    private val IPV4_LITERAL_REGEX = Regex(
-        "^(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}$"
-    )
-    private val IPV6_LITERAL_REGEX = Regex("^[0-9a-fA-F:.]+$")
-    private val BLOCKED_HOST_SUFFIXES = listOf(".local", ".localhost", ".internal", ".lan", ".home.arpa")
+    private val staticHostGuard = SsrfGuard()
     private val TRACKING_PARAMS = setOf(
         "fbclid", "gclid", "dclid", "msclkid", "yclid", "mc_cid", "mc_eid", "igshid",
         "spm", "scm", "ref_src", "ref_url", "_hsenc", "_hsmi", "vero_id", "oly_anon_id",
@@ -214,90 +211,12 @@ internal object ArticleUrls {
         return TRACKING_FILE_REGEX.containsMatchIn(pathPart)
     }
 
-    fun isStaticallyBlockedHost(rawHost: String): Boolean {
-        val host = normalizeHost(rawHost)
-        if (host.isEmpty()) return true
-        if (host.contains('%')) return true
-        if (host == "localhost" || host.endsWith(".localhost")) return true
-        if (host == "localhost.localdomain" || host == "ip6-localhost" || host == "ip6-loopback") return true
-        if (BLOCKED_HOST_SUFFIXES.any { host.endsWith(it) }) return true
-        val literal = parseIpLiteral(host) ?: return false
-        val bytes = literal.address
-        return when (bytes.size) {
-            4 -> !isPublicIpv4(bytes)
-            16 -> !isPublicIpv6(bytes)
-            else -> true
-        }
-    }
+    fun isStaticallyBlockedHost(rawHost: String): Boolean =
+        staticHostGuard.isStaticallyBlockedHost(rawHost)
 
     fun normalizeHost(rawHost: String): String =
         rawHost.trim().trimEnd('.').lowercase(Locale.ROOT).removePrefix("[").removeSuffix("]")
 
-    private fun parseIpLiteral(host: String): java.net.InetAddress? {
-        if (IPV4_LITERAL_REGEX.matches(host)) {
-            val parts = host.split('.')
-            val bytes = ByteArray(4) { index -> parts[index].toInt().toByte() }
-            return try {
-                java.net.InetAddress.getByAddress(bytes)
-            } catch (e: java.net.UnknownHostException) {
-                null // 正则已保证 0..255 四段，理论上不可达
-            }
-        }
-        if (host.contains(':') && IPV6_LITERAL_REGEX.matches(host)) {
-            return try {
-                java.net.InetAddress.getByName(host)
-            } catch (e: java.net.UnknownHostException) {
-                null
-            }
-        }
-        return null
-    }
-
-    private fun isPublicIpv4(bytes: ByteArray): Boolean {
-        val b0 = bytes[0].toInt() and 0xFF
-        val b1 = bytes[1].toInt() and 0xFF
-        val b2 = bytes[2].toInt() and 0xFF
-        if (b0 == 0) return false
-        if (b0 == 10) return false
-        if (b0 == 100 && b1 in 64..127) return false
-        if (b0 == 127) return false
-        if (b0 == 169 && b1 == 254) return false
-        if (b0 == 172 && b1 in 16..31) return false
-        if (b0 == 192 && b1 == 168) return false
-        if (b0 == 192 && b1 == 0 && b2 == 0) return false
-        if (b0 == 192 && b1 == 0 && b2 == 2) return false
-        if (b0 == 192 && b1 == 88 && b2 == 99) return false
-        if (b0 == 198 && b1 in 18..19) return false
-        if (b0 == 198 && b1 == 51 && b2 == 100) return false
-        if (b0 == 203 && b1 == 0 && b2 == 113) return false
-        if (b0 >= 224) return false
-        return true
-    }
-
-    private fun isPublicIpv6(raw: ByteArray): Boolean {
-        val bytes = IntArray(16) { index -> raw[index].toInt() and 0xFF }
-        if (bytes.sliceArray(0 until 10).all { it == 0 } && bytes[10] == 0xFF && bytes[11] == 0xFF) {
-            return isPublicIpv4(ByteArray(4) { index -> raw[12 + index] })
-        }
-        if (bytes.sliceArray(0 until 12).all { it == 0 }) {
-            val isLoopback = bytes[12] == 0 && bytes[13] == 0 && bytes[14] == 0 && bytes[15] == 1
-            val isUnspecified = bytes[12] == 0 && bytes[13] == 0 && bytes[14] == 0 && bytes[15] == 0
-            if (isLoopback || isUnspecified) return false
-            if (bytes[12] == 0xFF) return false
-            return isPublicIpv4(ByteArray(4) { index -> raw[12 + index] })
-        }
-        if (bytes[0] == 0xFF) return false
-        if ((bytes[0] and 0xFE) == 0xFC) return false
-        if (bytes[0] == 0xFE && (bytes[1] and 0xC0) == 0x80) return false
-        if (bytes[0] == 0xFE && (bytes[1] and 0xC0) == 0xC0) return false
-        if (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x0D && bytes[3] == 0xB8) return false
-        if (bytes[0] == 0x20 && bytes[1] == 0x02) return false
-        if (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x00 && bytes[3] == 0x00) return false
-        if (bytes[0] == 0x00 && bytes[1] == 0x64 && bytes[2] == 0xFF && bytes[3] == 0x9B) {
-            return isPublicIpv4(ByteArray(4) { index -> raw[12 + index] })
-        }
-        return true
-    }
 }
 
 /** 极简 JSON 解析器（JSON-LD 用）：只产出 Map / List / String / Double / Boolean / null。 */

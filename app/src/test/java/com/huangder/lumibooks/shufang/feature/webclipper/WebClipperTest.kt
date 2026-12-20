@@ -4,9 +4,13 @@ package com.huangder.lumibooks.shufang.feature.webclipper
 //
 // 全部为纯 JVM 单测（不依赖 Robolectric / 真机 / 外网 DNS）：
 // - 正文提取 / Markdown 转换 / YAML frontmatter / 文件名清洗等纯内存用例；
-// - 网络管线用 MockWebServer（localhost），测试专用 WebClipSsrfGuard.forLocalTest 仅放行本机回环；
+// - 网络管线用 MockWebServer（localhost），测试专用 SsrfGuard.forLocalTest 仅放行本机回环；
 // - 内网 / 链路本地 / IPv6 / 重定向跳 / 图片 SSRF 仍然全部拦截。
 
+import com.huangder.lumibooks.shufang.net.HostAddressResolver
+import com.huangder.lumibooks.shufang.net.SsrfBlockReason
+import com.huangder.lumibooks.shufang.net.SsrfGuard
+import com.huangder.lumibooks.shufang.net.SsrfUrlSafetyResult
 import java.io.File
 import java.net.InetAddress
 import java.net.UnknownHostException
@@ -69,10 +73,10 @@ class WebClipperTest {
 
     private fun publicIp(): InetAddress = ip(93, 184, 216, 34)
 
-    private fun guardWith(handler: (String) -> List<InetAddress>): WebClipSsrfGuard =
-        WebClipSsrfGuard(WebClipHostAddressResolver { host -> handler(host) }, false)
+    private fun guardWith(handler: (String) -> List<InetAddress>): SsrfGuard =
+        SsrfGuard(HostAddressResolver { host -> handler(host) }, false)
 
-    private fun localGuard(): WebClipSsrfGuard = WebClipSsrfGuard.forLocalTest { host ->
+    private fun localGuard(): SsrfGuard = SsrfGuard.forLocalTest { host ->
         when (host) {
             // 测试用公网形态主机名 → 本机回环，便于在 MockWebServer 上验证离线图片下载，
             // 同时让提取器的静态媒体 URL 校验（拒绝 localhost）保持生产语义。
@@ -108,9 +112,9 @@ class WebClipperTest {
         return result as WebClipResult.Failure
     }
 
-    private fun blockedReason(result: WebClipUrlSafetyResult): WebClipFailureReason {
-        assertTrue("预期被拦截，实际：$result", result is WebClipUrlSafetyResult.Blocked)
-        return (result as WebClipUrlSafetyResult.Blocked).reason
+    private fun blockedReason(result: SsrfUrlSafetyResult): SsrfBlockReason {
+        assertTrue("预期被拦截，实际：$result", result is SsrfUrlSafetyResult.Blocked)
+        return (result as SsrfUrlSafetyResult.Blocked).reason
     }
 
     private fun pngBytes(): ByteArray {
@@ -627,7 +631,7 @@ inner fence
     @Test
     fun ssrfGuardBlocksPrivateLoopbackIpv6AndCredentials() {
         val guard = guardWith { listOf(publicIp()) }
-        assertTrue(guard.validate("https://example.com/article") is WebClipUrlSafetyResult.Allowed)
+        assertTrue(guard.validate("https://example.com/article") is SsrfUrlSafetyResult.Allowed)
 
         val blockedUrls = listOf(
             "http://127.0.0.1/admin",
@@ -648,28 +652,28 @@ inner fence
             "http://example.com:notaport/"
         )
         for (url in blockedUrls) {
-            assertTrue("应拦截 $url", guard.validate(url) is WebClipUrlSafetyResult.Blocked)
+            assertTrue("应拦截 $url", guard.validate(url) is SsrfUrlSafetyResult.Blocked)
         }
-        assertEquals(WebClipFailureReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("file:///etc/passwd")))
-        assertEquals(WebClipFailureReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("javascript:alert(1)")))
-        assertEquals(WebClipFailureReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("ftp://example.com/a")))
-        assertEquals(WebClipFailureReason.INVALID_URL, blockedReason(guard.validate("https://user:pass@example.com/")))
-        assertEquals(WebClipFailureReason.INVALID_URL, blockedReason(guard.validate("   ")))
-        assertEquals(WebClipFailureReason.INVALID_URL, blockedReason(guard.validate("example.com/no-scheme")))
+        assertEquals(SsrfBlockReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("file:///etc/passwd")))
+        assertEquals(SsrfBlockReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("javascript:alert(1)")))
+        assertEquals(SsrfBlockReason.UNSUPPORTED_SCHEME, blockedReason(guard.validate("ftp://example.com/a")))
+        assertEquals(SsrfBlockReason.INVALID_URL, blockedReason(guard.validate("https://user:pass@example.com/")))
+        assertEquals(SsrfBlockReason.INVALID_URL, blockedReason(guard.validate("   ")))
+        assertEquals(SsrfBlockReason.INVALID_URL, blockedReason(guard.validate("example.com/no-scheme")))
 
         val mixed = guardWith { listOf(publicIp(), ip(10, 1, 2, 3)) }
-        assertEquals(WebClipFailureReason.BLOCKED_HOST, blockedReason(mixed.validate("https://mixed.example.com/")))
+        assertEquals(SsrfBlockReason.BLOCKED_HOST, blockedReason(mixed.validate("https://mixed.example.com/")))
         val failingDns = guardWith { throw UnknownHostException("no such host") }
-        assertEquals(WebClipFailureReason.DNS_FAILURE, blockedReason(failingDns.validate("https://nx.example.com/")))
+        assertEquals(SsrfBlockReason.DNS_FAILURE, blockedReason(failingDns.validate("https://nx.example.com/")))
         val emptyDns = guardWith { emptyList() }
-        assertEquals(WebClipFailureReason.DNS_FAILURE, blockedReason(emptyDns.validate("https://empty.example.com/")))
+        assertEquals(SsrfBlockReason.DNS_FAILURE, blockedReason(emptyDns.validate("https://empty.example.com/")))
 
         var resolverCalls = 0
         val syntaxGuard = guardWith {
             resolverCalls += 1
             listOf(publicIp())
         }
-        assertTrue(syntaxGuard.validateSyntax("https://example.com/ok") is WebClipUrlSafetyResult.Allowed)
+        assertTrue(syntaxGuard.validateSyntax("https://example.com/ok") is SsrfUrlSafetyResult.Allowed)
         assertEquals("validateSyntax 不应发起 DNS 解析", 0, resolverCalls)
     }
 
@@ -944,7 +948,7 @@ inner fence
             }
         })
         // 把 internal.example.com 解析到内网地址：提取器语法层放行，服务层下载图片时必须被 SSRF 拦截。
-        val guard = WebClipSsrfGuard.forLocalTest { host ->
+        val guard = SsrfGuard.forLocalTest { host ->
             when (host) {
                 "localhost", "127.0.0.1", "site.example.com", "images.example.com" ->
                     InetAddress.getAllByName("127.0.0.1").toList()

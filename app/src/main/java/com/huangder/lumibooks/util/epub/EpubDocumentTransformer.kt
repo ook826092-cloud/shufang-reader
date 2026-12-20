@@ -412,6 +412,12 @@ object EpubDocumentTransformer {
                         attribute.key.equals("formaction", ignoreCase = true)
                 }
                 .forEach { element.removeAttr(it.key) }
+            listOf("href", "xlink:href").forEach { name ->
+                if (element.hasAttr(name)) {
+                    val scheme = element.attr(name).trim().lowercase().filterNot { it.isWhitespace() || it.isISOControl() }
+                    if (scheme.startsWith("javascript:") || scheme.startsWith("vbscript:")) element.removeAttr(name)
+                }
+            }
             if (element.tagName().equals("form", true)) {
                 element.removeAttr("action")
                 element.removeAttr("method")
@@ -5656,6 +5662,9 @@ private const val READER_SCRIPT_PART_3B = """
       node.removeAttribute('aria-hidden');
       node.removeAttribute('href');
       node.removeAttribute('target');
+      Array.prototype.slice.call(node.attributes || []).forEach(function (attr) {
+        if (/^on/i.test(attr.name)) node.removeAttribute(attr.name);
+      });
     });
     var holder = document.createElement('div');
     while (clone.firstChild) holder.appendChild(clone.firstChild);

@@ -5,7 +5,7 @@ package com.huangder.lumibooks.shufang.feature.webclipper
 // 安全底线（plan.md）：
 // 1. 仅允许 http / https，拒绝凭据链接、超长链接与畸形 URL；
 // 2. 解析 DNS 后拒绝内网 / 回环 / 链路本地 / 组播 / 保留地址（IPv4 与 IPv6，含 IPv4-mapped / 6to4 / Teredo / NAT64），
-//    规则与轨道 B `OpenGraphFetcher.kt` 的 `SsrfGuard` 对齐（本文件自带同规则实现，保证独立编译与零跨轨耦合）；
+//    规则统一走 `shufang/net/SsrfGuard.kt`（轨道 B/F 唯一共享实现，禁止再复制规则表）；
 // 3. 关闭 OkHttp 自动重定向，手动逐跳校验 Location 后再跟随，最多 5 跳，并检测循环；
 // 4. HTML 响应体硬上限 5 MB（按解压后字节计），读满即中止并返回 RESPONSE_TOO_LARGE；
 // 5. 字符集解码优先级：BOM → HTTP `Content-Type` charset → `<meta charset>` 嗅探（前 8 KB）→ UTF-8；
@@ -41,274 +41,10 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
-
-/** OkHttp 连接阶段触发的 SSRF 拦截（继承 UnknownHostException 以兼容 Dns 接口语义）。 */
-class WebClipBlockedHostException(message: String) : UnknownHostException(message)
-
-/** 可注入的域名解析器：生产用系统 DNS，单测用确定性假数据。 */
-fun interface WebClipHostAddressResolver {
-    fun resolve(host: String): List<InetAddress>
-}
-
-private object WebClipSystemResolver : WebClipHostAddressResolver {
-    override fun resolve(host: String): List<InetAddress> = InetAddress.getAllByName(host).toList()
-}
-
-/** SSRF 地址校验结果。 */
-sealed interface WebClipUrlSafetyResult {
-    data class Allowed(val host: String, val addresses: List<InetAddress>) : WebClipUrlSafetyResult
-
-    data class Blocked(val reason: WebClipFailureReason, val message: String) : WebClipUrlSafetyResult
-}
-
-/**
- * 网页剪藏 SSRF 防护（静态主机名规则 + DNS 解析结果逐地址校验 + OkHttp 连接期 DNS 二次防线）。
- *
- * 与轨道 B `OpenGraphFetcher.kt` 中 `SsrfGuard` 的规则表保持一致，但独立实现、独立命名，
- * 这样本模块无需跨目录引用即可单独编译与单测；合入主仓后可保留本类，或让本类委托给轨道 B 的 `SsrfGuard`。
- *
- * 生产代码只使用无参构造 [WebClipSsrfGuard]；带 `allowLoopbackForLocalTests` 的构造器为 `internal`，
- * 仅供单测连接 MockWebServer（localhost）使用，不会暴露到业务代码。
- */
-class WebClipSsrfGuard internal constructor(
-    private val resolver: WebClipHostAddressResolver,
-    private val allowLoopbackForLocalTests: Boolean
-) {
-    constructor() : this(WebClipSystemResolver, false)
-
-    /** 完整校验：格式 + 静态规则 + DNS 解析（联网抓取前使用）。 */
-    fun validate(rawUrl: String): WebClipUrlSafetyResult = validateInternal(rawUrl, resolveDns = true)
-
-    /** 语法/静态校验：不发起 DNS（用于 WebView 已提供 HTML 的离线剪藏场景）。 */
-    fun validateSyntax(rawUrl: String): WebClipUrlSafetyResult = validateInternal(rawUrl, resolveDns = false)
-
-    private fun validateInternal(rawUrl: String, resolveDns: Boolean): WebClipUrlSafetyResult {
-        if (rawUrl.isBlank()) {
-            return WebClipUrlSafetyResult.Blocked(WebClipFailureReason.INVALID_URL, "链接为空")
-        }
-        if (rawUrl.length > WebClipLimits.MAX_URL_LENGTH) {
-            return WebClipUrlSafetyResult.Blocked(
-                WebClipFailureReason.INVALID_URL,
-                "链接超过 ${WebClipLimits.MAX_URL_LENGTH} 字符上限"
-            )
-        }
-        val trimmedUrl = rawUrl.trim()
-        val schemeMatch = SCHEME_PREFIX_REGEX.find(trimmedUrl)
-            ?: return WebClipUrlSafetyResult.Blocked(WebClipFailureReason.INVALID_URL, "缺少协议头（需要 http:// 或 https://）")
-        val scheme = schemeMatch.groupValues[1].lowercase(Locale.ROOT)
-        if (scheme != "http" && scheme != "https") {
-            return WebClipUrlSafetyResult.Blocked(
-                WebClipFailureReason.UNSUPPORTED_SCHEME,
-                "只允许 http/https 链接（实际：$scheme）"
-            )
-        }
-        val url = try {
-            trimmedUrl.toHttpUrlOrNull()
-        } catch (e: IllegalArgumentException) {
-            null
-        } ?: return WebClipUrlSafetyResult.Blocked(WebClipFailureReason.INVALID_URL, "无法解析链接格式")
-        return validateHttpUrlInternal(url, resolveDns)
-    }
-
-    fun validateHttpUrl(url: HttpUrl): WebClipUrlSafetyResult = validateHttpUrlInternal(url, resolveDns = true)
-
-    fun validateHttpUrlSyntax(url: HttpUrl): WebClipUrlSafetyResult = validateHttpUrlInternal(url, resolveDns = false)
-
-    private fun validateHttpUrlInternal(url: HttpUrl, resolveDns: Boolean): WebClipUrlSafetyResult {
-        if (url.scheme != "http" && url.scheme != "https") {
-            return WebClipUrlSafetyResult.Blocked(
-                WebClipFailureReason.UNSUPPORTED_SCHEME,
-                "只允许 http/https 链接（实际：${url.scheme}）"
-            )
-        }
-        if (url.username.isNotEmpty() || url.password.isNotEmpty()) {
-            return WebClipUrlSafetyResult.Blocked(WebClipFailureReason.INVALID_URL, "链接不能包含用户名或密码")
-        }
-        if (url.toString().length > WebClipLimits.MAX_URL_LENGTH) {
-            return WebClipUrlSafetyResult.Blocked(
-                WebClipFailureReason.INVALID_URL,
-                "链接超过 ${WebClipLimits.MAX_URL_LENGTH} 字符上限"
-            )
-        }
-        val host = normalizeHost(url.host)
-        if (host.isEmpty()) {
-            return WebClipUrlSafetyResult.Blocked(WebClipFailureReason.INVALID_URL, "链接缺少主机名")
-        }
-        if (isBlockedHostname(host) && !isLocalHostnameAllowed(host)) {
-            return WebClipUrlSafetyResult.Blocked(WebClipFailureReason.BLOCKED_HOST, "拒绝访问本机或内网域名：$host")
-        }
-        val literal = parseIpLiteral(host)
-        if (literal != null) {
-            if (!isAddressAllowed(literal)) {
-                return WebClipUrlSafetyResult.Blocked(
-                    WebClipFailureReason.BLOCKED_HOST,
-                    "拒绝访问内网/回环/链路本地地址：${literal.hostAddress}"
-                )
-            }
-            return WebClipUrlSafetyResult.Allowed(host, listOf(literal))
-        }
-        if (!resolveDns) return WebClipUrlSafetyResult.Allowed(host, emptyList())
-        val addresses = try {
-            resolver.resolve(host)
-        } catch (e: Exception) {
-            return WebClipUrlSafetyResult.Blocked(
-                WebClipFailureReason.DNS_FAILURE,
-                "无法解析域名 $host（${e.message ?: e.javaClass.simpleName}）"
-            )
-        }
-        if (addresses.isEmpty()) {
-            return WebClipUrlSafetyResult.Blocked(WebClipFailureReason.DNS_FAILURE, "域名 $host 没有可用地址")
-        }
-        val blockedAddress = addresses.firstOrNull { !isAddressAllowed(it) }
-        if (blockedAddress != null) {
-            return WebClipUrlSafetyResult.Blocked(
-                WebClipFailureReason.BLOCKED_HOST,
-                "域名 $host 解析到内网/回环/链路本地地址 ${blockedAddress.hostAddress}，已拦截"
-            )
-        }
-        return WebClipUrlSafetyResult.Allowed(host, addresses)
-    }
-
-    /** OkHttp 连接期 DNS 查询：再次校验，防御首次校验后 DNS 记录变化（DNS rebinding）。 */
-    internal fun resolveForConnection(hostname: String): List<InetAddress> {
-        val host = normalizeHost(hostname)
-        if (isBlockedHostname(host) && !isLocalHostnameAllowed(host)) {
-            throw WebClipBlockedHostException("SSRF guard blocked host: $host")
-        }
-        parseIpLiteral(host)?.let { address ->
-            if (!isAddressAllowed(address)) {
-                throw WebClipBlockedHostException("SSRF guard blocked address: ${address.hostAddress}")
-            }
-            return listOf(address)
-        }
-        val addresses = resolver.resolve(host)
-        if (addresses.isEmpty()) {
-            throw UnknownHostException("No addresses for $host")
-        }
-        val blockedAddress = addresses.firstOrNull { !isAddressAllowed(it) }
-        if (blockedAddress != null) {
-            throw WebClipBlockedHostException("SSRF guard blocked address ${blockedAddress.hostAddress} for $host")
-        }
-        return addresses
-    }
-
-    fun isStaticallyBlockedHost(host: String): Boolean {
-        val normalized = normalizeHost(host)
-        if (isBlockedHostname(normalized) && !isLocalHostnameAllowed(normalized)) return true
-        val literal = parseIpLiteral(normalized) ?: return false
-        return !isAddressAllowed(literal)
-    }
-
-    private fun isLocalHostnameAllowed(host: String): Boolean =
-        allowLoopbackForLocalTests && (host == "localhost" || host == "127.0.0.1")
-
-    private fun normalizeHost(rawHost: String): String =
-        rawHost.trim().trimEnd('.').lowercase(Locale.ROOT).removePrefix("[").removeSuffix("]")
-
-    private fun isBlockedHostname(host: String): Boolean {
-        if (host.isEmpty()) return true
-        if (host.contains('%')) return true // IPv6 zone id（如 fe80::1%wlan0）一律拒绝
-        if (host == "localhost" || host.endsWith(".localhost")) return true
-        if (host == "localhost.localdomain" || host == "ip6-localhost" || host == "ip6-loopback") return true
-        if (host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".lan") || host.endsWith(".home.arpa")) {
-            return true
-        }
-        return false
-    }
-
-    private fun parseIpLiteral(host: String): InetAddress? {
-        if (IPV4_LITERAL_REGEX.matches(host)) {
-            val parts = host.split('.')
-            val bytes = ByteArray(4) { index -> parts[index].toInt().toByte() }
-            return try {
-                InetAddress.getByAddress(bytes)
-            } catch (e: UnknownHostException) {
-                null // 正则已保证 4 段合法 0..255，理论上不可达
-            }
-        }
-        if (host.contains(':') && IPV6_LITERAL_REGEX.matches(host)) {
-            return try {
-                // 只含十六进制 / 冒号 / 点，InetAddress 直接按 IPv6 字面量解析，不会发起 DNS。
-                InetAddress.getByName(host)
-            } catch (e: UnknownHostException) {
-                null
-            }
-        }
-        return null
-    }
-
-    private fun isAddressAllowed(address: InetAddress): Boolean {
-        val bytes = address.address
-        return when (bytes.size) {
-            4 -> isPublicIpv4(bytes, allowLoopbackForLocalTests)
-            16 -> isPublicIpv6(bytes, allowLoopbackForLocalTests)
-            else -> false
-        }
-    }
-
-    private fun isPublicIpv4(bytes: ByteArray, allowLoopback: Boolean): Boolean {
-        val b0 = bytes[0].toInt() and 0xFF
-        val b1 = bytes[1].toInt() and 0xFF
-        val b2 = bytes[2].toInt() and 0xFF
-        if (b0 == 127) return allowLoopback // 127.0.0.0/8 回环
-        if (b0 == 0) return false // 0.0.0.0/8
-        if (b0 == 10) return false // 10.0.0.0/8
-        if (b0 == 100 && b1 in 64..127) return false // 100.64.0.0/10 CGNAT
-        if (b0 == 169 && b1 == 254) return false // 169.254.0.0/16 链路本地
-        if (b0 == 172 && b1 in 16..31) return false // 172.16.0.0/12
-        if (b0 == 192 && b1 == 168) return false // 192.168.0.0/16
-        if (b0 == 192 && b1 == 0 && b2 == 0) return false // 192.0.0.0/24 IETF 协议分配
-        if (b0 == 192 && b1 == 0 && b2 == 2) return false // 192.0.2.0/24 TEST-NET-1
-        if (b0 == 192 && b1 == 88 && b2 == 99) return false // 192.88.99.0/24 6to4 中继
-        if (b0 == 198 && b1 in 18..19) return false // 198.18.0.0/15 基准测试
-        if (b0 == 198 && b1 == 51 && b2 == 100) return false // 198.51.100.0/24 TEST-NET-2
-        if (b0 == 203 && b1 == 0 && b2 == 113) return false // 203.0.113.0/24 TEST-NET-3
-        if (b0 >= 224) return false // 224.0.0.0/4 组播 + 240.0.0.0/4 保留 + 广播
-        return true
-    }
-
-    private fun isPublicIpv6(raw: ByteArray, allowLoopback: Boolean): Boolean {
-        val bytes = IntArray(16) { index -> raw[index].toInt() and 0xFF }
-        // ::ffff:a.b.c.d（IPv4-mapped IPv6）
-        if (bytes.sliceArray(0 until 10).all { it == 0 } && bytes[10] == 0xFF && bytes[11] == 0xFF) {
-            return isPublicIpv4(ByteArray(4) { index -> raw[12 + index] }, allowLoopback)
-        }
-        // ::a.b.c.d（IPv4-compatible，已废弃）与 :: / ::1
-        if (bytes.sliceArray(0 until 12).all { it == 0 }) {
-            val isLoopback = bytes[12] == 0 && bytes[13] == 0 && bytes[14] == 0 && bytes[15] == 1
-            if (isLoopback) return allowLoopback
-            val isUnspecified = bytes[12] == 0 && bytes[13] == 0 && bytes[14] == 0 && bytes[15] == 0
-            if (isUnspecified) return false
-            if (bytes[12] == 0xFF) return false
-            return isPublicIpv4(ByteArray(4) { index -> raw[12 + index] }, allowLoopback)
-        }
-        if (bytes[0] == 0xFF) return false // ff00::/8 组播
-        if ((bytes[0] and 0xFE) == 0xFC) return false // fc00::/7 唯一本地
-        if (bytes[0] == 0xFE && (bytes[1] and 0xC0) == 0x80) return false // fe80::/10 链路本地
-        if (bytes[0] == 0xFE && (bytes[1] and 0xC0) == 0xC0) return false // fec0::/10 已废弃站点本地
-        if (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x0D && bytes[3] == 0xB8) return false // 2001:db8::/32 文档
-        if (bytes[0] == 0x20 && bytes[1] == 0x02) return false // 2002::/16 6to4（可内嵌私网 IPv4）
-        if (bytes[0] == 0x20 && bytes[1] == 0x01 && bytes[2] == 0x00 && bytes[3] == 0x00) return false // 2001::/32 Teredo
-        if (bytes[0] == 0x00 && bytes[1] == 0x64 && bytes[2] == 0xFF && bytes[3] == 0x9B) {
-            // 64:ff9b::/96 NAT64，按内嵌 IPv4 判断
-            return isPublicIpv4(ByteArray(4) { index -> raw[12 + index] }, allowLoopback)
-        }
-        return true
-    }
-
-    companion object {
-        private val IPV4_LITERAL_REGEX = Regex(
-            "^(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)(?:\\.(?:25[0-5]|2[0-4]\\d|1\\d\\d|[1-9]?\\d)){3}$"
-        )
-        private val IPV6_LITERAL_REGEX = Regex("^[0-9a-fA-F:.]+$")
-        private val SCHEME_PREFIX_REGEX = Regex("^([A-Za-z][A-Za-z0-9+.\\-]*):")
-
-        /** 仅供同模块单测连接 localhost 上的 MockWebServer；生产禁止调用。 */
-        internal fun forLocalTest(
-            resolver: WebClipHostAddressResolver = WebClipSystemResolver
-        ): WebClipSsrfGuard = WebClipSsrfGuard(resolver = resolver, allowLoopbackForLocalTests = true)
-    }
-}
+import com.huangder.lumibooks.shufang.net.SsrfBlockReason
+import com.huangder.lumibooks.shufang.net.SsrfBlockedHostException
+import com.huangder.lumibooks.shufang.net.SsrfGuard
+import com.huangder.lumibooks.shufang.net.SsrfUrlSafetyResult
 
 /** 限流读取到的响应体；overflow=true 表示读满上限后仍有更多字节（已中止读取）。 */
 internal data class LimitedBodyRead(val bytes: ByteArray, val overflow: Boolean)
@@ -451,7 +187,7 @@ internal object HtmlCharsetDecoder {
  * - 任何失败都不会抛出到调用方，而是返回结构化 [WebClipResult.Failure]。
  */
 class WebClipperService(
-    private val guard: WebClipSsrfGuard = WebClipSsrfGuard(),
+    private val guard: SsrfGuard = SsrfGuard(),
     private val extractor: ArticleExtractor = ArticleExtractor(),
     private val maxResponseBytes: Int = WebClipLimits.MAX_RESPONSE_BYTES,
     private val maxImageBytes: Int = WebClipLimits.MAX_IMAGE_BYTES,
@@ -577,8 +313,12 @@ class WebClipperService(
                     cause = e
                 )
             }
-            if (syntax is WebClipUrlSafetyResult.Blocked) {
-                return WebClipResult.Failure(requestedUrl, syntax.reason, syntax.message)
+            if (syntax is SsrfUrlSafetyResult.Blocked) {
+                return WebClipResult.Failure(
+                    requestedUrl,
+                    syntax.reason.toWebClipFailureReason(),
+                    syntax.message
+                )
             }
             if (webViewHtml.length > WebClipLimits.MAX_WEBVIEW_HTML_CHARS) {
                 return WebClipResult.Failure(
@@ -922,9 +662,13 @@ class WebClipperService(
                 )
             )
         }
-        if (initialSafety is WebClipUrlSafetyResult.Blocked) {
+        if (initialSafety is SsrfUrlSafetyResult.Blocked) {
             return RawFetchOutcome(
-                failure = WebClipResult.Failure(trimmed, initialSafety.reason, initialSafety.message)
+                failure = WebClipResult.Failure(
+                    trimmed,
+                    initialSafety.reason.toWebClipFailureReason(),
+                    initialSafety.message
+                )
             )
         }
         var currentUrl = try {
@@ -976,7 +720,7 @@ class WebClipperService(
                         cause = e
                     )
                 )
-            } catch (e: WebClipBlockedHostException) {
+            } catch (e: SsrfBlockedHostException) {
                 return RawFetchOutcome(
                     failure = WebClipResult.Failure(
                         currentKey,
@@ -1071,11 +815,11 @@ class WebClipperService(
                             )
                         )
                     }
-                    if (hopSafety is WebClipUrlSafetyResult.Blocked) {
+                    if (hopSafety is SsrfUrlSafetyResult.Blocked) {
                         return@use RawFetchOutcome(
                             failure = WebClipResult.Failure(
                                 nextUrl.toString(),
-                                hopSafety.reason,
+                                hopSafety.reason.toWebClipFailureReason(),
                                 "重定向第 ${redirectCount + 1} 跳被拦截：${hopSafety.message}",
                                 httpStatus = status
                             )
@@ -1187,6 +931,13 @@ class WebClipperService(
         bytes >= 1024 * 1024 -> String.format(Locale.ROOT, "%.1f MB", bytes / (1024.0 * 1024.0))
         bytes >= 1024 -> String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0)
         else -> "$bytes B"
+    }
+
+    private fun SsrfBlockReason.toWebClipFailureReason(): WebClipFailureReason = when (this) {
+        SsrfBlockReason.INVALID_URL -> WebClipFailureReason.INVALID_URL
+        SsrfBlockReason.UNSUPPORTED_SCHEME -> WebClipFailureReason.UNSUPPORTED_SCHEME
+        SsrfBlockReason.BLOCKED_HOST -> WebClipFailureReason.BLOCKED_HOST
+        SsrfBlockReason.DNS_FAILURE -> WebClipFailureReason.DNS_FAILURE
     }
 
     private companion object {
