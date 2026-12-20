@@ -169,6 +169,12 @@ android {
             excludes += "org/bouncycastle/**"
         }
     }
+    lint {
+        abortOnError = true
+        xmlReport = true
+        htmlReport = true
+        textReport = true
+    }
     testOptions {
         unitTests {
             isIncludeAndroidResources = true

@@ -1,20 +1,22 @@
 # CI · 静态检查门禁（唯一门禁入口）
 #
 # 职责：
-#   1) 校验仓库合规基线文件存在且非空（LICENSE / NOTICE / NOTICE.txt / UPSTREAM.md /
-#      SHUFANG_MODIFICATIONS.md / README.md / docs/），校验 CI/CD 门禁结构，
-#      并扫描常见密钥泄露模式与禁止入库的签名文件；
-#   2) 配置 JDK 21 + Gradle 缓存，运行真实静态检查与单元测试：
-#        ./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testDebugUnitTest --continue
-#      - compileReleaseKotlin + lintRelease：对唯一发布变体 release 做编译与 Lint 静态检查；
-#      - testDebugUnitTest：上游 3,500+ 单元测试按上游工程配置在 debug 单元测试变体运行
-#        （Compose UI 测试依赖 debugImplementation 的 ui-test-manifest，3 条翻页追踪断言
-#        依赖 BuildConfig.DEBUG）；它只在 JVM 运行单测，不产出任何 APK；
-#      - JDK 21：Robolectric 4.16.1 的 SDK 36 沙箱要求 Java 21（字节码目标仍为 17）。
+#   1) static-checks：校验仓库合规基线文件（LICENSE / NOTICE / NOTICE.txt / UPSTREAM.md /
+#      SHUFANG_MODIFICATIONS.md / README.md / docs/）、CI/CD 门禁结构、密钥泄露扫描与签名文件禁令；
+#      再配置 JDK 21 + Gradle 缓存，对唯一发布变体 release 运行真实静态检查：
+#        ./gradlew :app:compileReleaseKotlin :app:lintRelease
+#   2) unit-tests：与 static-checks 并行，配置 JDK 21 + Gradle 缓存后运行上游 3,500+ JVM 单元测试：
+#        ./gradlew :app:testDebugUnitTest
+#      上游 Compose UI 测试依赖 debugImplementation 的 ui-test-manifest（ComponentActivity 声明）、
+#      翻页追踪断言依赖 BuildConfig.DEBUG，故 JVM 单元测试跑 debug 单元测试变体；
+#      它只在 JVM 运行单测，不产出任何 APK。
+#
+# 环境说明：JDK 21 用于运行 Gradle 与 Robolectric 4.16.1 的 SDK 36 沙箱（要求 Java 21）；
+# 应用字节码 / Kotlin 目标仍为 Java 17。
 #
 # 死线规则：
 #   - 任何 APK 编译 job 必须通过 `needs:` 强依赖本文件的 static-checks job
-#     （全部通过才能触发编译）；release.yml 通过 workflow_call 复用本文件。
+#     （全部通过才能触发编译）；release.yml 通过 workflow_call 复用本文件，必须全部 job 通过。
 #   - GitHub Actions 中严禁构建 debug APK（节省 Actions 额度）；发布构建只在 release.yml
 #     手动触发或打 v* tag 时运行，且只执行 `:app:assembleRelease`。
 name: CI · 静态检查门禁
@@ -37,7 +39,7 @@ jobs:
   static-checks:
     name: 静态检查与合规基线
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 45
     steps:
       - name: 检出代码
         uses: actions/checkout@v4
@@ -53,18 +55,78 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: 配置 Gradle 缓存
+      - name: 配置 Gradle 缓存（静态检查）
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-lint-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
+            gradle-lint-${{ runner.os }}-
             gradle-${{ runner.os }}-
 
-      - name: 静态检查与单元测试（release 编译 + lintRelease + JVM 单元测试，不产出 APK）
+      - name: 静态检查（release 编译 + lintRelease，不产出 APK）
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew :app:compileReleaseKotlin :app:lintRelease :app:testDebugUnitTest --continue --no-daemon --stacktrace
+          ./gradlew :app:compileReleaseKotlin :app:lintRelease --continue --no-daemon --stacktrace
+
+      - name: 诊断 · 汇总 Lint 问题类型
+        if: always()
+        run: |
+          set -uo pipefail
+          REPORT="$(find app/build -name 'lint-results-release.txt' 2>/dev/null | head -n 1 || true)"
+          if [ -n "$REPORT" ] && [ -f "$REPORT" ]; then
+            echo "报告路径：$REPORT"
+            echo "=== Lint 问题类型 Top 40 ==="
+            grep -E ': (Error|Warning|Hint): ' "$REPORT" | sed -E 's/.*\[([A-Za-z0-9_]+)\]$/\1/' | sort | uniq -c | sort -rn | head -40 || true
+            echo "=== 样例 Error（前 20 条）==="
+            grep -E ': Error: ' "$REPORT" | head -20 || true
+          else
+            echo "未找到 lintRelease 文本报告"
+          fi
+
+      - name: 诊断 · 上传 Lint 报告
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lint-diagnostics
+          path: |
+            app/build/**/reports/lint-results-release.*
+            app/build/**/lintReportRelease/lint-results-release.txt
+          if-no-files-found: ignore
+          retention-days: 7
+
+  unit-tests:
+    name: JVM 单元测试
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 配置 JDK 21（Robolectric SDK 36 沙箱需要 Java 21；字节码目标 17）
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 配置 Gradle 缓存（单元测试）
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-test-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: |
+            gradle-test-${{ runner.os }}-
+            gradle-${{ runner.os }}-
+
+      - name: JVM 单元测试（debug 单元测试变体，不产出 APK）
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew :app:testDebugUnitTest --continue --no-daemon --stacktrace
