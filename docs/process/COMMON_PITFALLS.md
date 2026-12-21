@@ -71,6 +71,7 @@
 - **禁止偷懒“暂缓”兼容的正式稳定版依赖**；只有真实撞上不可修复硬冲突并附报错日志才允许说明暂缓。
 - **严禁给 CodeQL 的编译步骤加 `--build-cache`**：否则 autobuilder tracer 抓不到 AST，会导致静默漏扫安全漏洞！
 - **依赖缓存与防 429 抖动**：4 个单测分片与 `Detekt` 必须统一复用 `gradle-deps-*` 缓存，缓存命中优先 `--offline` 离线起跑，避免多台免费 runner 齐刷刷去 Maven Central 抢包撞 HTTP 429。
+- **CI 离线回退与大小写正则坑（2026-12-21 `PR #64/#68` 真实踩坑！）**：`gradle-retry.sh` 曾因 `grep -F` 区分大小写且漏配 `'was not found in any of the following sources'` / `'could not resolve plugin artifact'`，导致 `--offline` 缺 `foojay-resolver-convention:1.0.0` 时被误判为「非网络抖动失败」直接秒炸。规则：**任何离线回退/网络重试匹配必须不区分大小写（`grep -i`），并覆盖 Gradle 全部缺件/插件未找到措辞。**
 - **上游已知抖动测试根因**：`ContinuousScrollReaderTest`（未 `waitUntil` 视口落位就逐帧拖动）、`CollapsingSettingsListTest`（Robolectric 同沙箱残留未捕获协程异常）——修确定性根因，绝不 `@Ignore`。
 
 ## 8. 品牌清理、审美红线与文档纪律（新人必背）
