@@ -1,3 +1,4 @@
+import io.gitlab.arturbosch.detekt.Detekt
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -7,6 +8,7 @@ plugins {
     id("com.google.devtools.ksp")
     id("androidx.baselineprofile")
     id("com.mikepenz.aboutlibraries.plugin.android")
+    id("io.gitlab.arturbosch.detekt")
 }
 
 // Opt in without changing release's debuggability, R8 or resource shrinking.
@@ -167,11 +169,15 @@ android {
     }
     lint {
         abortOnError = true
+        // 顶配静态检查：把 Warning 也升级为 Error，配合 lint-baseline.xml 冻结存量，
+        // 让 Slack compose-lints 等所有规则对增量新代码 0 容忍阻断。
+        warningsAsErrors = true
         xmlReport = true
         htmlReport = true
         textReport = true
-        // M0：冻结上游既有 567 条 Lint Error（基线由 release 变体实测报告生成）；
-        // 任何不在基线内的新增 Error（含后续改动）仍会阻断 ci.yml 静态检查门禁。
+        // 存量问题（M0 以来的 Lint Error + Warning，含 compose-lints 告警）
+        // 全部冻结在 lint-baseline.xml；任何不在基线内的新增问题都会阻断 ci.yml 门禁。
+        // 仅在有意清理存量时执行 ./gradlew :app:updateLintBaselineRelease 更新基线，并逐行审阅 diff。
         baseline = file("lint-baseline.xml")
     }
     testOptions {
@@ -218,6 +224,26 @@ aboutLibraries {
         includePlatform.set(false)
         // 不调用 GitHub API 查询远程仓库许可证，避免匿名 60 次/小时限流。
         fetchRemoteLicense.set(false)
+    }
+}
+
+// 顶配静态检查：Detekt（规则见 config/detekt/detekt.yml）。
+// 存量问题冻结在 config/detekt/detekt-baseline.xml；新增问题 0 容忍（maxIssues: 0）阻断 CI。
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(files(rootProject.file("config/detekt/detekt.yml")))
+    baseline = rootProject.file("config/detekt/detekt-baseline.xml")
+    // 覆盖 app 模块全部 Kotlin 源码（main / test / androidTest / debug / nonDebug / oss / benchmark）
+    source.setFrom(fileTree(projectDir) { include("src/**/*.kt") })
+}
+
+tasks.withType<Detekt>().configureEach {
+    jvmTarget = "17"
+    reports {
+        sarif.required.set(true)
+        html.required.set(true)
+        txt.required.set(true)
+        xml.required.set(true)
     }
 }
 
@@ -352,5 +378,9 @@ dependencies {
     // Installs the bundled Baseline Profile on devices where the store does not.
     implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     baselineProfile(project(":benchmark"))
+
+    // 顶配静态检查：Slack compose-lints（随 :app:lintRelease 自动运行）。
+    // 1.6.1 为最新稳定版（构建于 Kotlin 2.4.20 / Lint 32.4.1），对齐当前 AGP 9.5.3 / Kotlin 2.4.21。
+    lintChecks("com.slack.lint.compose:compose-lint-checks:1.6.1")
 }
 
