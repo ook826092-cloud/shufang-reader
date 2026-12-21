@@ -29,8 +29,10 @@
 #     可直接 FROM-CACHE，只真实执行打包 / 签名 / R8 等缓存未命中的任务；仅当同名缓存不存在时
 #     才写入（continue-on-error，避免缓存服务偶发冲突误伤发布），不覆盖已有缓存。
 #   - 去掉多余预热：原“先 ./gradlew -q help 预热 3 次 + 再正式构建”合并为单次
-#     `./gradlew :app:assembleRelease --build-cache`；仅在配置 / 依赖解析阶段失败
-#     （日志尚未出现 `> Task :`）时最多重试 3 次，一旦进入任务执行阶段失败立即退出、绝不重试。
+#     `./gradlew :app:assembleRelease --build-cache`；由 .github/scripts/gradle-retry.sh 在依赖缓存
+#     精确命中时优先 `--offline` 零网络起跑，纯网络抖动（429 / 503 / Could not resolve / Read timed out /
+#     Connection reset）自动指数退避重试 2 次；一旦进入任务执行阶段真实失败（编译 / 打包 / 签名 / R8）
+#     立即退出、绝不重试。依赖与 build-cache 均仅在非 PR 写入，避免 PR 缓存挤爆 10GB 配额。
 name: Release · 只编 release APK
 
 on:
@@ -46,6 +48,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -55,6 +58,8 @@ jobs:
   static-checks:
     name: 静态检查门禁（复用 ci.yml）
     uses: ./.github/workflows/ci.yml
+    with:
+      force_full: true
 
   build-release:
     name: 编译 release APK（严格只编 release）
@@ -65,7 +70,7 @@ jobs:
       contents: write
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
@@ -95,17 +100,18 @@ jobs:
           exit "$missing"
 
       - name: 配置 JDK 21（字节码目标 17）
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
 
       - name: 还原 Gradle 依赖缓存（release 构建 · 与 ci.yml 共用 gradle-deps key）
         id: gradle-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
+            !~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper
           key: gradle-deps-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
@@ -126,7 +132,7 @@ jobs:
 
       - name: 还原 Gradle Build Cache（与 ci.yml static-checks 同键 release 类别）
         id: build-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.gradle/caches/build-cache-1
           key: bcache-${{ runner.os }}-release-${{ steps.content-hash.outputs.value }}
@@ -143,31 +149,19 @@ jobs:
           chmod 600 "$KS_PATH"
           echo "SIGNING_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
 
-      - name: 编译 release APK（严格只执行 :app:assembleRelease；配置期瞬时抖动最多重试 3 次）
+      - name: 编译 release APK（严格只执行 :app:assembleRelease；缓存精确命中先 --offline，纯网络抖动自动指数退避重试）
         env:
+          GRADLE_OFFLINE_EXACT: ${{ steps.gradle-cache.outputs.cache-hit == 'true' }}
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
           SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          LOG="$RUNNER_TEMP/gradle-release.log"
-          for attempt in 1 2 3; do
-            echo "gradle release build attempt ${attempt}/3"
-            if ./gradlew :app:assembleRelease --no-daemon --stacktrace --build-cache 2>&1 | tee "$LOG"; then
-              exit 0
-            else
-              code=${PIPESTATUS[0]}
-            fi
-            if grep -qE '^> Task :' "$LOG"; then
-              echo "::error::Gradle 执行阶段失败（非配置 / 依赖解析抖动），不重试"
-              exit "$code"
-            fi
-            echo "Gradle 配置 / 插件解析失败（attempt ${attempt}/3）"
-            sleep $((attempt * 15))
-          done
-          echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
-          exit 1
+          bash .github/scripts/gradle-retry.sh \
+            --name "release APK 编译" \
+            --log "$RUNNER_TEMP/gradle-release.log" \
+            -- ./gradlew :app:assembleRelease --no-daemon --stacktrace --build-cache
 
       - name: 校验已签名并整理产物
         run: |
@@ -224,7 +218,7 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: 上传 release APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shufang-reader-release-apk
           path: |
@@ -234,7 +228,7 @@ jobs:
           retention-days: 30
 
       - name: 上传 R8 mapping（崩溃反混淆归档，不挂公开 Release）
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: shufang-reader-release-mapping
           path: dist/mapping.txt
@@ -349,16 +343,17 @@ jobs:
       - name: 保存 Gradle Build Cache（release 构建，成败均保存；已有同名缓存则跳过）
         if: always() && steps.build-cache.outputs.cache-hit != 'true'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.gradle/caches/build-cache-1
           key: ${{ steps.build-cache.outputs.cache-primary-key }}
 
       - name: 保存 Gradle 依赖缓存（release 构建兜底；通常复用 ci.yml 已写入的同名缓存）
         if: always() && steps.gradle-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             ~/.gradle/caches
+            !~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}

@@ -1,176 +1,142 @@
 # CI · 静态检查门禁（唯一门禁入口）
 #
-# 职责：
-#   1) static-checks：校验仓库合规基线文件（LICENSE / NOTICE / NOTICE.txt / UPSTREAM.md /
-#      SHUFANG_MODIFICATIONS.md / README.md / docs/）、CI/CD 门禁结构、密钥泄露扫描与签名文件禁令；
-#      再配置 JDK 21 + Gradle 缓存，对唯一发布变体 release 运行真实静态检查：
-#        ./gradlew :app:compileReleaseKotlin :app:lintRelease --build-cache
-#   2) detekt：与 static-checks 并行，配置 JDK 21 + Gradle 缓存后运行 Detekt 1.23.8 静态质量门禁：
-#        ./gradlew :app:detekt --build-cache
-#      存量冻结在 config/detekt/detekt-baseline.xml，baseline 之外新增问题 0 容忍阻断；
-#      上传 SARIF / HTML / TXT / XML 报告（artifact: detekt-reports）。
-#   3) unit-tests：与 static-checks 并行，4 台 ubuntu-latest 通过 matrix 并行分片运行上游 3,400+ JVM 单元测试：
-#        ./gradlew :app:testDebugUnitTest --tests <本分片测试类> ... --build-cache
-#      分片规则由 .github/scripts/shard-unit-tests.py 确定性扫描测试源码生成：613 个测试类
-#      （含同文件多测试类与 @Config 多 SDK 类）按估算耗时权重 LPT 分配，零重复、零遗漏；
-#      fail-fast: false，4 个分片全部通过门禁才算通过（release.yml 的 workflow_call 自动等待全部分片）。
-#      上游 Compose UI 测试依赖 debugImplementation 的 ui-test-manifest（ComponentActivity 声明）、
-#      翻页追踪断言依赖 BuildConfig.DEBUG，故 JVM 单元测试跑 debug 单元测试变体；
-#      它只在 JVM 运行单测，不产出任何 APK。
+# 结构（先轻后重，按变更精准触发）：
+#   1) light-check（始终运行，~30s）：仓库合规基线 + workflow YAML / CI 脚本语法 + 单测分片自检
+#      + 本次变更判定（classify-changes.py）。仅改文档 / *.md / .github/** / assets 非代码资源时，
+#      到这里就绿了，重型门禁全部自动跳过。
+#   2) 只有真正改动了代码 / 构建 / 资源（Kotlin/Java/JS/TS、res、Gradle 脚本、gradle.properties 等）
+#      或 release.yml 调用（force_full）时，才运行以下完整硬门禁（零降级、零删减）：
+#        - static-checks：:app:compileReleaseKotlin :app:lintRelease --continue --build-cache
+#        - detekt：      :app:detekt --build-cache（baseline 外新增问题 0 容忍）
+#        - unit-tests：  4 台 ubuntu-latest 并行分片跑 613+ 个测试类 / 3,400+ JVM 单测
+#          （分片由 .github/scripts/shard-unit-tests.py 确定性生成，零重复零遗漏；fail-fast: false）。
 #
-# 缓存与耗时优化（零放松：所有任务、检查项与门禁完全不变）：
-#   - Gradle 依赖缓存：ci.yml 全部 job 共用同一只读 key（gradle-deps-${os}-${gradle 文件哈希}），
-#     仅 static-checks 负责写入，避免 lint / detekt / 4 分片各存一份 1.9GB 重复缓存；
-#     restore-keys 兼容历史 gradle-lint / gradle-test / gradle-detekt 缓存与 release.yml 的 gradle- 前缀。
-#   - Gradle Build Cache（--build-cache）：本地缓存目录 ~/.gradle/caches/build-cache-1 按
-#     “构建输入内容哈希（源码 / 资源 / Gradle 脚本 / 依赖版本 / 基线文件）+ job 类别”独立存取，
-#     键前缀 bcache-* 刻意不以 gradle- 开头，避免与依赖缓存 restore-keys 互串。
-#       * 编译 / KSP / lintAnalyzeRelease / detekt / testDebugUnitTest 均为 Gradle @CacheableTask：
-#         同一份构建输入（同 commit 重跑、纯 CI / 文档改动、squash 合并后内容一致的 main 推送）直接 FROM-CACHE；
-#         输入变化（任何源码改动）则自动 miss 重新执行，失败任务不会写入缓存，门禁语义不变。
-#       * 只读/写入策略：每类仅一个全量写入者（static-checks 写 release、detekt 写 detekt、unit-tests 仅 shard 0 写 test），
-#         写入精确主键（内容哈希），已有同名缓存（命中）则跳过写入，并发 PR 互不覆盖。
-#         shard 1-3 在共享编译缓存命中时，仅把本次新增的 testDebugUnitTest 结果条目打成小增量
-#         （bcache-${os}-test-${hash}-s${shard}）保存，下次热跑四片全部 FROM-CACHE。
-#       * build-cache 写入使用 continue-on-error，缓存服务偶发冲突不会把绿灯门禁 errored。
-#   - 预热与重试：原“先 ./gradlew -q help 预热 3 次”会重复一次 JVM 启动 / 配置 / NDK 安装；
-#     现合并为单次任务构建，仅在“配置 / 依赖解析阶段”失败（日志尚未出现 `> Task :`）时最多重试 3 次，
-#     一旦进入任务执行阶段失败则立即失败、绝不重试（避免掩盖真实门禁失败）。
-#   - 不拆 job：经 ./gradlew --dry-run :app:lintAnalyzeRelease 实测，:app:lintRelease 强依赖
-#     :app:compileReleaseKotlin 与 :app:kspReleaseKotlin，拆到并行 runner 只会重复编译，不产生重叠收益。
-#   - 不启用 Configuration Cache：本地 dry-run 可存储配置缓存，但 CI 每次都是全新 checkout，
-#     若要复用还需额外缓存项目 .gradle/configuration-cache 且收益仅数秒，风险（插件兼容）不划算。
+# 依赖与缓存（根治 Maven Central 429 / 超时抖动）：
+#   - 仓库优先走 settings.gradle.kts 中的 Google Maven Central 官方镜像；gradle.properties 放宽超时并开启重试；
+#   - 所有 Gradle 调用统一经 .github/scripts/gradle-retry.sh：gradle-deps 精确命中先 `--offline` 零网络起跑，
+#     离线缺件才回退联网；只对 429 / 503 / Could not resolve / Read timed out / Connection reset 等纯网络抖动
+#     做指数退避重试（20s→60s，最多 2 次）；编译 / 测试 / Lint / Detekt 真实失败立即判红、绝不重试；
+#   - gradle-deps 仅 static-checks 在非 PR 写入；Build Cache 与 Robolectric ~/.m2 运行时缓存同样仅非 PR 写入，
+#     避免 PR 每次 push 复制 GB 级缓存挤爆 10GB 配额、把 gradle-deps LRU 挤掉导致全量重下撞 429。
 #
-# 环境说明：JDK 21 用于运行 Gradle 与 Robolectric 4.16.1 的 SDK 36 沙箱（要求 Java 21）；
-# 应用字节码 / Kotlin 目标仍为 Java 17。
-#
-# 死线规则：
-#   - 任何 APK 编译 job 必须通过 `needs:` 强依赖本文件的 static-checks job
-#     （全部通过才能触发编译）；release.yml 通过 workflow_call 复用本文件，必须全部 job 通过。
-#   - GitHub Actions 中严禁构建 debug APK（节省 Actions 额度）；发布构建只在 release.yml
-#     手动触发或打 v* tag 时运行，且只执行 `:app:assembleRelease`。
+# 死线规则：任何 APK 编译 job 必须通过 `needs:` 强依赖 static-checks（release.yml 复用本文件并 force_full）；
+# GitHub Actions 中严禁构建 debug APK，发布构建只在 release.yml 手动触发或打 v* tag 时运行 :app:assembleRelease。
 name: CI · 静态检查门禁
 
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - "docs/**"
-      - "README.md"
-      - "UPSTREAM.md"
-      - "SHUFANG_MODIFICATIONS.md"
-      - "CHANGELOG.md"
   pull_request:
-    paths-ignore:
-      - "docs/**"
-      - "README.md"
-      - "UPSTREAM.md"
-      - "SHUFANG_MODIFICATIONS.md"
-      - "CHANGELOG.md"
   workflow_call:
+    inputs:
+      force_full:
+        description: "调用方（release.yml）强制跑完整硬门禁"
+        type: boolean
+        required: false
+        default: false
   workflow_dispatch:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
+  light-check:
+    name: 轻量检查（合规 / YAML 脚本语法 / 变更判定）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      code_changed: ${{ steps.changes.outputs.code_changed }}
+      content_hash: ${{ steps.hash.outputs.value }}
+      robolectric_key: ${{ steps.robolectric.outputs.key }}
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 仓库基线、合规与密钥泄露扫描（check-baseline.sh）
+        run: bash .github/scripts/check-baseline.sh
+
+      - name: 轻量语法自检（workflow YAML / bash / Python / 单测分片）
+        run: bash .github/scripts/validate-ci.sh
+
+      - name: 变更判定（仅文档 / 工作流 / assets 非代码资源 → 跳过重型门禁）
+        id: changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          FORCE_FULL: ${{ inputs.force_full }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PUSH_BEFORE: ${{ github.event.before }}
+          PUSH_AFTER: ${{ github.event.after }}
+        run: python3 .github/scripts/classify-changes.py
+
+      - name: 计算构建输入内容哈希（Build Cache 跨 run 复用键）
+        id: hash
+        run: echo "value=${{ hashFiles('app/src/**', 'app/build.gradle.kts', 'app/lint-baseline.xml', 'app/proguard-rules.pro', 'app/libs/**', 'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties', 'third_party/**', 'benchmark/**', 'config/**') }}" >> "$GITHUB_OUTPUT"
+
+      - name: 计算 Robolectric Android 运行时缓存键（版本 + 测试 SDK 组合）
+        id: robolectric
+        run: echo "key=$(bash .github/scripts/robolectric-cache-key.sh)" >> "$GITHUB_OUTPUT"
+
   static-checks:
     name: 静态检查与合规基线
-    # Draft PR 跳过重型 Gradle 静态检查，避免多个草稿并发抢占插件源/runner；转 Ready 后再跑。
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    needs: light-check
+    if: needs.light-check.outputs.code_changed == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: 仓库基线、合规与密钥泄露扫描
-        run: bash .github/scripts/check-baseline.sh
-
       - name: 配置 JDK 21（Robolectric SDK 36 沙箱需要 Java 21；字节码目标 17）
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: 还原 Gradle 依赖缓存（静态检查 · 全 job 共用 key，本 job 为唯一写入者）
+      - name: 还原 Gradle 依赖缓存（全 job 共用 key，本 job 为唯一写入者）
         id: gradle-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
+            !~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper
           key: gradle-deps-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             gradle-deps-${{ runner.os }}-
-            gradle-lint-${{ runner.os }}-
-            gradle-test-${{ runner.os }}-
-            gradle-detekt-${{ runner.os }}-
-            gradle-${{ runner.os }}-
 
-      - name: 计算构建输入内容哈希（Build Cache 跨 run 复用键）
-        id: content-hash
-        run: |
-          set -euo pipefail
-          HASH="${{ hashFiles('app/src/**', 'app/build.gradle.kts', 'app/lint-baseline.xml', 'app/proguard-rules.pro', 'app/libs/**', 'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties', 'third_party/**', 'benchmark/**', 'config/**') }}"
-          echo "value=$HASH" >> "$GITHUB_OUTPUT"
-          echo "Build Cache 输入内容哈希：$HASH"
-
-      - name: 还原 Gradle Build Cache（静态检查：release 编译 + Lint）
+      - name: 还原 Gradle Build Cache（release 编译 + Lint）
         id: build-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: bcache-${{ runner.os }}-release-${{ steps.content-hash.outputs.value }}
+          key: bcache-${{ runner.os }}-release-${{ needs.light-check.outputs.content_hash }}
           restore-keys: |
             bcache-${{ runner.os }}-release-
 
-      - name: 静态检查（release 编译 + lintRelease，不产出 APK；配置期瞬时抖动最多重试 3 次）
+      - name: 静态检查（release 编译 + lintRelease，不产出 APK；缓存精确命中先 --offline，纯网络抖动自动指数退避重试）
+        env:
+          GRADLE_OFFLINE_EXACT: ${{ steps.gradle-cache.outputs.cache-hit == 'true' }}
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          LOG="$RUNNER_TEMP/gradle-static.log"
-          for attempt in 1 2 3; do
-            echo "gradle static check attempt ${attempt}/3"
-            if ./gradlew :app:compileReleaseKotlin :app:lintRelease --continue --no-daemon --stacktrace --build-cache 2>&1 | tee "$LOG"; then
-              exit 0
-            else
-              code=${PIPESTATUS[0]}
-            fi
-            if grep -qE '^> Task :' "$LOG"; then
-              echo "::error::Gradle 执行阶段失败（非配置 / 依赖解析抖动），不重试"
-              exit "$code"
-            fi
-            echo "Gradle 配置 / 插件解析失败（attempt ${attempt}/3）"
-            sleep $((attempt * 15))
-          done
-          echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
-          exit 1
-
-      - name: 诊断 · 汇总 Lint 问题类型
-        if: always()
-        run: |
-          set -uo pipefail
-          REPORT="$(find app/build -name 'lint-results-release.txt' 2>/dev/null | head -n 1 || true)"
-          if [ -n "$REPORT" ] && [ -f "$REPORT" ]; then
-            echo "报告路径：$REPORT"
-            echo "=== Lint 问题类型 Top 40 ==="
-            grep -E ': (Error|Warning|Hint): ' "$REPORT" | sed -E 's/.*\[([A-Za-z0-9_]+)\]$/\1/' | sort | uniq -c | sort -rn | head -40 || true
-            echo "=== 样例 Error（前 20 条）==="
-            grep -E ': Error: ' "$REPORT" | head -20 || true
-          else
-            echo "未找到 lintRelease 文本报告"
-          fi
+          bash .github/scripts/gradle-retry.sh \
+            --name "静态检查" \
+            --log "$RUNNER_TEMP/gradle-static.log" \
+            -- ./gradlew :app:compileReleaseKotlin :app:lintRelease --continue --no-daemon --stacktrace --build-cache
 
       - name: 诊断 · 上传 Lint 报告
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lint-diagnostics
           path: |
@@ -179,130 +145,77 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: 诊断 · Gradle Build Cache 体积与命中摘要
-        if: always()
-        run: |
-          set -uo pipefail
-          BC_DIR="$HOME/.gradle/caches/build-cache-1"
-          if [ -d "$BC_DIR" ]; then
-            echo "Build Cache 目录：$BC_DIR"
-            du -sh "$BC_DIR" || true
-            echo "Build Cache 条目数：$(find "$BC_DIR" -type f | wc -l)"
-          else
-            echo "未生成本地 Build Cache 目录"
-          fi
-          LOG="$RUNNER_TEMP/gradle-static.log"
-          if [ -f "$LOG" ]; then
-            echo "=== Gradle 任务执行结果摘要 ==="
-            echo "任务总数：$(grep -c '^> Task :' "$LOG" || true)"
-            echo "FROM-CACHE：$(grep -c '^> Task .* FROM-CACHE$' "$LOG" || true)"
-            echo "UP-TO-DATE：$(grep -c '^> Task .* UP-TO-DATE$' "$LOG" || true)"
-            grep -E '^> Task .* FROM-CACHE$' "$LOG" | head -40 || true
-          fi
-
-      - name: 保存 Gradle Build Cache（静态检查，成败均保存；已有同名缓存则跳过）
-        if: always() && steps.build-cache.outputs.cache-hit != 'true'
+      - name: 保存 Gradle Build Cache（仅主分支写入，已有同名缓存则跳过）
+        if: always() && github.event_name != 'pull_request' && steps.build-cache.outputs.cache-hit != 'true'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.gradle/caches/build-cache-1
           key: ${{ steps.build-cache.outputs.cache-primary-key }}
 
-      - name: 保存 Gradle 依赖缓存（静态检查 · 唯一写入者；成败均保存；PR 只读不写入）
+      - name: 保存 Gradle 依赖缓存（唯一写入者；仅主分支写入；已有同名缓存则跳过）
         if: always() && github.event_name != 'pull_request' && steps.gradle-cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             ~/.gradle/caches
+            !~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
   detekt:
     name: Detekt 静态质量门禁
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    needs: light-check
+    if: needs.light-check.outputs.code_changed == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: 配置 JDK 21（Detekt 1.23.8 最高支持 JDK 21）
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: 还原 Gradle 依赖缓存（Detekt · 与静态检查共用同一只读 key）
+      - name: 还原 Gradle 依赖缓存（与静态检查共用只读 key）
         id: gradle-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
+            !~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper
           key: gradle-deps-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             gradle-deps-${{ runner.os }}-
-            gradle-lint-${{ runner.os }}-
-            gradle-test-${{ runner.os }}-
-            gradle-detekt-${{ runner.os }}-
-            gradle-${{ runner.os }}-
-
-      - name: 计算构建输入内容哈希（Build Cache 跨 run 复用键）
-        id: content-hash
-        run: |
-          set -euo pipefail
-          HASH="${{ hashFiles('app/src/**', 'app/build.gradle.kts', 'app/lint-baseline.xml', 'app/proguard-rules.pro', 'app/libs/**', 'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties', 'third_party/**', 'benchmark/**', 'config/**') }}"
-          echo "value=$HASH" >> "$GITHUB_OUTPUT"
-          echo "Build Cache 输入内容哈希：$HASH"
 
       - name: 还原 Gradle Build Cache（Detekt）
         id: build-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: bcache-${{ runner.os }}-detekt-${{ steps.content-hash.outputs.value }}
+          key: bcache-${{ runner.os }}-detekt-${{ needs.light-check.outputs.content_hash }}
           restore-keys: |
             bcache-${{ runner.os }}-detekt-
 
-      - name: Detekt 静态质量门禁（:app:detekt，baseline 之外新增问题 0 容忍阻断；配置期瞬时抖动最多重试 3 次）
+      - name: Detekt 静态质量门禁（baseline 之外新增问题 0 容忍阻断；缓存精确命中先 --offline，纯网络抖动自动指数退避重试）
+        env:
+          GRADLE_OFFLINE_EXACT: ${{ steps.gradle-cache.outputs.cache-hit == 'true' }}
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          LOG="$RUNNER_TEMP/gradle-detekt.log"
-          for attempt in 1 2 3; do
-            echo "gradle detekt attempt ${attempt}/3"
-            if ./gradlew :app:detekt --no-daemon --stacktrace --build-cache 2>&1 | tee "$LOG"; then
-              exit 0
-            else
-              code=${PIPESTATUS[0]}
-            fi
-            if grep -qE '^> Task :' "$LOG"; then
-              echo "::error::Gradle 执行阶段失败（非配置 / 依赖解析抖动），不重试"
-              exit "$code"
-            fi
-            echo "Gradle 配置 / 插件解析失败（attempt ${attempt}/3）"
-            sleep $((attempt * 15))
-          done
-          echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
-          exit 1
-
-      - name: 诊断 · 汇总 Detekt 新增问题
-        if: always()
-        run: |
-          set -uo pipefail
-          REPORT="$(find app/build -name 'detekt.txt' 2>/dev/null | head -n 1 || true)"
-          if [ -n "$REPORT" ] && [ -s "$REPORT" ]; then
-            echo "报告路径：$REPORT"
-            head -80 "$REPORT" || true
-          else
-            echo "未发现新增 Detekt 问题（或报告尚未生成）"
-          fi
+          bash .github/scripts/gradle-retry.sh \
+            --name "Detekt" \
+            --log "$RUNNER_TEMP/gradle-detekt.log" \
+            -- ./gradlew :app:detekt --no-daemon --stacktrace --build-cache
 
       - name: 上传 Detekt 报告（SARIF / HTML / TXT / XML）
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: detekt-reports
           path: |
@@ -313,17 +226,18 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: 保存 Gradle Build Cache（Detekt，成败均保存；已有同名缓存则跳过）
-        if: always() && steps.build-cache.outputs.cache-hit != 'true'
+      - name: 保存 Gradle Build Cache（Detekt · 仅主分支写入，已有同名缓存则跳过）
+        if: always() && github.event_name != 'pull_request' && steps.build-cache.outputs.cache-hit != 'true'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: ~/.gradle/caches/build-cache-1
           key: ${{ steps.build-cache.outputs.cache-primary-key }}
 
   unit-tests:
     name: JVM 单元测试（分片 ${{ matrix.shard }}/4）
-    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    needs: light-check
+    if: needs.light-check.outputs.code_changed == 'true' && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -332,68 +246,46 @@ jobs:
         shard: [0, 1, 2, 3]
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           persist-credentials: false
 
       - name: 配置 JDK 21（Robolectric SDK 36 沙箱需要 Java 21；字节码目标 17）
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '21'
 
-      - name: 还原 Gradle 依赖缓存（单元测试 · 4 分片与静态检查共用同一只读 key）
+      - name: 还原 Gradle 依赖缓存（4 分片与静态检查共用只读 key）
         id: gradle-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
+            !~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper
           key: gradle-deps-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
             gradle-deps-${{ runner.os }}-
-            gradle-lint-${{ runner.os }}-
-            gradle-test-${{ runner.os }}-
-            gradle-detekt-${{ runner.os }}-
-            gradle-${{ runner.os }}-
 
-      - name: 计算构建输入内容哈希（Build Cache 跨 run 复用键）
-        id: content-hash
-        run: |
-          set -euo pipefail
-          HASH="${{ hashFiles('app/src/**', 'app/build.gradle.kts', 'app/lint-baseline.xml', 'app/proguard-rules.pro', 'app/libs/**', 'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties', 'third_party/**', 'benchmark/**', 'config/**') }}"
-          echo "value=$HASH" >> "$GITHUB_OUTPUT"
-          echo "Build Cache 输入内容哈希：$HASH"
+      - name: 还原 Robolectric Android 运行时缓存（~/.m2/repository/org/robolectric，避开测试期直撞 Maven Central 429）
+        id: robolectric-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ needs.light-check.outputs.robolectric_key }}
+          restore-keys: |
+            robolectric-${{ runner.os }}-
+            robolectric-
 
-      - name: 还原 Gradle Build Cache（单元测试 · 4 分片共用同一只读 key，仅 shard 0 负责写入全量缓存）
+      - name: 还原 Gradle Build Cache（单元测试 · 仅主分支 shard 0 写入全量缓存）
         id: build-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: ~/.gradle/caches/build-cache-1
-          key: bcache-${{ runner.os }}-test-${{ steps.content-hash.outputs.value }}
+          key: bcache-${{ runner.os }}-test-${{ needs.light-check.outputs.content_hash }}
           restore-keys: |
             bcache-${{ runner.os }}-test-
-
-      - name: 还原本分片 Build Cache 增量（仅 shard 1-3 · 本分片测试结果缓存）
-        if: matrix.shard != 0
-        id: build-cache-shard
-        uses: actions/cache/restore@v4
-        with:
-          path: ${{ runner.temp }}/bcache-delta
-          key: bcache-${{ runner.os }}-test-${{ steps.content-hash.outputs.value }}-s${{ matrix.shard }}
-
-      - name: 合并本分片 Build Cache 增量并记录运行前快照
-        run: |
-          set -euo pipefail
-          BC_DIR="$HOME/.gradle/caches/build-cache-1"
-          mkdir -p "$BC_DIR"
-          DELTA="$RUNNER_TEMP/bcache-delta"
-          if [ "${{ matrix.shard }}" != "0" ] && [ -d "$DELTA" ] && [ -n "$(ls -A "$DELTA" 2>/dev/null || true)" ]; then
-            cp -a "$DELTA"/. "$BC_DIR"/
-          fi
-          export LC_ALL=C
-          find "$BC_DIR" -type f | sort > "$RUNNER_TEMP/bcache-before.txt"
-          echo "运行前 Build Cache 条目数：$(wc -l < "$RUNNER_TEMP/bcache-before.txt")"
 
       - name: 计算单元测试分片（确定性全覆盖，零重复零遗漏）
         id: shard
@@ -404,7 +296,9 @@ jobs:
             --shard "${{ matrix.shard }}" --total 4 --output "$SHARD_FILE"
           echo "SHARD_FILE=$SHARD_FILE" >> "$GITHUB_ENV"
 
-      - name: JVM 单元测试（分片 ${{ matrix.shard }}/4，debug 单元测试变体，不产出 APK；配置期瞬时抖动最多重试 3 次）
+      - name: JVM 单元测试（分片 ${{ matrix.shard }}/4，debug 单元测试变体，不产出 APK；缓存精确命中先 --offline，纯网络抖动自动指数退避重试）
+        env:
+          GRADLE_OFFLINE_EXACT: ${{ steps.gradle-cache.outputs.cache-hit == 'true' }}
         run: |
           set -euo pipefail
           chmod +x ./gradlew
@@ -414,107 +308,24 @@ jobs:
           for cls in "${TEST_CLASSES[@]}"; do
             TEST_ARGS+=(--tests "$cls")
           done
-          LOG="$RUNNER_TEMP/gradle-test-${{ matrix.shard }}.log"
-          for attempt in 1 2 3; do
-            echo "gradle unit-test attempt ${attempt}/3"
-            if ./gradlew :app:testDebugUnitTest --continue --no-daemon --stacktrace --build-cache "${TEST_ARGS[@]}" 2>&1 | tee "$LOG"; then
-              exit 0
-            else
-              code=${PIPESTATUS[0]}
-            fi
-            if grep -qE '^> Task :' "$LOG"; then
-              echo "::error::Gradle 执行阶段失败（非配置 / 依赖解析抖动），不重试"
-              exit "$code"
-            fi
-            echo "Gradle 配置 / 插件解析失败（attempt ${attempt}/3）"
-            sleep $((attempt * 15))
-          done
-          echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
-          exit 1
+          bash .github/scripts/gradle-retry.sh \
+            --name "JVM 单元测试分片 ${{ matrix.shard }}/4" \
+            --log "$RUNNER_TEMP/gradle-test-${{ matrix.shard }}.log" \
+            -- ./gradlew :app:testDebugUnitTest --continue --no-daemon --stacktrace --build-cache "${TEST_ARGS[@]}" \
+               -I .github/scripts/gradle-ci.init.gradle
 
-      - name: 诊断 · 本分片测试结果统计（始终执行）
-        if: always()
-        run: |
-          python3 - <<'PY'
-          import glob, sys, xml.etree.ElementTree as ET
-          files = sorted(glob.glob("app/build/**/test-results/**/TEST-*.xml", recursive=True))
-          if not files:
-              print("未找到 JUnit XML 测试报告（任务可能在编译阶段失败或未执行）")
-              sys.exit(0)
-          suites = tests = failures = errors = skipped = 0
-          for path in files:
-              try:
-                  root = ET.parse(path).getroot()
-              except Exception as exc:
-                  print(f"警告：无法解析 {path}: {exc}")
-                  continue
-              suites += 1
-              tests += int(root.attrib.get("tests", 0))
-              failures += int(root.attrib.get("failures", 0))
-              errors += int(root.attrib.get("errors", 0))
-              skipped += int(root.attrib.get("skipped", 0))
-          print(f"分片 ${{ matrix.shard }}/4 执行汇总：{suites} 个测试类，{tests} 条用例（失败 {failures}，错误 {errors}，跳过 {skipped}）")
-          PY
-
-      - name: 诊断 · Gradle Build Cache 体积与命中摘要
-        if: always()
-        run: |
-          set -uo pipefail
-          BC_DIR="$HOME/.gradle/caches/build-cache-1"
-          if [ -d "$BC_DIR" ]; then
-            echo "Build Cache 目录：$BC_DIR"
-            du -sh "$BC_DIR" || true
-            echo "Build Cache 条目数：$(find "$BC_DIR" -type f | wc -l)"
-          else
-            echo "未生成本地 Build Cache 目录"
-          fi
-          LOG="$RUNNER_TEMP/gradle-test-${{ matrix.shard }}.log"
-          if [ -f "$LOG" ]; then
-            echo "=== Gradle 任务执行结果摘要 ==="
-            echo "任务总数：$(grep -c '^> Task :' "$LOG" || true)"
-            echo "FROM-CACHE：$(grep -c '^> Task .* FROM-CACHE$' "$LOG" || true)"
-            echo "UP-TO-DATE：$(grep -c '^> Task .* UP-TO-DATE$' "$LOG" || true)"
-            grep -E '^> Task .* FROM-CACHE$' "$LOG" | head -40 || true
-          fi
-
-      - name: 保存 Gradle Build Cache（单元测试，仅 shard 0 负责写入全量缓存，成败均保存；已有同名缓存则跳过）
-        if: always() && matrix.shard == 0 && steps.build-cache.outputs.cache-hit != 'true'
+      - name: 保存 Robolectric Android 运行时缓存（仅主分支 shard 0 写入；已有同名缓存则跳过）
+        if: always() && matrix.shard == 0 && github.event_name != 'pull_request' && steps.robolectric-cache.outputs.cache-hit != 'true'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric-cache.outputs.cache-primary-key }}
+
+      - name: 保存 Gradle Build Cache（单元测试 · 仅主分支 shard 0 写入全量缓存；已有同名缓存则跳过）
+        if: always() && matrix.shard == 0 && github.event_name != 'pull_request' && steps.build-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v6
         with:
           path: ~/.gradle/caches/build-cache-1
           key: ${{ steps.build-cache.outputs.cache-primary-key }}
-
-      - name: 打包本分片 Build Cache 增量（仅 shard 1-3 · 仅在共享编译缓存已命中时，收集本次新增的测试结果缓存条目）
-        id: pack-delta
-        if: always() && matrix.shard != 0 && steps.build-cache.outputs.cache-hit == 'true' && steps.build-cache-shard.outputs.cache-hit != 'true'
-        run: |
-          set -euo pipefail
-          export LC_ALL=C
-          BC_DIR="$HOME/.gradle/caches/build-cache-1"
-          OUT="$RUNNER_TEMP/bcache-delta"
-          find "$BC_DIR" -type f | sort > "$RUNNER_TEMP/bcache-after.txt"
-          comm -13 "$RUNNER_TEMP/bcache-before.txt" "$RUNNER_TEMP/bcache-after.txt" > "$RUNNER_TEMP/bcache-new.txt" || true
-          echo "本次新增 Build Cache 条目数：$(wc -l < "$RUNNER_TEMP/bcache-new.txt")"
-          rm -rf "$OUT"
-          mkdir -p "$OUT"
-          while IFS= read -r f; do
-            [ -n "$f" ] || continue
-            rel="${f#"$BC_DIR"/}"
-            mkdir -p "$OUT/$(dirname "$rel")"
-            cp -a "$f" "$OUT/$rel"
-          done < "$RUNNER_TEMP/bcache-new.txt"
-          if [ -n "$(ls -A "$OUT")" ]; then
-            du -sh "$OUT" || true
-            echo "has_delta=1" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_delta=0" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: 保存本分片 Build Cache 增量（仅 shard 1-3，成败均保存；已有同名缓存则跳过）
-        if: always() && matrix.shard != 0 && steps.pack-delta.outputs.has_delta == '1' && steps.build-cache-shard.outputs.cache-hit != 'true'
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: ${{ runner.temp }}/bcache-delta
-          key: ${{ steps.build-cache-shard.outputs.cache-primary-key }}

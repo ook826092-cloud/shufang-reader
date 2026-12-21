@@ -1,0 +1,13 @@
+// CI 专用 Gradle init 脚本（仅 CI 通过 `-I .github/scripts/gradle-ci.init.gradle` 加载，不改仓库业务构建脚本）：
+//   把 Robolectric 测试期自行下载 android-all-instrumented 的仓库地址切到 Google 官方 Maven Central
+//   镜像（与 settings.gradle.kts 中的 Gradle 仓库镜像一致），避开 repo.maven.apache.org 的 429 抖动。
+//   仅影响 Test 任务的 JVM 系统属性，不改变任何测试用例、断言、SDK 组合或门禁语义。
+
+gradle.allprojects { project ->
+    project.afterEvaluate {
+        tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+            systemProperty "robolectric.dependency.repo.url",
+                    System.getProperty("shufang.robolectricRepoUrl", "https://maven-central.storage-download.googleapis.com/maven2")
+        }
+    }
+}
