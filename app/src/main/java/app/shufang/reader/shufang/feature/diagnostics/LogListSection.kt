@@ -124,7 +124,7 @@ internal fun DisabledBanner(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "日志记录已关闭，打开总开关后才开始记录（关闭时零磁盘写入）",
+            text = stringResource(R.string.ui_tail_log_disabled_banner),
             color = palette.textSecondary,
             fontSize = 12.sp,
             lineHeight = 17.sp,
@@ -132,7 +132,7 @@ internal fun DisabledBanner(
         )
         Spacer(modifier = Modifier.width(8.dp))
         Text(
-            text = "去开启",
+            text = stringResource(R.string.ui_tail_log_go_enable),
             color = palette.textPrimary,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold
@@ -329,6 +329,7 @@ private fun ErrorLogRow(
     palette: LogCenterPalette
 ) {
     val display = if (showRaw) entry.withRawView() else entry
+    val unknownErrorLabel = stringResource(R.string.ui_tail_log_unknown_error)
     val sourceColor = when (display.source) {
         ErrorSource.UNCAUGHT -> palette.danger
         ErrorSource.COROUTINE -> palette.warning
@@ -377,7 +378,7 @@ private fun ErrorLogRow(
         }
         Spacer(modifier = Modifier.height(5.dp))
         Text(
-            text = display.message.ifBlank { display.exceptionType ?: "未知异常" },
+            text = display.message.ifBlank { display.exceptionType ?: unknownErrorLabel },
             color = palette.textSecondary,
             fontSize = 13.sp,
             lineHeight = 18.sp,

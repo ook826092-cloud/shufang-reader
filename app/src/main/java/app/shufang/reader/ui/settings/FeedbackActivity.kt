@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.settings
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.icons.ControlIcon
 
 import app.shufang.reader.ui.components.AppDialogAction
@@ -10,7 +12,6 @@ import app.shufang.reader.ui.components.shufangCardSurface
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.widget.Toast
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -151,6 +152,7 @@ class FeedbackActivity : ComponentActivity() {
                 appFontSize = appFontSize,
                 globalFontMode = globalFontMode
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 app.shufang.reader.ui.components.ConfigurableActivityBack(
                     predictiveBackEnabled = predictiveBackEnabled,
                     onBack = { finishWithPush() }
@@ -208,7 +210,7 @@ fun DiagnosticPage(
     diagnosticSessionManager: DiagnosticSessionManager,
     diagnosticLogger: DiagnosticLogger
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val restoredSession = remember { diagnosticLogger.activeSession() }
     var issueType by remember { mutableStateOf(restoredSession?.issueType ?: DiagnosticIssueType.OTHER) }
@@ -230,8 +232,8 @@ fun DiagnosticPage(
             val output = context.contentResolver.openOutputStream(uri)
                 ?: error("Unable to open destination")
             output.use { destination -> file.inputStream().use { it.copyTo(destination) } }
-        }.onSuccess { Toast.makeText(context, R.string.diagnostic_saved, Toast.LENGTH_SHORT).show() }
-            .onFailure { Toast.makeText(context, it.message ?: "Save failed", Toast.LENGTH_LONG).show() }
+        }.onSuccess { AppToastBus.show(resources.getString(R.string.diagnostic_saved)) }
+            .onFailure { AppToastBus.show(it.message ?: "Save failed", long = true) }
     }
 
     fun share(file: File) {
@@ -242,8 +244,8 @@ fun DiagnosticPage(
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 clipData = android.content.ClipData.newRawUri("diagnostic", uri)
-            }, context.getString(R.string.diagnostic_share)))
-        }.onFailure { Toast.makeText(context, it.message ?: "Share failed", Toast.LENGTH_LONG).show() }
+            }, resources.getString(R.string.diagnostic_share)))
+        }.onFailure { AppToastBus.show(it.message ?: "Share failed", long = true) }
     }
 
     fun generateStartup() {
@@ -253,7 +255,7 @@ fun DiagnosticPage(
             runCatching {
                 diagnosticSessionManager.buildBundle(DiagnosticBundleRequest(
                     issueType = DiagnosticIssueType.OTHER,
-                    userDescription = description.trim().ifEmpty { "启动闪屏专项诊断" },
+                    userDescription = description.trim().ifEmpty { resources.getString(R.string.ui_tail_diagnostic_startup_desc) },
                     startupOnly = true
                 ))
             }.onSuccess { file -> generatedFile = file; share(file) }
@@ -274,7 +276,7 @@ fun DiagnosticPage(
                         sessionId = sessionId,
                         issueType = issueType,
                         userDescription = description.trim().ifEmpty {
-                            context.getString(R.string.diagnostic_missing_description)
+                            resources.getString(R.string.diagnostic_missing_description)
                         },
                         screenshotUris = screenshotUris,
                         includePreviousCrash = diagnosticLogger.hasPreviousCrash()
@@ -326,12 +328,12 @@ fun DiagnosticPage(
             onGenerate = { showPreview = true },
             onGenerateRecent = {
                 issueType = DiagnosticIssueType.OTHER
-                if (description.trim().isEmpty()) description = context.getString(R.string.diagnostic_recent_description)
+                if (description.trim().isEmpty()) description = resources.getString(R.string.diagnostic_recent_description)
                 showPreview = true
             },
             onGeneratePrevious = {
                 issueType = DiagnosticIssueType.OTHER
-                description = context.getString(R.string.diagnostic_previous_crash)
+                description = resources.getString(R.string.diagnostic_previous_crash)
                 showPreview = true
             },
             onShare = { generatedFile?.let(::share) },

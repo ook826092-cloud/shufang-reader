@@ -62,10 +62,10 @@ internal fun rememberDeviceCredentialCheck(
     onUnavailable: () -> Unit,
     onConfirmed: () -> Unit
 ): () -> Unit {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val confirmed by rememberUpdatedState(onConfirmed)
     return {
-        val title = context.getString(R.string.passcode_reset_prompt_title)
+        val title = resources.getString(R.string.passcode_reset_prompt_title)
         if (!HiddenLibraryBiometrics.isDeviceSecure(context)) onUnavailable()
         else auth.deviceCredential(title) { confirmed() }
     }

@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.bookshelf
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.app.Activity
 import android.content.ClipData
 import android.content.Context
@@ -7,7 +9,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -310,7 +311,7 @@ internal class BookExportViewModel @Inject constructor(
     }
 
     private fun message(@StringRes text: Int) {
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+        AppToastBus.show(context.getString(text))
     }
 
     private companion object {

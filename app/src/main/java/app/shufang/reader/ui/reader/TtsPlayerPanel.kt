@@ -2,11 +2,13 @@
 package app.shufang.reader.ui.reader
 
 import app.shufang.reader.ui.icons.ControlIcon
+import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
 import app.shufang.reader.ui.icons.AppIcons
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -19,9 +21,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.testTag
 import app.shufang.reader.tts.ReaderTtsDock
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
@@ -79,12 +79,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import app.shufang.reader.R
 import app.shufang.reader.tts.TtsPlaybackState
 import app.shufang.reader.tts.TtsPauseDuration
 import app.shufang.reader.tts.TtsHighlightStyle
 import app.shufang.reader.tts.TtsProsodyMode
-import app.shufang.reader.ui.components.LiquidGlassSurface
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
@@ -219,13 +220,11 @@ internal fun TtsPlayerPanel(
     // Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 听书迷你播放器改成干净的
     // 纯白卡片（深色阅读纸为 #1C1C1E），去掉旧的暖棕 #332A24。
     val isDarkReader = readerContentColor.luminance() > 0.58f
+    // Apple Music 风格紧凑播放卡：纯白（深色纸面为 #1C1C1E）圆角卡片 + 0.5dp 发丝描边，
+    // 墨色文字/图标（#111113），不再使用任何液态玻璃胶囊或半透明 scrim。
     val panelFallbackColor = if (isDarkReader) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
     val panelContentColor = if (isDarkReader) Color(0xFFFFFFFF) else Color(0xFF111113)
-    val glassScrim = if (panelContentColor.luminance() > 0.58f) {
-        Color.Black.copy(alpha = 0.16f)
-    } else {
-        Color.White.copy(alpha = 0.12f)
-    }
+    val panelBorderColor = if (isDarkReader) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.08f)
     fun choices(kind: TtsMenuKind): List<LiquidGlassMenuItem> {
         val values = when (kind) {
             TtsMenuKind.Rate -> rateOptions.map { rate ->
@@ -315,7 +314,6 @@ internal fun TtsPlayerPanel(
         ))
         actionsExpanded = menuHost != null
     }
-    CompositionLocalProvider(LocalRippleConfiguration provides null) {
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -372,22 +370,19 @@ internal fun TtsPlayerPanel(
                     modifier = Modifier.absoluteOffset(x = if (openLeft) capsuleX - gap - buttonWidth else rightEdge + gap)
                 ) {
                     val label = stringResource(R.string.tts_listen_from_this_page)
-                    LiquidGlassSurface(
-                        role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
-                        controlEdge = true,
-                        shape = AppRoundedCornerShape(24.dp),
-                        fallbackColor = panelFallbackColor,
-                        contentScrimColor = glassScrim,
-                        forceFallback = forceSolidSurface,
-                        enabled = show,
+                    MochiButton(
                         onClick = onStartFromCurrentPage,
+                        enabled = show,
+                        style = MochiButtonStyle.Tonal,
+                        cornerRadius = 24.dp,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
+                        minHeight = 48.dp,
                         modifier = Modifier.size(buttonWidth, 48.dp).testTag("reader-tts-from-current-page")
-                            .semantics { contentDescription = label },
-                        contentAlignment = Alignment.Center
+                            .semantics { contentDescription = label }
                     ) {
-                        Text(label, Modifier.padding(horizontal = 8.dp), color = panelContentColor,
+                        Text(label, color = panelContentColor,
                             maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                            style = androidx.compose.material3.MaterialTheme.typography.labelLarge)
+                            fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp)
                     }
                 }
             }
@@ -405,8 +400,7 @@ internal fun TtsPlayerPanel(
                         Triple(AppIcons.X, R.string.tts_stop, stopListening)
                     ).forEach { (icon, description, action) ->
                         TtsIconPill(icon, stringResource(description), enabled = actionsExpanded,
-                            backgroundColor = panelFallbackColor, contentColor = panelContentColor,
-                            glassScrim = glassScrim, forceSolid = forceSolidSurface,
+                            contentColor = panelContentColor,
                             modifier = Modifier.size(actionWidth), onClick = action)
                     }
                 }
@@ -414,18 +408,15 @@ internal fun TtsPlayerPanel(
             Box(Modifier.offset(x = capsuleX).width(placement?.capsuleWidth ?: 128.dp).height(48.dp)
                 .then(placement?.dragModifier ?: Modifier)) {
             val handleRight = capsuleX > availableWidth / 2
-            if (dockProgress < 1f) LiquidGlassSurface(
-                role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
-                controlEdge = true,
-                shape = AppRoundedCornerShape(24.dp),
-                fallbackColor = panelFallbackColor,
-                contentScrimColor = glassScrim,
-                forceFallback = forceSolidSurface,
+            if (dockProgress < 1f) Box(
                 modifier = Modifier
                     .wrapContentSize(Alignment.TopStart, unbounded = true)
                     .width(128.dp)
                     .height(48.dp)
                     .graphicsLayer { alpha = 1f - dockProgress; clip = true }
+                    .clip(AppRoundedCornerShape(24.dp))
+                    .background(panelFallbackColor)
+                    .border(0.5.dp, panelBorderColor, AppRoundedCornerShape(24.dp))
                     .testTag("reader-tts-capsule")
                     .semantics { stateDescription = chapterTitle },
                 contentAlignment = Alignment.Center
@@ -520,38 +511,31 @@ internal fun TtsPlayerPanel(
             }
         }
     }
-    }
 }
 
+@Suppress("FunctionNaming")
 @Composable
 private fun TtsIconPill(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
-    enabled: Boolean = true,
-    backgroundColor: Color,
     contentColor: Color,
-    glassScrim: Color,
-    forceSolid: Boolean,
-    active: Boolean = false,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    active: Boolean = false,
     onClick: () -> Unit
 ) {
-    LiquidGlassSurface(
-        role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
-        controlEdge = true,
-        shape = AppRoundedCornerShape(28.dp),
-        fallbackColor = backgroundColor,
-        contentScrimColor = glassScrim,
-        forceFallback = forceSolid,
-        enabled = enabled,
+    // 展开后的上一句/下一句/停止统一为 48dp 圆形 Mochi 按钮，与播放卡同高同色。
+    MochiIconButton(
         onClick = onClick,
-        modifier = modifier.size(48.dp),
-        contentAlignment = Alignment.Center
+        enabled = enabled,
+        style = if (active) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+        size = 48.dp,
+        modifier = modifier.size(48.dp).semantics { this.contentDescription = contentDescription }
     ) {
         ControlIcon(
             icon,
-            contentDescription,
-            tint = if (active) AppColors.Accent else contentColor,
+            null,
+            tint = if (active) AppColors.OnAccent else contentColor,
             modifier = Modifier.size(21.dp)
         )
     }

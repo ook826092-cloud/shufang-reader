@@ -1,11 +1,12 @@
 package app.shufang.reader.ui.home.remote
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -75,7 +76,7 @@ class RemoteBookDetailsActivity : ComponentActivity() {
                     scope.launch {
                         val folder = viewModel.authorizeFolder(uri)
                         if (folder == null) {
-                            Toast.makeText(this@RemoteBookDetailsActivity, getString(R.string.remote_error_destination), Toast.LENGTH_SHORT).show()
+                            AppToastBus.show(getString(R.string.remote_error_destination))
                         } else {
                             viewModel.download(RemoteDestination.AuthorizedFolder(folder.treeUri, folder.name))
                         }

@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.home
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import androidx.compose.runtime.setValue
 import app.shufang.reader.ui.components.AppLoadingIndicator
 import app.shufang.reader.ui.components.LocalCollapsingPageTopInset
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.heightIn
 import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.components.liquidGlassMenuAnchor
 
-import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import app.shufang.reader.ui.animation.VisualMotion.tween
@@ -265,7 +266,7 @@ internal fun AuthorizedFolderBooksRoute(
     LaunchedEffect(viewModel) { viewModel.startAuthorizedFolderSnapshot(context) }
     LaunchedEffect(uiState.authorizedFolderMessage) {
         val text = uiState.authorizedFolderMessage ?: return@LaunchedEffect
-        Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+        AppToastBus.show(text)
         viewModel.clearAuthorizedFolderMessage()
     }
     // Nested levels consume back to go up one level; at the top the system handles it, so the

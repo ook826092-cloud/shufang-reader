@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.bookshelf
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.icons.ControlIcon
 
 import app.shufang.reader.ui.excerpt.ExcerptLauncher
@@ -9,7 +11,6 @@ import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.components.LocalCollapsingPageTopInset
 import app.shufang.reader.ui.components.CollapsingPageScaffold
 import app.shufang.reader.ui.components.shufangCardSurface
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateContentSize
@@ -116,7 +117,7 @@ fun BookNotesScreen(
     val uiState by viewModel.uiState.collectAsState()
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val excerptDark = LocalIsDarkTheme.current
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val glassBackdrop = rememberLayerBackdrop()
     val segmentedControlBackdrop = rememberLayerBackdrop()
@@ -173,12 +174,8 @@ fun BookNotesScreen(
                 }
                 savingFile = false
                 savedFile = result.isSuccess
-                Toast.makeText(
-                    context,
-                    if (result.isSuccess) R.string.export_bookmarks_success
-                    else R.string.export_bookmarks_failed,
-                    Toast.LENGTH_SHORT
-                ).show()
+                AppToastBus.show(resources.getString(if (result.isSuccess) R.string.export_bookmarks_success
+                    else R.string.export_bookmarks_failed))
             }
         }
     }
@@ -188,8 +185,8 @@ fun BookNotesScreen(
             scope.launch {
                 runCatching {
                     ExcerptLauncher.open(context, viewModel.excerptTheme(ExcerptRequest.fromNote(book, note,
-                        context.getString(R.string.chapter_number, note.chapterIndex + 1)), excerptDark))
-                }.onFailure { Toast.makeText(context, R.string.excerpt_failed, Toast.LENGTH_SHORT).show() }
+                        resources.getString(R.string.chapter_number, note.chapterIndex + 1)), excerptDark))
+                }.onFailure { AppToastBus.show(resources.getString(R.string.excerpt_failed)) }
             }
         }
     }
@@ -198,8 +195,8 @@ fun BookNotesScreen(
             scope.launch {
                 runCatching {
                     ExcerptLauncher.open(context, viewModel.excerptTheme(ExcerptRequest.fromBookmark(book, bookmark,
-                        context.getString(R.string.chapter_number, bookmark.chapterIndex + 1)), excerptDark))
-                }.onFailure { Toast.makeText(context, R.string.excerpt_failed, Toast.LENGTH_SHORT).show() }
+                        resources.getString(R.string.chapter_number, bookmark.chapterIndex + 1)), excerptDark))
+                }.onFailure { AppToastBus.show(resources.getString(R.string.excerpt_failed)) }
             }
         }
     }
@@ -337,18 +334,10 @@ fun BookNotesScreen(
                                     createDocumentLauncher.launch(document.fileName)
                                 }.onFailure {
                                     pendingExportText = null
-                                    Toast.makeText(
-                                        context,
-                                        R.string.export_bookmarks_failed,
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                    AppToastBus.show(resources.getString(R.string.export_bookmarks_failed))
                                 }
                             }.onFailure {
-                                Toast.makeText(
-                                    context,
-                                    R.string.export_bookmarks_failed,
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                AppToastBus.show(resources.getString(R.string.export_bookmarks_failed))
                             }
                         }
                     }

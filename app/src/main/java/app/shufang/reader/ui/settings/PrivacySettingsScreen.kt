@@ -1,7 +1,8 @@
 package app.shufang.reader.ui.settings
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -53,7 +54,7 @@ fun PrivacySettingsRoute(
     lockViewModel: HiddenLibraryLockViewModel = hiltViewModel(),
     targetSection: String? = null
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val lock by lockViewModel.lockState.collectAsState()
     val biometricAvailable = remember { HiddenLibraryBiometrics.isAvailable(context) }
     var gatePurpose by remember { mutableStateOf<PasscodeGatePurpose?>(null) }
@@ -109,7 +110,7 @@ fun PrivacySettingsRoute(
                         )
                     }
                     PasscodeGatePurpose.ChangePasscode ->
-                        Toast.makeText(context, R.string.passcode_changed, Toast.LENGTH_SHORT).show()
+                        AppToastBus.show(resources.getString(R.string.passcode_changed))
                     PasscodeGatePurpose.Verify -> if (enablingBiometric) lockViewModel.setBiometricEnabled(true)
                     null -> Unit
                 }

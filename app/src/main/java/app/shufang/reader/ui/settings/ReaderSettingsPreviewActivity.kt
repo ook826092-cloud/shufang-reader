@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.settings
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.animation.pagePushToolbarItem
 import app.shufang.reader.ui.icons.ControlIcon
 
@@ -11,7 +13,6 @@ import app.shufang.reader.ui.icons.AppIcons
 
 import android.content.res.Configuration
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -255,6 +256,7 @@ class ReaderSettingsPreviewActivity : ComponentActivity() {
                 globalFontMode = globalFontMode,
                 motionPreference = MotionPreference.fromStoredValue(motionPreferenceValue)
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 androidx.compose.runtime.CompositionLocalProvider(
                     LocalPredictiveBackEnabled provides predictiveBackEnabled
                 ) {
@@ -282,11 +284,12 @@ class ReaderSettingsPreviewActivity : ComponentActivity() {
                         pendingExportSuiteId = null
                         if (uri != null && suiteId != null) {
                             viewModel.exportThemeBundle(uri, suiteId) { result ->
-                                Toast.makeText(
-                                    this@ReaderSettingsPreviewActivity,
-                                    if (result.isSuccess) R.string.theme_bundle_export_success else R.string.theme_bundle_export_failed,
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                val messageRes = if (result.isSuccess) {
+                                    R.string.theme_bundle_export_success
+                                } else {
+                                    R.string.theme_bundle_export_failed
+                                }
+                                AppToastBus.show(this@ReaderSettingsPreviewActivity.getString(messageRes))
                             }
                         }
                     }
@@ -297,27 +300,19 @@ class ReaderSettingsPreviewActivity : ComponentActivity() {
                             viewModel.importThemeBundle(it) { result ->
                                 val message = result.fold(
                                     onSuccess = { report ->
-                                        Toast.makeText(
-                                            this@ReaderSettingsPreviewActivity,
-                                            getString(R.string.theme_bundle_import_success, report.importedCount),
-                                            Toast.LENGTH_LONG
-                                        ).show()
+                                        AppToastBus.show(getString(R.string.theme_bundle_import_success, report.importedCount), long = true)
                                         if (report.missingBackgroundImages.isNotEmpty()) {
-                                            Toast.makeText(
-                                                this@ReaderSettingsPreviewActivity,
-                                                getString(
+                                            AppToastBus.show(getString(
                                                     R.string.theme_bundle_missing_background_fallback,
                                                     report.missingBackgroundImages.joinToString("、")
-                                                ),
-                                                Toast.LENGTH_LONG
-                                            ).show()
+                                                ), long = true)
                                         }
                                         null
                                     },
                                     onFailure = { error -> getString(R.string.theme_bundle_import_failed, error.message ?: "invalid file") }
                                 )
                                 message?.let {
-                                    Toast.makeText(this@ReaderSettingsPreviewActivity, it, Toast.LENGTH_LONG).show()
+                                    AppToastBus.show(it, long = true)
                                 }
                             }
                         }

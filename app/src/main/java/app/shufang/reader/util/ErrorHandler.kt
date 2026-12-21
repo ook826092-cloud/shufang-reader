@@ -1,7 +1,7 @@
 package app.shufang.reader.util
 
 import android.content.Context
-import android.widget.Toast
+import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.R
 import kotlinx.coroutines.CoroutineExceptionHandler
 import app.shufang.reader.util.diagnostics.DiagnosticLevel
@@ -29,7 +29,7 @@ object ErrorHandler {
             else -> context.getString(R.string.error_unknown_detail, exception.message.orEmpty())
         }
 
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        AppToastBus.show(message)
     }
 
     fun createExceptionHandler(context: Context): CoroutineExceptionHandler {
@@ -38,11 +38,15 @@ object ErrorHandler {
         }
     }
 
+    /** 保留 [context] 参数以兼容旧调用签名；实际提示走 MochiToast 事件总线。 */
+    @Suppress("UnusedParameter")
     fun showError(context: Context, message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        AppToastBus.show(message)
     }
 
+    /** 保留 [context] 参数以兼容旧调用签名；实际提示走 MochiToast 事件总线。 */
+    @Suppress("UnusedParameter")
     fun showSuccess(context: Context, message: String) {
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        AppToastBus.show(message)
     }
 }

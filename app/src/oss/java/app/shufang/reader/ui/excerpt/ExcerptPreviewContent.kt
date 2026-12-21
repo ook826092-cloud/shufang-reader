@@ -84,7 +84,7 @@ internal fun ExcerptPreviewContent(
     write: (suspend (ExcerptDocument, Boolean) -> Uri)? = null,
     presentation: ExcerptPresentation = ExcerptPresentation.FULLSCREEN,
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val currentSelection by rememberUpdatedState(selection)
     val currentRequest by rememberUpdatedState(request)
@@ -129,7 +129,7 @@ internal fun ExcerptPreviewContent(
                         putExtra(Intent.EXTRA_STREAM, uri)
                         clipData = ClipData.newUri(context.contentResolver, "excerpt", uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                    }, context.getString(R.string.excerpt_share)))
+                    }, resources.getString(R.string.excerpt_share)))
                     else Toast.makeText(context, R.string.excerpt_saved, Toast.LENGTH_SHORT).show()
                 }
             } catch (error: CancellationException) {

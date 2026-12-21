@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.settings
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.components.ShufangTimePicker
 import android.content.Context
 import androidx.compose.animation.*
@@ -15,7 +17,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.text.format.DateFormat
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -51,11 +52,11 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun ScheduledBackupSettings(schedule: BackupSchedule) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val plan by schedule.plan.collectAsState()
     val scope = rememberCoroutineScope()
     var enableOnPick by rememberSaveable { mutableStateOf(false) }
-    fun errorMessage() = Toast.makeText(context, R.string.scheduled_backup_error, Toast.LENGTH_LONG).show()
+    fun errorMessage() = AppToastBus.show(resources.getString(R.string.scheduled_backup_error), long = true)
     fun update(folder: Uri? = null, enabled: Boolean? = null, minutes: Int? = null, keep: Int? = null) {
         scope.launch {
             try {

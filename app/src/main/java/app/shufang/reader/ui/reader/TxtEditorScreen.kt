@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.reader
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.animation.pagePushToolbarItem
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.icons.directionalIcon
@@ -19,7 +21,6 @@ import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -128,7 +129,7 @@ fun TxtEditorScreen(
     viewModel: TxtEditorViewModel = hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val density = LocalDensity.current
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -314,17 +315,13 @@ fun TxtEditorScreen(
 
     LaunchedEffect(uiState.lastReplaceCount) {
         val count = uiState.lastReplaceCount ?: return@LaunchedEffect
-        Toast.makeText(
-            context,
-            context.getString(R.string.txt_editor_replaced_count, count),
-            Toast.LENGTH_SHORT
-        ).show()
+        AppToastBus.show(resources.getString(R.string.txt_editor_replaced_count, count))
         viewModel.consumeReplaceCount()
     }
 
     LaunchedEffect(uiState.errorMessage) {
         val message = uiState.errorMessage ?: return@LaunchedEffect
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        AppToastBus.show(message, long = true)
         viewModel.clearError()
     }
 
@@ -478,11 +475,7 @@ fun TxtEditorScreen(
                         currentScrollPosition()
                     ) { structureChanged, result ->
                         if (structureChanged) {
-                            Toast.makeText(
-                                context,
-                                R.string.txt_editor_structure_changed_warning,
-                                Toast.LENGTH_LONG
-                            ).show()
+                            AppToastBus.show(resources.getString(R.string.txt_editor_structure_changed_warning), long = true)
                         }
                         onNavigateBack(result != null, result?.readingByteOffset)
                     }

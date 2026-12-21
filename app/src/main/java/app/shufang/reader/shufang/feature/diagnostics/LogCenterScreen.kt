@@ -1,10 +1,11 @@
 @file:Suppress("MaxLineLength")
 package app.shufang.reader.shufang.feature.diagnostics
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -72,7 +73,7 @@ fun LogCenterScreen(
                 if (file != null) {
                     shareLogFile(context, file, format)
                 } else {
-                    Toast.makeText(context.applicationContext, exportFailedLabel, Toast.LENGTH_SHORT).show()
+                    AppToastBus.show(exportFailedLabel)
                 }
             }
         },
@@ -288,8 +289,8 @@ private fun shareLogFile(context: Context, file: File, format: LogExportFormat) 
         }
         context.startActivity(Intent.createChooser(sendIntent, context.getString(app.shufang.reader.R.string.log_share_chooser, format.displayName)))
     } catch (e: IllegalArgumentException) {
-        Toast.makeText(appContext, appContext.getString(app.shufang.reader.R.string.log_share_failed, e.message ?: "FileProvider"), Toast.LENGTH_LONG).show()
+        AppToastBus.show(appContext.getString(app.shufang.reader.R.string.log_share_failed, e.message ?: "FileProvider"), long = true)
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(appContext, appContext.getString(app.shufang.reader.R.string.log_share_no_app), Toast.LENGTH_SHORT).show()
+        AppToastBus.show(appContext.getString(app.shufang.reader.R.string.log_share_no_app))
     }
 }

@@ -97,6 +97,7 @@ class AuthorizedFoldersActivity : ComponentActivity() {
                 globalFontMode = globalFontMode,
                 motionPreference = MotionPreference.fromStoredValue(motionPreferenceValue)
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 val settingsBackdrop = rememberLayerBackdrop()
                 val settingsControlsBackdrop = rememberLayerBackdrop()
                 app.shufang.reader.ui.components.ConfigurableActivityBack(

@@ -1,7 +1,8 @@
 package app.shufang.reader.ui.settings
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.components.shufangGroupedSurface
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,10 +45,10 @@ internal fun AuthorizedFoldersScreen(
     viewModel: AuthorizedFoldersViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     LaunchedEffect(state.removalFailed) {
         if (state.removalFailed) {
-            Toast.makeText(context, R.string.authorized_folders_remove_failed, Toast.LENGTH_SHORT).show()
+            AppToastBus.show(resources.getString(R.string.authorized_folders_remove_failed))
             viewModel.clearRemovalError()
         }
     }

@@ -1,9 +1,10 @@
 package app.shufang.reader.ui.reader
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Text
@@ -27,12 +28,12 @@ internal fun TtsExitDialog(
     onExit: (Boolean, Boolean) -> Unit,
     floatingSubtitlesEnabled: Boolean = true
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     var rememberChoice by rememberSaveable(visible) { mutableStateOf(false) }
     val latestExit by rememberUpdatedState(onExit)
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (visible && (!floatingSubtitlesEnabled || Settings.canDrawOverlays(context))) latestExit(true, rememberChoice)
-        else Toast.makeText(context, R.string.tts_overlay_permission_needed, Toast.LENGTH_LONG).show()
+        else AppToastBus.show(resources.getString(R.string.tts_overlay_permission_needed), long = true)
     }
     if (!visible) return
     ReaderListeningDialog(
@@ -47,7 +48,7 @@ internal fun TtsExitDialog(
                 launcher.launch(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                     Uri.parse("package:${context.packageName}")))
             }.onFailure {
-                Toast.makeText(context, R.string.tts_overlay_permission_needed, Toast.LENGTH_LONG).show()
+                AppToastBus.show(resources.getString(R.string.tts_overlay_permission_needed), long = true)
             }
         },
         onDismiss = { onExit(false, rememberChoice) }

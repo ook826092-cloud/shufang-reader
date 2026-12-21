@@ -1,9 +1,10 @@
 package app.shufang.reader.ui.settings
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -94,7 +95,7 @@ private class PendingExport(val bytes: ByteArray)
 
 @Composable
 internal fun rememberRuleExporter(mime: String): (fileName: String, bytes: ByteArray) -> Unit {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<PendingExport?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mime)) { uri ->
@@ -108,8 +109,7 @@ internal fun rememberRuleExporter(mime: String): (fileName: String, bytes: ByteA
                         ?: error("No output stream")
                 }.isSuccess
             }
-            Toast.makeText(context, if (ok) R.string.rules_export_done else R.string.rules_export_failed,
-                Toast.LENGTH_SHORT).show()
+            AppToastBus.show(resources.getString(if (ok) R.string.rules_export_done else R.string.rules_export_failed))
         }
     }
     return { name, bytes ->
@@ -120,7 +120,7 @@ internal fun rememberRuleExporter(mime: String): (fileName: String, bytes: ByteA
 
 @Composable
 private fun rememberRuleImporter(onBytes: suspend (ByteArray) -> Unit): () -> Unit {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
@@ -128,8 +128,8 @@ private fun rememberRuleImporter(onBytes: suspend (ByteArray) -> Unit): () -> Un
             runCatching { withContext(Dispatchers.IO) { readLimited(context, uri) } }
                 .onSuccess { onBytes(it) }
                 .onFailure { error ->
-                    Toast.makeText(context, context.getString(R.string.rules_import_failed,
-                        error.message ?: context.getString(R.string.error)), Toast.LENGTH_LONG).show()
+                    AppToastBus.show(resources.getString(R.string.rules_import_failed,
+                        error.message ?: resources.getString(R.string.error)), long = true)
                 }
         }
     }
@@ -442,7 +442,7 @@ internal suspend fun saveRuleChange(context: Context, change: suspend () -> Unit
 } catch (cancelled: CancellationException) {
     throw cancelled
 } catch (_: Exception) {
-    Toast.makeText(context, R.string.rules_change_failed, Toast.LENGTH_SHORT).show()
+    AppToastBus.show(context.getString(R.string.rules_change_failed))
     false
 }
 
@@ -450,17 +450,17 @@ internal suspend fun saveRuleChange(context: Context, change: suspend () -> Unit
 
 @Composable
 internal fun ReplacementRulesManagementDetail(viewModel: SettingsViewModel, onBack: () -> Unit) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val rules by viewModel.replacementLibrary.collectAsState(initial = emptyList())
     var editingRule by remember { mutableStateOf<ReplacementRule?>(null) }
     val export = rememberRuleExporter("application/json")
     val import = rememberRuleImporter { bytes ->
         viewModel.importReplacementRules(bytes.toString(Charsets.UTF_8)) { result ->
             val message = result.fold(
-                { context.getString(R.string.rules_replacement_import_result, it.added, it.skipped) },
-                { context.getString(R.string.rules_import_failed, context.getString(R.string.txt_toc_import_unknown_format)) }
+                { resources.getString(R.string.rules_replacement_import_result, it.added, it.skipped) },
+                { resources.getString(R.string.rules_import_failed, resources.getString(R.string.txt_toc_import_unknown_format)) }
             )
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            AppToastBus.show(message, long = true)
         }
     }
     val fileName = datedFileName("SHUFANG-replacement-rules", "json")
@@ -499,7 +499,7 @@ private fun ReplacementRule.toManaged(): ManagedRule {
 internal fun TxtTocRulesManagementDetail(viewModel: SettingsViewModel) {
     val model = app.shufang.reader.ui.discovery()
     androidx.compose.runtime.LaunchedEffect(Unit) { model.read("toc") }
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val custom by viewModel.txtTocCustomRules.collectAsState(initial = emptyList())
     val compat by viewModel.txtTocThirdPartyRules.collectAsState(initial = emptyList())
     val noticeAcknowledged by viewModel.txtTocCompatNoticeAcknowledged.collectAsState(initial = false)
@@ -511,12 +511,12 @@ internal fun TxtTocRulesManagementDetail(viewModel: SettingsViewModel) {
         viewModel.importTxtTocRules(bytes.toString(Charsets.UTF_8)) { result ->
             val message = result.fold(
                 { imported ->
-                    context.getString(R.string.txt_toc_import_result, imported.shufangRules.size,
+                    resources.getString(R.string.txt_toc_import_result, imported.shufangRules.size,
                         imported.thirdPartyRules.size, imported.skipped, imported.scriptIgnored)
                 },
-                { error -> error.message ?: context.getString(R.string.txt_toc_import_unknown_format) }
+                { error -> error.message ?: resources.getString(R.string.txt_toc_import_unknown_format) }
             )
-            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            AppToastBus.show(message, long = true)
             if (!noticeAcknowledged && result.getOrNull()?.thirdPartyRules?.isNotEmpty() == true) {
                 compatNoticeVisible = true
             }
@@ -550,11 +550,11 @@ internal fun TxtTocRulesManagementDetail(viewModel: SettingsViewModel) {
                     val message = result.fold(
                         { count ->
                             if (count > 0 && !noticeAcknowledged) compatNoticeVisible = true
-                            context.getString(R.string.txt_toc_compat_preset_result, count)
+                            resources.getString(R.string.txt_toc_compat_preset_result, count)
                         },
-                        { error -> error.message ?: context.getString(R.string.txt_toc_import_unknown_format) }
+                        { error -> error.message ?: resources.getString(R.string.txt_toc_import_unknown_format) }
                     )
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    AppToastBus.show(message, long = true)
                 }
             }
         )
@@ -611,7 +611,7 @@ internal fun HighlightRulesManagementPage(viewModel: SettingsViewModel, onBack: 
 
 @Composable
 private fun HighlightRulesManagementDetail(viewModel: SettingsViewModel, onEdit: (HighlightRule) -> Unit) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val rules by viewModel.highlightRules.collectAsState(initial = emptyList())
     var preview by remember { mutableStateOf<Pair<ByteArray, HighlightRuleImportAnalysis>?>(null) }
@@ -621,8 +621,8 @@ private fun HighlightRulesManagementDetail(viewModel: SettingsViewModel, onEdit:
         runCatching { viewModel.analyzeHighlightImport(bytes) }
             .onSuccess { preview = bytes to it }
             .onFailure { error ->
-                Toast.makeText(context, context.getString(R.string.highlight_rules_import_failed,
-                    error.message ?: context.getString(R.string.error)), Toast.LENGTH_LONG).show()
+                AppToastBus.show(resources.getString(R.string.highlight_rules_import_failed,
+                    error.message ?: resources.getString(R.string.error)), long = true)
             }
     }
     fun export(ids: Set<String>?, zip: Boolean) {
@@ -636,12 +636,12 @@ private fun HighlightRulesManagementDetail(viewModel: SettingsViewModel, onEdit:
         scope.launch {
             runCatching { viewModel.importHighlightRules(bytes, replace) }
                 .onSuccess { result ->
-                    Toast.makeText(context, context.getString(R.string.highlight_rules_import_result,
-                        result.imported, result.skipped, result.renamedConflicts), Toast.LENGTH_LONG).show()
+                    AppToastBus.show(resources.getString(R.string.highlight_rules_import_result,
+                        result.imported, result.skipped, result.renamedConflicts), long = true)
                 }
                 .onFailure { error ->
-                    Toast.makeText(context, context.getString(R.string.highlight_rules_import_failed,
-                        error.message ?: context.getString(R.string.error)), Toast.LENGTH_LONG).show()
+                    AppToastBus.show(resources.getString(R.string.highlight_rules_import_failed,
+                        error.message ?: resources.getString(R.string.error)), long = true)
                 }
         }
     }

@@ -1,7 +1,8 @@
 package app.shufang.reader.ui.privacy
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -37,9 +38,9 @@ internal fun openArchivedBooks(context: Context) {
 @Composable
 internal fun ArchivedBooksRoute(onBack: () -> Unit, viewModel: ArchivedBooksViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     LaunchedEffect(state.messageRes) {
-        state.messageRes?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show(); viewModel.clearMessage() }
+        state.messageRes?.let { AppToastBus.show(resources.getString(it)); viewModel.clearMessage() }
     }
     ArchivedBooksContent(state, onBack, viewModel::restore, viewModel::reload)
 }

@@ -1,13 +1,5 @@
 package app.shufang.reader.ui.components
 
-
-/*
- * Glass rendering and motion are adapted from AndroidLiquidGlass' LiquidSlider sample.
- * Copyright 2025 Kyant. Licensed under Apache-2.0.
- * Source: https://github.com/Kyant0/AndroidLiquidGlass
- */
-
-import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -17,10 +9,19 @@ import androidx.compose.ui.unit.dp
 import app.shufang.reader.ui.theme.AppColors
 import kotlin.math.roundToInt
 
-
 /**
- * A thick pill slider with continuous drag preview and release-only commits.
- * The track is one cheap captured Canvas; only the fixed thumb renders glass.
+ * M2 滑块语义封装（原手搓玻璃 PillSlider 已退役）。
+ *
+ * 视觉与手势由 mochi-compose [ui.feice.mochi.basic.MochiSlider] 承担，本文件只负责：
+ * 1. 拖动中只回调 [onDragValueChange] 预览，松手 / 取消 / 语义 SetProgress 才回调 [onValueChange]
+ *    提交一次；
+ * 2. 按 [step] 吸附并保留四位小数，避免浮点噪声；
+ * 3. 多滑块共存时用 [onDragStateChange] 做手势归属，未拿到归属的拖动直接忽略；
+ * 4. 保留旧调用方的 source-compatible 参数（trackHeight / activeColor / inactiveColor /
+ *    opaqueLiquidThumb / forceNonGlass / adaptiveWidthDuringDrag），它们不再影响 MochiSlider
+ *    的原生外观与动效。
+ *
+ * 单测（PillSliderTest）另覆盖下方四个纯函数式工具，用于验证旧的吸附、RTL 映射与居中算式。
  */
 private class PillSliderDragState {
     var gestureChecked = false
@@ -29,11 +30,6 @@ private class PillSliderDragState {
     var pending = 0f
 }
 
-/**
- * M2：手搓玻璃滑块退役，统一委托 mochi-compose [ui.feice.mochi.basic.MochiSlider]。
- * 保留原 PillSlider 契约：拖动中只预览（onDragValueChange），松手/取消才提交一次（onValueChange）；
- * 语义 SetProgress 同样是一次提交（不触发预览）；多指/另一滑块占用手势时拒绝并被忽略。
- */
 @Suppress("UnusedParameter", "FunctionNaming")
 @Composable
 fun PillSlider(
@@ -42,13 +38,19 @@ fun PillSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     modifier: Modifier = Modifier,
     step: Float = 0.1f,
+    /** 兼容旧调用方保留；MochiSlider 使用自身轨道高度。 */
     trackHeight: Dp = 28.dp,
+    /** 兼容旧调用方保留；MochiSlider 使用 MochiTheme 主题色。 */
     activeColor: Color = AppColors.ControlActive,
+    /** 兼容旧调用方保留；MochiSlider 使用 MochiTheme 主题色。 */
     inactiveColor: Color = AppColors.BgGray,
+    /** 兼容旧调用方保留；已无手绘玻璃拇指。 */
     opaqueLiquidThumb: Boolean = false,
+    /** 兼容旧调用方保留；MochiSlider 在阅读浮层中同样是实底。 */
     forceNonGlass: Boolean = false,
     onDragValueChange: ((Float) -> Unit)? = null,
     onInteractionChange: ((Boolean) -> Unit)? = null,
+    /** 兼容旧调用方保留；MochiSlider 拖动手势不改变轨道宽度。 */
     adaptiveWidthDuringDrag: Boolean = false,
     // Return false on drag start when another control owns the gesture.
     onDragStateChange: ((Boolean) -> Boolean)? = null,
@@ -58,7 +60,9 @@ fun PillSlider(
     val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f && it.isFinite() }
     val steps = if (step > 0f && span != null) {
         (((span / step).roundToInt()) - 1).coerceAtLeast(0)
-    } else 0
+    } else {
+        0
+    }
     fun normalize(raw: Float): Float {
         if (step <= 0f || span == null) return raw.coerceIn(valueRange.start, valueRange.endInclusive)
         val snapped = valueRange.start + ((raw - valueRange.start) / step).roundToInt() * step

@@ -1,10 +1,11 @@
 package app.shufang.reader.ui.bookshelf
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.icons.ControlIcon
 
 import app.shufang.reader.ui.components.LocalCollapsingPageTopPaddingValues
 import app.shufang.reader.ui.components.CollapsingPageScaffold
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -123,7 +124,7 @@ internal fun AnnotationFeedScreen(
     }
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val excerptDark = LocalIsDarkTheme.current
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val glassBackdrop = rememberLayerBackdrop()
     val segmentedControlBackdrop = rememberLayerBackdrop()
@@ -156,12 +157,12 @@ internal fun AnnotationFeedScreen(
             runCatching {
                 val request = when (entry) {
                     is AnnotationFeedEntry.NoteEntry -> ExcerptRequest.fromNote(entry.book, entry.note,
-                        context.getString(R.string.chapter_number, entry.note.chapterIndex + 1))
+                        resources.getString(R.string.chapter_number, entry.note.chapterIndex + 1))
                     is AnnotationFeedEntry.BookmarkEntry -> ExcerptRequest.fromBookmark(entry.book, entry.bookmark,
-                        context.getString(R.string.chapter_number, entry.bookmark.chapterIndex + 1))
+                        resources.getString(R.string.chapter_number, entry.bookmark.chapterIndex + 1))
                 }
                 ExcerptLauncher.open(context, viewModel.excerptTheme(entry.book.id, request, excerptDark))
-            }.onFailure { Toast.makeText(context, R.string.excerpt_failed, Toast.LENGTH_SHORT).show() }
+            }.onFailure { AppToastBus.show(resources.getString(R.string.excerpt_failed)) }
         }
     }
     // Same order as AnnotationFeedType.

@@ -23,10 +23,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.shufang.reader.R
 
 /**
  * 导出卡片：默认开启「分享/导出时自动脱敏」；关闭后立即展示未脱敏警示，
@@ -48,7 +50,7 @@ internal fun ExportCard(
             .padding(horizontal = 14.dp, vertical = 12.dp)
     ) {
         Text(
-            text = "导出报告",
+            text = stringResource(R.string.ui_tail_log_export_title),
             color = palette.textPrimary,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium
@@ -56,9 +58,9 @@ internal fun ExportCard(
         Spacer(modifier = Modifier.height(3.dp))
         Text(
             text = if (exportRedact) {
-                "两类日志一并导出，分享/导出时自动脱敏，可分享给开发者排查。"
+                stringResource(R.string.ui_tail_log_export_desc_redacted)
             } else {
-                "两类日志一并导出；当前已关闭自动脱敏，报告将包含原始敏感字段。"
+                stringResource(R.string.ui_tail_log_export_desc_raw)
             },
             color = palette.textSecondary,
             fontSize = 12.sp,
@@ -68,7 +70,7 @@ internal fun ExportCard(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "分享/导出时自动脱敏",
+                    text = stringResource(R.string.ui_tail_log_export_redact_title),
                     color = palette.textPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.Medium
@@ -76,9 +78,9 @@ internal fun ExportCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
                     text = if (exportRedact) {
-                        "默认开启：脱敏 URL query token、敏感头、JWT、密钥、邮箱与 IP。"
+                        stringResource(R.string.ui_tail_log_export_redact_on_desc)
                     } else {
-                        "已关闭：请谨慎分享，仅在确需本地排查时使用。"
+                        stringResource(R.string.ui_tail_log_export_redact_off_desc)
                     },
                     color = palette.textSecondary,
                     fontSize = 12.sp,
@@ -102,7 +104,7 @@ internal fun ExportCard(
                     .padding(horizontal = 10.dp, vertical = 8.dp)
             ) {
                 Text(
-                    text = "警示：导出的报告包含未脱敏的原始敏感字段（Authorization、Cookie、token、邮箱、IP、密钥等）。请确认接收方可信，切勿公开发布。",
+                    text = stringResource(R.string.ui_tail_log_export_warning),
                     color = palette.danger,
                     fontSize = 12.sp,
                     lineHeight = 17.sp
@@ -172,14 +174,14 @@ internal fun ConfirmUnredactedExportDialog(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "导出未脱敏报告？",
+                text = stringResource(R.string.ui_tail_log_export_unredacted_title),
                 color = palette.textPrimary,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "即将导出的 ${format.displayName} 报告包含原始敏感字段（Authorization、Cookie、token、邮箱、IP 等），分享后对方将看到明文。请确认仅发送给可信对象。",
+                text = stringResource(R.string.ui_tail_log_export_unredacted_message, format.displayName),
                 color = palette.textSecondary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -200,7 +202,7 @@ internal fun ConfirmUnredactedExportDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "取消",
+                        text = stringResource(R.string.cancel),
                         color = palette.textPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
@@ -216,7 +218,7 @@ internal fun ConfirmUnredactedExportDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "仍要导出",
+                        text = stringResource(R.string.ui_tail_log_export_continue),
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold

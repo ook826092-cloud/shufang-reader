@@ -1,4 +1,6 @@
 package app.shufang.reader.ui.reader
+
+import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.ui.theme.LocalReduceTransparency
 import app.shufang.reader.domain.model.LongPressSelectionRange
 
@@ -4514,11 +4516,7 @@ private fun WebView.turnEpubPage(action: ReaderEdgeTapAction) {
 }
 
 private fun EpubContentWebView.showMissingLinkTarget() {
-    android.widget.Toast.makeText(
-        context,
-        context.getString(app.shufang.reader.R.string.epub_link_target_missing),
-        android.widget.Toast.LENGTH_SHORT
-    ).show()
+    AppToastBus.show(context.getString(app.shufang.reader.R.string.epub_link_target_missing))
 }
 
 internal suspend fun requestPageText(

@@ -1,7 +1,8 @@
 package app.shufang.reader.ui.home.remote
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -53,7 +54,7 @@ internal fun RemoteLibraryRoute(
     onOpenBookDetails: (RemoteSource, RemoteBookItem) -> Unit,
     viewModel: RemoteLibraryViewModel = hiltViewModel()
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val state by viewModel.uiState.collectAsState()
     // Keep the selected item data when navigating out of a remote folder so the final batch
@@ -69,11 +70,7 @@ internal fun RemoteLibraryRoute(
     LaunchedEffect(type, targetFolderId) { viewModel.start(type, targetFolderId) }
     LaunchedEffect(viewModel) {
         viewModel.batchFinished.collect { summary ->
-            Toast.makeText(
-                context,
-                context.getString(R.string.remote_download_summary, summary.imported, summary.existing, summary.failed),
-                Toast.LENGTH_SHORT
-            ).show()
+            AppToastBus.show(resources.getString(R.string.remote_download_summary, summary.imported, summary.existing, summary.failed))
         }
     }
 
@@ -96,7 +93,7 @@ internal fun RemoteLibraryRoute(
         scope.launch {
             val folder = viewModel.authorizeFolder(uri)
             if (folder == null) {
-                Toast.makeText(context, context.getString(R.string.remote_error_destination), Toast.LENGTH_SHORT).show()
+                AppToastBus.show(resources.getString(R.string.remote_error_destination))
             } else {
                 viewModel.download(items, RemoteDestination.AuthorizedFolder(folder.treeUri, folder.name))
                 pendingDownload = null
@@ -132,7 +129,7 @@ internal fun RemoteLibraryRoute(
                 onAdd = addSource,
                 onOpen = { source ->
                     requestLocalNetworkPermission(source.url, { viewModel.openSource(source) }, {
-                        Toast.makeText(context, context.getString(R.string.remote_error_local_network), Toast.LENGTH_SHORT).show()
+                        AppToastBus.show(resources.getString(R.string.remote_error_local_network))
                     })
                 },
                 onEdit = { openForm(it) },
