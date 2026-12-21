@@ -2,8 +2,8 @@ package app.shufang.reader.shufang.feature.diagnostics
 
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import org.json.JSONObject
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -228,7 +228,7 @@ class LogRetentionAndExportTest {
         assertEquals("最新条目必须保留", "/item-${totalEntries - 1}", keptPaths.last())
         // 保留的必须是时间上连续的尾巴（FIFO 不乱序）
         val keptIndexes = keptPaths.map { it?.removePrefix("/item-")?.toIntOrNull() ?: -1 }
-        assertEquals(keptIndexes.sorted(), keptIndexes)
+        assertTrue(keptIndexes.isSorted())
         assertEquals(totalEntries - 1, keptIndexes.last())
         assertTrue(engine.totalBytes() <= LogRetentionPolicy.BYTES_PER_MB)
         assertNull(engine.lastError)
@@ -351,19 +351,11 @@ class LogRetentionAndExportTest {
             val bigBase64 = "A".repeat(600)
             val jsonBody = "{\"image\":\"data:image/png;base64,$bigBase64\",\"title\":\"三体\"}"
             server.enqueue(
-                MockResponse()
-                    .setResponseCode(200)
-                    .addHeader("Content-Type", "application/json; charset=utf-8")
-                    .addHeader("Set-Cookie", "session=COOKIE_SECRET_VALUE; HttpOnly")
-                    .addHeader("X-Trace-Id", "trace-123")
-                    .setBody(jsonBody)
+                MockResponse.Builder().code(200).addHeader("Content-Type", "application/json; charset=utf-8").addHeader("Set-Cookie", "session=COOKIE_SECRET_VALUE; HttpOnly").addHeader("X-Trace-Id", "trace-123").body(jsonBody).build()
             )
             val binaryBytes = ByteArray(1024) { 7 }
             server.enqueue(
-                MockResponse()
-                    .setResponseCode(200)
-                    .addHeader("Content-Type", "image/png")
-                    .setBody(okio.Buffer().write(binaryBytes))
+                MockResponse.Builder().code(200).addHeader("Content-Type", "image/png").body(okio.Buffer().write(binaryBytes)).build()
             )
 
             val firstUrl = server.url("/v1/search").newBuilder()
@@ -433,7 +425,7 @@ class LogRetentionAndExportTest {
             assertTrue(second.responseBodySummary.orEmpty().contains("image/png"))
             assertTrue(engine.lastError == null)
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 
@@ -451,10 +443,7 @@ class LogRetentionAndExportTest {
         try {
             val base64Payload = "QUJD".repeat(150) // 600 字符
             server.enqueue(
-                MockResponse()
-                    .setResponseCode(200)
-                    .addHeader("Content-Type", "application/json")
-                    .setBody("{\"data\":\"$base64Payload\"}")
+                MockResponse.Builder().code(200).addHeader("Content-Type", "application/json").body("{\"data\":\"$base64Payload\"}").build()
             )
             client.newCall(Request.Builder().url(server.url("/keep")).build()).execute().use { it.body?.string() }
             val kept = RequestLogEntry.fromJsonLine(engine.readAll(LogChannel.REQUEST).single())
@@ -466,7 +455,7 @@ class LogRetentionAndExportTest {
             // 关闭总开关后：请求正常放行，但零记录、零磁盘写入
             engine.updatePolicy(LogRetentionPolicy(enabled = false))
             val filesBefore = root.walkTopDown().filter { it.isFile }.associate { it.absolutePath to it.length() }
-            server.enqueue(MockResponse().setResponseCode(200).setBody("ok"))
+            server.enqueue(MockResponse.Builder().code(200).body("ok").build())
             client.newCall(Request.Builder().url(server.url("/not-logged")).build()).execute().use { response ->
                 assertEquals(200, response.code)
                 assertEquals("ok", response.body?.string())
@@ -476,7 +465,7 @@ class LogRetentionAndExportTest {
                 assertEquals(size, File(path).length())
             }
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 

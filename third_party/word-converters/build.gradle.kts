@@ -2,7 +2,7 @@ import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
 
 plugins {
     java
-    id("com.gradleup.shadow") version "9.2.2"
+    id("com.gradleup.shadow") version "9.6.1"
 }
 
 java {
@@ -12,10 +12,10 @@ java {
 
 dependencies {
     implementation("org.zwobble.mammoth:mammoth:1.13.0")
-    implementation("org.apache.commons:commons-secure-xml:1.1.0")
-    implementation("org.apache.poi:poi-scratchpad:5.5.1")
+    implementation("org.apache.commons:commons-secure-xml:1.1.1")
+    implementation("org.apache.poi:poi-scratchpad:6.0.1")
     implementation("org.apache.logging.log4j:log4j-api:2.26.1")
-    implementation("com.fasterxml:aalto-xml:1.3.3")
+    implementation("com.fasterxml:aalto-xml:1.4.0")
     implementation("stax:stax-api:1.0.1")
 }
 

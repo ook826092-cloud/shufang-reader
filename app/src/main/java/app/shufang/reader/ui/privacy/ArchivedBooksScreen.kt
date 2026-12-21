@@ -19,7 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.ui.components.CollapsingPageScaffold

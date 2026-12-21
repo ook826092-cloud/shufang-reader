@@ -82,8 +82,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import app.shufang.reader.R
 import app.shufang.reader.data.local.DataStoreManager
 import app.shufang.reader.domain.model.ShufangEasterEgg

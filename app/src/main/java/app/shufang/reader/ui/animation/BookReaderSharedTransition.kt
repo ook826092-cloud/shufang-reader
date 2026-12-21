@@ -63,8 +63,8 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.withFrameNanos
-import coil.compose.AsyncImage
-import coil.request.ImageRequest
+import coil3.compose.AsyncImage
+import coil3.request.ImageRequest
 import app.shufang.reader.data.sync.BookDownloadState
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.ui.theme.AppColors

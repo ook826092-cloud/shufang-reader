@@ -33,7 +33,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -81,13 +80,13 @@ class WebdavSyncManager @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var progressSyncJob: Job? = null
     private val syncMutex = Mutex()
-    private val _isSyncing = MutableStateFlow(false)
-    val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
-    private val _downloadStates = MutableStateFlow<Map<String, BookDownloadState>>(emptyMap())
-    val downloadStates: StateFlow<Map<String, BookDownloadState>> = _downloadStates.asStateFlow()
-    private val _status = MutableStateFlow<WebdavSyncStatus>(WebdavSyncStatus.Idle)
+    val isSyncing: StateFlow<Boolean>
+        field = MutableStateFlow<Boolean>(false)
+    val downloadStates: StateFlow<Map<String, BookDownloadState>>
+        field = MutableStateFlow<Map<String, BookDownloadState>>(emptyMap())
     /** Live progress of the current (or last) full sync for the bookshelf banner. */
-    val status: StateFlow<WebdavSyncStatus> = _status.asStateFlow()
+    val status: StateFlow<WebdavSyncStatus>
+        field = MutableStateFlow<WebdavSyncStatus>(WebdavSyncStatus.Idle)
     @Volatile private var runStartedAt = 0L
 
     private fun reportPhase(
@@ -96,9 +95,9 @@ class WebdavSyncManager @Inject constructor(
         done: Int = 0,
         total: Int = 0
     ) {
-        val previous = _status.value as? WebdavSyncStatus.Running
+        val previous = status.value as? WebdavSyncStatus.Running
         if (previous?.phase != phase) syncLog.info("Phase: ${phase.name}")
-        _status.value = WebdavSyncStatus.Running(phase, bookTitle, done, total, runStartedAt)
+        status.value = WebdavSyncStatus.Running(phase, bookTitle, done, total, runStartedAt)
     }
 
     // ── Full sync ───────────────────────────────────────────────────
@@ -119,7 +118,7 @@ class WebdavSyncManager @Inject constructor(
         passwordReader: () -> String?
     ): SyncResult {
         if (!syncMutex.tryLock()) return SyncResult(context.getString(R.string.webdav_syncing), false)
-        _isSyncing.value = true
+        isSyncing.value = true
         runStartedAt = System.currentTimeMillis()
         syncLog.beginRun(trigger, runStartedAt)
         syncLog.info("Sync started (${trigger.name.lowercase()})")
@@ -145,20 +144,20 @@ class WebdavSyncManager @Inject constructor(
             if (finished == null) {
                 syncLog.warn("Sync cancelled")
                 syncLog.endRun(false, now)
-                _status.value = WebdavSyncStatus.Idle
+                status.value = WebdavSyncStatus.Idle
             } else {
                 finished.message.lines().filter { it.isNotBlank() }.forEach { line ->
                     if (finished.success) syncLog.info(line) else syncLog.error(line)
                 }
                 syncLog.info("Finished in ${now - runStartedAt} ms")
                 syncLog.endRun(finished.success, now)
-                _status.value = if (finished.success) {
+                status.value = if (finished.success) {
                     WebdavSyncStatus.Succeeded(finished.message, now)
                 } else {
                     WebdavSyncStatus.Failed(finished.message, now)
                 }
             }
-            _isSyncing.value = false
+            isSyncing.value = false
             syncMutex.unlock()
         }
     }
@@ -926,7 +925,7 @@ class WebdavSyncManager @Inject constructor(
             val booksDirectory = FileUtils.getBooksDirectory(context)
             val partialFile = File.createTempFile("webdav-", ".part", context.cacheDir).also { partial = it }
             val destination = File(booksDirectory, "${UUID.randomUUID()}.$extension")
-            _downloadStates.value = _downloadStates.value + (
+            downloadStates.value = downloadStates.value + (
                 bookId to BookDownloadState.Downloading(0L, entry.sizeBytes)
             )
             val result = try {
@@ -937,7 +936,7 @@ class WebdavSyncManager @Inject constructor(
                     password = password,
                     expectedSize = entry.sizeBytes
                 ) { bytesRead, totalBytes ->
-                    _downloadStates.value = _downloadStates.value + (
+                    downloadStates.value = downloadStates.value + (
                         bookId to BookDownloadState.Downloading(bytesRead, totalBytes)
                     )
                 }
@@ -976,11 +975,11 @@ class WebdavSyncManager @Inject constructor(
             val updated = enrichDownloadedBook(readingFile, bookId, entry)
                 ?: bookRepository.getBookById(bookId)
                 ?: error(context.getString(R.string.book_download_save_failed))
-            _downloadStates.value = _downloadStates.value + (bookId to BookDownloadState.Completed)
+            downloadStates.value = downloadStates.value + (bookId to BookDownloadState.Completed)
             scope.launch {
                 delay(1_500)
-                if (_downloadStates.value[bookId] == BookDownloadState.Completed) {
-                    _downloadStates.value = _downloadStates.value - bookId
+                if (downloadStates.value[bookId] == BookDownloadState.Completed) {
+                    downloadStates.value = downloadStates.value - bookId
                 }
             }
             CloudBookDownloadResult(updated, context.getString(R.string.book_download_completed), true)
@@ -1662,7 +1661,7 @@ class WebdavSyncManager @Inject constructor(
     }
 
     private fun downloadFailure(bookId: String, message: String): CloudBookDownloadResult {
-        _downloadStates.value = _downloadStates.value + (bookId to BookDownloadState.Failed(message))
+        downloadStates.value = downloadStates.value + (bookId to BookDownloadState.Failed(message))
         return CloudBookDownloadResult(null, message, false)
     }
 

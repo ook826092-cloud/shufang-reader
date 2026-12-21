@@ -1,10 +1,10 @@
 package app.shufang.reader.data.sync
 
 import kotlinx.coroutines.test.runTest
-import okhttp3.mockwebserver.Dispatcher
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -27,9 +27,9 @@ class WebdavClientProbeTest {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse =
                 if (request.method == "GET") {
-                    MockResponse().setResponseCode(404).setBody("File not found")
+                    MockResponse.Builder().code(404).body("File not found").build()
                 } else {
-                    MockResponse().setResponseCode(207).setBody(MULTISTATUS)
+                    MockResponse.Builder().code(207).body(MULTISTATUS).build()
                 }
         }
         server.start()
@@ -41,17 +41,17 @@ class WebdavClientProbeTest {
             assertEquals(1, server.requestCount)
             val request = server.takeRequest()
             assertEquals("PROPFIND", request.method)
-            assertEquals("0", request.getHeader("Depth"))
-            assertTrue(request.getHeader("Authorization").orEmpty().startsWith("Basic "))
+            assertEquals("0", request.headers["Depth"])
+            assertTrue(request.headers["Authorization"].orEmpty().startsWith("Basic "))
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 
     @Test
     fun `plain 200 response is accepted`() = runTest {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setResponseCode(200))
+        server.enqueue(MockResponse.Builder().code(200).build())
         server.start()
         try {
             assertEquals(
@@ -59,7 +59,7 @@ class WebdavClientProbeTest {
                 WebdavClient().probeCollection(server.url("/dav/").toString(), "user", "secret").statusCode
             )
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 
@@ -68,10 +68,10 @@ class WebdavClientProbeTest {
         val server = MockWebServer()
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse =
-                if (request.path == "/dav/") {
-                    MockResponse().setResponseCode(207).setBody(MULTISTATUS)
+                if (request.target == "/dav/") {
+                    MockResponse.Builder().code(207).body(MULTISTATUS).build()
                 } else {
-                    MockResponse().setResponseCode(404)
+                    MockResponse.Builder().code(404).build()
                 }
         }
         server.start()
@@ -80,10 +80,10 @@ class WebdavClientProbeTest {
 
             assertEquals(207, result.statusCode)
             assertEquals(2, server.requestCount)
-            assertEquals("/dav", server.takeRequest().path)
-            assertEquals("/dav/", server.takeRequest().path)
+            assertEquals("/dav", server.takeRequest().target)
+            assertEquals("/dav/", server.takeRequest().target)
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 
@@ -93,7 +93,7 @@ class WebdavClientProbeTest {
         val expected = listOf(401, 403, 404, 405, 500, 501)
         for (code in expected) {
             val server = MockWebServer()
-            server.enqueue(MockResponse().setResponseCode(code))
+            server.enqueue(MockResponse.Builder().code(code).build())
             server.start()
             try {
                 assertEquals(
@@ -101,7 +101,7 @@ class WebdavClientProbeTest {
                     WebdavClient().probeCollection(server.url("/dav/").toString(), "user", "secret").statusCode
                 )
             } finally {
-                server.shutdown()
+                server.close()
             }
         }
     }
@@ -110,8 +110,8 @@ class WebdavClientProbeTest {
     fun `same origin redirects preserve PROPFIND depth and authorization`() = runTest {
         for (code in listOf(301, 302, 303, 307, 308)) {
             val server = MockWebServer()
-            server.enqueue(MockResponse().setResponseCode(code).setHeader("Location", "/dav/final/"))
-            server.enqueue(MockResponse().setResponseCode(207).setBody(MULTISTATUS))
+            server.enqueue(MockResponse.Builder().code(code).setHeader("Location", "/dav/final/").build())
+            server.enqueue(MockResponse.Builder().code(207).body(MULTISTATUS).build())
             server.start()
             try {
                 val result = WebdavClient().probeCollection(
@@ -127,10 +127,10 @@ class WebdavClientProbeTest {
                 val redirected = server.takeRequest()
                 assertEquals("PROPFIND", first.method)
                 assertEquals("PROPFIND", redirected.method)
-                assertEquals("0", redirected.getHeader("Depth"))
-                assertEquals(first.getHeader("Authorization"), redirected.getHeader("Authorization"))
+                assertEquals("0", redirected.headers["Depth"])
+                assertEquals(first.headers["Authorization"], redirected.headers["Authorization"])
             } finally {
-                server.shutdown()
+                server.close()
             }
         }
     }
@@ -141,9 +141,7 @@ class WebdavClientProbeTest {
         val origin = MockWebServer()
         target.start()
         origin.enqueue(
-            MockResponse()
-                .setResponseCode(302)
-                .setHeader("Location", target.url("/login").toString())
+            MockResponse.Builder().code(302).setHeader("Location", target.url("/login").toString()).build()
         )
         origin.start()
         try {
@@ -156,15 +154,15 @@ class WebdavClientProbeTest {
             assertEquals(target.hostName, error.finalUrl?.let(WebdavUrl::host))
             assertEquals(0, target.requestCount)
         } finally {
-            origin.shutdown()
-            target.shutdown()
+            origin.close()
+            target.close()
         }
     }
 
     @Test
     fun `redirect without location is reported clearly`() = runTest {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setResponseCode(302))
+        server.enqueue(MockResponse.Builder().code(302).build())
         server.start()
         try {
             val error = captureWebdavException {
@@ -174,15 +172,15 @@ class WebdavClientProbeTest {
             assertEquals(WebdavErrorKind.REDIRECT, error!!.kind)
             assertTrue(error.message.orEmpty().contains("Location"))
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 
     @Test
     fun `redirect loop is reported clearly`() = runTest {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/dav/b/"))
-        server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/dav/a/"))
+        server.enqueue(MockResponse.Builder().code(302).setHeader("Location", "/dav/b/").build())
+        server.enqueue(MockResponse.Builder().code(302).setHeader("Location", "/dav/a/").build())
         server.start()
         try {
             val error = captureWebdavException {
@@ -192,7 +190,7 @@ class WebdavClientProbeTest {
             assertEquals(WebdavErrorKind.REDIRECT, error!!.kind)
             assertTrue(error.message.orEmpty().contains("loop"))
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 
@@ -201,9 +199,7 @@ class WebdavClientProbeTest {
         val server = MockWebServer()
         repeat(4) { index ->
             server.enqueue(
-                MockResponse()
-                    .setResponseCode(307)
-                    .setHeader("Location", "/dav/${index + 1}/")
+                MockResponse.Builder().code(307).setHeader("Location", "/dav/${index + 1}/").build()
             )
         }
         server.start()
@@ -217,15 +213,15 @@ class WebdavClientProbeTest {
             assertTrue(error.message.orEmpty().contains("limit"))
             assertEquals(4, server.requestCount)
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 
     @Test
     fun `probe retries without xml body when gateway rejects it`() = runTest {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setResponseCode(415))
-        server.enqueue(MockResponse().setResponseCode(207).setBody(MULTISTATUS))
+        server.enqueue(MockResponse.Builder().code(415).build())
+        server.enqueue(MockResponse.Builder().code(207).body(MULTISTATUS).build())
         server.start()
         try {
             val result = WebdavClient().probeCollection(server.url("/dav/").toString(), "user", "secret")
@@ -236,9 +232,9 @@ class WebdavClientProbeTest {
             assertTrue(withBody.bodySize > 0)
             assertEquals(0L, withoutBody.bodySize)
             assertEquals("PROPFIND", withoutBody.method)
-            assertEquals("0", withoutBody.getHeader("Depth"))
+            assertEquals("0", withoutBody.headers["Depth"])
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 
@@ -246,10 +242,7 @@ class WebdavClientProbeTest {
     fun `html login page is marked as a non DAV response`() = runTest {
         val server = MockWebServer()
         server.enqueue(
-            MockResponse()
-                .setResponseCode(200)
-                .setHeader("Content-Type", "text/html")
-                .setBody("<html><body><form>Sign in</form></body></html>")
+            MockResponse.Builder().code(200).setHeader("Content-Type", "text/html").body("<html><body><form>Sign in</form></body></html>").build()
         )
         server.start()
         try {
@@ -259,7 +252,7 @@ class WebdavClientProbeTest {
             assertTrue(result.htmlResponse)
             assertFalse(result.responseSummary.isNullOrBlank())
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 
@@ -268,7 +261,7 @@ class WebdavClientProbeTest {
         val server = MockWebServer()
         server.start()
         val url = server.url("/dav/").toString()
-        server.shutdown()
+        server.close()
 
         val error = captureWebdavException { WebdavClient().probeCollection(url, "user", "secret") }
 
@@ -290,7 +283,7 @@ class WebdavClientProbeTest {
     @Test
     fun `createDirectory keeps the status code when the server rejects it`() = runTest {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setResponseCode(403).setBody("Forbidden"))
+        server.enqueue(MockResponse.Builder().code(403).body("Forbidden").build())
         server.start()
         try {
             val error = captureWebdavException {
@@ -301,26 +294,26 @@ class WebdavClientProbeTest {
             assertEquals(403, error!!.statusCode)
             assertEquals(WebdavErrorKind.FORBIDDEN, error.kind)
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 
     @Test
     fun `createDirectory treats an existing collection as success`() = runTest {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setResponseCode(405))
+        server.enqueue(MockResponse.Builder().code(405).build())
         server.start()
         try {
             WebdavClient().createDirectory(server.url("/dav/Books").toString(), "user", "secret")
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 
     @Test
     fun `createDirectory reports a missing parent collection as a conflict`() = runTest {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setResponseCode(409))
+        server.enqueue(MockResponse.Builder().code(409).build())
         server.start()
         try {
             val error = captureWebdavException {
@@ -331,14 +324,14 @@ class WebdavClientProbeTest {
             assertEquals(409, error!!.statusCode)
             assertEquals(WebdavErrorKind.CONFLICT, error.kind)
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 
     @Test
     fun `listDirectory keeps the status code when PROPFIND fails`() = runTest {
         val server = MockWebServer()
-        server.enqueue(MockResponse().setResponseCode(409))
+        server.enqueue(MockResponse.Builder().code(409).build())
         server.start()
         try {
             val error = captureWebdavException {
@@ -348,7 +341,7 @@ class WebdavClientProbeTest {
             assertNotNull(error)
             assertEquals(409, error!!.statusCode)
         } finally {
-            server.shutdown()
+            server.close()
         }
     }
 

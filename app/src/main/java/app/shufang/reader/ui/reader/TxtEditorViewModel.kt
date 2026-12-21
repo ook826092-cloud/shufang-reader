@@ -34,7 +34,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -219,8 +218,8 @@ class TxtEditorViewModel @Inject constructor(
     private val revealReadingPosition: Boolean =
         savedStateHandle.get<Boolean>("revealReadingPosition") ?: false
 
-    private val _uiState = MutableStateFlow(TxtEditorUiState())
-    val uiState: StateFlow<TxtEditorUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<TxtEditorUiState>
+        field = MutableStateFlow<TxtEditorUiState>(TxtEditorUiState())
 
     private var parser: TxtParser? = null
     private var readingPosition: Pair<Int, Int>? = null
@@ -238,7 +237,7 @@ class TxtEditorViewModel @Inject constructor(
 
     private fun loadBook() {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true)
+            uiState.value = uiState.value.copy(isLoading = true)
             try {
                 val loaded = withContext(Dispatchers.IO) {
                     val book = bookRepository.getBookById(bookId) ?: error("Book not found")
@@ -272,7 +271,7 @@ class TxtEditorViewModel @Inject constructor(
                     null
                 }
                 cursorPositions[chapterIndex] = cursor
-                _uiState.value = TxtEditorUiState(
+                uiState.value = TxtEditorUiState(
                     isLoading = false,
                     bookTitle = book.title,
                     chapterTitle = chapterTitles.getOrElse(chapterIndex) { "" },
@@ -285,7 +284,7 @@ class TxtEditorViewModel @Inject constructor(
                     initialRevealRange = initialRevealRange
                 )
             } catch (error: Exception) {
-                _uiState.value = _uiState.value.copy(
+                uiState.value = uiState.value.copy(
                     isLoading = false,
                     fatalErrorMessage = application.getString(
                         R.string.error_load_failed_detail,
@@ -297,18 +296,18 @@ class TxtEditorViewModel @Inject constructor(
     }
 
     fun openSheet(mode: TxtEditorSheetMode) {
-        _uiState.value = _uiState.value.copy(sheetMode = mode)
+        uiState.value = uiState.value.copy(sheetMode = mode)
     }
 
     fun closeSheet() {
         cancelSearch(clearResult = false)
-        _uiState.value = _uiState.value.copy(sheetMode = null)
+        uiState.value = uiState.value.copy(sheetMode = null)
     }
 
     fun setSearchQuery(query: String) {
         searchGeneration++
         searchJob?.cancel()
-        _uiState.value = _uiState.value.copy(
+        uiState.value = uiState.value.copy(
             searchQuery = query,
             currentMatch = null,
             currentMatchOrdinal = 0,
@@ -320,24 +319,24 @@ class TxtEditorViewModel @Inject constructor(
     }
 
     fun setReplacementText(text: String) {
-        _uiState.value = _uiState.value.copy(replacementText = text)
+        uiState.value = uiState.value.copy(replacementText = text)
     }
 
     fun setSearchScope(scope: TxtSearchScope) {
-        if (_uiState.value.searchScope == scope) return
+        if (uiState.value.searchScope == scope) return
         cancelSearch(clearResult = true)
-        _uiState.value = _uiState.value.copy(searchScope = scope)
+        uiState.value = uiState.value.copy(searchScope = scope)
     }
 
     fun setMatchCase(enabled: Boolean) {
-        if (_uiState.value.matchCase == enabled) return
+        if (uiState.value.matchCase == enabled) return
         cancelSearch(clearResult = true)
-        _uiState.value = _uiState.value.copy(matchCase = enabled)
+        uiState.value = uiState.value.copy(matchCase = enabled)
     }
 
     fun markSearchPending() {
-        if (_uiState.value.searchQuery.isBlank()) return
-        _uiState.value = _uiState.value.copy(
+        if (uiState.value.searchQuery.isBlank()) return
+        uiState.value = uiState.value.copy(
             isSearching = true,
             searchProgress = 0f,
             searchFailed = false
@@ -345,25 +344,25 @@ class TxtEditorViewModel @Inject constructor(
     }
 
     fun consumeReplaceCount() {
-        _uiState.value = _uiState.value.copy(lastReplaceCount = null)
+        uiState.value = uiState.value.copy(lastReplaceCount = null)
     }
 
     fun clearError() {
-        _uiState.value = _uiState.value.copy(errorMessage = null)
+        uiState.value = uiState.value.copy(errorMessage = null)
     }
 
     fun consumeInitialReveal() {
-        if (_uiState.value.initialRevealRange == null) return
-        _uiState.value = _uiState.value.copy(initialRevealRange = null)
+        if (uiState.value.initialRevealRange == null) return
+        uiState.value = uiState.value.copy(initialRevealRange = null)
     }
 
     fun invalidateSearchResult() {
-        if (_uiState.value.currentMatch == null && _uiState.value.totalMatches == 0) return
+        if (uiState.value.currentMatch == null && uiState.value.totalMatches == 0) return
         cancelSearch(clearResult = true)
     }
 
     fun hasPendingChanges(currentText: String): Boolean {
-        return operations.isNotEmpty() || currentText != _uiState.value.chapterText
+        return operations.isNotEmpty() || currentText != uiState.value.chapterText
     }
 
     fun switchChapter(
@@ -372,41 +371,41 @@ class TxtEditorViewModel @Inject constructor(
         cursor: Int,
         scrollPosition: Int
     ) {
-        val target = (_uiState.value.chapterIndex + delta)
-            .coerceIn(0, (_uiState.value.chapterCount - 1).coerceAtLeast(0))
-        if (target == _uiState.value.chapterIndex) return
+        val target = (uiState.value.chapterIndex + delta)
+            .coerceIn(0, (uiState.value.chapterCount - 1).coerceAtLeast(0))
+        if (target == uiState.value.chapterIndex) return
         commitCurrent(currentText, cursor, scrollPosition)
         cancelSearch(clearResult = true)
         loadChapter(target, cursorOverride = null, revealMatch = null)
     }
 
     fun search(currentText: String, cursor: Int) {
-        commitCurrent(currentText, cursor, scrollPositions[_uiState.value.chapterIndex] ?: 0)
-        startSearch(TxtEditorSearchDirection.NEXT, _uiState.value.chapterIndex, cursor)
+        commitCurrent(currentText, cursor, scrollPositions[uiState.value.chapterIndex] ?: 0)
+        startSearch(TxtEditorSearchDirection.NEXT, uiState.value.chapterIndex, cursor)
     }
 
     fun findNext(currentText: String, cursor: Int) {
-        commitCurrent(currentText, cursor, scrollPositions[_uiState.value.chapterIndex] ?: 0)
-        val match = _uiState.value.currentMatch
+        commitCurrent(currentText, cursor, scrollPositions[uiState.value.chapterIndex] ?: 0)
+        val match = uiState.value.currentMatch
         startSearch(
             direction = TxtEditorSearchDirection.NEXT,
-            anchorChapter = match?.chapterIndex ?: _uiState.value.chapterIndex,
+            anchorChapter = match?.chapterIndex ?: uiState.value.chapterIndex,
             anchorOffset = match?.endExclusive ?: cursor
         )
     }
 
     fun findPrevious(currentText: String, cursor: Int) {
-        commitCurrent(currentText, cursor, scrollPositions[_uiState.value.chapterIndex] ?: 0)
-        val match = _uiState.value.currentMatch
+        commitCurrent(currentText, cursor, scrollPositions[uiState.value.chapterIndex] ?: 0)
+        val match = uiState.value.currentMatch
         startSearch(
             direction = TxtEditorSearchDirection.PREVIOUS,
-            anchorChapter = match?.chapterIndex ?: _uiState.value.chapterIndex,
+            anchorChapter = match?.chapterIndex ?: uiState.value.chapterIndex,
             anchorOffset = match?.start ?: cursor
         )
     }
 
     fun replaceCurrent(currentText: String, cursor: Int) {
-        val state = _uiState.value
+        val state = uiState.value
         val match = state.currentMatch ?: return
         if (match.chapterIndex != state.chapterIndex || match.endExclusive > currentText.length) return
         val updated = currentText.replaceRange(match.start, match.endExclusive, state.replacementText)
@@ -417,9 +416,9 @@ class TxtEditorViewModel @Inject constructor(
             replacement = state.replacementText
         )
         cursorPositions[state.chapterIndex] = match.start + state.replacementText.length
-        _uiState.value = _uiState.value.copy(
+        uiState.value = uiState.value.copy(
             chapterText = updated,
-            chapterRevision = _uiState.value.chapterRevision + 1,
+            chapterRevision = uiState.value.chapterRevision + 1,
             targetSelectionStart = match.start + state.replacementText.length,
             targetSelectionEnd = match.start + state.replacementText.length,
             currentMatch = null,
@@ -433,14 +432,14 @@ class TxtEditorViewModel @Inject constructor(
     }
 
     fun replaceAll(currentText: String, cursor: Int) {
-        val state = _uiState.value
+        val state = uiState.value
         if (state.searchQuery.isEmpty()) return
         commitCurrent(currentText, cursor, scrollPositions[state.chapterIndex] ?: 0)
         val ignoreCase = !state.matchCase
 
         if (state.searchScope == TxtSearchScope.CHAPTER) {
             val (updated, count) = replaceTxtLiteral(
-                text = _uiState.value.chapterText,
+                text = uiState.value.chapterText,
                 query = state.searchQuery,
                 replacement = state.replacementText,
                 ignoreCase = ignoreCase
@@ -453,9 +452,9 @@ class TxtEditorViewModel @Inject constructor(
                 ignoreCase = ignoreCase
             )
             cursorPositions[state.chapterIndex] = cursor.coerceIn(0, updated.length)
-            _uiState.value = _uiState.value.copy(
+            uiState.value = uiState.value.copy(
                 chapterText = updated,
-                chapterRevision = _uiState.value.chapterRevision + 1,
+                chapterRevision = uiState.value.chapterRevision + 1,
                 targetSelectionStart = cursor.coerceIn(0, updated.length),
                 targetSelectionEnd = cursor.coerceIn(0, updated.length),
                 currentMatch = null,
@@ -472,14 +471,14 @@ class TxtEditorViewModel @Inject constructor(
             )
             operations += operation
             val updated = replaceTxtLiteral(
-                text = _uiState.value.chapterText,
+                text = uiState.value.chapterText,
                 query = state.searchQuery,
                 replacement = state.replacementText,
                 ignoreCase = ignoreCase
             ).first
-            _uiState.value = _uiState.value.copy(
+            uiState.value = uiState.value.copy(
                 chapterText = updated,
-                chapterRevision = _uiState.value.chapterRevision + 1,
+                chapterRevision = uiState.value.chapterRevision + 1,
                 targetSelectionStart = cursor.coerceIn(0, updated.length),
                 targetSelectionEnd = cursor.coerceIn(0, updated.length),
                 currentMatch = null,
@@ -490,7 +489,7 @@ class TxtEditorViewModel @Inject constructor(
     }
 
     fun updatePosition(cursor: Int, scrollPosition: Int) {
-        val chapterIndex = _uiState.value.chapterIndex
+        val chapterIndex = uiState.value.chapterIndex
         cursorPositions[chapterIndex] = cursor
         scrollPositions[chapterIndex] = scrollPosition
     }
@@ -510,7 +509,7 @@ class TxtEditorViewModel @Inject constructor(
         }
         searchJob?.cancel()
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isSaving = true, errorMessage = null)
+            uiState.value = uiState.value.copy(isSaving = true, errorMessage = null)
             try {
                 val annotationMigration = try {
                     withContext(Dispatchers.IO) {
@@ -545,10 +544,10 @@ class TxtEditorViewModel @Inject constructor(
                     val structureChanged = structureChangedChapters.isNotEmpty()
                     operations.clear()
                     structureChangedChapters.clear()
-                    _uiState.value = _uiState.value.copy(isSaving = false)
+                    uiState.value = uiState.value.copy(isSaving = false)
                     onSuccess(structureChanged, result)
                 } else {
-                    _uiState.value = _uiState.value.copy(
+                    uiState.value = uiState.value.copy(
                         isSaving = false,
                         errorMessage = application.getString(
                             R.string.error_save_failed_detail,
@@ -559,7 +558,7 @@ class TxtEditorViewModel @Inject constructor(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                _uiState.value = _uiState.value.copy(
+                uiState.value = uiState.value.copy(
                     isSaving = false,
                     errorMessage = application.getString(
                         R.string.error_save_failed_detail,
@@ -571,7 +570,7 @@ class TxtEditorViewModel @Inject constructor(
     }
 
     private fun commitCurrent(text: String, cursor: Int, scrollPosition: Int) {
-        val state = _uiState.value
+        val state = uiState.value
         val chapterIndex = state.chapterIndex
         cursorPositions[chapterIndex] = cursor.coerceIn(0, text.length)
         scrollPositions[chapterIndex] = scrollPosition.coerceAtLeast(0)
@@ -594,7 +593,7 @@ class TxtEditorViewModel @Inject constructor(
                 operations += TxtSetChapterText(chapterIndex, text)
             }
         }
-        _uiState.value = state.copy(chapterText = text)
+        uiState.value = state.copy(chapterText = text)
     }
 
     private fun shouldCollapseChapterOperations(chapterIndex: Int, chapterLength: Int): Boolean {
@@ -638,11 +637,11 @@ class TxtEditorViewModel @Inject constructor(
                 ?: cursorPositions[chapterIndex]
                 ?: 0
             val end = revealMatch?.endExclusive ?: start
-            _uiState.value = _uiState.value.copy(
+            uiState.value = uiState.value.copy(
                 chapterIndex = chapterIndex,
                 chapterTitle = chapterTitles.getOrElse(chapterIndex) { "" },
                 chapterText = text,
-                chapterRevision = _uiState.value.chapterRevision + 1,
+                chapterRevision = uiState.value.chapterRevision + 1,
                 targetSelectionStart = start.coerceIn(0, text.length),
                 targetSelectionEnd = end.coerceIn(0, text.length),
                 restoreScrollPosition = scrollPositions[chapterIndex] ?: 0,
@@ -657,7 +656,7 @@ class TxtEditorViewModel @Inject constructor(
         anchorChapter: Int,
         anchorOffset: Int
     ) {
-        val state = _uiState.value
+        val state = uiState.value
         val query = state.searchQuery
         if (query.isEmpty()) {
             cancelSearch(clearResult = true)
@@ -671,7 +670,7 @@ class TxtEditorViewModel @Inject constructor(
         val ignoreCase = !state.matchCase
         val activeChapter = state.chapterIndex
         searchJob = viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
+            uiState.value = uiState.value.copy(
                 isSearching = true,
                 searchProgress = 0f,
                 searchFailed = false
@@ -700,7 +699,7 @@ class TxtEditorViewModel @Inject constructor(
                                 (progress >= 1f || progress - lastReportedProgress >= 0.01f)
                             ) {
                                 lastReportedProgress = progress
-                                _uiState.value = _uiState.value.copy(searchProgress = progress)
+                                uiState.value = uiState.value.copy(searchProgress = progress)
                             }
                         }
                     )
@@ -708,7 +707,7 @@ class TxtEditorViewModel @Inject constructor(
                 if (generation != searchGeneration) return@launch
                 val match = result.match
                 if (match == null) {
-                    _uiState.value = _uiState.value.copy(
+                    uiState.value = uiState.value.copy(
                         isSearching = false,
                         searchProgress = 1f,
                         searchFailed = false,
@@ -727,14 +726,14 @@ class TxtEditorViewModel @Inject constructor(
                     )
                 }
                 if (generation != searchGeneration) return@launch
-                _uiState.value = _uiState.value.copy(
+                uiState.value = uiState.value.copy(
                     isSearching = false,
                     searchProgress = 1f,
                     searchFailed = false,
                     chapterIndex = match.chapterIndex,
                     chapterTitle = chapterTitles.getOrElse(match.chapterIndex) { "" },
                     chapterText = text,
-                    chapterRevision = _uiState.value.chapterRevision + 1,
+                    chapterRevision = uiState.value.chapterRevision + 1,
                     targetSelectionStart = match.start,
                     targetSelectionEnd = match.endExclusive,
                     restoreScrollPosition = scrollPositions[match.chapterIndex] ?: 0,
@@ -746,7 +745,7 @@ class TxtEditorViewModel @Inject constructor(
                 throw cancelled
             } catch (_: Exception) {
                 if (generation == searchGeneration) {
-                    _uiState.value = _uiState.value.copy(
+                    uiState.value = uiState.value.copy(
                         isSearching = false,
                         searchProgress = 0f,
                         searchFailed = true,
@@ -763,13 +762,13 @@ class TxtEditorViewModel @Inject constructor(
         searchGeneration++
         searchJob?.cancel()
         searchJob = null
-        _uiState.value = _uiState.value.copy(
+        uiState.value = uiState.value.copy(
             isSearching = false,
             searchProgress = 0f,
             searchFailed = false,
-            currentMatch = if (clearResult) null else _uiState.value.currentMatch,
-            currentMatchOrdinal = if (clearResult) 0 else _uiState.value.currentMatchOrdinal,
-            totalMatches = if (clearResult) 0 else _uiState.value.totalMatches
+            currentMatch = if (clearResult) null else uiState.value.currentMatch,
+            currentMatchOrdinal = if (clearResult) 0 else uiState.value.currentMatchOrdinal,
+            totalMatches = if (clearResult) 0 else uiState.value.totalMatches
         )
     }
 

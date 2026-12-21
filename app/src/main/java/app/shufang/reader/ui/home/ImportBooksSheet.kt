@@ -107,7 +107,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import app.shufang.reader.domain.model.BookFormat
 import app.shufang.reader.ui.components.AppDropdownMenu
 

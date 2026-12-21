@@ -3,12 +3,14 @@ package app.shufang.reader.ui.home.remote
 import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
-import coil.ImageLoader
-import coil.disk.DiskCache
-import coil.memory.MemoryCache
+import coil3.ImageLoader
+import coil3.disk.DiskCache
+import coil3.memory.MemoryCache
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import app.shufang.reader.data.remote.RemoteHttp
 import app.shufang.reader.data.remote.RemoteSource
 import java.io.File
+import okio.Path.Companion.toOkioPath
 
 /** Display name of an authorized folder from its tree URI, mirroring the import sheet label. */
 internal fun authorizedFolderDisplayName(uri: String, fallback: String): String = runCatching {
@@ -28,11 +30,11 @@ internal object RemoteImageLoaders {
     fun create(context: Context, source: RemoteSource, password: String?): ImageLoader {
         val appContext = context.applicationContext
         val memory = memoryCache ?: synchronized(this) {
-            memoryCache ?: MemoryCache.Builder(appContext).maxSizePercent(0.10).build().also { memoryCache = it }
+            memoryCache ?: MemoryCache.Builder().maxSizePercent(appContext, 0.10).build().also { memoryCache = it }
         }
         val disk = diskCache ?: synchronized(this) {
             diskCache ?: DiskCache.Builder()
-                .directory(File(appContext.cacheDir, "remote_covers"))
+                .directory(File(appContext.cacheDir, "remote_covers").toOkioPath())
                 .maxSizeBytes(64L * 1024 * 1024)
                 .build()
                 .also { diskCache = it }
@@ -40,10 +42,11 @@ internal object RemoteImageLoaders {
         return ImageLoader.Builder(appContext)
             .memoryCache(memory)
             .diskCache(disk)
-            .okHttpClient {
-                runCatching {
+            .components {
+                val client = runCatching {
                     RemoteHttp.clientFor(RemoteHttp.parseUrl(source.url), source.username, password)
                 }.getOrElse { okhttp3.OkHttpClient() }
+                add(OkHttpNetworkFetcherFactory(client))
             }
             .build()
     }

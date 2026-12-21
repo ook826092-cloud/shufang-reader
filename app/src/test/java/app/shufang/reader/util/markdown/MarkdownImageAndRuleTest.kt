@@ -11,8 +11,8 @@ import androidx.test.core.app.ApplicationProvider
 import app.shufang.reader.util.markdown.native.*
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import okio.Buffer
 import org.junit.Assert.*
 import org.junit.Test
@@ -60,11 +60,11 @@ class MarkdownImageAndRuleTest {
                     bitmap.recycle()
                 }
             }.toByteArray()
-            server.enqueue(MockResponse().setHeader("Content-Type", "image/png").setBody(Buffer().write(png)))
-            server.enqueue(MockResponse().setHeader("Content-Type", "image/svg+xml").setBody(
+            server.enqueue(MockResponse.Builder().setHeader("Content-Type", "image/png").body(Buffer().write(png)).build())
+            server.enqueue(MockResponse.Builder().setHeader("Content-Type", "image/svg+xml").body(
                 "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"40\" height=\"20\"><rect width=\"40\" height=\"20\" fill=\"red\"/></svg>"
-            ))
-            server.enqueue(MockResponse().setResponseCode(404))
+            ).build())
+            server.enqueue(MockResponse.Builder().code(404).build())
             server.start()
             val document = MarkdownNativeParser.parse("![raster](${server.url("/picture.png")})\n\n" +
                 "![svg](${server.url("/picture.svg")})\n\n![missing](${server.url("/missing.png")})")

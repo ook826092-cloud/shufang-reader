@@ -147,7 +147,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.provider.OpenableColumns
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.zIndex
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import androidx.core.graphics.ColorUtils
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.LocalAppTheme

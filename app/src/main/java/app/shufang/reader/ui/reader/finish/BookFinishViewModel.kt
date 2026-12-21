@@ -11,7 +11,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -39,8 +38,8 @@ class BookFinishViewModel @Inject constructor(
     private val readingRepository: ReadingRepository,
     private val dataStoreManager: DataStoreManager
 ) : ViewModel() {
-    private val _state = MutableStateFlow(BookFinishUiState())
-    val state: StateFlow<BookFinishUiState> = _state.asStateFlow()
+    val state: StateFlow<BookFinishUiState>
+        field = MutableStateFlow<BookFinishUiState>(BookFinishUiState())
     private var boundBookId: String? = null
     private var loadJob: Job? = null
     private var markedOnce = false
@@ -59,7 +58,7 @@ class BookFinishViewModel @Inject constructor(
                 readingRepository.getBookmarksByBookId(bookId)
             ) { book, duration, days, notes, bookmarks ->
                 val activeDates = days.filter { it.totalDuration > 0L }.map { it.date }.sorted()
-                _state.value.copy(
+                state.value.copy(
                     book = book,
                     totalDurationMs = duration.totalDuration,
                     activeDays = activeDates.size,
@@ -70,7 +69,7 @@ class BookFinishViewModel @Inject constructor(
                 )
             }.combine(dataStoreManager.bookReview(bookId)) { state, review -> state.copy(review = review) }
                 .combine(dataStoreManager.bookReviewRating(bookId)) { state, rating -> state.copy(rating = rating) }
-                .collect { _state.value = it.copy(markedByFinishPage = _state.value.markedByFinishPage) }
+                .collect { state.value = it.copy(markedByFinishPage = state.value.markedByFinishPage) }
         }
     }
 
@@ -83,7 +82,7 @@ class BookFinishViewModel @Inject constructor(
             val book = bookRepository.getBookById(id) ?: return@launch
             if (!book.isManuallyMarkedRead) {
                 bookRepository.setManuallyMarkedRead(id, true)
-                _state.value = _state.value.copy(markedByFinishPage = true)
+                state.value = state.value.copy(markedByFinishPage = true)
             }
         }
     }
@@ -92,13 +91,13 @@ class BookFinishViewModel @Inject constructor(
         val id = boundBookId ?: return
         viewModelScope.launch {
             bookRepository.setManuallyMarkedRead(id, read)
-            if (read) _state.value = _state.value.copy(markedByFinishPage = true)
+            if (read) state.value = state.value.copy(markedByFinishPage = true)
         }
     }
 
     fun setRating(rating: Float) {
         val id = boundBookId ?: return
-        _state.value = _state.value.copy(rating = rating)
+        state.value = state.value.copy(rating = rating)
         viewModelScope.launch { dataStoreManager.saveBookReviewRating(id, rating) }
     }
 

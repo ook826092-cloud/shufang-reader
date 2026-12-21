@@ -82,7 +82,7 @@
 
 | 层 | 选型 |
 |---|---|
-| 语言 / 构建 | Kotlin + Jetpack Compose，JDK 17；上游基线 AGP 8.13.2、Kotlin 2.3.10、`compileSdk/targetSdk 37`；**`minSdk 34`（Android 14+）** 与 **仅 `arm64-v8a` 单包** 已在 PR #12（`chore/m2-deep-slim-and-minsdk33`）完成，合入后于 `main` 生效（当前 `main` 仍为 `minSdk 26`） |
+| 语言 / 构建 | Kotlin + Jetpack Compose，JDK 17；上游基线 AGP 8.13.2、Kotlin 2.4.21、`compileSdk/targetSdk 37`；**`minSdk 34`（Android 14+）** 与 **仅 `arm64-v8a` 单包** 已在 PR #12（`chore/m2-deep-slim-and-minsdk33`）完成，合入后于 `main` 生效（当前 `main` 仍为 `minSdk 26`） |
 | UI 第一优先 | `io.github.feice11:mochi-compose:0.6.6`（`mochi-icons` / `mochi-ios` 同版，Apache-2.0；**随稳定版跟进升级**） |
 | UI 第二优先 | Jetpack Compose + Google Material 3 Expressive（M3E），经 Mochi 桥接同源主题 |
 | UI 最后兜底 | `compose-miuix-ui/miuix`（默认不引入；仅个别场景按需借用，`miuix-blur` 仅 API 33+） |

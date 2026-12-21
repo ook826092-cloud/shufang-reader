@@ -35,7 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import coil.compose.SubcomposeAsyncImage
+import coil3.compose.SubcomposeAsyncImage
+import coil3.imageLoader
 import app.shufang.reader.R
 import app.shufang.reader.data.remote.RemoteBookFiles
 import app.shufang.reader.data.remote.RemoteDownloadState
@@ -50,7 +51,7 @@ import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
 
 /** Authenticated cover loader for the library being browsed; null falls back to Coil's default. */
-val LocalRemoteImageLoader = androidx.compose.runtime.staticCompositionLocalOf<coil.ImageLoader?> { null }
+val LocalRemoteImageLoader = androidx.compose.runtime.staticCompositionLocalOf<coil3.ImageLoader?> { null }
 
 @StringRes
 fun RemoteErrorKind.messageRes(): Int = when (this) {
@@ -132,7 +133,7 @@ fun RemoteBookCover(
             val imageLoader = LocalRemoteImageLoader.current
             SubcomposeAsyncImage(
                 model = model,
-                imageLoader = imageLoader ?: coil.Coil.imageLoader(LocalContext.current),
+                imageLoader = imageLoader ?: LocalContext.current.imageLoader,
                 contentDescription = title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

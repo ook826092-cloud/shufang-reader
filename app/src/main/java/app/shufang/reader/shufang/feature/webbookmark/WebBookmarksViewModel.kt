@@ -11,7 +11,6 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -23,14 +22,14 @@ class WebBookmarksViewModel @Inject constructor(
     val bookmarks: StateFlow<List<WebBookmarkEntity>> = repository.bookmarks
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    private val _addState = MutableStateFlow<WebBookmarkShareUiState>(WebBookmarkShareUiState.Idle)
-    val addState: StateFlow<WebBookmarkShareUiState> = _addState.asStateFlow()
+    val addState: StateFlow<WebBookmarkShareUiState>
+        field = MutableStateFlow<WebBookmarkShareUiState>(WebBookmarkShareUiState.Idle)
 
-    private val _message = MutableStateFlow<String?>(null)
-    val message: StateFlow<String?> = _message.asStateFlow()
+    val message: StateFlow<String?>
+        field = MutableStateFlow<String?>(null)
 
-    private val _clippingIds = MutableStateFlow<Set<Long>>(emptySet())
-    val clippingIds: StateFlow<Set<Long>> = _clippingIds.asStateFlow()
+    val clippingIds: StateFlow<Set<Long>>
+        field = MutableStateFlow<Set<Long>>(emptySet())
 
     private var addJob: kotlinx.coroutines.Job? = null
 
@@ -40,19 +39,19 @@ class WebBookmarksViewModel @Inject constructor(
         if (input.isEmpty()) return
         addJob?.cancel()
         addJob = viewModelScope.launch {
-            _addState.value = WebBookmarkShareUiState.Fetching(input, domainOf(input))
+            addState.value = WebBookmarkShareUiState.Fetching(input, domainOf(input))
             when (val result = repository.ingestUrl(input)) {
                 is WebBookmarkShareUiState.Ready -> {
-                    _addState.value = result
-                    _message.value = if (result.reusedExisting) {
+                    addState.value = result
+                    message.value = if (result.reusedExisting) {
                         "已更新收藏：${result.bookmark.title}"
                     } else {
                         "已收藏：${result.bookmark.title}"
                     }
                 }
                 is WebBookmarkShareUiState.Failed -> {
-                    _addState.value = result
-                    _message.value = "收藏失败：${result.message}"
+                    addState.value = result
+                    message.value = "收藏失败：${result.message}"
                 }
                 else -> Unit
             }
@@ -61,14 +60,14 @@ class WebBookmarksViewModel @Inject constructor(
 
     fun clearAddState() {
         addJob?.cancel()
-        _addState.value = WebBookmarkShareUiState.Idle
+        addState.value = WebBookmarkShareUiState.Idle
     }
 
     fun refresh(id: Long) {
         viewModelScope.launch {
             when (val result = repository.refresh(id)) {
-                is WebBookmarkShareUiState.Failed -> _message.value = "刷新失败：${result.message}"
-                is WebBookmarkShareUiState.Ready -> _message.value = "已刷新：${result.bookmark.title}"
+                is WebBookmarkShareUiState.Failed -> message.value = "刷新失败：${result.message}"
+                is WebBookmarkShareUiState.Ready -> message.value = "已刷新：${result.bookmark.title}"
                 else -> Unit
             }
         }
@@ -81,7 +80,7 @@ class WebBookmarksViewModel @Inject constructor(
     fun delete(id: Long) {
         viewModelScope.launch {
             repository.delete(id)
-            _message.value = "已删除收藏"
+            message.value = "已删除收藏"
         }
     }
 
@@ -96,28 +95,28 @@ class WebBookmarksViewModel @Inject constructor(
 
     private fun clipUrl(id: Long?, url: String, title: String?) {
         viewModelScope.launch {
-            if (id != null) _clippingIds.value = _clippingIds.value + id
+            if (id != null) clippingIds.value = clippingIds.value + id
             try {
                 when (val outcome = clipRepository.clipToLibrary(url)) {
                     is WebClipOutcome.Success -> {
-                        _message.value = if (outcome.imported) {
+                        message.value = if (outcome.imported) {
                             "已存入书架：${outcome.title}"
                         } else {
                             "书库里已有这篇文章：${outcome.title}"
                         }
                     }
                     is WebClipOutcome.Failure -> {
-                        _message.value = "剪藏失败：${outcome.message}"
+                        message.value = "剪藏失败：${outcome.message}"
                     }
                 }
             } finally {
-                if (id != null) _clippingIds.value = _clippingIds.value - id
+                if (id != null) clippingIds.value = clippingIds.value - id
             }
         }
     }
 
     fun consumeMessage() {
-        _message.value = null
+        message.value = null
     }
 
     private fun domainOf(raw: String): String {

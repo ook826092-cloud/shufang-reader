@@ -31,7 +31,7 @@ import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.Locale
-import java.util.UUID
+import kotlin.uuid.Uuid
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 import kotlinx.coroutines.Dispatchers
@@ -534,7 +534,7 @@ class WebClipperService(
         if (!parent.isDirectory && !parent.mkdirs() && !parent.isDirectory) {
             throw IOException("无法创建目录：${parent.absolutePath}")
         }
-        val temp = File(parent, ".${target.name}.${UUID.randomUUID()}.tmp")
+        val temp = File(parent, ".${target.name}.${Uuid.random()}.tmp")
         try {
             FileOutputStream(temp).use { output ->
                 output.write(bytes)

@@ -20,7 +20,7 @@ import app.shufang.reader.util.performance.tracePerformance
 import kotlinx.coroutines.ensureActive
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import app.shufang.reader.ui.reader.ReaderBookPages
 import kotlin.math.roundToInt
 
@@ -110,7 +110,7 @@ class PageLayoutEngine {
         activeTextPaint.density, activeTextPaint.fontFeatureSettings, activeTextPaint.fontVariationSettings,
         activeTextPaint.textLocales).joinToString("|")
 
-    private fun snapshot() = Snapshot(layoutCache.entries.toList().takeLast(3).associate { it.key to it.value }, _bookPages.value)
+    private fun snapshot() = Snapshot(layoutCache.entries.toList().takeLast(3).associate { it.key to it.value }, bookPages.value)
 
     private fun trimLayouts() {
         while (layoutCache.size + (alternate?.layouts?.size ?: 0) > 8 && (alternate?.layouts?.size ?: 0) > 1) {
@@ -135,7 +135,7 @@ class PageLayoutEngine {
             engine.sharedTextPaint = TextPaint().apply { set(activeTextPaint) }
             alternate?.takeIf { alternateKey == engine.geometryKey() }?.let { saved ->
                 engine.layoutCache.putAll(saved.layouts)
-                engine._bookPages.value = saved.pages.copy(generation = engine.layoutGeneration)
+                engine.bookPages.value = saved.pages.copy(generation = engine.layoutGeneration)
             }
         }
     }
@@ -181,18 +181,18 @@ class PageLayoutEngine {
 
     internal fun restoreBookPages(pages: ReaderBookPages, expectedGeneration: Long): Boolean = synchronized(cacheLock) {
         if (layoutGeneration != expectedGeneration || pages.chapterCounts.size != chapterCount) return@synchronized false
-        if (_bookPages.value.chapterCounts.indices.any { chapter ->
-                val fresh = _bookPages.value.chapterCounts[chapter]
+        if (bookPages.value.chapterCounts.indices.any { chapter ->
+                val fresh = bookPages.value.chapterCounts[chapter]
                 val saved = pages.chapterCounts[chapter]
                 fresh != null && saved != null && fresh != saved
             }) return@synchronized false
-        _bookPages.value = app.shufang.reader.ui.reader.mergeReaderBookPages(pages, _bookPages.value)
+        bookPages.value = app.shufang.reader.ui.reader.mergeReaderBookPages(pages, bookPages.value)
         true
     }
 
     /** Counts and boundaries survive eviction of the heavier chapter layouts. */
-    private val _bookPages = MutableStateFlow(ReaderBookPages())
-    internal val bookPages = _bookPages.asStateFlow()
+    internal val bookPages: StateFlow<ReaderBookPages>
+        field = MutableStateFlow<ReaderBookPages>(ReaderBookPages())
 
     /** 总章数 */
     private var chapterCount: Int = 0
@@ -279,7 +279,7 @@ class PageLayoutEngine {
             layoutGeneration++
             layoutCache.clear()
             if (saved != null) layoutCache.putAll(saved.layouts)
-            _bookPages.value = saved?.pages?.copy(generation = layoutGeneration)
+            bookPages.value = saved?.pages?.copy(generation = layoutGeneration)
                 ?: ReaderBookPages(layoutGeneration, List(chapterCount) { null })
             alternateKey = previousKey
             alternate = previousSnapshot.takeIf { it.pages.chapterCounts.size == chapterCount }
@@ -331,7 +331,7 @@ class PageLayoutEngine {
         val buildRenderLayout = indexGeneration == null
         val input = synchronized(cacheLock) {
             if (indexGeneration != null && (indexGeneration != layoutGeneration ||
-                    _bookPages.value.chapterCounts.getOrNull(chapterIndex) != null)) return@withContext null
+                    bookPages.value.chapterCounts.getOrNull(chapterIndex) != null)) return@withContext null
             if (!preview) {
                 layoutCache[chapterIndex]?.let { return@withContext it }
                 layoutBuildCount++
@@ -533,12 +533,12 @@ class PageLayoutEngine {
     ): ChapterLayout {
         coroutineContext.ensureActive()
         return synchronized(cacheLock) {
-            val cumulativeBefore = (0 until chapterIndex).sumOf { _bookPages.value.chapterCounts.getOrNull(it) ?: 0 }
+            val cumulativeBefore = (0 until chapterIndex).sumOf { bookPages.value.chapterCounts.getOrNull(it) ?: 0 }
             val result = ChapterLayout(chapterIndex, pages, layout, pages.size, cumulativeBefore)
             if (generation == layoutGeneration) {
                 layoutCache[chapterIndex] = result
                 trimLayouts()
-                _bookPages.value = _bookPages.value.withChapter(chapterIndex, pages.size, pages.map { it.startCharOffset })
+                bookPages.value = bookPages.value.withChapter(chapterIndex, pages.size, pages.map { it.startCharOffset })
             }
             result
         }
@@ -548,8 +548,8 @@ class PageLayoutEngine {
         coroutineContext.ensureActive()
         synchronized(cacheLock) {
             // Foreground may have finished the same chapter while the index was measuring it.
-            if (generation == layoutGeneration && _bookPages.value.chapterCounts.getOrNull(chapterIndex) == null) {
-                _bookPages.value = _bookPages.value.withChapter(chapterIndex, starts.size, starts)
+            if (generation == layoutGeneration && bookPages.value.chapterCounts.getOrNull(chapterIndex) == null) {
+                bookPages.value = bookPages.value.withChapter(chapterIndex, starts.size, starts)
             }
         }
     }
@@ -580,7 +580,7 @@ class PageLayoutEngine {
         return synchronized(cacheLock) {
             var remaining = globalPageIndex
             for (ci in 0 until chapterCount) {
-                val count = _bookPages.value.chapterCounts.getOrNull(ci)
+                val count = bookPages.value.chapterCounts.getOrNull(ci)
                 if (count != null) {
                     if (remaining < count) {
                         return@synchronized ci to remaining
@@ -599,7 +599,7 @@ class PageLayoutEngine {
         return synchronized(cacheLock) {
             var global = 0
             for (ci in 0 until chapterIndex.coerceAtMost(chapterCount)) {
-                global += _bookPages.value.chapterCounts.getOrNull(ci) ?: 0
+                global += bookPages.value.chapterCounts.getOrNull(ci) ?: 0
             }
             global + pageInChapter
         }
@@ -617,7 +617,7 @@ class PageLayoutEngine {
         return synchronized(cacheLock) {
             var total = 0
             for (ci in 0 until chapterCount) {
-                total += _bookPages.value.chapterCounts.getOrNull(ci) ?: 0
+                total += bookPages.value.chapterCounts.getOrNull(ci) ?: 0
             }
             total
         }
@@ -628,7 +628,7 @@ class PageLayoutEngine {
      */
     fun getChapterPageCount(chapterIndex: Int): Int {
         return synchronized(cacheLock) {
-            _bookPages.value.chapterCounts.getOrNull(chapterIndex) ?: layoutCache[chapterIndex]?.totalPages ?: 0
+            bookPages.value.chapterCounts.getOrNull(chapterIndex) ?: layoutCache[chapterIndex]?.totalPages ?: 0
         }
     }
 
@@ -694,9 +694,9 @@ class PageLayoutEngine {
             trimAlternate()
             layoutGeneration++
             layoutCache.remove(chapterIndex)
-            _bookPages.value = _bookPages.value.copy(generation = layoutGeneration,
-                chapterStarts = _bookPages.value.chapterStarts - chapterIndex,
-                chapterCounts = _bookPages.value.chapterCounts.toMutableList().apply {
+            bookPages.value = bookPages.value.copy(generation = layoutGeneration,
+                chapterStarts = bookPages.value.chapterStarts - chapterIndex,
+                chapterCounts = bookPages.value.chapterCounts.toMutableList().apply {
                     if (chapterIndex in indices) this[chapterIndex] = null
                 })
         }
@@ -707,7 +707,7 @@ class PageLayoutEngine {
             trimAlternate()
             layoutGeneration++
             layoutCache.clear()
-            _bookPages.value = ReaderBookPages(layoutGeneration, List(chapterCount) { null })
+            bookPages.value = ReaderBookPages(layoutGeneration, List(chapterCount) { null })
         }
     }
 
@@ -716,6 +716,6 @@ class PageLayoutEngine {
         trimAlternate()
         layoutGeneration++
         layoutCache.clear()
-        _bookPages.value = _bookPages.value.copy(generation = layoutGeneration)
+        bookPages.value = bookPages.value.copy(generation = layoutGeneration)
     }
 }

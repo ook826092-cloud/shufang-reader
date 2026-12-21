@@ -3,8 +3,8 @@ package app.shufang.reader.data.sync
 import android.app.Application
 import app.shufang.reader.domain.model.WebdavConfig
 import kotlinx.coroutines.runBlocking
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
@@ -33,19 +33,19 @@ class WebdavSyncChangesTest {
         ).normalized()
     }
 
-    @After fun close() { server.shutdown() }
+    @After fun close() { server.close() }
 
     @Test fun `unchanged data only probes manifest and uses conditional requests`() = runBlocking {
         val key = changes.key(config)
         changes.record(key, "local", manifest, null)
-        server.enqueue(MockResponse().setBody(manifest.toJson()).setHeader("ETag", "\"v1\""))
+        server.enqueue(MockResponse.Builder().body(manifest.toJson()).setHeader("ETag", "\"v1\"").build())
         assertTrue(changes.unchanged(key, "local", config, "password"))
         assertEquals("GET", server.takeRequest().method)
         // Simulate a fresh process: no state payload needs to be retained or downloaded again.
         changes = WebdavSyncChanges(RuntimeEnvironment.getApplication(), WebdavClient())
-        server.enqueue(MockResponse().setResponseCode(304))
+        server.enqueue(MockResponse.Builder().code(304).build())
         assertTrue(changes.unchanged(key, "local", config, "password"))
-        assertEquals("\"v1\"", server.takeRequest().getHeader("If-None-Match"))
+        assertEquals("\"v1\"", server.takeRequest().headers["If-None-Match"])
     }
 
     @Test fun `local changes require synchronization without a remote probe`() = runBlocking {
@@ -59,21 +59,21 @@ class WebdavSyncChangesTest {
         val key = changes.key(config)
         changes.record(key, "local", manifest, null)
         val modified = manifest.copy(data = mapOf("book" to SyncFileEntry("book.json", "", 0, 20)))
-        server.enqueue(MockResponse().setBody(modified.toJson()))
+        server.enqueue(MockResponse.Builder().body(modified.toJson()).build())
         assertFalse(changes.unchanged(key, "local", config, "password"))
-        server.enqueue(MockResponse().setResponseCode(404))
+        server.enqueue(MockResponse.Builder().code(404).build())
         assertFalse(changes.unchanged(key, "local", config, "password"))
     }
 
     @Test fun `probe failure does not advance successful baseline`() = runBlocking {
         val key = changes.key(config)
         changes.record(key, "local", manifest, null)
-        server.enqueue(MockResponse().setResponseCode(503))
+        server.enqueue(MockResponse.Builder().code(503).build())
         try {
             changes.unchanged(key, "local", config, "password")
             fail("Expected failure")
         } catch (expected: WebdavException) { assertEquals(503, expected.statusCode) }
-        server.enqueue(MockResponse().setBody(manifest.toJson()))
+        server.enqueue(MockResponse.Builder().body(manifest.toJson()).build())
         assertTrue(changes.unchanged(key, "local", config, "password"))
     }
 
@@ -87,12 +87,12 @@ class WebdavSyncChangesTest {
         )
         val key = changes.key(config)
         changes.record(key, "local", manifest, webdavStateFingerprint(state))
-        server.enqueue(MockResponse().setBody(manifest.toJson()))
-        server.enqueue(MockResponse().setBody(state.copy(createdAt = 999, sourceDeviceId = "other").toJson()))
-        server.enqueue(MockResponse().setResponseCode(404))
+        server.enqueue(MockResponse.Builder().body(manifest.toJson()).build())
+        server.enqueue(MockResponse.Builder().body(state.copy(createdAt = 999, sourceDeviceId = "other").toJson()).build())
+        server.enqueue(MockResponse.Builder().code(404).build())
         assertTrue(changes.unchanged(key, "local", config, "password"))
-        server.enqueue(MockResponse().setBody(manifest.toJson()))
-        server.enqueue(MockResponse().setResponseCode(404))
+        server.enqueue(MockResponse.Builder().body(manifest.toJson()).build())
+        server.enqueue(MockResponse.Builder().code(404).build())
         assertFalse(changes.unchanged(key, "local", config, "password"))
     }
 

@@ -16,10 +16,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.activity.OnBackPressedDispatcher
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
-import coil.Coil
-import coil.ImageLoader
-import coil.decode.DataSource
-import coil.request.SuccessResult
+import coil3.SingletonImageLoader
+import coil3.ImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.asImage
+import coil3.decode.DataSource
+import coil3.request.SuccessResult
 import app.shufang.reader.R
 import app.shufang.reader.tts.*
 import app.shufang.reader.ui.components.LiquidGlassMenuHost
@@ -121,6 +123,7 @@ class FullScreenTtsScreenTest {
         assertTrue(backgroundLuminance() > .5f)
     }
 
+    @OptIn(DelicateCoilApi::class)
     @Test fun whiteCoverStaysBrightWhileItsBackdropKeepsDarkModeContrast() {
         val context = RuntimeEnvironment.getApplication()
         val source = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
@@ -129,13 +132,13 @@ class FullScreenTtsScreenTest {
         val loader = ImageLoader.Builder(context).components {
             add { chain ->
                 if (chain.request.data == coverId) {
-                    SuccessResult(whiteCover, chain.request, DataSource.MEMORY)
+                    SuccessResult(whiteCover.asImage(), chain.request, DataSource.MEMORY)
                 } else {
-                    chain.proceed(chain.request)
+                    chain.proceed()
                 }
             }
         }.build()
-        Coil.setImageLoader(loader)
+        SingletonImageLoader.setUnsafe(loader)
         try {
             state.value = state.value.copy(cover = coverId)
             show()
@@ -160,7 +163,7 @@ class FullScreenTtsScreenTest {
             assertTrue((foreground + .05f) / (luminances().second + .05f) >= 4.5f)
             capture("white-cover-dark-subtitles")
         } finally {
-            Coil.reset()
+            SingletonImageLoader.reset()
             loader.shutdown()
         }
     }

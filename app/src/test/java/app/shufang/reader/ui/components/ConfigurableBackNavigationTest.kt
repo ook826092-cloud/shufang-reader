@@ -17,6 +17,10 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.navigationevent.DirectNavigationEventInput
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Rule
@@ -65,6 +69,7 @@ class ConfigurableBackNavigationTest {
         compose.setContent {
             CompositionLocalProvider(
                 LocalOnBackPressedDispatcherOwner provides owner,
+                LocalNavigationEventDispatcherOwner provides owner,
                 LocalLifecycleOwner provides owner,
                 LocalPredictiveBackEnabled provides predictiveBackEnabled
             ) {
@@ -87,26 +92,28 @@ class ConfigurableBackNavigationTest {
                 owner.registry.currentState = Lifecycle.State.RESUMED
             }
             if (predictiveBackEnabled) {
-                owner.onBackPressedDispatcher.dispatchOnBackStarted(backEvent(0f))
-                owner.onBackPressedDispatcher.dispatchOnBackProgressed(backEvent(0.7f))
+                owner.input.backStarted(backEvent(0f).toNavigationEvent())
+                owner.input.backProgressed(backEvent(0.7f).toNavigationEvent())
             }
-            owner.onBackPressedDispatcher.onBackPressed()
+            owner.input.backCompleted()
         }
         compose.mainClock.advanceTimeByFrame()
         compose.runOnIdle {
             assertFalse("Search must handle back before returning to the home tab", searchVisible)
             assertEquals(0, homeNavigationCount)
         }
-        compose.runOnIdle { owner.onBackPressedDispatcher.onBackPressed() }
+        compose.runOnIdle { owner.input.backCompleted() }
         compose.mainClock.advanceTimeByFrame()
         compose.runOnIdle { assertEquals(1, homeNavigationCount) }
     }
 
     private fun backEvent(progress: Float) = BackEventCompat(0f, 100f, progress, BackEventCompat.EDGE_LEFT)
 
-    private class TestBackOwner : OnBackPressedDispatcherOwner {
+    private class TestBackOwner : OnBackPressedDispatcherOwner, NavigationEventDispatcherOwner {
         val registry = LifecycleRegistry(this)
         override val lifecycle: Lifecycle get() = registry
         override val onBackPressedDispatcher = OnBackPressedDispatcher()
+        override val navigationEventDispatcher = NavigationEventDispatcher()
+        val input = DirectNavigationEventInput().also { navigationEventDispatcher.addInput(it) }
     }
 }

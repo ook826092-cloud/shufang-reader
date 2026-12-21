@@ -17,7 +17,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -39,8 +38,8 @@ class AuthorizedFoldersViewModel @Inject constructor(
     private val snapshotStore: AuthorizedFolderSnapshotStore,
     private val storageManager: AuthorizedStorageManager
 ) : ViewModel() {
-    private val _uiState = MutableStateFlow(AuthorizedFoldersUiState())
-    internal val uiState: StateFlow<AuthorizedFoldersUiState> = _uiState.asStateFlow()
+    internal val uiState: StateFlow<AuthorizedFoldersUiState>
+        field = MutableStateFlow<AuthorizedFoldersUiState>(AuthorizedFoldersUiState())
     private val removing = mutableSetOf<String>()
 
     init {
@@ -60,7 +59,7 @@ class AuthorizedFoldersViewModel @Inject constructor(
                         AuthorizedFolderEntry(value, name, path)
                     }
                 }
-                _uiState.value = _uiState.value.copy(folders = folders, loading = false)
+                uiState.value = uiState.value.copy(folders = folders, loading = false)
             }
         }
     }
@@ -88,9 +87,9 @@ class AuthorizedFoldersViewModel @Inject constructor(
                 throw error
             } catch (_: Exception) {
                 // Recreate the swipe container so a failed deletion remains visible and retryable.
-                _uiState.value = _uiState.value.copy(
+                uiState.value = uiState.value.copy(
                     removalFailed = true,
-                    retryKey = _uiState.value.retryKey + 1
+                    retryKey = uiState.value.retryKey + 1
                 )
             } finally {
                 removing.remove(folder.uri)
@@ -99,6 +98,6 @@ class AuthorizedFoldersViewModel @Inject constructor(
     }
 
     internal fun clearRemovalError() {
-        _uiState.value = _uiState.value.copy(removalFailed = false)
+        uiState.value = uiState.value.copy(removalFailed = false)
     }
 }

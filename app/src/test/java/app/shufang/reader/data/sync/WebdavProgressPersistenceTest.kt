@@ -14,10 +14,10 @@ import app.shufang.reader.tts.ExternalTtsTokenStore
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.runBlocking
-import okhttp3.mockwebserver.Dispatcher
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import okio.Buffer
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -110,15 +110,14 @@ class WebdavProgressPersistenceTest {
         val server = MockWebServer()
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                val path = request.requestUrl!!.encodedPath
+                val path = request.url.encodedPath
                 return when (request.method) {
-                    "MKCOL" -> MockResponse().setResponseCode(201)
-                    "GET" -> remoteFiles[path]?.let { MockResponse().setBody(it).setHeader("ETag", "\"v1\"") }
-                        ?: MockResponse().setResponseCode(404)
-                    "PUT" -> { remoteFiles[path] = request.body.readUtf8(); MockResponse().setResponseCode(201) }
-                    "PROPFIND" -> MockResponse().setResponseCode(207)
-                        .setBody("<d:multistatus xmlns:d=\"DAV:\"/>")
-                    else -> MockResponse().setResponseCode(204)
+                    "MKCOL" -> MockResponse.Builder().code(201).build()
+                    "GET" -> remoteFiles[path]?.let { MockResponse.Builder().body(it).setHeader("ETag", "\"v1\"").build() }
+                        ?: MockResponse.Builder().code(404).build()
+                    "PUT" -> { remoteFiles[path] = request.body!!.utf8(); MockResponse.Builder().code(201).build() }
+                    "PROPFIND" -> MockResponse.Builder().code(207).body("<d:multistatus xmlns:d=\"DAV:\"/>").build()
+                    else -> MockResponse.Builder().code(204).build()
                 }
             }
         }
@@ -155,7 +154,7 @@ class WebdavProgressPersistenceTest {
             assertEquals("cloud", uploaded.books.single().id)
             assertEquals(0.65f, uploaded.books.single().readingProgress)
         } finally {
-            server.shutdown()
+            server.close()
             db.close()
         }
     }
@@ -172,15 +171,14 @@ class WebdavProgressPersistenceTest {
         val server = MockWebServer()
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                val path = request.requestUrl!!.encodedPath
+                val path = request.url.encodedPath
                 return when (request.method) {
-                    "MKCOL" -> MockResponse().setResponseCode(201)
-                    "GET" -> remoteFiles[path]?.let { MockResponse().setBody(Buffer().write(it)) }
-                        ?: MockResponse().setResponseCode(404)
-                    "PUT" -> { remoteFiles[path] = request.body.readByteArray(); MockResponse().setResponseCode(201) }
-                    "PROPFIND" -> MockResponse().setResponseCode(207)
-                        .setBody("<d:multistatus xmlns:d=\"DAV:\"/>")
-                    else -> MockResponse().setResponseCode(204)
+                    "MKCOL" -> MockResponse.Builder().code(201).build()
+                    "GET" -> remoteFiles[path]?.let { MockResponse.Builder().body(Buffer().write(it)).build() }
+                        ?: MockResponse.Builder().code(404).build()
+                    "PUT" -> { remoteFiles[path] = request.body!!.toByteArray(); MockResponse.Builder().code(201).build() }
+                    "PROPFIND" -> MockResponse.Builder().code(207).body("<d:multistatus xmlns:d=\"DAV:\"/>").build()
+                    else -> MockResponse.Builder().code(204).build()
                 }
             }
         }
@@ -205,7 +203,7 @@ class WebdavProgressPersistenceTest {
             assertEquals(1, state.assets.map { it.fileName }.toSet().size)
             assertEquals(1, remoteFiles.keys.count { "/state-v1/assets/" in it })
         } finally {
-            server.shutdown()
+            server.close()
             db.close()
         }
     }

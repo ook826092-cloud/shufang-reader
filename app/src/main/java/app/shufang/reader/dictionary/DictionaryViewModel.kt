@@ -6,8 +6,8 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -24,10 +24,10 @@ class DictionaryViewModel @Inject constructor(
     val personalEntries = repository.personalEntries.stateIn(
         viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()
     )
-    private val _lookup = MutableStateFlow<DictionaryLookupResult?>(null)
-    val lookup = _lookup.asStateFlow()
-    private val _error = MutableStateFlow<String?>(null)
-    val error = _error.asStateFlow()
+    val lookup: StateFlow<DictionaryLookupResult?>
+        field = MutableStateFlow<DictionaryLookupResult?>(null)
+    val error: StateFlow<String?>
+        field = MutableStateFlow<String?>(null)
     private var queryJob: Job? = null
     private var query = ""
     private var signature = ""
@@ -65,7 +65,7 @@ class DictionaryViewModel @Inject constructor(
         query = value
         translationSession.stop()
         translationStarted = false
-        _lookup.value = null
+        lookup.value = null
         loadLookup(value)
     }
 
@@ -81,25 +81,25 @@ class DictionaryViewModel @Inject constructor(
                     translationSession.search(value)
                     translationStarted = true
                 }
-                _lookup.value = next
+                lookup.value = next
             }
             catch (error: Exception) {
                 if (error is CancellationException) throw error
-                _lookup.value = DictionaryLookupResult(failedDictionaries = listOf("本地词典"))
+                lookup.value = DictionaryLookupResult(failedDictionaries = listOf("本地词典"))
             }
         }
     }
     fun stopSearch() {
         query = ""
         queryJob?.cancel()
-        _lookup.value = null
+        lookup.value = null
         translationStarted = false
         translationSession.stop()
     }
     fun action(block: suspend DictionaryRepository.() -> Unit) {
         viewModelScope.launch {
-            try { _error.value = null; repository.block() }
-            catch (error: Exception) { if (error is CancellationException) throw error; _error.value = error.message ?: "操作失败，请重试" }
+            try { error.value = null; repository.block() }
+            catch (e: Exception) { if (e is CancellationException) throw e; error.value = e.message ?: "操作失败，请重试" }
         }
     }
 }

@@ -13,10 +13,10 @@ import app.shufang.reader.data.local.database.AppDatabase
 import app.shufang.reader.util.AuthorizedFolderRenamePlan
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import coil.imageLoader
-import coil.request.ImageRequest
-import coil.size.Precision
-import coil.size.Scale
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.size.Precision
+import coil3.size.Scale
 import app.shufang.reader.R
 import app.shufang.reader.data.local.DataStoreManager
 import app.shufang.reader.ui.bookshelf.BookshelfListingInput

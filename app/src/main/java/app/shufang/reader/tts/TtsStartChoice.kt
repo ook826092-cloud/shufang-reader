@@ -3,7 +3,7 @@ package app.shufang.reader.tts
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -22,8 +22,8 @@ internal class TtsStartRequest(
     private val settings: TtsSettingsStore,
     private val bookId: String
 ) {
-    private val _prompt = MutableStateFlow<TtsListeningPosition?>(null)
-    val prompt = _prompt.asStateFlow()
+    val prompt: StateFlow<TtsListeningPosition?>
+        field = MutableStateFlow<TtsListeningPosition?>(null)
     private var pendingStart: ((Boolean) -> Unit)? = null
     private var job: Job? = null
     private var generation = 0L
@@ -48,7 +48,7 @@ internal class TtsStartRequest(
                 onStart(savedChoice == TtsStartChoice.SAVED_POSITION)
             } else {
                 pendingStart = onStart
-                _prompt.value = position
+                prompt.value = position
             }
         }
     }
@@ -56,7 +56,7 @@ internal class TtsStartRequest(
     fun choose(choice: TtsStartChoice, remember: Boolean) {
         val start = pendingStart ?: return
         pendingStart = null
-        _prompt.value = null
+        prompt.value = null
         val requestGeneration = generation
         job = scope.launch {
             if (remember) settings.saveTtsStartChoice(choice)
@@ -69,6 +69,6 @@ internal class TtsStartRequest(
         job?.cancel()
         job = null
         pendingStart = null
-        _prompt.value = null
+        prompt.value = null
     }
 }

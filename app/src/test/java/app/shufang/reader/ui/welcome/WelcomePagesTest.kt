@@ -1,6 +1,7 @@
 package app.shufang.reader.ui.welcome
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WelcomePagesTest {
@@ -34,7 +35,7 @@ class WelcomePagesTest {
     fun `page order matches enum order so transitions slide the right way`() {
         for (language in listOf(true, false)) for (fresh in listOf(true, false)) for (ink in listOf(true, false)) {
             val pages = welcomePages(language, fresh, ink)
-            assertEquals(pages.sortedBy { it.ordinal }, pages)
+            assertTrue(pages.isSortedBy { it.ordinal })
         }
     }
 

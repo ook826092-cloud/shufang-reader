@@ -3,8 +3,8 @@ package app.shufang.reader.data.sync
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.domain.model.BookFormat
 import kotlinx.coroutines.test.runTest
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -30,8 +30,9 @@ class WebdavBookFileNameTest {
 
         val content = "book body".toByteArray()
         MockWebServer().use { server ->
-            server.enqueue(MockResponse().setResponseCode(201))
-            server.enqueue(MockResponse().setBody(content.toString(Charsets.UTF_8)))
+            server.start()
+            server.enqueue(MockResponse.Builder().code(201).build())
+            server.enqueue(MockResponse.Builder().body(content.toString(Charsets.UTF_8)).build())
             val root = server.url("/dav").toString()
             val uploaded = WebdavClient().uploadStream(
                 WebdavUrl.append(root, "Shufang Books", "books", fileName), content.size.toLong(),
@@ -49,8 +50,8 @@ class WebdavBookFileNameTest {
             val get = server.takeRequest()
             assertEquals("PUT", put.method)
             assertEquals("GET", get.method)
-            assertEquals(put.path, get.path)
-            assertEquals(fileName, get.requestUrl!!.pathSegments.last())
+            assertEquals(put.target, get.target)
+            assertEquals(fileName, get.url.pathSegments.last())
         }
     }
 
@@ -70,14 +71,15 @@ class WebdavBookFileNameTest {
     @Test
     fun fileMissingCheckDistinguishesIncompleteListingsFromMissingLegacyBodies() = runTest {
         MockWebServer().use { server ->
-            server.enqueue(MockResponse().setResponseCode(207).setBody(
+            server.start()
+            server.enqueue(MockResponse.Builder().code(207).body(
                 """<d:multistatus xmlns:d="DAV:">
                   <d:response><d:href>/books/%E4%B9%A6%20%23100%25.epub</d:href></d:response>
                 </d:multistatus>"""
-            ))
-            server.enqueue(MockResponse().setResponseCode(405))
-            server.enqueue(MockResponse().setResponseCode(206).setBody("b"))
-            server.enqueue(MockResponse().setResponseCode(404))
+            ).build())
+            server.enqueue(MockResponse.Builder().code(405).build())
+            server.enqueue(MockResponse.Builder().code(206).body("b").build())
+            server.enqueue(MockResponse.Builder().code(404).build())
             val client = WebdavClient()
             val root = server.url("/books").toString()
             assertEquals(setOf("书 #100%.epub"), client.listBookFileNames(root, "user", "password"))
@@ -88,8 +90,8 @@ class WebdavBookFileNameTest {
             assertEquals("HEAD", server.takeRequest().method)
             val fallback = server.takeRequest()
             assertEquals("GET", fallback.method)
-            assertEquals("bytes=0-0", fallback.getHeader("Range"))
-            assertEquals("/books/missing-id.epub", server.takeRequest().path)
+            assertEquals("bytes=0-0", fallback.headers["Range"])
+            assertEquals("/books/missing-id.epub", server.takeRequest().target)
         }
     }
 }

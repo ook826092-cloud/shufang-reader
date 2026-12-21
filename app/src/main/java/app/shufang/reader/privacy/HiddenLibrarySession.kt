@@ -4,7 +4,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * In-memory unlock state of the hidden library. It is never persisted: a new process starts
@@ -13,14 +12,14 @@ import kotlinx.coroutines.flow.asStateFlow
  */
 @Singleton
 class HiddenLibrarySession @Inject constructor() {
-    private val _unlocked = MutableStateFlow(false)
-    val unlocked: StateFlow<Boolean> = _unlocked.asStateFlow()
+    val unlocked: StateFlow<Boolean>
+        field = MutableStateFlow<Boolean>(false)
 
     fun unlock() {
-        _unlocked.value = true
+        unlocked.value = true
     }
 
     fun lock() {
-        _unlocked.value = false
+        unlocked.value = false
     }
 }
