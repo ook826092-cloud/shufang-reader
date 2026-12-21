@@ -231,7 +231,7 @@ jobs:
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
 
   unit-tests:
-    name: JVM 单元测试（分片 ${{ matrix.shard + 1 }}/4）
+    name: JVM 单元测试（分片 ${{ matrix.shard }}/4）
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -287,7 +287,7 @@ jobs:
             exit 1
           fi
 
-      - name: JVM 单元测试（分片 ${{ matrix.shard + 1 }}/4，debug 单元测试变体，不产出 APK）
+      - name: JVM 单元测试（分片 ${{ matrix.shard }}/4，debug 单元测试变体，不产出 APK）
         run: |
           set -euo pipefail
           chmod +x ./gradlew
@@ -320,7 +320,7 @@ jobs:
               failures += int(root.attrib.get("failures", 0))
               errors += int(root.attrib.get("errors", 0))
               skipped += int(root.attrib.get("skipped", 0))
-          print(f"分片 ${{ matrix.shard + 1 }}/4 执行汇总：{suites} 个测试类，{tests} 条用例（失败 {failures}，错误 {errors}，跳过 {skipped}）")
+          print(f"分片 ${{ matrix.shard }}/4 执行汇总：{suites} 个测试类，{tests} 条用例（失败 {failures}，错误 {errors}，跳过 {skipped}）")
           PY
 
       - name: 保存 Gradle 缓存（单元测试，仅 shard 0 负责写入，成败均保存）
