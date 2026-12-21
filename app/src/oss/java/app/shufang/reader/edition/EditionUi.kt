@@ -1,9 +1,12 @@
 package app.shufang.reader.edition
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import app.shufang.reader.ui.settings.SettingsSearchEntry
 import app.shufang.reader.ui.statistics.report.ReadingReportPeriod
+import app.shufang.reader.ui.toread.ToReadActivity
 
 @Composable
 internal fun EditionMembershipEntry() = Unit
@@ -26,9 +29,12 @@ internal fun EditionReadingJournalCard() = Unit
 @Composable
 internal fun EditionBookJournalEntry(bookId: String) = Unit
 
-/** Opens the to-read list from the home header; the base edition has no such page. */
+/** Opens the to-read list from the home header; OSS edition ships the real local page. */
 @Composable
-internal fun rememberToReadHomeAction(): (() -> Unit)? = null
+internal fun rememberToReadHomeAction(): (() -> Unit)? {
+    val context = LocalContext.current
+    return remember(context) { { ToReadActivity.start(context) } }
+}
 
 @Composable
 internal fun EditionTagManagementButton(type: String, modifier: Modifier = Modifier, toolbar: Boolean = false) = Unit

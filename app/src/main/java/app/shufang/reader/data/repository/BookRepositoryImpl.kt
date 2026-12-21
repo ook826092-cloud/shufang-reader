@@ -109,6 +109,11 @@ class BookRepositoryImpl @Inject constructor(
         bookDao.setManuallyMarkedRead(bookId, read, System.currentTimeMillis())
     }
 
+    override suspend fun setWantToRead(bookId: String, wantToRead: Boolean) {
+        val now = System.currentTimeMillis()
+        bookDao.setWantToRead(bookId, if (wantToRead) now else 0L, now)
+    }
+
     override suspend fun deleteBook(book: Book) {
         syncStateDao.upsertTombstones(
             listOf(

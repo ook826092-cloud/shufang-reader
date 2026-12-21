@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="annotation_tags">阅读标记标签</string>
     <string name="annotation_tag_manage">管理标签</string>
     <string name="annotation_tag_global_hint">改名或删除将立即应用到所有书籍的阅读标记，不影响书籍标签。</string>
@@ -92,50 +92,50 @@
     <string name="cbz_page_title">第 %1$d 页</string>
     <string name="cbz_page_title_in_chapter">%1$s · 第 %2$d 页</string>
     <!-- 原生 Markdown 编辑器（M3 第二枪，md_editor_* 独立区段） -->
-    <string translatable="false" name="md_editor_untitled">未命名.md</string>
-    <string translatable="false" name="md_editor_mode_edit">编辑</string>
-    <string translatable="false" name="md_editor_mode_preview">预览</string>
-    <string translatable="false" name="md_editor_menu">更多操作</string>
-    <string translatable="false" name="md_editor_menu_title">文件</string>
-    <string translatable="false" name="md_editor_menu_new">新建文稿</string>
-    <string translatable="false" name="md_editor_menu_open">打开 .md 文件</string>
-    <string translatable="false" name="md_editor_menu_export">另存为 / 导出 .md</string>
-    <string translatable="false" name="md_editor_placeholder">在这里开始写 Markdown…</string>
-    <string translatable="false" name="md_editor_toolbar_heading">标题</string>
-    <string translatable="false" name="md_editor_toolbar_bold">加粗</string>
-    <string translatable="false" name="md_editor_toolbar_italic">斜体</string>
-    <string translatable="false" name="md_editor_toolbar_code">行内代码</string>
-    <string translatable="false" name="md_editor_toolbar_quote">引用</string>
-    <string translatable="false" name="md_editor_toolbar_bullet_list">无序列表</string>
-    <string translatable="false" name="md_editor_toolbar_task_list">任务清单</string>
-    <string translatable="false" name="md_editor_toolbar_link">链接</string>
-    <string translatable="false" name="md_editor_toolbar_undo">撤销</string>
-    <string translatable="false" name="md_editor_toolbar_redo">重做</string>
-    <string translatable="false" name="md_editor_stats">%1$s 字 · %2$s 行</string>
-    <string translatable="false" name="md_editor_status_saved">已保存</string>
-    <string translatable="false" name="md_editor_status_unsaved">未保存</string>
-    <string translatable="false" name="md_editor_status_draft">草稿已自动保存</string>
-    <string translatable="false" name="md_editor_saved_toast">已保存</string>
-    <string translatable="false" name="md_editor_exported_toast">已导出 %1$s</string>
-    <string translatable="false" name="md_editor_open_failed">无法打开该文件</string>
-    <string translatable="false" name="md_editor_save_failed">保存失败</string>
-    <string translatable="false" name="md_editor_preview_empty">还没有可预览的内容</string>
-    <string translatable="false" name="md_editor_preview_failed">预览加载失败</string>
-    <string translatable="false" name="md_editor_preview_link_blocked">预览态只读，已拦截外链</string>
-    <string translatable="false" name="md_editor_copied">已复制</string>
-    <string translatable="false" name="md_editor_unsaved_title">保存修改？</string>
-    <string translatable="false" name="md_editor_unsaved_message">这份文稿有未保存的修改，要保存吗？</string>
-    <string translatable="false" name="md_editor_discard">不保存</string>
-    <string translatable="false" name="md_editor_draft_title">发现未保存的草稿</string>
-    <string translatable="false" name="md_editor_draft_message">上次编辑的内容还没有保存，要恢复吗？</string>
-    <string translatable="false" name="md_editor_draft_restore">恢复</string>
-    <string translatable="false" name="md_editor_draft_discard">丢弃</string>
-    <string translatable="false" name="md_editor_loading">正在打开…</string>
+    <string name="md_editor_untitled">未命名.md</string>
+    <string name="md_editor_mode_edit">编辑</string>
+    <string name="md_editor_mode_preview">预览</string>
+    <string name="md_editor_menu">更多操作</string>
+    <string name="md_editor_menu_title">文件</string>
+    <string name="md_editor_menu_new">新建文稿</string>
+    <string name="md_editor_menu_open">打开 .md 文件</string>
+    <string name="md_editor_menu_export">另存为 / 导出 .md</string>
+    <string name="md_editor_placeholder">在这里开始写 Markdown…</string>
+    <string name="md_editor_toolbar_heading">标题</string>
+    <string name="md_editor_toolbar_bold">加粗</string>
+    <string name="md_editor_toolbar_italic">斜体</string>
+    <string name="md_editor_toolbar_code">行内代码</string>
+    <string name="md_editor_toolbar_quote">引用</string>
+    <string name="md_editor_toolbar_bullet_list">无序列表</string>
+    <string name="md_editor_toolbar_task_list">任务清单</string>
+    <string name="md_editor_toolbar_link">链接</string>
+    <string name="md_editor_toolbar_undo">撤销</string>
+    <string name="md_editor_toolbar_redo">重做</string>
+    <string name="md_editor_stats">%1$s 字 · %2$s 行</string>
+    <string name="md_editor_status_saved">已保存</string>
+    <string name="md_editor_status_unsaved">未保存</string>
+    <string name="md_editor_status_draft">草稿已自动保存</string>
+    <string name="md_editor_saved_toast">已保存</string>
+    <string name="md_editor_exported_toast">已导出 %1$s</string>
+    <string name="md_editor_open_failed">无法打开该文件</string>
+    <string name="md_editor_save_failed">保存失败</string>
+    <string name="md_editor_preview_empty">还没有可预览的内容</string>
+    <string name="md_editor_preview_failed">预览加载失败</string>
+    <string name="md_editor_preview_link_blocked">预览态只读，已拦截外链</string>
+    <string name="md_editor_copied">已复制</string>
+    <string name="md_editor_unsaved_title">保存修改？</string>
+    <string name="md_editor_unsaved_message">这份文稿有未保存的修改，要保存吗？</string>
+    <string name="md_editor_discard">不保存</string>
+    <string name="md_editor_draft_title">发现未保存的草稿</string>
+    <string name="md_editor_draft_message">上次编辑的内容还没有保存，要恢复吗？</string>
+    <string name="md_editor_draft_restore">恢复</string>
+    <string name="md_editor_draft_discard">丢弃</string>
+    <string name="md_editor_loading">正在打开…</string>
     <!-- Markdown 编辑器入口收口（M3 接线：导入中频弹层分组 / 书内与长按菜单「编辑 Markdown」） -->
-    <string translatable="false" name="import_section_markdown">Markdown 文档</string>
-    <string translatable="false" name="import_markdown_new">新建 Markdown 文档</string>
-    <string translatable="false" name="import_markdown_open">打开并编辑 .md 文件</string>
-    <string translatable="false" name="md_editor_entry_edit">编辑 Markdown</string>
+    <string name="import_section_markdown">Markdown 文档</string>
+    <string name="import_markdown_new">新建 Markdown 文档</string>
+    <string name="import_markdown_open">打开并编辑 .md 文件</string>
+    <string name="md_editor_entry_edit">编辑 Markdown</string>
 
     <!-- 时间 -->
     <string name="time_seconds">%d 秒</string>
@@ -492,14 +492,21 @@
     <string name="tag_name_exists">已存在同名标签</string>
 
     <!-- 章节缩略图网格总览（Page Flip） -->
-    <string translatable="false" name="page_flip_title">页面总览</string>
-    <string translatable="false" name="page_flip_close">关闭</string>
-    <string translatable="false" name="page_flip_page_number">第 %1$d 页</string>
-    <string translatable="false" name="page_flip_untitled_chapter">正文</string>
-    <string translatable="false" name="page_flip_card_description">跳到第 %1$d 页</string>
-    <string translatable="false" name="page_flip_current_card_description">第 %1$d 页，当前页</string>
-    <string translatable="false" name="page_flip_empty_title">还没有页面缩略图</string>
-    <string translatable="false" name="page_flip_empty_hint">翻过的页面会自动保存在这里，轻点任意一页即可直接跳回。</string>
+    <string name="page_flip_title">页面总览</string>
+    <string name="page_flip_close">关闭</string>
+    <string name="page_flip_page_number">第 %1$d 页</string>
+    <string name="page_flip_untitled_chapter">正文</string>
+    <string name="page_flip_card_description">跳到第 %1$d 页</string>
+    <string name="page_flip_current_card_description">第 %1$d 页，当前页</string>
+    <string name="page_flip_empty_title">还没有页面缩略图</string>
+    <string name="page_flip_empty_hint">翻过的页面会自动保存在这里，轻点任意一页即可直接跳回。</string>
+
+    <!-- 待读清单（To-Read） -->
+    <string name="to_read_empty_title">待读清单是空的</string>
+    <string name="to_read_empty_hint">长按书架里的书，或点「…」选择「加入待读」，就会出现在这里。</string>
+    <string name="to_read_open_book">开始阅读</string>
+    <string name="to_read_removing">移出中…</string>
+    <string name="to_read_remove_failed">移出待读失败</string>
 
     <!-- 书签笔记 -->
     <string name="notes_title">书签、高亮与笔记</string>
@@ -514,62 +521,62 @@
     <string name="chapter_number">第 %d 章</string>
 
     <!-- 六维性能监测（M3 第四枪，perf_monitor_* 独立区段） -->
-    <string translatable="false" name="perf_monitor_section_title">六维性能监测</string>
-    <string translatable="false" name="perf_monitor_master_title">性能监测总开关</string>
-    <string translatable="false" name="perf_monitor_master_desc">开启后在本地异步记录六大维度性能数据，默认关闭、零开销；不采集书名。</string>
-    <string translatable="false" name="perf_monitor_gate_paused">日志中心总开关已关闭，性能监测暂不记录</string>
-    <string translatable="false" name="perf_monitor_dim_startup">启动耗时</string>
-    <string translatable="false" name="perf_monitor_dim_book_open">开书与解析</string>
-    <string translatable="false" name="perf_monitor_dim_frames">渲染掉帧</string>
-    <string translatable="false" name="perf_monitor_dim_memory">内存与 GC</string>
-    <string translatable="false" name="perf_monitor_dim_stalls">主线程卡顿与慢 I/O</string>
-    <string translatable="false" name="perf_monitor_dim_network">网络与发热</string>
-    <string translatable="false" name="perf_monitor_empty">暂无记录</string>
-    <string translatable="false" name="perf_monitor_empty_frames">暂无帧样本</string>
-    <string translatable="false" name="perf_monitor_startup_kind_cold">冷启动</string>
-    <string translatable="false" name="perf_monitor_startup_kind_warm">温启动</string>
-    <string translatable="false" name="perf_monitor_startup_kind_hot">热启动</string>
-    <string translatable="false" name="perf_monitor_startup_value">%1$s · TTID %2$d ms · TTFD %3$d ms</string>
-    <string translatable="false" name="perf_monitor_book_open_webview_none">无 WebView</string>
-    <string translatable="false" name="perf_monitor_book_open_webview_cold">冷 WebView</string>
-    <string translatable="false" name="perf_monitor_book_open_webview_hot">热 WebView</string>
-    <string translatable="false" name="perf_monitor_book_open_value">%1$s · %2$s · 共 %3$d ms（解析 %4$d ms）</string>
-    <string translatable="false" name="perf_monitor_frames_value">P50 %1$s / P95 %2$s / P99 %3$s ms · 掉帧 %4$s%% · %5$s Hz</string>
-    <string translatable="false" name="perf_monitor_memory_value">Java %1$s / %2$s · Native %3$s · 可用 %4$s</string>
-    <string translatable="false" name="perf_monitor_memory_low_watermark">可用内存偏低</string>
-    <string translatable="false" name="perf_monitor_stalls_value">主线程阻塞 %1$d 次 · 慢 I/O %2$d 次 · 慢帧 %3$d 次</string>
-    <string translatable="false" name="perf_monitor_stalls_latest">最近：%1$s %2$d ms</string>
-    <string translatable="false" name="perf_monitor_network_value">网络 %1$d 条 · %2$s · %3$s</string>
-    <string translatable="false" name="perf_monitor_network_no_ttfb">首包 —</string>
-    <string translatable="false" name="perf_monitor_network_ttfb_avg">首包均值 %1$d ms</string>
-    <string translatable="false" name="perf_monitor_thermal_none">发热正常</string>
-    <string translatable="false" name="perf_monitor_thermal_light">轻微发热</string>
-    <string translatable="false" name="perf_monitor_thermal_moderate">中度降频</string>
-    <string translatable="false" name="perf_monitor_thermal_severe">严重降频</string>
-    <string translatable="false" name="perf_monitor_thermal_critical">发热临界</string>
-    <string translatable="false" name="perf_monitor_thermal_emergency">发热紧急</string>
-    <string translatable="false" name="perf_monitor_thermal_shutdown">发热关机</string>
-    <string translatable="false" name="perf_monitor_export_json">导出 JSON</string>
-    <string translatable="false" name="perf_monitor_export_txt">导出 TXT</string>
-    <string translatable="false" name="perf_monitor_clear">清空</string>
-    <string translatable="false" name="perf_monitor_notice_exported_json">已导出 JSON 性能报告</string>
-    <string translatable="false" name="perf_monitor_notice_exported_txt">已导出 TXT 性能报告</string>
-    <string translatable="false" name="perf_monitor_notice_export_failed">性能报告导出失败</string>
-    <string translatable="false" name="perf_monitor_notice_cleared">性能监测数据已清空</string>
-    <string translatable="false" name="perf_monitor_share_subject">随身书房性能监测报告（%1$s）</string>
-    <string translatable="false" name="perf_monitor_share_chooser">分享 %1$s 性能报告</string>
-    <string translatable="false" name="perf_monitor_format_epub">EPUB</string>
-    <string translatable="false" name="perf_monitor_format_pdf">PDF</string>
-    <string translatable="false" name="perf_monitor_format_txt">TXT</string>
-    <string translatable="false" name="perf_monitor_format_markdown">Markdown</string>
-    <string translatable="false" name="perf_monitor_format_web_clip">网页剪藏</string>
-    <string translatable="false" name="perf_monitor_format_mobi">MOBI</string>
-    <string translatable="false" name="perf_monitor_format_fb2">FB2</string>
-    <string translatable="false" name="perf_monitor_format_cbz">CBZ</string>
-    <string translatable="false" name="perf_monitor_format_unknown">未知</string>
-    <string translatable="false" name="perf_monitor_stall_kind_slow_frame">慢帧</string>
-    <string translatable="false" name="perf_monitor_stall_kind_main_thread_block">主线程阻塞</string>
-    <string translatable="false" name="perf_monitor_stall_kind_slow_io">慢 I/O</string>
+    <string name="perf_monitor_section_title">六维性能监测</string>
+    <string name="perf_monitor_master_title">性能监测总开关</string>
+    <string name="perf_monitor_master_desc">开启后在本地异步记录六大维度性能数据，默认关闭、零开销；不采集书名。</string>
+    <string name="perf_monitor_gate_paused">日志中心总开关已关闭，性能监测暂不记录</string>
+    <string name="perf_monitor_dim_startup">启动耗时</string>
+    <string name="perf_monitor_dim_book_open">开书与解析</string>
+    <string name="perf_monitor_dim_frames">渲染掉帧</string>
+    <string name="perf_monitor_dim_memory">内存与 GC</string>
+    <string name="perf_monitor_dim_stalls">主线程卡顿与慢 I/O</string>
+    <string name="perf_monitor_dim_network">网络与发热</string>
+    <string name="perf_monitor_empty">暂无记录</string>
+    <string name="perf_monitor_empty_frames">暂无帧样本</string>
+    <string name="perf_monitor_startup_kind_cold">冷启动</string>
+    <string name="perf_monitor_startup_kind_warm">温启动</string>
+    <string name="perf_monitor_startup_kind_hot">热启动</string>
+    <string name="perf_monitor_startup_value">%1$s · TTID %2$d ms · TTFD %3$d ms</string>
+    <string name="perf_monitor_book_open_webview_none">无 WebView</string>
+    <string name="perf_monitor_book_open_webview_cold">冷 WebView</string>
+    <string name="perf_monitor_book_open_webview_hot">热 WebView</string>
+    <string name="perf_monitor_book_open_value">%1$s · %2$s · 共 %3$d ms（解析 %4$d ms）</string>
+    <string name="perf_monitor_frames_value">P50 %1$s / P95 %2$s / P99 %3$s ms · 掉帧 %4$s%% · %5$s Hz</string>
+    <string name="perf_monitor_memory_value">Java %1$s / %2$s · Native %3$s · 可用 %4$s</string>
+    <string name="perf_monitor_memory_low_watermark">可用内存偏低</string>
+    <string name="perf_monitor_stalls_value">主线程阻塞 %1$d 次 · 慢 I/O %2$d 次 · 慢帧 %3$d 次</string>
+    <string name="perf_monitor_stalls_latest">最近：%1$s %2$d ms</string>
+    <string name="perf_monitor_network_value">网络 %1$d 条 · %2$s · %3$s</string>
+    <string name="perf_monitor_network_no_ttfb">首包 —</string>
+    <string name="perf_monitor_network_ttfb_avg">首包均值 %1$d ms</string>
+    <string name="perf_monitor_thermal_none">发热正常</string>
+    <string name="perf_monitor_thermal_light">轻微发热</string>
+    <string name="perf_monitor_thermal_moderate">中度降频</string>
+    <string name="perf_monitor_thermal_severe">严重降频</string>
+    <string name="perf_monitor_thermal_critical">发热临界</string>
+    <string name="perf_monitor_thermal_emergency">发热紧急</string>
+    <string name="perf_monitor_thermal_shutdown">发热关机</string>
+    <string name="perf_monitor_export_json">导出 JSON</string>
+    <string name="perf_monitor_export_txt">导出 TXT</string>
+    <string name="perf_monitor_clear">清空</string>
+    <string name="perf_monitor_notice_exported_json">已导出 JSON 性能报告</string>
+    <string name="perf_monitor_notice_exported_txt">已导出 TXT 性能报告</string>
+    <string name="perf_monitor_notice_export_failed">性能报告导出失败</string>
+    <string name="perf_monitor_notice_cleared">性能监测数据已清空</string>
+    <string name="perf_monitor_share_subject">随身书房性能监测报告（%1$s）</string>
+    <string name="perf_monitor_share_chooser">分享 %1$s 性能报告</string>
+    <string name="perf_monitor_format_epub">EPUB</string>
+    <string name="perf_monitor_format_pdf">PDF</string>
+    <string name="perf_monitor_format_txt">TXT</string>
+    <string name="perf_monitor_format_markdown">Markdown</string>
+    <string name="perf_monitor_format_web_clip">网页剪藏</string>
+    <string name="perf_monitor_format_mobi">MOBI</string>
+    <string name="perf_monitor_format_fb2">FB2</string>
+    <string name="perf_monitor_format_cbz">CBZ</string>
+    <string name="perf_monitor_format_unknown">未知</string>
+    <string name="perf_monitor_stall_kind_slow_frame">慢帧</string>
+    <string name="perf_monitor_stall_kind_main_thread_block">主线程阻塞</string>
+    <string name="perf_monitor_stall_kind_slow_io">慢 I/O</string>
 
     <!-- 统计 -->
     <string name="stats_title">统计</string>
@@ -1156,7 +1163,7 @@
     <string name="txt_toc_rule_custom_description">使用你保存的正则和标题模板。</string>
     <string name="txt_toc_rule_custom_help">每行独立匹配；模板支持 $0、$1 等捕获组。</string>
     <string name="txt_toc_rule_default_name">我的 TXT 目录规则</string>
-    <string name="txt_toc_rule_default_chapter_regex" translatable="false">^第\s*([0-9一二三四五六七八九十百千万]+)章\s+.*$</string>
+    <string name="txt_toc_rule_default_chapter_regex" tools:ignore="TypographyDashes">^第\s*([0-9一二三四五六七八九十百千万]+)章\s+.*$</string>
     <string name="txt_toc_rule_name">规则名称</string>
     <string name="txt_toc_rule_chapter_regex">章节正则（必填）</string>
     <string name="txt_toc_rule_volume_regex">卷正则（可选）</string>
@@ -1166,7 +1173,7 @@
     <string name="txt_toc_rule_selected">已选择</string>
     <string name="txt_toc_rule_example_title">示例：如果 TXT 中有以下行</string>
     <string name="txt_toc_rule_example_lines">第一章 误入江湖\n第二章 夜探山门</string>
-    <string name="txt_toc_rule_example_regex">章节正则：^第\s*([0-9一二三四五六七八九十百千万]+)章\s+.*$</string>
+    <string name="txt_toc_rule_example_regex" tools:ignore="TypographyDashes">章节正则：^第\s*([0-9一二三四五六七八九十百千万]+)章\s+.*$</string>
     <string name="txt_toc_rule_example_template">章节标题模板：第 $1 章</string>
     <string name="txt_toc_rule_example_blank">模板留空会直接使用匹配到的整行标题。</string>
     <string name="txt_toc_rule_symbol_example_title">符号开头示例</string>
@@ -1182,11 +1189,11 @@
     <string name="txt_toc_help_step_three_title">第三步：检查命中提示</string>
     <string name="txt_toc_help_step_three_body">返回规则弹窗后，每个已运行的规则下方会显示命中行数。通常章节数量应大于 1，且不应该把正文中的大量普通行都识别为章节。</string>
     <string name="txt_toc_help_custom_title">自定义规则怎么写？</string>
-    <string name="txt_toc_help_custom_body">每行使用一个正则表达式，必须完整匹配这一行。先写能稳定找到章节的特征，再用 .* 接住后面的标题。例如：^第\\s*([0-9一二三四五六七八九十百千万]+)章\\s+.*$。</string>
+    <string name="txt_toc_help_custom_body" tools:ignore="TypographyDashes">每行使用一个正则表达式，必须完整匹配这一行。先写能稳定找到章节的特征，再用 .* 接住后面的标题。例如：^第\\s*([0-9一二三四五六七八九十百千万]+)章\\s+.*$。</string>
     <string name="txt_toc_help_template_title">标题模板和 $1 是什么？</string>
     <string name="txt_toc_help_template_body">正则中的括号会产生捕获组。$0 代表整行，$1 代表第一对括号匹配的内容，$2 代表第二对。模板留空时保留整行，例如正则捕获 12 后可写“第 $1 章”。</string>
     <string name="txt_toc_help_notes_title">卷和章节同时存在时</string>
-    <string name="txt_toc_help_notes_body">填写卷正则后，先判断卷，再判断章节。卷正则可以写 ^第\\s*[0-9一二三四五六七八九十百千万]+卷.*$；没有卷的 TXT 只填写章节正则即可。保存并应用后，目录和阅读位置会一起更新。</string>
+    <string name="txt_toc_help_notes_body" tools:ignore="TypographyDashes">填写卷正则后，先判断卷，再判断章节。卷正则可以写 ^第\\s*[0-9一二三四五六七八九十百千万]+卷.*$；没有卷的 TXT 只填写章节正则即可。保存并应用后，目录和阅读位置会一起更新。</string>
     <string name="txt_toc_help_compat_title">兼容规则是什么？</string>
     <string name="txt_toc_help_compat_body">兼容规则来自第三方阅读 App 的目录规则文件，随身书房 只使用其中的正则，并按整文件匹配的语义执行：每一行会连同上一行和下一行一起匹配，所以规则里的环视写法可以用，但反向引用仍不支持。规则里的脚本净化代码不会被保存也不会执行，只作为原始数据保留。随身书房 不提供任何书籍内容，也不提供在线内容获取服务；兼容规则只用于解析你自己有权访问的本地 TXT 文件。</string>
     <string name="txt_toc_compat_section_title">兼容规则（第三方阅读 App 格式）</string>
@@ -1461,7 +1468,7 @@
     <string name="pdf_annotation_pen">画笔</string>
     <string name="pdf_annotation_highlighter">荧光笔</string>
     <string name="pdf_annotation_eraser">橡皮擦</string>
-    <string name="widget_preview_progress" translatable="false">0%</string>
+    <string name="widget_preview_progress">0%</string>
     <string name="epub_navigation_preparing">正在准备章节</string>
     <string name="epub_navigation_loading">正在加载章节</string>
     <string name="epub_navigation_configuring">正在定位阅读位置</string>
