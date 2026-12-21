@@ -1492,4 +1492,23 @@
     <string name="log_center_title">雙日誌診斷中心</string>
     <string name="log_center_entry_desc">查看請求日誌與應用程式報錯，按策略保留並匯出 JSON / TXT / Markdown</string>
     <string name="about_license_attribution">含上游版權與 Apache-2.0 歸屬聲明</string>
+    <string name="oss_licenses_search_placeholder">搜尋依賴庫或協議</string>
+    <string name="oss_licenses_section_dependencies">開放原始碼依賴（%1$d）</string>
+    <string name="oss_licenses_section_external">附加署名與內置元件（%1$d）</string>
+    <string name="oss_licenses_result_count">找到 %1$d 項</string>
+    <string name="oss_licenses_empty_title">沒有符合的庫</string>
+    <string name="oss_licenses_empty_message">試試庫名、作者或授權關鍵字</string>
+    <string name="oss_licenses_version">版本</string>
+    <string name="oss_licenses_project">專案連結</string>
+    <string name="oss_licenses_author">作者</string>
+    <string name="oss_licenses_organization">組織</string>
+    <string name="oss_licenses_coordinate">座標</string>
+    <string name="oss_licenses_description">簡介</string>
+    <string name="oss_licenses_attribution">署名與修改說明</string>
+    <string name="oss_licenses_full_text">完整協議全文</string>
+    <string name="oss_licenses_no_text">未能內嵌完整協議文字，可開啟上方協議連結查看原文。</string>
+    <string name="oss_licenses_dictionary_note">完整授權、署名、來源、上游版本與修改說明隨詞庫包中的 licenses.txt 提供。</string>
+    <string name="oss_licenses_footer">依賴清單由 AboutLibraries 在編譯期自動產生；建構工具與測試依賴不包含在內。</string>
+    <string name="oss_licenses_no_license">未標註授權</string>
+    <string name="oss_licenses_no_dependencies">暫無可顯示的開放原始碼依賴清單</string>
 </resources>

@@ -1590,4 +1590,23 @@
     <string name="webdav_sync_reader_theme_deferred">当前阅读主题已保留。请在仍有原图片或字体文件的设备上重新同步。</string>
     <string name="tts_allow_concurrent_playback">允许与其他应用同时播放</string>
     <string name="about_license_attribution">含上游版权与 Apache-2.0 归属声明</string>
+    <string name="oss_licenses_search_placeholder">搜索依赖库或协议</string>
+    <string name="oss_licenses_section_dependencies">开源依赖（%1$d）</string>
+    <string name="oss_licenses_section_external">附加署名与内置组件（%1$d）</string>
+    <string name="oss_licenses_result_count">找到 %1$d 项</string>
+    <string name="oss_licenses_empty_title">没有匹配的库</string>
+    <string name="oss_licenses_empty_message">试试库名、作者或许可证关键词</string>
+    <string name="oss_licenses_version">版本</string>
+    <string name="oss_licenses_project">项目链接</string>
+    <string name="oss_licenses_author">作者</string>
+    <string name="oss_licenses_organization">组织</string>
+    <string name="oss_licenses_coordinate">坐标</string>
+    <string name="oss_licenses_description">简介</string>
+    <string name="oss_licenses_attribution">署名与修改说明</string>
+    <string name="oss_licenses_full_text">完整协议全文</string>
+    <string name="oss_licenses_no_text">未能内嵌完整协议文本，可打开上方协议链接查看原文。</string>
+    <string name="oss_licenses_dictionary_note">完整许可证、署名、来源、上游版本和修改说明随词库包中的 licenses.txt 提供。</string>
+    <string name="oss_licenses_footer">依赖清单由 AboutLibraries 在编译期自动生成；构建工具与测试依赖不包含在内。</string>
+    <string name="oss_licenses_no_license">未标注许可证</string>
+    <string name="oss_licenses_no_dependencies">暂无可显示的开源依赖清单</string>
 </resources>

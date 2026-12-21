@@ -232,6 +232,7 @@ class DetailActivity : ComponentActivity() {
                         "changelog" -> DetailPage(stringResource(R.string.title_changelog), onBack) {
                             ChangelogDetail()
                         }
+                        "licenses" -> app.shufang.reader.shufang.feature.licenses.OssLicensesDetail(onBack = onBack)
                         ReaderCustomization.CATEGORY -> ReaderCustomizationOverview(
                             onOpen = { target ->
                                 startActivity(

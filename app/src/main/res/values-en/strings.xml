@@ -1742,4 +1742,23 @@
     <string name="webdav_sync_reader_theme_deferred">Your reading theme was kept. Sync again from a device that still has the original images or fonts.</string>
     <string name="tts_allow_concurrent_playback">Allow playback with other apps</string>
     <string name="about_license_attribution">Includes upstream attribution under Apache-2.0</string>
+    <string name="oss_licenses_search_placeholder">Search libraries or licenses</string>
+    <string name="oss_licenses_section_dependencies">Open-source dependencies (%1$d)</string>
+    <string name="oss_licenses_section_external">Additional attributions and bundled components (%1$d)</string>
+    <string name="oss_licenses_result_count">%1$d results</string>
+    <string name="oss_licenses_empty_title">No matching libraries</string>
+    <string name="oss_licenses_empty_message">Try a library name, author, or license keyword</string>
+    <string name="oss_licenses_version">Version</string>
+    <string name="oss_licenses_project">Project</string>
+    <string name="oss_licenses_author">Authors</string>
+    <string name="oss_licenses_organization">Organization</string>
+    <string name="oss_licenses_coordinate">Coordinate</string>
+    <string name="oss_licenses_description">Description</string>
+    <string name="oss_licenses_attribution">Attribution and changes</string>
+    <string name="oss_licenses_full_text">Full license text</string>
+    <string name="oss_licenses_no_text">The full license text could not be embedded. Open the license link above to read it.</string>
+    <string name="oss_licenses_dictionary_note">Full license, attribution, source, upstream version, and change notes are included in licenses.txt inside each dictionary package.</string>
+    <string name="oss_licenses_footer">The dependency list is generated at compile time by AboutLibraries. Build tools and test dependencies are not included.</string>
+    <string name="oss_licenses_no_license">No license listed</string>
+    <string name="oss_licenses_no_dependencies">No open-source dependency list available yet</string>
 </resources>

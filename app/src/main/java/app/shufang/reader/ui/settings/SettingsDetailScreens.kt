@@ -2159,7 +2159,7 @@ fun BackupRestoreDetail(viewModel: SettingsViewModel) {
  * Modified by 随身书房 (2026-12-20): Apple「关于本机」极简风重做。
  * 顶部居中应用图标（R.mipmap.ic_launcher，随图标更新自动生效）+「随身书房」SemiBold 大标题 +
  * `v${BuildConfig.VERSION_NAME}` 副标题；下方为冷灰白底上的纯白圆角分组卡片（0.5dp 细线分割），
- * 提供 GitHub 开源仓库、更新日志、双日志诊断中心与开源许可（含 Lumi_Books Apache-2.0 归属声明）。
+ * 提供 GitHub 开源仓库、更新日志、双日志诊断中心与开源许可（AboutLibraries 自动依赖清单 + 外部署名，含 Lumi_Books Apache-2.0 归属声明）。
  */
 @Composable
 fun AboutDetail(viewModel: SettingsViewModel) {
@@ -2283,7 +2283,7 @@ fun AboutDetail(viewModel: SettingsViewModel) {
         LumiNavigationRow(
             title = stringResource(R.string.open_source_licenses),
             subtitle = stringResource(R.string.about_license_attribution),
-            onClick = { openDoc(context.getString(R.string.open_source_licenses), "licenses.html") }
+            onClick = { context.startActivity(DetailActivity.createIntent(context, "licenses")) }
         )
     }
 

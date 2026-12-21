@@ -7,6 +7,7 @@ plugins {
     id("com.google.dagger.hilt.android")
     id("com.google.devtools.ksp")
     id("androidx.baselineprofile")
+    id("com.mikepenz.aboutlibraries.plugin.android")
 }
 
 // Opt in without changing release's debuggability, R8 or resource shrinking.
@@ -208,6 +209,19 @@ kotlin {
     }
 }
 
+// M2：开源许可清单由 AboutLibraries 在编译期自动扫描运行时依赖并写入 res/raw/aboutlibraries.json。
+// 只引 aboutlibraries-core 数据模型（不引它自带的 MD3 UI），页面由 mochi-compose 冷白分组白卡自绘。
+aboutLibraries {
+    // 允许联网拉取 SPDX 标准协议全文（仅 SPDX，不调用 GitHub API 免限流影响）。
+    offlineMode.set(false)
+    collect {
+        // BOM / platform 不是实际代码库，不列入清单。
+        includePlatform.set(false)
+        // 不调用 GitHub API 查询远程仓库许可证，避免匿名 60 次/小时限流。
+        fetchRemoteLicense.set(false)
+    }
+}
+
 // Baseline Profile generation runs against the plugin-created nonMinifiedRelease variant.
 // It needs the benchmark receiver that skips onboarding and prepares fixtures; the variant
 // is never shipped. The plugin rewrites that build type's source set, so add per variant.
@@ -242,6 +256,9 @@ dependencies {
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.graphics:graphics-shapes:1.0.1")
+    // 开源许可清单核心数据模型（Apache-2.0；仅 core，不引其默认 MD3 UI）。
+    implementation("com.mikepenz:aboutlibraries-core:14.2.1")
+
     // UI 主力：mochi-compose 0.6.6（Apache-2.0）—— MochiTheme / iOS 外观 / Lucide 图标
     implementation("io.github.feice11:mochi-compose:0.6.6")
     implementation("io.github.feice11:mochi-icons:0.6.6")

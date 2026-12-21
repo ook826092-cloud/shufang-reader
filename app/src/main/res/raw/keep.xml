@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Modified by 随身书房 (2026-12-21): 保留 AboutLibraries 在编译期生成的依赖清单，避免资源压缩时被移除。 -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/aboutlibraries" />
