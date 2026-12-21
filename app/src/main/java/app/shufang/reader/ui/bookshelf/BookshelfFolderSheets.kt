@@ -1,12 +1,15 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.bookshelf
 
-import app.shufang.reader.ui.components.AppSheetHeader
-import app.shufang.reader.ui.icons.directionalIcon
-import app.shufang.reader.ui.icons.AppIcons
+// Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 文件夹新建 / 重命名 / 移动 / 重定位 / 动作面板
+// 全部改用 mochi-compose MochiSheet / MochiDialog（顶圆底方、grabber、弹簧吸附），不再使用 ModalBottomSheet / LiquidGlass 旧壳。
+// 列表统一 iOS 纯白分组卡 + 0.5dp 左缩进细线 + 44dp 热区。
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,61 +17,111 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.LibraryFolder
-import app.shufang.reader.ui.components.EditInputDialog
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassDialog
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassSurface
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.util.AuthorizedStorageManager
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import app.shufang.reader.ui.components.AppBottomSheet
-import app.shufang.reader.shufang.design.ShufangTheme
+import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetContent
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.basic.rememberMochiSheetState
+
+/**
+ * 统一的书架底部 Sheet：直接使用 mochi-compose 的 [MochiSheet]（顶圆底方、grabber、弹簧吸附、预测性返回）。
+ */
+@Composable
+internal fun BookshelfMochiSheet(
+    onDismiss: () -> Unit,
+    title: String,
+    subtitle: String? = null,
+    detents: List<MochiSheetDetent> = listOf(MochiSheetDetent.Medium, MochiSheetDetent.Large),
+    initial: MochiSheetDetent = detents.first(),
+    content: @Composable () -> Unit
+) {
+    val sheetState = rememberMochiSheetState(detents = detents, initial = initial)
+    LaunchedEffect(sheetState) { sheetState.show() }
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        MochiSheetHeader(
+            title = title,
+            navigationIcon = {
+                MochiBarIconButton(onClick = onDismiss) {
+                    ControlIcon(
+                        imageVector = AppIcons.X,
+                        contentDescription = stringResource(R.string.close),
+                        modifier = Modifier.size(18.dp),
+                        tint = AppColors.TextPrimary
+                    )
+                }
+            }
+        )
+        MochiSheetContent(modifier = Modifier.imePadding()) {
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    color = AppColors.TextSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(horizontal = 2.dp)
+                )
+            }
+            content()
+        }
+    }
+}
 
 @Composable
 internal fun FolderNameDialog(
@@ -79,8 +132,9 @@ internal fun FolderNameDialog(
     storageChoices: List<Pair<String, String?>> = emptyList(),
     onConfirmWithStorage: ((String, String?) -> Unit)? = null
 ) {
+    var name by remember(initialName) { mutableStateOf(initialName) }
     var selectedStorage by remember(storageChoices) { mutableStateOf(storageChoices.firstOrNull()?.second) }
-    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
     val resolvedStorageChoices by produceState(
         initialValue = storageChoices,
         key1 = storageChoices,
@@ -98,110 +152,125 @@ internal fun FolderNameDialog(
                     val fallbackName = uri.substringAfterLast('/').let(android.net.Uri::decode)
                         .substringAfterLast(':')
                         .ifBlank { uri }
-                    resources.getString(R.string.folder_storage_authorized, displayName ?: fallbackName) to uri
+                    context.getString(R.string.folder_storage_authorized, displayName ?: fallbackName) to uri
                 }
             }
         }
     }
-    LiquidGlassDialog(
+    val trimmedName = name.trim()
+    MochiDialog(
+        visible = true,
         onDismissRequest = onDismiss,
-        backgroundScrimColor = Color.Transparent,
-        fallbackBlurRadius = 18.dp,
-        modifier = Modifier
-            .fillMaxWidth()
-            .widthIn(max = 520.dp),
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        EditInputDialog(
-            title = title,
-            fields = listOf(
-                Triple(
-                    stringResource(R.string.folder_name),
-                    stringResource(R.string.folder_name_hint),
-                    initialName
-                )
+        title = title,
+        actions = persistentListOf(
+            MochiDialogAction(
+                label = stringResource(R.string.cancel),
+                role = MochiDialogActionRole.Cancel,
+                onClick = onDismiss
             ),
-            onBack = onDismiss,
-            onConfirm = { values ->
-                val name = values.firstOrNull().orEmpty()
-                if (onConfirmWithStorage != null) onConfirmWithStorage(name, selectedStorage)
-                else onConfirm(name)
-            }
-        ) {
-            if (storageChoices.isNotEmpty()) {
-                Spacer(Modifier.height(24.dp))
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(R.string.folder_storage_section_title),
-                        color = AppColors.TextSecondary,
-                        fontSize = AppType.Caption,
-                        modifier = Modifier.padding(bottom = AppSpace.sm)
-                    )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(AppRoundedCornerShape(16.dp))
-                            .background(AppColors.BgGray)
-                            .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(16.dp))
-                    ) {
-                        Column(Modifier.padding(vertical = 4.dp)) {
-                            resolvedStorageChoices.forEach { (label, uri) ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .selectable(
-                                            selected = selectedStorage == uri,
-                                            role = Role.RadioButton,
-                                            onClick = { selectedStorage = uri }
-                                        )
-                                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.Top
-                                ) {
-                                    app.shufang.reader.ui.components.ShufangRadio(
-                                        selected = selectedStorage == uri,
-                                        onClick = null,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                    Spacer(Modifier.width(12.dp))
-                                    Column(
-                                        modifier = Modifier.weight(1f),
-                                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            color = AppColors.TextPrimary,
-                                            fontSize = AppType.BodySmall,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                        Text(
-                                            text = stringResource(
-                                                if (uri.isNullOrBlank()) {
-                                                    R.string.folder_storage_virtual_description
-                                                } else {
-                                                    R.string.folder_storage_authorized_description
-                                                }
-                                            ),
-                                            color = AppColors.TextSecondary,
-                                            fontSize = AppType.Caption,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                            }
-                        }
+            MochiDialogAction(
+                label = stringResource(R.string.confirm),
+                role = MochiDialogActionRole.Primary,
+                enabled = trimmedName.isNotEmpty(),
+                onClick = {
+                    if (onConfirmWithStorage != null) {
+                        onConfirmWithStorage(trimmedName, selectedStorage)
+                    } else {
+                        onConfirm(trimmedName)
                     }
+                }
+            )
+        )
+    ) {
+        MochiTextField(
+            value = name,
+            onValueChange = { name = it },
+            placeholder = stringResource(R.string.folder_name_hint),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (storageChoices.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                text = stringResource(R.string.folder_storage_section_title),
+                color = AppColors.TextSecondary,
+                fontSize = 13.sp,
+                modifier = Modifier.padding(bottom = 6.dp)
+            )
+            ShelfGroupCard {
+                resolvedStorageChoices.forEachIndexed { index, (label, uri) ->
+                    if (index > 0) ShelfHairline(startInset = 44.dp)
+                    StorageChoiceRow(
+                        label = label,
+                        description = stringResource(
+                            if (uri.isNullOrBlank()) {
+                                R.string.folder_storage_virtual_description
+                            } else {
+                                R.string.folder_storage_authorized_description
+                            }
+                        ),
+                        selected = selectedStorage == uri,
+                        onClick = { selectedStorage = uri }
+                    )
                 }
             }
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun StorageChoiceRow(
+    label: String,
+    description: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectable(
+                selected = selected,
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(22.dp)
+                .clip(CircleShape)
+                .border(1.5.dp, if (selected) AppColors.Accent else AppColors.TextSecondary.copy(alpha = 0.55f), CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) {
+                Box(Modifier.size(11.dp).clip(CircleShape).background(AppColors.Accent, CircleShape))
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = label,
+                color = AppColors.TextPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = description,
+                color = AppColors.TextSecondary,
+                fontSize = 12.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+    }
+}
+
 @Composable
 internal fun FolderActionsSheet(
     folder: LibraryFolder,
@@ -212,68 +281,48 @@ internal fun FolderActionsSheet(
     onMove: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val content: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 520.dp)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(start = AppSpace.lg, end = AppSpace.lg, top = AppSpace.md, bottom = AppSpace.lg)
-        ) {
-            AppSheetHeader(title = folder.name, onClose = onDismiss)
-            Text(
-                text = stringResource(R.string.bookshelf_custom_categories),
-                color = AppColors.TextSecondary,
-                fontSize = AppType.Caption
+    BookshelfMochiSheet(
+        onDismiss = onDismiss,
+        title = folder.name,
+        subtitle = stringResource(R.string.bookshelf_custom_categories)
+    ) {
+        ShelfGroupCard {
+            FolderActionRow(
+                icon = AppIcons.PencilSimple,
+                title = stringResource(R.string.rename_folder),
+                onClick = onRename
             )
-            Spacer(Modifier.height(AppSpace.md))
-            // M2 UI 小尾巴：动作列表收进一张冷灰白圆角卡 + 0.5dp 细分隔线（iOS 分组列表）。
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(AppRoundedCornerShape(18.dp))
-                    .background(AppColors.BgGray)
-            ) {
+            ShelfHairline(startInset = 50.dp)
+            FolderActionRow(
+                icon = AppIcons.Image,
+                title = stringResource(
+                    if (folder.coverPath == null) R.string.set_folder_cover else R.string.change_folder_cover
+                ),
+                onClick = onSetCover
+            )
+            if (folder.coverPath != null) {
+                ShelfHairline(startInset = 50.dp)
                 FolderActionRow(
-                    icon = AppIcons.PencilSimple,
-                    title = stringResource(R.string.rename_folder),
-                    onClick = onRename
-                )
-                FolderActionDivider()
-                FolderActionRow(
-                    icon = AppIcons.Image,
-                    title = stringResource(
-                        if (folder.coverPath == null) R.string.set_folder_cover else R.string.change_folder_cover
-                    ),
-                    onClick = onSetCover
-                )
-                if (folder.coverPath != null) {
-                    FolderActionDivider()
-                    FolderActionRow(
-                        icon = AppIcons.ImageBroken,
-                        title = stringResource(R.string.remove_folder_cover),
-                        onClick = onRemoveCover
-                    )
-                }
-                FolderActionDivider()
-                FolderActionRow(
-                    icon = AppIcons.FolderSimple,
-                    title = stringResource(R.string.move_folder),
-                    onClick = onMove
-                )
-                FolderActionDivider()
-                FolderActionRow(
-                    icon = AppIcons.Trash,
-                    title = stringResource(R.string.delete_folder),
-                    tint = AppColors.Destructive,
-                    onClick = onDelete
+                    icon = AppIcons.ImageBroken,
+                    title = stringResource(R.string.remove_folder_cover),
+                    onClick = onRemoveCover
                 )
             }
+            ShelfHairline(startInset = 50.dp)
+            FolderActionRow(
+                icon = AppIcons.FolderSimple,
+                title = stringResource(R.string.move_folder),
+                onClick = onMove
+            )
+            ShelfHairline(startInset = 50.dp)
+            FolderActionRow(
+                icon = AppIcons.Trash,
+                title = stringResource(R.string.delete_folder),
+                tint = AppColors.Destructive,
+                onClick = onDelete
+            )
         }
     }
-
-    AppBottomSheet(onDismissRequest = onDismiss) { content() }
 }
 
 @Composable
@@ -283,37 +332,32 @@ private fun FolderActionRow(
     tint: Color = AppColors.Accent,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(52.dp)
-            .clickable(onClick = onClick)
+            .heightIn(min = 52.dp)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .shelfPress(interactionSource, pressedScale = 0.985f, label = "folderActionRow")
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        ControlIcon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = tint)
         Spacer(Modifier.width(14.dp))
         Text(
             text = title,
             color = if (tint == AppColors.Destructive) tint else AppColors.TextPrimary,
-            fontSize = AppType.Subhead,
-            fontWeight = FontWeight.Medium
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Normal
         )
     }
 }
 
-@Composable
-private fun FolderActionDivider() {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 50.dp)
-            .height(0.5.dp)
-            .background(AppColors.Divider)
-    )
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FolderMoveSheet(
     folders: List<LibraryFolder>,
@@ -323,7 +367,6 @@ internal fun FolderMoveSheet(
     onCreateFolder: (String, String?) -> Unit,
     onMove: (String?) -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     var browseFolderId by remember { mutableStateOf<String?>(null) }
     var showCreateDialog by remember { mutableStateOf(false) }
     val currentChildren = remember(folders, browseFolderId) {
@@ -331,101 +374,52 @@ internal fun FolderMoveSheet(
     }
     val currentPath = remember(folders, browseFolderId) { folderPath(folders, browseFolderId) }
 
-    val content: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 520.dp)
-                .fillMaxWidth()
-                .heightIn(max = app.shufang.reader.ui.components.appSheetMaxHeight())
-                .imePadding()
-                .navigationBarsPadding()
-                .padding(horizontal = AppSpace.lg, vertical = AppSpace.md)
-        ) {
-            AppSheetHeader(title = stringResource(R.string.move_books), onClose = onDismiss)
-            Text(
-                        text = stringResource(R.string.selected_books_count, selectedBookCount),
-                        color = AppColors.TextSecondary,
-                        fontSize = AppType.Caption
-                    )
-
-            Spacer(Modifier.height(AppSpace.md))
-            FolderBreadcrumb(
-                path = currentPath,
-                onRootClick = { browseFolderId = null },
-                onFolderClick = { browseFolderId = it.id }
+    BookshelfMochiSheet(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.move_books),
+        subtitle = stringResource(R.string.selected_books_count, selectedBookCount),
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    ) {
+        FolderBreadcrumb(
+            path = currentPath,
+            onRootClick = { browseFolderId = null },
+            onFolderClick = { browseFolderId = it.id }
+        )
+        ShelfGroupCard {
+            FolderActionRow(
+                icon = AppIcons.FolderPlus,
+                title = stringResource(R.string.new_category_folder),
+                tint = AppColors.Accent,
+                onClick = { showCreateDialog = true }
             )
-            Spacer(Modifier.height(AppSpace.md))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .clip(AppRoundedCornerShape(16.dp))
-                    .background(AppColors.BgGray)
-                    .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(16.dp))
-                    .clickable { showCreateDialog = true }
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(AppIcons.FolderPlus, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.new_category_folder),
-                    color = AppColors.TextPrimary,
-                    fontSize = AppType.Subhead,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            Spacer(Modifier.height(AppSpace.sm))
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(vertical = AppSpace.sm),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (currentChildren.isEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.no_subfolders),
-                            color = AppColors.TextSecondary,
-                            fontSize = AppType.BodySmall,
-                            modifier = Modifier.padding(vertical = AppSpace.lg)
-                        )
-                    }
+        }
+        FolderDestinationList(
+            folders = currentChildren,
+            emptyText = stringResource(R.string.no_subfolders),
+            onFolderClick = { browseFolderId = it.id }
+        )
+        MochiButton(
+            onClick = { onMove(browseFolderId) },
+            enabled = browseFolderId != sourceFolderId,
+            style = MochiButtonStyle.Filled,
+            modifier = Modifier.fillMaxWidth(),
+            minHeight = 52.dp
+        ) {
+            Text(
+                text = if (browseFolderId == null) {
+                    stringResource(R.string.move_to_library_root)
                 } else {
-                    items(currentChildren, key = { it.id }) { folder ->
-                        FolderDestinationRow(folder = folder) { browseFolderId = folder.id }
-                    }
-                }
-            }
-
-            MochiButton(
-                onClick = { onMove(browseFolderId) },
-                enabled = browseFolderId != sourceFolderId,
-                style = MochiButtonStyle.Filled,
-                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-                minHeight = 52.dp
-            ) {
-                Text(
-                    text = if (browseFolderId == null) {
-                        stringResource(R.string.move_to_library_root)
-                    } else {
-                        stringResource(R.string.move_to_here)
-                    },
-                    color = ShufangTheme.colors.onPillButton,
-                    fontSize = AppType.Subhead,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
-            }
+                    stringResource(R.string.move_to_here)
+                },
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
-
-    AppBottomSheet(onDismissRequest = onDismiss) { content() }
 
     if (showCreateDialog) {
         FolderNameDialog(
@@ -439,7 +433,6 @@ internal fun FolderMoveSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FolderRelocationSheet(
     folders: List<LibraryFolder>,
@@ -448,7 +441,6 @@ internal fun FolderRelocationSheet(
     onCreateFolder: (String, String?) -> Unit,
     onMove: (String?) -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val hiddenFolderIds = remember(folders, sourceFolder.id) {
         descendantFolderIds(folders, sourceFolder.id)
     }
@@ -466,103 +458,52 @@ internal fun FolderRelocationSheet(
         folderPath(availableFolders, browseFolderId)
     }
 
-    val content: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier
-                .widthIn(max = 520.dp)
-                .fillMaxWidth()
-                .heightIn(max = app.shufang.reader.ui.components.appSheetMaxHeight())
-                .imePadding()
-                .navigationBarsPadding()
-                .padding(horizontal = AppSpace.lg, vertical = AppSpace.md)
-        ) {
-            AppSheetHeader(title = stringResource(R.string.move_folder), onClose = onDismiss)
-            Text(
-                        text = sourceFolder.name,
-                        color = AppColors.TextSecondary,
-                        fontSize = AppType.Caption,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-
-            Spacer(Modifier.height(AppSpace.md))
-            FolderBreadcrumb(
-                path = currentPath,
-                onRootClick = { browseFolderId = null },
-                onFolderClick = { browseFolderId = it.id }
+    BookshelfMochiSheet(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.move_folder),
+        subtitle = sourceFolder.name,
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    ) {
+        FolderBreadcrumb(
+            path = currentPath,
+            onRootClick = { browseFolderId = null },
+            onFolderClick = { browseFolderId = it.id }
+        )
+        ShelfGroupCard {
+            FolderActionRow(
+                icon = AppIcons.FolderPlus,
+                title = stringResource(R.string.new_category_folder),
+                tint = AppColors.Accent,
+                onClick = { showCreateDialog = true }
             )
-            Spacer(Modifier.height(AppSpace.md))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp)
-                    .clip(AppRoundedCornerShape(16.dp))
-                    .background(AppColors.BgGray)
-                    .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(16.dp))
-                    .clickable { showCreateDialog = true }
-                    .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(AppIcons.FolderPlus, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.new_category_folder),
-                    color = AppColors.TextPrimary,
-                    fontSize = AppType.Subhead,
-                    fontWeight = FontWeight.Medium
-                )
-            }
-
-            Spacer(Modifier.height(AppSpace.sm))
-            LazyColumn(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentPadding = PaddingValues(vertical = AppSpace.sm),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                if (currentChildren.isEmpty()) {
-                    item {
-                        Text(
-                            text = stringResource(R.string.no_subfolders),
-                            color = AppColors.TextSecondary,
-                            fontSize = AppType.BodySmall,
-                            modifier = Modifier.padding(vertical = AppSpace.lg)
-                        )
-                    }
+        }
+        FolderDestinationList(
+            folders = currentChildren,
+            emptyText = stringResource(R.string.no_subfolders),
+            onFolderClick = { browseFolderId = it.id }
+        )
+        MochiButton(
+            onClick = { onMove(browseFolderId) },
+            enabled = browseFolderId != sourceFolder.parentId,
+            style = MochiButtonStyle.Filled,
+            modifier = Modifier.fillMaxWidth(),
+            minHeight = 52.dp
+        ) {
+            Text(
+                text = if (browseFolderId == null) {
+                    stringResource(R.string.move_to_library_root)
                 } else {
-                    items(currentChildren, key = { it.id }) { folder ->
-                        FolderDestinationRow(folder = folder) { browseFolderId = folder.id }
-                    }
-                }
-            }
-
-            MochiButton(
-                onClick = { onMove(browseFolderId) },
-                enabled = browseFolderId != sourceFolder.parentId,
-                style = MochiButtonStyle.Filled,
-                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-                minHeight = 52.dp
-            ) {
-                Text(
-                    text = if (browseFolderId == null) {
-                        stringResource(R.string.move_to_library_root)
-                    } else {
-                        stringResource(R.string.move_to_here)
-                    },
-                    color = ShufangTheme.colors.onPillButton,
-                    fontSize = AppType.Subhead,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
-            }
+                    stringResource(R.string.move_to_here)
+                },
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
-
-    AppBottomSheet(onDismissRequest = onDismiss) { content() }
 
     if (showCreateDialog) {
         FolderNameDialog(
@@ -577,6 +518,43 @@ internal fun FolderRelocationSheet(
 }
 
 @Composable
+private fun FolderDestinationList(
+    folders: List<LibraryFolder>,
+    emptyText: String,
+    onFolderClick: (LibraryFolder) -> Unit
+) {
+    val shape = AppRoundedCornerShape(16.dp)
+    if (folders.isEmpty()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clip(shape)
+                .background(AppColors.CardBg, shape)
+                .padding(horizontal = 16.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(text = emptyText, color = AppColors.TextSecondary, fontSize = 15.sp)
+        }
+    } else {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp),
+            contentPadding = PaddingValues(vertical = 0.dp)
+        ) {
+            itemsIndexed(folders, key = { _, folder -> folder.id }) { index, folder ->
+                FolderDestinationRow(
+                    folder = folder,
+                    isFirst = index == 0,
+                    isLast = index == folders.lastIndex,
+                    showDivider = index < folders.lastIndex,
+                    onClick = { onFolderClick(folder) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
 internal fun FolderBreadcrumb(
     path: List<LibraryFolder>,
     onRootClick: () -> Unit,
@@ -584,54 +562,59 @@ internal fun FolderBreadcrumb(
     modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 40.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = stringResource(R.string.bookshelf_title),
             color = AppColors.Accent,
-            fontSize = AppType.BodySmall,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = onRootClick
-            )
+            modifier = Modifier
+                .clip(AppRoundedCornerShape(8.dp))
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onRootClick
+                )
+                .padding(vertical = 8.dp, horizontal = 4.dp)
         )
         path.forEachIndexed { index, folder ->
-            Icon(
-                imageVector = directionalIcon(AppIcons.CaretRight, AppIcons.CaretLeft),
+            ControlIcon(
+                imageVector = AppIcons.CaretRight,
                 contentDescription = null,
-                tint = AppColors.TextSecondary,
-                modifier = Modifier.size(18.dp)
+                tint = AppColors.TextSecondary.copy(alpha = 0.7f),
+                modifier = Modifier.size(16.dp)
             )
             Row(
                 modifier = Modifier
                     .then(if (index == path.lastIndex) Modifier.weight(1f, fill = false) else Modifier)
+                    .clip(AppRoundedCornerShape(8.dp))
                     .clickable(
                         enabled = index != path.lastIndex,
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() }
-                    ) { onFolderClick(folder) },
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { onFolderClick(folder) }
+                    .padding(vertical = 8.dp, horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = folder.name,
                     color = if (index == path.lastIndex) AppColors.TextPrimary else AppColors.Accent,
-                    fontSize = AppType.BodySmall,
+                    fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
                 if (folder.storageDocumentUri != null) {
-                    Icon(
+                    ControlIcon(
                         imageVector = AppIcons.Link,
                         contentDescription = stringResource(R.string.folder_storage_linked),
-                        tint = if (folder.storageMissing) AppColors.Destructive else AppColors.Accent,
-                        modifier = Modifier
-                            .padding(start = 3.dp)
-                            .size(14.dp)
+                        modifier = Modifier.padding(start = 3.dp).size(14.dp),
+                        tint = if (folder.storageMissing) AppColors.Destructive else AppColors.TextSecondary
                     )
                 }
             }
@@ -640,47 +623,78 @@ internal fun FolderBreadcrumb(
 }
 
 @Composable
-private fun FolderDestinationRow(folder: LibraryFolder, onClick: () -> Unit) {
-    Row(
+private fun FolderDestinationRow(
+    folder: LibraryFolder,
+    isFirst: Boolean,
+    isLast: Boolean,
+    showDivider: Boolean,
+    onClick: () -> Unit
+) {
+    val shape = AppRoundedCornerShape(
+        topStart = if (isFirst) 16.dp else 0.dp,
+        topEnd = if (isFirst) 16.dp else 0.dp,
+        bottomStart = if (isLast) 16.dp else 0.dp,
+        bottomEnd = if (isLast) 16.dp else 0.dp
+    )
+    val interactionSource = remember { MutableInteractionSource() }
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .clip(AppRoundedCornerShape(16.dp))
-            .background(AppColors.CardBg)
-            .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .clip(shape)
+            .background(AppColors.CardBg, shape)
     ) {
-            Icon(AppIcons.Folder, null, tint = AppColors.Accent)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    role = Role.Button,
+                    onClick = onClick
+                )
+                .shelfPress(interactionSource, pressedScale = 0.985f, label = "folderDestinationRow")
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ControlIcon(AppIcons.Folder, contentDescription = null, modifier = Modifier.size(20.dp), tint = AppColors.Accent)
             Spacer(Modifier.width(12.dp))
             Text(
                 text = folder.name,
                 color = AppColors.TextPrimary,
-                fontSize = AppType.Body,
-                fontWeight = FontWeight.Medium,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
             if (folder.storageDocumentUri != null) {
-                Icon(
+                ControlIcon(
                     imageVector = AppIcons.Link,
                     contentDescription = stringResource(R.string.folder_storage_linked),
-                    tint = if (folder.storageMissing) AppColors.Destructive else AppColors.Accent,
-                    modifier = Modifier
-                        .padding(start = 4.dp)
-                        .size(15.dp)
+                    modifier = Modifier.padding(start = 4.dp).size(15.dp),
+                    tint = if (folder.storageMissing) AppColors.Destructive else AppColors.TextSecondary
                 )
             }
             if (folder.storageMissing) {
+                Spacer(Modifier.width(6.dp))
                 Text(
                     text = stringResource(R.string.folder_storage_missing),
                     color = AppColors.Destructive,
-                    fontSize = AppType.Caption,
+                    fontSize = 12.sp,
                     maxLines = 1
                 )
             }
-        Icon(directionalIcon(AppIcons.CaretRight, AppIcons.CaretLeft), null, tint = AppColors.TextSecondary, modifier = Modifier.size(18.dp))
-}
+            Spacer(Modifier.width(6.dp))
+            ControlIcon(
+                imageVector = AppIcons.CaretRight,
+                contentDescription = null,
+                tint = AppColors.TextSecondary.copy(alpha = 0.7f),
+                modifier = Modifier.size(16.dp)
+            )
+        }
+        if (showDivider) {
+            ShelfHairline(startInset = 48.dp)
+        }
+    }
 }

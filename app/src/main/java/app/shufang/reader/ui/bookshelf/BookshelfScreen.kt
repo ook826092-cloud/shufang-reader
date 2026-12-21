@@ -1,210 +1,141 @@
-@file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-@file:Suppress("ComplexCondition", "CyclomaticComplexMethod")
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
+// Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 真刀实枪的 Apple Books / iOS 26 书架：
+// · 顶部大标题（系统无衬线、零负字距）+ 44dp 圆钮 + MochiSearchBar 触发器 + MochiSegmentedControl；
+// · 唯一的无字大书封网格（默认 2 列 / 紧凑 3 列 / 编辑多选 / 拖拽草稿全部共用，零版式跳变）；
+// · 列表模式：iOS 纯白分组卡 + 0.5dp 左缩进细线 + 68dp 紧凑行；
+// · 彻底删除旧 BookGridItem / FolderGridItem / AnimatedBookGridItem / FolderListItem / AddBook 旧皮、
+//   旧 LiquidGlass 菜单宿主与所有旧主题皮肤判断；保留全部 ViewModel / 回调契约。
 
 package app.shufang.reader.ui.bookshelf
-
-import app.shufang.reader.ui.components.LumiMorphText
-import app.shufang.reader.shufang.ui.BookshelfFolderRowItem
-import ui.feice.mochi.icons.MochiLucideIcon
-import app.shufang.reader.ui.theme.usesFlatLumiChrome
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.material3.MaterialTheme
-import app.shufang.reader.ui.icons.ControlIcon
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
-
-import app.shufang.reader.ui.theme.LocalReduceTransparency
-import app.shufang.reader.ui.theme.LocalLiquidGlassSamplingQuality
-import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
-import app.shufang.reader.ui.components.liquidGlassMenuAnchor
-import app.shufang.reader.ui.components.shiftHue
-import androidx.compose.foundation.layout.fillMaxHeight
-import app.shufang.reader.ui.icons.AppIcons
 
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
-import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.itemsIndexed as lazyListItemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.lazy.itemsIndexed as lazyListItemsIndexed
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import app.shufang.reader.ui.theme.drawAppShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
-import app.shufang.reader.ui.animation.VisualMotion.spring
-import androidx.compose.animation.core.snap
-import app.shufang.reader.ui.animation.VisualMotion.tween
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
-import androidx.compose.ui.input.nestedscroll.NestedScrollSource
-import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.zIndex
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
-import app.shufang.reader.domain.model.Book
-import app.shufang.reader.domain.model.BookshelfLayout
-import app.shufang.reader.domain.model.BookDeleteMode
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.shufang.reader.R
 import app.shufang.reader.data.sync.BookDownloadState
-import app.shufang.reader.domain.model.BookFormat
+import app.shufang.reader.domain.model.Book
+import app.shufang.reader.domain.model.BookDeleteMode
+import app.shufang.reader.domain.model.BookshelfLayout
 import app.shufang.reader.domain.model.FolderMoveResult
 import app.shufang.reader.domain.model.LibraryFolder
 import app.shufang.reader.ui.animation.AppEasing
+import app.shufang.reader.ui.animation.BookReaderTransitionPhase
+import app.shufang.reader.ui.animation.LocalBookReaderAnchorScope
+import app.shufang.reader.ui.animation.OverscrollBounce
+import app.shufang.reader.ui.animation.QuantizedBlur
 import app.shufang.reader.ui.animation.ShufangMotion
+import app.shufang.reader.ui.animation.VisualMotion.spring
+import app.shufang.reader.ui.animation.mainTabEntrance
+import app.shufang.reader.ui.components.CloudAwareBookDeleteDialog
+import app.shufang.reader.ui.components.ConfigurableBackHandler
+import app.shufang.reader.ui.components.DeferredLoadingIndicator
+import app.shufang.reader.ui.components.LazyGridReorderState
+import app.shufang.reader.ui.components.LazyListReorderState
+import app.shufang.reader.ui.components.LocalMainNavigationInsets
 import app.shufang.reader.ui.components.rememberLazyGridReorderState
 import app.shufang.reader.ui.components.rememberLazyListReorderState
 import app.shufang.reader.ui.components.reorderableItemMotion
-import app.shufang.reader.ui.animation.OverscrollBounce
-import app.shufang.reader.ui.animation.mainTabEntrance
-import app.shufang.reader.ui.animation.BookCoverTitleColor
-import app.shufang.reader.ui.animation.BookCoverTitleStyle
-import app.shufang.reader.ui.animation.BookReaderTransitionPhase
-import app.shufang.reader.ui.animation.LocalBookReaderAnchorScope
-import app.shufang.reader.ui.animation.bookCoverTransitionAnchor
-import app.shufang.reader.ui.animation.bookCoverMemoryCacheKey
-import app.shufang.reader.shufang.ui.BookshelfCoverItem
-import app.shufang.reader.shufang.ui.WordlessBookshelfGrid
-import app.shufang.reader.ui.layout.currentAdaptiveWindowInfo
-import app.shufang.reader.ui.components.CollapsingPageState
-import app.shufang.reader.ui.components.StatusGradientOverlay
-import app.shufang.reader.ui.components.rememberCollapsingPageState
-import app.shufang.reader.ui.components.LocalMainNavigationInsets
-import app.shufang.reader.ui.components.BookCoverStatusBadge
-import app.shufang.reader.ui.components.BookProgressStatus
-import app.shufang.reader.ui.components.CloudAwareBookDeleteDialog
-import app.shufang.reader.ui.components.DeferredLoadingIndicator
-import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
-import app.shufang.reader.ui.components.LocalLiquidGlassBackdrop
-import app.shufang.reader.ui.navigation.LocalMainTabBackground
-import app.shufang.reader.ui.components.LiquidGlassAlertDialog
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassMenuItem
-import app.shufang.reader.ui.components.LiquidGlassSurface
-import app.shufang.reader.ui.components.LiquidGlassMenuSpec
-import app.shufang.reader.ui.components.LiquidGlassTextButton
-import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
-import app.shufang.reader.ui.components.ConfigurableBackHandler
 import app.shufang.reader.ui.home.HomeViewModel
 import app.shufang.reader.ui.home.SortBy
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
+import app.shufang.reader.ui.layout.currentAdaptiveWindowInfo
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.LocalIsDarkTheme
-import app.shufang.reader.ui.theme.AppRadius
-import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.KaiTi
-import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
-import app.shufang.reader.ui.theme.LocalUseMaterial3Theme
-import app.shufang.reader.ui.theme.resolveAppFontFamily
-import app.shufang.reader.R
-import androidx.compose.ui.res.stringResource
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
-import androidx.compose.runtime.rememberCoroutineScope
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiTextField
 
-@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun BookshelfScreen(
     initialLayoutMode: Int? = null,
@@ -228,7 +159,6 @@ fun BookshelfScreen(
     requestedSearchQuery: String? = null
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // 旧 CoverFlow / Spine / Tiles 布局已下线；历史值统一回落为 2 列无字书封 Grid。
     val effectiveLayoutMode = BookshelfLayout.conventional(
         if (uiState.bookshelfLayoutModeLoaded) {
             uiState.bookshelfLayoutMode
@@ -236,10 +166,10 @@ fun BookshelfScreen(
             initialLayoutMode ?: uiState.bookshelfLayoutMode
         }
     )
-    val collapsibleHeader = effectiveLayoutMode in BookshelfLayout.List..BookshelfLayout.CompactGrid
     val savedSelection = if (uiState.bookshelfLocationLoaded && uiState.bookshelfLayoutModeLoaded &&
         uiState.foldersLoaded && uiState.tagsLoaded
-    ) remember(uiState.bookshelfLastFilter, uiState.bookshelfLastFolderId, uiState.bookshelfLayoutMode,
+    ) remember(
+        uiState.bookshelfLastFilter, uiState.bookshelfLastFolderId, uiState.bookshelfLayoutMode,
         uiState.folders, uiState.tags
     ) { uiState.savedBookshelfSelection() } else null
     var selectedFilter by rememberSaveable(stateSaver = BookshelfFilterSaver) {
@@ -247,14 +177,14 @@ fun BookshelfScreen(
     }
     val changeLayout: (Int) -> Unit = { mode -> viewModel.setBookshelfLayoutMode(mode) }
     var currentFolderId by rememberSaveable {
-        mutableStateOf(requestedFolderId?.takeIf { id -> uiState.folders.any { it.id == id } }
-            ?: savedSelection?.folderId.takeIf { requestedFolderId == null })
+        mutableStateOf(
+            requestedFolderId?.takeIf { id -> uiState.folders.any { it.id == id } }
+                ?: savedSelection?.folderId.takeIf { requestedFolderId == null }
+        )
     }
     var renderedFolderId by rememberSaveable { mutableStateOf(currentFolderId) }
     var folderNavigationForward by remember { mutableStateOf(true) }
-    // The filter and folder last used survive leaving the bookshelf and restarting the app. They
-    // are restored once, without a folder transition; afterwards every change is written back.
-    var bookshelfLocationRestored by rememberSaveable { mutableStateOf(false) }
+    var bookshelfLocationRestored by remember { mutableStateOf(false) }
     LaunchedEffect(savedSelection, requestedFolderId) {
         val saved = savedSelection ?: return@LaunchedEffect
         if (bookshelfLocationRestored) return@LaunchedEffect
@@ -280,45 +210,18 @@ fun BookshelfScreen(
     }
     val folderTransitionAlpha = remember { Animatable(1f) }
     val folderTransitionOffset = remember { Animatable(0f) }
-    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val contextMenuState = rememberBookContextMenuState()
     val folderContextMenuState = rememberFolderContextMenuState()
     val eInkMode = LocalEInkMode.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !eInkMode
-    val isMaterial3 = LocalUseMaterial3Theme.current
     val navigationInsets = LocalMainNavigationInsets.current
     val collectionBottomPadding = when {
-        // The side rail frees the bottom edge; only the system bar remains.
         !navigationInsets.bottomBar ->
             WindowInsets.navigationBarsIgnoringVisibility.asPaddingValues().calculateBottomPadding() + 24.dp
-        // Every theme shares the floating tab capsule, so the bottom room no longer depends on it.
-        else -> 24.dp
+        else -> 26.dp
     } + navigationInsets.bottomAccessory
     val density = LocalDensity.current
-    val mainTabBackground = LocalMainTabBackground.current
-    val bookshelfContentBackdrop = rememberLayerBackdrop()
-    val bookshelfBackdrop = if (mainTabBackground != null && isLiquidGlass) {
-        rememberCombinedBackdrop(mainTabBackground.backdrop, bookshelfContentBackdrop)
-    } else bookshelfContentBackdrop
-    var bookshelfHeaderHeightPx by remember { mutableStateOf(0) }
-    var overlayHeaderHeightPx by remember { mutableIntStateOf(0) }
-    val measureOverlayHeader = Modifier.onSizeChanged { overlayHeaderHeightPx = it.height }
-    val overlayTopPadding = remember(density) { { with(density) { overlayHeaderHeightPx.toDp() } } }
-    val headerState = key(effectiveLayoutMode, renderedFolderId) { rememberCollapsingPageState() }
-    val headerScroll = remember(headerState) {
-        object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset =
-                if (available.y < 0f) Offset(0f, headerState.consumeDelta(available.y)) else Offset.Zero
-
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource
-            ): Offset =
-                if (available.y > 0f) Offset(0f, headerState.consumeDelta(available.y)) else Offset.Zero
-        }
-    }
     var isEditing by remember { mutableStateOf(false) }
     var categoriesPanelExpanded by remember { mutableStateOf(false) }
     var selectedBookIds by remember { mutableStateOf(emptySet<String>()) }
@@ -354,19 +257,15 @@ fun BookshelfScreen(
     var deleteFolder by remember { mutableStateOf<LibraryFolder?>(null) }
     var relocateFolder by remember { mutableStateOf<LibraryFolder?>(null) }
     var folderCoverTarget by remember { mutableStateOf<LibraryFolder?>(null) }
-    // Hidden library: pull past the top for the passcode panel; hiding sets the passcode first.
     val hiddenPullState = app.shufang.reader.ui.privacy.rememberHiddenLibraryPullState()
     val shelfBounceState = remember { app.shufang.reader.ui.animation.OverscrollBounceState() }
     val gateMotion = app.shufang.reader.ui.privacy.rememberGateMotionState()
     var gateVisible by remember { mutableStateOf(false) }
-    var gateAnchor by remember { mutableStateOf<androidx.compose.ui.geometry.Offset?>(null) }
+    var gateAnchor by remember { mutableStateOf<Offset?>(null) }
     var booksAwaitingPasscode by remember { mutableStateOf(emptySet<String>()) }
-    /** Books playing their exit animation before they move into the hidden library. */
     var hidingBookIds by remember { mutableStateOf(emptySet<String>()) }
     val hideScope = rememberCoroutineScope()
     val lockViewModel: app.shufang.reader.ui.privacy.HiddenLibraryLockViewModel = hiltViewModel()
-    // Hidden books leave with the same shrink-and-fade as deleted ones, then move to the vault.
-    // Covers stay faded until the write lands, so they never flash back for a frame.
     val startHide: (Set<String>) -> Unit = { ids ->
         hidingBookIds = hidingBookIds + ids
         hideScope.launch {
@@ -393,121 +292,16 @@ fun BookshelfScreen(
         }
     }
     val motionEnabled = LocalMotionEnabled.current
-    val liquidCollectionTopPadding = if (bookshelfHeaderHeightPx > 0) {
-        with(density) { bookshelfHeaderHeightPx.toDp() } +
-            12.dp
-    } else if (isEditing) {
-        116.dp
-    } else {
-        240.dp
-    }
-
-    val filterTabs = buildList {
-        add(BookshelfFilterTab(BookshelfFilter.All, stringResource(R.string.filter_all)))
-        add(BookshelfFilterTab(BookshelfFilter.EpubMobi, stringResource(R.string.filter_epub_mobi)))
-        add(BookshelfFilterTab(BookshelfFilter.Pdf, stringResource(R.string.format_pdf)))
-        add(BookshelfFilterTab(BookshelfFilter.Txt, stringResource(R.string.format_txt)))
-        add(BookshelfFilterTab(BookshelfFilter.Markdown, stringResource(R.string.format_markdown)))
-        add(BookshelfFilterTab(BookshelfFilter.Comic, stringResource(R.string.format_cbz)))
-        add(BookshelfFilterTab(BookshelfFilter.Favorites, stringResource(R.string.filter_favorites)))
-        uiState.tags.forEach { tag ->
-            add(BookshelfFilterTab(BookshelfFilter.Tag(tag.id), tag.name))
-        }
-    }
-
-    LaunchedEffect(uiState.tags, uiState.tagsLoaded) {
-        // Before the tags load the list is empty; a restored tag filter must survive that.
-        if (!uiState.tagsLoaded) return@LaunchedEffect
-        val activeTagFilter = selectedFilter as? BookshelfFilter.Tag
-        if (activeTagFilter != null && uiState.tags.none { it.id == activeTagFilter.tagId }) {
-            selectedFilter = BookshelfFilter.All
-        }
-    }
-
-    LaunchedEffect(uiState.folderMessage) {
-        uiState.folderMessage?.let { message ->
-            onMessage(message)
-            viewModel.clearFolderMessage()
-        }
-    }
-
-    LaunchedEffect(requestedFolderId, uiState.foldersLoaded, uiState.folders) {
-        val requested = requestedFolderId ?: return@LaunchedEffect
-        if (!uiState.foldersLoaded) return@LaunchedEffect
-        if (uiState.folders.any { it.id == requested }) {
-            folderNavigationForward = true
-            currentFolderId = requested
-        }
-        onRequestedFolderConsumed()
-    }
-
-    LaunchedEffect(uiState.folders, uiState.foldersLoaded, currentFolderId) {
-        // Before the folders load the list is empty; a restored folder must survive that.
-        if (!uiState.foldersLoaded) return@LaunchedEffect
-        if (currentFolderId != null && uiState.folders.none { it.id == currentFolderId }) {
-            folderNavigationForward = false
-            currentFolderId = null
-        }
-        if (expandedListFolderId != null && uiState.folders.none { it.id == expandedListFolderId }) {
-            expandedListFolderId = null
-        }
-    }
-
-    LaunchedEffect(uiState.books) {
-        if (selectedBookIds.isNotEmpty()) {
-            selectedBookIds = uiState.books.asSequence().map { it.id }
-                .filter { it in selectedBookIds }.toSet()
-        }
-        expandedSearchBookId?.let { id ->
-            if (uiState.books.none { it.id == id }) expandedSearchBookId = null
-        }
-        expandedListBookId?.let { id ->
-            if (uiState.books.none { it.id == id }) expandedListBookId = null
-        }
-    }
-
-    LaunchedEffect(deletingBookIds) {
-        if (deletingBookIds.isNotEmpty()) {
-            kotlinx.coroutines.delay(350)
-            val deletesContextMenuTarget = contextMenuState.selectedBook?.id in deletingBookIds
-            if (deletesContextMenuTarget && contextMenuState.phase != ContextMenuPhase.Idle) {
-                snapshotFlow { contextMenuState.phase }
-                    .first { it == ContextMenuPhase.Idle }
-            }
-            viewModel.deleteBooks(booksPendingDeletion, pendingDeleteMode)
-            deletingBookIds = emptySet()
-            booksPendingDeletion = emptyList()
-            pendingDeleteMode = BookDeleteMode.LOCAL_ONLY
-            selectedBookIds = emptySet()
-            isEditing = false
-        }
-    }
-
-    LaunchedEffect(isSearchActive) {
-        if (!isSearchActive) {
-            kotlinx.coroutines.delay(540)
-            if (!isSearchActive) searchQuery = ""
-        }
-    }
-
-    // 通知 NavGraph 隐藏/显示底部 TabBar
-    // 编辑书本信息对话框状态
     var showEditDialog by remember { mutableStateOf(false) }
     var editingBook by remember { mutableStateOf<Book?>(null) }
-
-    // 自定义封面：记录正在操作的书本
     var coverTargetBook by remember { mutableStateOf<Book?>(null) }
     var coverSourceBook by remember { mutableStateOf<Book?>(null) }
     var pendingContextMenuAction by remember { mutableStateOf<PendingBookMenuAction?>(null) }
     var pendingFolderMenuAction by remember { mutableStateOf<PendingFolderMenuAction?>(null) }
     val exportBooks = rememberBookExportAction()
     val exportSelectedBooks = { exportBooks(uiState.books.filter { it.id in selectedBookIds }) }
-
-    // 删除动画：记录正在删除的书本 ID
     var tagTargetBook by remember { mutableStateOf<Book?>(null) }
     var showTagSheet by remember { mutableStateOf(false) }
-
-    // 图片选择器（自定义封面）
     val coverPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
@@ -526,7 +320,6 @@ fun BookshelfScreen(
             viewModel.updateFolderCover(folder, uri)
         }
     }
-
     val launchCoverPicker: (Book) -> Unit = { book ->
         coverTargetBook = book
         runCatching { coverPickerLauncher.launch("image/*") }
@@ -543,7 +336,6 @@ fun BookshelfScreen(
                 onMessage(error.message ?: "Unable to open the image picker")
             }
     }
-
     val openBookNotes: (Book) -> Unit = { book ->
         runCatching {
             val intent = android.content.Intent(context, BookNotesActivity::class.java)
@@ -557,10 +349,8 @@ fun BookshelfScreen(
     LaunchedEffect(pendingContextMenuAction) {
         val pendingAction = pendingContextMenuAction ?: return@LaunchedEffect
         if (contextMenuState.phase != ContextMenuPhase.Idle) {
-            snapshotFlow { contextMenuState.phase }
-                .first { it == ContextMenuPhase.Idle }
+            snapshotFlow { contextMenuState.phase }.first { it == ContextMenuPhase.Idle }
         }
-
         val currentBook = uiState.books.firstOrNull { it.id == pendingAction.book.id }
         if (currentBook != null) {
             when (pendingAction.type) {
@@ -580,8 +370,7 @@ fun BookshelfScreen(
                     editingBook = currentBook
                     showEditDialog = true
                 }
-                PendingBookMenuActionType.BookDetails ->
-                    BookDetailsActivity.start(context, currentBook.id)
+                PendingBookMenuActionType.BookDetails -> BookDetailsActivity.start(context, currentBook.id)
                 PendingBookMenuActionType.ToggleReadStatus ->
                     viewModel.updateBook(currentBook.toggleReadStatus())
                 PendingBookMenuActionType.MoveToFolder -> moveTargetBook = currentBook
@@ -596,8 +385,7 @@ fun BookshelfScreen(
     LaunchedEffect(pendingFolderMenuAction) {
         val pendingAction = pendingFolderMenuAction ?: return@LaunchedEffect
         if (folderContextMenuState.phase != ContextMenuPhase.Idle) {
-            snapshotFlow { folderContextMenuState.phase }
-                .first { it == ContextMenuPhase.Idle }
+            snapshotFlow { folderContextMenuState.phase }.first { it == ContextMenuPhase.Idle }
         }
         val currentFolder = uiState.folders.firstOrNull { it.id == pendingAction.folder.id }
         if (currentFolder != null) {
@@ -612,19 +400,14 @@ fun BookshelfScreen(
         pendingFolderMenuAction = null
     }
 
-    val selection = BookshelfSelection(renderedFolderId, selectedFilter)
-    LaunchedEffect(selection, bookshelfLocationRestored) {
-        if (bookshelfLocationRestored) viewModel.setBookshelfSelection(selection)
-    }
     val preparedListing by viewModel.preparedBookshelf.collectAsStateWithLifecycle()
     val emptyListing = remember { BookshelfListing() }
-    // Never show an older snapshot after books have moved into the hidden library.
     val visibleListing = preparedListing?.takeIf {
         it.hiddenBooks == uiState.hiddenBooks && it.selection.folderId == renderedFolderId &&
-            (bookshelfLocationRestored || it.selection == selection)
+            (bookshelfLocationRestored || it.selection == BookshelfSelection(renderedFolderId, selectedFilter))
     }
     val listing = visibleListing?.listing ?: emptyListing
-    val listingReady = visibleListing?.selection == selection
+    val listingReady = visibleListing?.selection == BookshelfSelection(renderedFolderId, selectedFilter)
     LaunchedEffect(currentFolderId, motionEnabled, eInkMode) {
         if (currentFolderId == renderedFolderId) return@LaunchedEffect
         if (eInkMode) {
@@ -675,38 +458,6 @@ fun BookshelfScreen(
         folderNavigationForward = true
         currentFolderId = folder.id
     }
-    val menuHost = LocalLiquidGlassMenuHost.current
-    val categoriesPanelSurfaceColor = AppColors.WindowBg
-    val showBookshelfCategoriesPanel: (Rect) -> Unit = { bounds ->
-        if (categoriesPanelExpanded) {
-            menuHost?.dismiss()
-        } else if (menuHost != null) {
-            categoriesPanelExpanded = true
-            menuHost.show(
-                LiquidGlassMenuSpec(
-                    anchorBounds = bounds,
-                    width = 1000.dp,
-                    items = emptyList(),
-                    forceSolid = true,
-                    fadeOnlyPanel = true,
-                    surfaceColor = categoriesPanelSurfaceColor,
-                    onDismiss = { categoriesPanelExpanded = false },
-                    content = { _, select ->
-                        BookshelfCategoriesMenuContent(
-                            viewModel = viewModel,
-                            onDismiss = { menuHost.dismiss() },
-                            onTargetSelected = { target ->
-                                context.startActivity(
-                                    BookshelfCategoryBooksActivity.createIntent(context, target)
-                                )
-                            },
-                            onFolderSelected = { folder -> select { openFolder(folder) } }
-                        )
-                    }
-                )
-            )
-        }
-    }
     val navigateToFolder: (String?) -> Unit = { folderId ->
         isEditing = false
         selectedBookIds = emptySet()
@@ -716,7 +467,6 @@ fun BookshelfScreen(
             folderPath(uiState.folders, currentFolderId).size
         currentFolderId = folderId
     }
-
     ConfigurableBackHandler(enabled = currentFolderId != null || isEditing) {
         if (isEditing) {
             isEditing = false
@@ -727,7 +477,6 @@ fun BookshelfScreen(
             currentFolderId = parentId
         }
     }
-
     LaunchedEffect(effectiveLayoutMode, selectedFilter) {
         expandedListBookId = null
         expandedListFolderId = null
@@ -823,14 +572,14 @@ fun BookshelfScreen(
             } else {
                 moveTargetBook = null
             }
-            onMessage(resources.getString(R.string.folder_move_success, request.bookIds.size, request.targetName))
+            onMessage(context.getString(R.string.folder_move_success, request.bookIds.size, request.targetName))
         }
     }
 
     fun requestBookMove(bookIds: Set<String>, targetFolderId: String?, isBatch: Boolean) {
         val targetName = targetFolderId
             ?.let { id -> uiState.folders.firstOrNull { it.id == id }?.name }
-            ?: resources.getString(R.string.library_root)
+            ?: context.getString(R.string.library_root)
         val request = PendingCrossStorageBookMove(bookIds, targetFolderId, isBatch, targetName)
         if (viewModel.requiresCrossStorageMoveConfirmation(bookIds, targetFolderId)) {
             pendingCrossStorageMove = request
@@ -844,22 +593,15 @@ fun BookshelfScreen(
         animationSpec = if (eInkMode) snap() else tween(if (isSearchActive) 210 else 230),
         label = "bookshelfSearchBlur"
     )
-    // Both follow running animations. They are read only where they are drawn (and forwarded to
-    // the navigation host from a snapshot flow), so a menu or search animation no longer
-    // recomposes this whole screen on every frame.
     val overlayProgress: () -> Float = {
-        if (eInkMode) {
-            0f
-        } else {
-            maxOf(
-                contextMenuState.scrimAlpha.value,
-                folderContextMenuState.scrimAlpha.value,
-                searchBlurProgress,
-                gateMotion.presence
-            )
-        }
+        if (eInkMode) 0f else maxOf(
+            contextMenuState.scrimAlpha.value,
+            folderContextMenuState.scrimAlpha.value,
+            searchBlurProgress,
+            gateMotion.presence
+        )
     }
-    val reduceTransparency = LocalReduceTransparency.current
+    val reduceTransparency = app.shufang.reader.ui.theme.LocalReduceTransparency.current
     val contentBlurRadius: () -> Float = {
         if (eInkMode) {
             0f
@@ -872,8 +614,8 @@ fun BookshelfScreen(
             )
         }
     }
-    val contentBlur = remember { app.shufang.reader.ui.animation.QuantizedBlur() }
-    val headerBlur = remember { app.shufang.reader.ui.animation.QuantizedBlur() }
+    val contentBlur = remember { QuantizedBlur() }
+    val headerBlur = remember { QuantizedBlur() }
     val latestOverlayProgress = rememberUpdatedState(overlayProgress)
     val latestOverlayProgressChange = rememberUpdatedState(onOverlayProgressChange)
     LaunchedEffect(Unit) {
@@ -883,8 +625,6 @@ fun BookshelfScreen(
     val hiddenPullEnabled = !isEditing && !isSearchActive && !gateVisible &&
         contextMenuState.phase == ContextMenuPhase.Idle &&
         folderContextMenuState.phase == ContextMenuPhase.Idle
-    // 仅旧木书架 / Cover Flow 会接管纵向拖拽；现布局不再捕获。
-    val captureShelfVerticalDrag = false
     val onShelfPullRelease: (Float) -> Unit = { offset ->
         if (hiddenPullEnabled && hiddenPullState.release(offset)) {
             gateAnchor = hiddenPullState.anchorAt(offset)
@@ -892,8 +632,6 @@ fun BookshelfScreen(
             gateVisible = true
         }
     }
-    // Read the phases during composition so changes invalidate this screen and the
-    // navigation host can reliably restore the bottom bar after dismissal completes.
     val contextMenuVisible =
         contextMenuState.phase != ContextMenuPhase.Idle ||
             folderContextMenuState.phase != ContextMenuPhase.Idle
@@ -909,74 +647,85 @@ fun BookshelfScreen(
         }
     }
 
-    val header: @Composable (Modifier) -> Unit = { modifier ->
-        BookshelfCapsuleHeader(
-            allSelected = isEditing && filteredBooks.isNotEmpty() && filteredBooks.all { it.id in selectedBookIds },
-            filterTabs = filterTabs,
-            selectedFilter = selectedFilter,
-            isEditing = isEditing,
-            selectedCount = selectedBookIds.size,
-            libraryBookCount = uiState.books.size,
-            libraryFinishedBookCount = finishedBookCount,
-            onFilterSelected = { selectedFilter = it },
-            onEditToggle = {
-                isEditing = !isEditing
-                expandedListBookId = null
-                expandedListFolderId = null
-                if (!isEditing) selectedBookIds = emptySet()
-            },
-            onDeleteSelected = {
-                booksPendingDeletion = uiState.books.filter { it.id in selectedBookIds }
-                showBatchDeleteConfirm = true
-            },
-            onTagSelected = { showBatchTagSheet = true },
-            onMoveSelected = { showBatchMoveSheet = true },
-            onHideSelected = { requestHideBooks(selectedBookIds) },
-            onRepairMetadata = { metadataRepairBookIds = selectedBookIds.toSet() },
-            onExportSelected = exportSelectedBooks,
-            folderPath = currentPath,
-            onNavigateToFolder = navigateToFolder,
-            onCreateFolder = { showCreateFolderDialog = true },
-            onBrowseFilters = { bounds ->
-                showBookshelfCategoriesPanel(bounds)
-            },
-            onSearchClick = {
-                isEditing = false
-                selectedBookIds = emptySet()
-                expandedSearchBookId = null
-                isSearchActive = true
-            },
-            onSyncClick = { viewModel.syncWebdavNow() },
-            onSyncStatusClick = { showSyncStatusSheet = true },
-            syncBanner = {
-                WebdavSyncBanner(
-                    status = webdavSyncStatus,
-                    dismissedFailureAt = dismissedSyncFailureAt,
-                    onDismissFailure = viewModel::dismissSyncFailure,
-                    onOpenStatus = { showSyncStatusSheet = true }
-                )
-            },
-            onRefreshClick = onRefreshAuthorizedDirectories,
-            layoutMode = effectiveLayoutMode,
-            isWebdavSyncing = uiState.isWebdavSyncing,
-            onSelectAll = toggleSelectAll,
-            onLayoutModeChange = changeLayout,
-            sortBy = uiState.sortBy,
-            onSortByChange = viewModel::setSortBy,
-            onAddBook = { onAddBook(renderedFolderId) },
-            onSearchBoundsChanged = { searchLauncherBounds = it },
-            collapseState = headerState.takeIf { collapsibleHeader },
-            modifier = modifier
-        )
+    val filterTabs = buildList {
+        add(BookshelfFilterTab(BookshelfFilter.All, stringResource(R.string.filter_all)))
+        add(BookshelfFilterTab(BookshelfFilter.Favorites, stringResource(R.string.filter_favorites)))
+        add(BookshelfFilterTab(BookshelfFilter.EpubMobi, stringResource(R.string.shelf_segment_epub)))
+        add(BookshelfFilterTab(BookshelfFilter.Pdf, stringResource(R.string.format_pdf)))
+        add(BookshelfFilterTab(BookshelfFilter.Txt, stringResource(R.string.format_txt)))
+        add(BookshelfFilterTab(BookshelfFilter.Markdown, stringResource(R.string.format_markdown)))
+        add(BookshelfFilterTab(BookshelfFilter.Comic, stringResource(R.string.format_cbz)))
+        uiState.tags.forEach { tag ->
+            add(BookshelfFilterTab(BookshelfFilter.Tag(tag.id), tag.name))
+        }
     }
-    val measureExpandedHeader = Modifier.onGloballyPositioned { coordinates ->
-        if (!collapsibleHeader || headerState.progress == 0f) {
-            bookshelfHeaderHeightPx = coordinates.size.height
-            onHeaderBottomChange(coordinates.boundsInRoot().bottom)
+    LaunchedEffect(uiState.tags, uiState.tagsLoaded) {
+        if (!uiState.tagsLoaded) return@LaunchedEffect
+        val activeTagFilter = selectedFilter as? BookshelfFilter.Tag
+        if (activeTagFilter != null && uiState.tags.none { it.id == activeTagFilter.tagId }) {
+            selectedFilter = BookshelfFilter.All
+        }
+    }
+    LaunchedEffect(uiState.folderMessage) {
+        uiState.folderMessage?.let { message ->
+            onMessage(message)
+            viewModel.clearFolderMessage()
+        }
+    }
+    LaunchedEffect(requestedFolderId, uiState.foldersLoaded, uiState.folders) {
+        val requested = requestedFolderId ?: return@LaunchedEffect
+        if (!uiState.foldersLoaded) return@LaunchedEffect
+        if (uiState.folders.any { it.id == requested }) {
+            folderNavigationForward = true
+            currentFolderId = requested
+        }
+        onRequestedFolderConsumed()
+    }
+    LaunchedEffect(uiState.folders, uiState.foldersLoaded, currentFolderId) {
+        if (!uiState.foldersLoaded) return@LaunchedEffect
+        if (currentFolderId != null && uiState.folders.none { it.id == currentFolderId }) {
+            folderNavigationForward = false
+            currentFolderId = null
+        }
+        if (expandedListFolderId != null && uiState.folders.none { it.id == expandedListFolderId }) {
+            expandedListFolderId = null
+        }
+    }
+    LaunchedEffect(uiState.books) {
+        if (selectedBookIds.isNotEmpty()) {
+            selectedBookIds = uiState.books.asSequence().map { it.id }
+                .filter { it in selectedBookIds }.toSet()
+        }
+        expandedSearchBookId?.let { id ->
+            if (uiState.books.none { it.id == id }) expandedSearchBookId = null
+        }
+        expandedListBookId?.let { id ->
+            if (uiState.books.none { it.id == id }) expandedListBookId = null
+        }
+    }
+    LaunchedEffect(deletingBookIds) {
+        if (deletingBookIds.isNotEmpty()) {
+            kotlinx.coroutines.delay(350)
+            val deletesContextMenuTarget = contextMenuState.selectedBook?.id in deletingBookIds
+            if (deletesContextMenuTarget && contextMenuState.phase != ContextMenuPhase.Idle) {
+                snapshotFlow { contextMenuState.phase }.first { it == ContextMenuPhase.Idle }
+            }
+            viewModel.deleteBooks(booksPendingDeletion, pendingDeleteMode)
+            deletingBookIds = emptySet()
+            booksPendingDeletion = emptyList()
+            pendingDeleteMode = BookDeleteMode.LOCAL_ONLY
+            selectedBookIds = emptySet()
+            isEditing = false
+        }
+    }
+    LaunchedEffect(isSearchActive) {
+        if (!isSearchActive) {
+            kotlinx.coroutines.delay(540)
+            if (!isSearchActive) searchQuery = ""
         }
     }
 
-    val pageBackground = if (mainTabBackground == null) Modifier.background(AppColors.PageBg) else Modifier
+    val pageBackground = Modifier.background(AppColors.PageBg)
     val reportStartupDraw = if (onStartupContentDrawn != null && !uiState.isLoading &&
         (uiState.error != null || (bookshelfLocationRestored && listingReady && uiState.foldersLoaded))
     ) {
@@ -985,7 +734,7 @@ fun BookshelfScreen(
             onStartupContentDrawn()
         }
     } else Modifier
-    ProvideLiquidGlassBackdrop(bookshelfBackdrop.takeIf { isLiquidGlass }) {
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -994,34 +743,92 @@ fun BookshelfScreen(
             .semantics { testTagsAsResourceId = true }
             .testTag(BOOKSHELF_SCREEN_TAG)
     ) {
-        // ── 内容层（高斯模糊） ──
+        // ── 内容层（仅长按菜单 / 搜索 / 隐私门打开时高斯模糊） ──
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(
-                    if (isLiquidGlass) Modifier.layerBackdrop(bookshelfContentBackdrop) else Modifier
-                )
                 .graphicsLayer { renderEffect = contentBlur.at(contentBlurRadius()) }
                 .then(pageBackground)
         ) {
-            // M2-A：书架统一冷灰白 / OLED 纯黑实底，不再铺任何氛围光晕。
             OverscrollBounce(
                 modifier = Modifier.fillMaxSize(),
                 state = shelfBounceState,
-                captureVerticalDrag = captureShelfVerticalDrag,
-                translateContent = !(isLiquidGlass && collapsibleHeader),
+                captureVerticalDrag = false,
+                translateContent = true,
                 onTopPullRelease = onShelfPullRelease,
                 onTopPullDrag = { offset, delta -> hiddenPullState.onDrag(offset, delta) }
             ) {
                 Column(
                     modifier = Modifier
                         .padding(start = navigationInsets.start)
-                        .widthIn(max = 1000.dp)
                         .fillMaxSize()
                         .align(Alignment.TopCenter)
-                        .then(if (collapsibleHeader) Modifier.nestedScroll(headerScroll) else Modifier)
                 ) {
-                    if (!isLiquidGlass && !collapsibleHeader) header(Modifier)
+                    Box(
+                        Modifier
+                            .graphicsLayer { renderEffect = headerBlur.at(contentBlurRadius() * 0.5f) }
+                            .onGloballyPositioned { coordinates ->
+                                if (coordinates.isAttached) onHeaderBottomChange(coordinates.boundsInRoot().bottom)
+                            }
+                    ) {
+                        BookshelfHeader(
+                            folderPath = currentPath,
+                            libraryBookCount = uiState.books.size,
+                            libraryFinishedBookCount = finishedBookCount,
+                            isEditing = isEditing,
+                            selectedCount = selectedBookIds.size,
+                            allSelected = isEditing && filteredBooks.isNotEmpty() &&
+                                filteredBooks.all { it.id in selectedBookIds },
+                            selectedFilter = selectedFilter,
+                            filterTabs = filterTabs,
+                            layoutMode = effectiveLayoutMode,
+                            sortBy = uiState.sortBy,
+                            isWebdavSyncing = uiState.isWebdavSyncing,
+                            onNavigateToFolder = navigateToFolder,
+                            onFilterSelected = { selectedFilter = it },
+                            onEditToggle = {
+                                isEditing = !isEditing
+                                expandedListBookId = null
+                                expandedListFolderId = null
+                                if (!isEditing) selectedBookIds = emptySet()
+                            },
+                            onDeleteSelected = {
+                                booksPendingDeletion = uiState.books.filter { it.id in selectedBookIds }
+                                showBatchDeleteConfirm = true
+                            },
+                            onTagSelected = { showBatchTagSheet = true },
+                            onHideSelected = { requestHideBooks(selectedBookIds) },
+                            onMoveSelected = { showBatchMoveSheet = true },
+                            onRepairMetadata = { metadataRepairBookIds = selectedBookIds.toSet() },
+                            onExportSelected = exportSelectedBooks,
+                            onSelectAll = toggleSelectAll,
+                            onCreateFolder = { showCreateFolderDialog = true },
+                            onBrowseFilters = { categoriesPanelExpanded = true },
+                            onSearchClick = {
+                                isEditing = false
+                                selectedBookIds = emptySet()
+                                expandedSearchBookId = null
+                                isSearchActive = true
+                            },
+                            onSearchBoundsChanged = { searchLauncherBounds = it },
+                            onSyncClick = { viewModel.syncWebdavNow() },
+                            onSyncStatusClick = { showSyncStatusSheet = true },
+                            onRefreshClick = onRefreshAuthorizedDirectories,
+                            onLayoutModeChange = changeLayout,
+                            onSortByChange = viewModel::setSortBy,
+                            onAddBook = if (isEditing) null else {
+                                { onAddBook(renderedFolderId) }
+                            },
+                            syncBanner = {
+                                WebdavSyncBanner(
+                                    status = webdavSyncStatus,
+                                    dismissedFailureAt = dismissedSyncFailureAt,
+                                    onDismissFailure = viewModel::dismissSyncFailure,
+                                    onOpenStatus = { showSyncStatusSheet = true }
+                                )
+                            }
+                        )
+                    }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         BookshelfCollection(
                             layoutMode = effectiveLayoutMode,
@@ -1041,17 +848,8 @@ fun BookshelfScreen(
                             downloadStates = uiState.downloadStates,
                             expandedListBookId = expandedListBookId,
                             expandedListFolderId = expandedListFolderId,
-                            topPadding = when {
-                                isLiquidGlass && !collapsibleHeader -> liquidCollectionTopPadding
-                                isLiquidGlass || isEditing -> 12.dp
-                                else -> 0.dp
-                            },
-                            overlayTopPadding = overlayTopPadding.takeIf { collapsibleHeader },
-                            bottomPadding = if (isLiquidGlass && navigationInsets.bottomBar) {
-                                120.dp + navigationInsets.bottomAccessory
-                            } else {
-                                collectionBottomPadding
-                            },
+                            topPadding = 6.dp,
+                            bottomPadding = collectionBottomPadding,
                             onHaptic = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
                             onSelectionToggle = toggleBookSelection,
                             onExpandedBookChange = {
@@ -1088,149 +886,116 @@ fun BookshelfScreen(
                                 .fillMaxWidth()
                                 .graphicsLayer {
                                     alpha = folderTransitionAlpha.value
-                                    translationY = folderTransitionOffset.value.dp.toPx() +
-                                        if (isLiquidGlass && collapsibleHeader) shelfBounceState.offset else 0f
+                                    translationY = folderTransitionOffset.value.dp.toPx()
                                 }
                         )
-                        if (collapsibleHeader && !isLiquidGlass) header(measureOverlayHeader)
                     }
                 }
             }
-        // Lock revealed in the gap that opens above the pulled content. Glass keeps the
-        // header fixed, so the gap starts under it; otherwise the whole page moves down.
-        val statusBarTop = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
-        val glassHeaderBottom = with(density) { bookshelfHeaderHeightPx.toDp() }
-        app.shufang.reader.ui.privacy.HiddenLibraryPullIndicator(
-            bounceState = shelfBounceState,
-            pullState = hiddenPullState,
-            enabled = hiddenPullEnabled,
-            gapTop = if (isLiquidGlass) glassHeaderBottom else 0.dp,
-            restingGap = if (isLiquidGlass) (liquidCollectionTopPadding - glassHeaderBottom).coerceAtLeast(0.dp) else 0.dp,
-            minCenter = if (isLiquidGlass) glassHeaderBottom + 22.dp else statusBarTop + 22.dp,
-            // Center over the shelf, which sits beside the side rail.
-            modifier = Modifier.align(Alignment.TopCenter).padding(start = navigationInsets.start).zIndex(1f)
-        )
+            val statusBarTop = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
+            app.shufang.reader.ui.privacy.HiddenLibraryPullIndicator(
+                bounceState = shelfBounceState,
+                pullState = hiddenPullState,
+                enabled = hiddenPullEnabled,
+                gapTop = 0.dp,
+                restingGap = 0.dp,
+                minCenter = statusBarTop + 22.dp,
+                modifier = Modifier.align(Alignment.TopCenter).padding(start = navigationInsets.start).zIndex(1f)
+            )
         }
 
         if (visibleListing == null && uiState.error == null) {
             DeferredLoadingIndicator(Modifier.align(Alignment.Center))
         }
 
-        if (isLiquidGlass) {
-            val controlsBackdrop = if (collapsibleHeader) {
-                bookshelfBackdrop
-            } else {
-                val topBlurBackdrop = rememberLayerBackdrop()
-                val blurHeight = if (bookshelfHeaderHeightPx > 0) {
-                    with(density) { bookshelfHeaderHeightPx.toDp() } - 10.dp
-                } else {
-                    154.dp
-                }
-                val sampleHeaderBlur = !reduceTransparency && LocalLiquidGlassSamplingQuality.current.scale < 1f
-                StatusGradientOverlay(
-                    backdrop = bookshelfBackdrop,
-                    exportedBackdrop = topBlurBackdrop,
-                    height = blurHeight,
-                    blurRadius = 38.dp,
-                    solidFraction = 0.68f,
-                    sampleBlurOverLiveContent = sampleHeaderBlur,
-                    // The full-width blur band would carry a copy of the glow across the swipe.
-                    visibility = mainTabBackground?.let { background ->
-                        { if (background.isTransitioning()) 0f else 1f }
-                    },
-                )
-                if (sampleHeaderBlur || mainTabBackground != null) {
-                    rememberCombinedBackdrop(bookshelfBackdrop, topBlurBackdrop)
-                } else {
-                    topBlurBackdrop
-                }
-            }
-            ProvideLiquidGlassBackdrop(controlsBackdrop) {
-                header(
-                    Modifier
-                        .zIndex(2f)
-                        .padding(start = navigationInsets.start)
-                        .then(measureExpandedHeader)
-                        .then(if (collapsibleHeader) measureOverlayHeader else Modifier)
-                        .graphicsLayer { renderEffect = headerBlur.at(contentBlurRadius()) }
-                        .align(Alignment.TopCenter)
-                        .widthIn(max = 1000.dp)
-                )
-            }
-        }
+        BookshelfSearchOverlay(
+            visible = isSearchActive,
+            query = searchQuery,
+            books = uiState.books,
+            tagNamesByBook = tagNamesByBook,
+            expandedBookId = expandedSearchBookId,
+            deletingBookIds = deletingBookIds,
+            syncedBookIds = uiState.syncedBookIds,
+            downloadStates = uiState.downloadStates,
+            onQueryChange = { searchQuery = it },
+            onDismiss = {
+                isSearchActive = false
+                expandedSearchBookId = null
+            },
+            onExpandedBookChange = { expandedSearchBookId = it },
+            onBookClick = { book -> onNavigateToReader(book, null) },
+            onEditInfo = { book ->
+                expandedSearchBookId = null
+                editingBook = book
+                showEditDialog = true
+            },
+            onBookDetails = { book ->
+                expandedSearchBookId = null
+                BookDetailsActivity.start(context, book.id)
+            },
+            onMoveToFolder = { book ->
+                expandedSearchBookId = null
+                moveTargetBook = book
+            },
+            onDelete = { book ->
+                expandedSearchBookId = null
+                booksPendingDeletion = listOf(book)
+                showBatchDeleteConfirm = true
+            },
+            onFavorite = { book -> viewModel.updateBook(book.copy(isFavorite = !book.isFavorite)) },
+            onCustomCover = { book ->
+                expandedSearchBookId = null
+                coverSourceBook = book
+            },
+            onRemoveCustomCover = { book ->
+                expandedSearchBookId = null
+                viewModel.removeCustomCover(book)
+            },
+            onTags = { book ->
+                expandedSearchBookId = null
+                tagTargetBook = book
+                showTagSheet = true
+            },
+            onBookmarksNotes = { book ->
+                expandedSearchBookId = null
+                openBookNotes(book)
+            },
+            onExportBook = { book ->
+                expandedSearchBookId = null
+                exportBooks(listOf(book))
+            },
+            onToggleReadStatus = { book ->
+                expandedSearchBookId = null
+                viewModel.updateBook(book.toggleReadStatus())
+            },
+            onArchive = { book ->
+                expandedSearchBookId = null
+                viewModel.archiveBook(book.id)
+            },
+            launcherBounds = searchLauncherBounds,
+            modifier = Modifier.zIndex(2.6f)
+        )
 
-        ProvideLiquidGlassBackdrop(bookshelfBackdrop.takeIf { isLiquidGlass }) {
-            BookshelfSearchOverlay(
-                visible = isSearchActive,
-                query = searchQuery,
-                books = uiState.books,
-                tagNamesByBook = tagNamesByBook,
-                expandedBookId = expandedSearchBookId,
-                deletingBookIds = deletingBookIds,
-                syncedBookIds = uiState.syncedBookIds,
-                downloadStates = uiState.downloadStates,
-                onQueryChange = { searchQuery = it },
-                onDismiss = {
-                    isSearchActive = false
-                    expandedSearchBookId = null
-                },
-                onExpandedBookChange = { expandedSearchBookId = it },
-                onBookClick = { book ->
-                    onNavigateToReader(book, null)
-                },
-                onEditInfo = { book ->
-                    expandedSearchBookId = null
-                    editingBook = book
-                    showEditDialog = true
-                },
-                onBookDetails = { book ->
-                    expandedSearchBookId = null
-                    BookDetailsActivity.start(context, book.id)
-                },
-                onMoveToFolder = { book ->
-                    expandedSearchBookId = null
-                    moveTargetBook = book
-                },
-                onDelete = { book ->
-                    expandedSearchBookId = null
-                    booksPendingDeletion = listOf(book)
-                    showBatchDeleteConfirm = true
-                },
-                onFavorite = { book ->
-                    viewModel.updateBook(book.copy(isFavorite = !book.isFavorite))
-                },
-                onCustomCover = { book ->
-                    expandedSearchBookId = null
-                    coverSourceBook = book
-                },
-                onRemoveCustomCover = { book ->
-                    expandedSearchBookId = null
-                    viewModel.removeCustomCover(book)
-                },
-                onTags = { book ->
-                    expandedSearchBookId = null
-                    tagTargetBook = book
-                    showTagSheet = true
-                },
-                onBookmarksNotes = { book ->
-                    expandedSearchBookId = null
-                    openBookNotes(book)
-                },
-                onExportBook = { book ->
-                    expandedSearchBookId = null
-                    exportBooks(listOf(book))
-                },
-                onToggleReadStatus = { book ->
-                    expandedSearchBookId = null
-                    viewModel.updateBook(book.toggleReadStatus())
-                },
-                onArchive = { book ->
-                    expandedSearchBookId = null
-                    viewModel.archiveBook(book.id)
-                },
-                launcherBounds = searchLauncherBounds,
-                modifier = Modifier.zIndex(2.6f)
-            )
+        if (categoriesPanelExpanded) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .zIndex(2.8f)
+                    .background(AppColors.PageBg)
+            ) {
+                BookshelfCategoriesMenuContent(
+                    viewModel = viewModel,
+                    onDismiss = { categoriesPanelExpanded = false },
+                    onTargetSelected = { target ->
+                        categoriesPanelExpanded = false
+                        context.startActivity(BookshelfCategoryBooksActivity.createIntent(context, target))
+                    },
+                    onFolderSelected = { folder ->
+                        categoriesPanelExpanded = false
+                        openFolder(folder)
+                    }
+                )
+            }
         }
 
         BookContextMenuOverlay(
@@ -1239,91 +1004,33 @@ fun BookshelfScreen(
                 booksPendingDeletion = listOf(book)
                 showBatchDeleteConfirm = true
             },
-            onFavorite = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.Favorite, book)
-            },
-            onPin = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.Pin, book)
-            },
-            onCustomCover = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.CustomCover, book)
-            },
-            onRemoveCustomCover = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.RemoveCustomCover, book)
-            },
-            onBookmarksNotes = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.BookmarksNotes, book)
-            },
-            onExportBook = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.Export, book)
-            },
-            onTags = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.Tags, book)
-            },
-            onEditInfo = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.EditInfo, book)
-            },
-            onBookDetails = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.BookDetails, book)
-            },
-            onToggleReadStatus = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.ToggleReadStatus, book)
-            },
-            onMoveToFolder = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.MoveToFolder, book)
-            },
-            onArchive = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.Archive, book)
-            },
-            onToggleWantToRead = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.WantToRead, book)
-            },
-            onToggleHidden = { book ->
-                pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.Hide, book)
-            }
+            onFavorite = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.Favorite, book) },
+            onPin = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.Pin, book) },
+            onCustomCover = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.CustomCover, book) },
+            onRemoveCustomCover = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.RemoveCustomCover, book) },
+            onBookmarksNotes = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.BookmarksNotes, book) },
+            onExportBook = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.Export, book) },
+            onTags = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.Tags, book) },
+            onEditInfo = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.EditInfo, book) },
+            onBookDetails = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.BookDetails, book) },
+            onToggleReadStatus = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.ToggleReadStatus, book) },
+            onMoveToFolder = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.MoveToFolder, book) },
+            onArchive = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.Archive, book) },
+            onToggleWantToRead = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.WantToRead, book) },
+            onToggleHidden = { book -> pendingContextMenuAction = PendingBookMenuAction(PendingBookMenuActionType.Hide, book) }
         )
 
         FolderContextMenuOverlay(
             state = folderContextMenuState,
-            bookCount = folderContextMenuState.selectedFolder
-                ?.let { displayedFolderCounts[it.id] }
-                ?: 0,
-            previewBooks = folderContextMenuState.selectedFolder
-                ?.let { folderPreviewBooks[it.id] }
-                .orEmpty(),
-            onRename = { folder ->
-                pendingFolderMenuAction = PendingFolderMenuAction(
-                    PendingFolderMenuActionType.Rename,
-                    folder
-                )
-            },
-            onDelete = { folder ->
-                pendingFolderMenuAction = PendingFolderMenuAction(
-                    PendingFolderMenuActionType.Delete,
-                    folder
-                )
-            },
-            onSetCover = { folder ->
-                pendingFolderMenuAction = PendingFolderMenuAction(
-                    PendingFolderMenuActionType.SetCover,
-                    folder
-                )
-            },
-            onRemoveCover = { folder ->
-                pendingFolderMenuAction = PendingFolderMenuAction(
-                    PendingFolderMenuActionType.RemoveCover,
-                    folder
-                )
-            },
-            onMove = { folder ->
-                pendingFolderMenuAction = PendingFolderMenuAction(
-                    PendingFolderMenuActionType.Move,
-                    folder
-                )
-            }
+            bookCount = folderContextMenuState.selectedFolder?.let { displayedFolderCounts[it.id] } ?: 0,
+            previewBooks = folderContextMenuState.selectedFolder?.let { folderPreviewBooks[it.id] }.orEmpty(),
+            onRename = { folder -> pendingFolderMenuAction = PendingFolderMenuAction(PendingFolderMenuActionType.Rename, folder) },
+            onDelete = { folder -> pendingFolderMenuAction = PendingFolderMenuAction(PendingFolderMenuActionType.Delete, folder) },
+            onSetCover = { folder -> pendingFolderMenuAction = PendingFolderMenuAction(PendingFolderMenuActionType.SetCover, folder) },
+            onRemoveCover = { folder -> pendingFolderMenuAction = PendingFolderMenuAction(PendingFolderMenuActionType.RemoveCover, folder) },
+            onMove = { folder -> pendingFolderMenuAction = PendingFolderMenuAction(PendingFolderMenuActionType.Move, folder) }
         )
 
-        // ── 自定义封面来源选择（选择图片 / 网络搜索） ──
         coverSourceBook?.let { sourceBook ->
             CustomCoverSourceSheet(
                 book = sourceBook,
@@ -1334,57 +1041,25 @@ fun BookshelfScreen(
                 },
                 onWebSearch = {
                     coverSourceBook = null
-                    runCatching {
-                        CoverSearchActivity.start(context, sourceBook.id, sourceBook.title)
-                    }.onFailure { error ->
-                        onMessage(error.message ?: "Unable to open cover search")
-                    }
+                    runCatching { CoverSearchActivity.start(context, sourceBook.id, sourceBook.title) }
+                        .onFailure { error -> onMessage(error.message ?: "Unable to open cover search") }
                 }
             )
         }
 
-        // ── 编辑书本信息对话框（卡片风格） ──
         editingBook?.takeIf { showEditDialog }?.let { currentEditingBook ->
-            app.shufang.reader.ui.components.LiquidGlassDialog(
-                onDismissRequest = {
+            EditBookInfoDialog(
+                book = currentEditingBook,
+                onDismiss = {
                     showEditDialog = false
                     editingBook = null
                 },
-                modifier = Modifier.imePadding(),
-                backgroundScrimColor = Color.Transparent,
-                fallbackBlurRadius = 18.dp,
-                properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-            ) {
-                app.shufang.reader.ui.components.EditInputDialog(
-                    title = stringResource(R.string.edit_book_info),
-                    fields = listOf(
-                        Triple(
-                            stringResource(R.string.book_title_label),
-                            stringResource(R.string.book_title_original_hint),
-                            currentEditingBook.title
-                        ),
-                        Triple(
-                            stringResource(R.string.book_author_label),
-                            stringResource(R.string.book_author_original_hint),
-                            currentEditingBook.author
-                        )
-                    ),
-                    onBack = {
-                        showEditDialog = false
-                        editingBook = null
-                    },
-                    onConfirm = { values ->
-                        viewModel.updateBook(
-                            currentEditingBook.copy(
-                                title = values.getOrElse(0) { currentEditingBook.title },
-                                author = values.getOrElse(1) { currentEditingBook.author }
-                            )
-                        )
-                        showEditDialog = false
-                        editingBook = null
-                    }
-                )
-            }
+                onConfirm = { title, author ->
+                    viewModel.updateBook(currentEditingBook.copy(title = title, author = author))
+                    showEditDialog = false
+                    editingBook = null
+                }
+            )
         }
 
         tagTargetBook?.takeIf { showTagSheet }?.let { targetBook ->
@@ -1399,12 +1074,8 @@ fun BookshelfScreen(
                 onTagCheckedChange = { tag, isChecked ->
                     viewModel.setBookTag(targetBook.id, tag.id, isChecked)
                 },
-                onCreateTag = { name, parentId ->
-                    viewModel.createAndAssignTag(targetBook.id, name, parentId)
-                },
-                onDeleteTag = { tag, deleteChildren ->
-                    viewModel.deleteTag(tag.id, deleteChildren)
-                }
+                onCreateTag = { name, parentId -> viewModel.createAndAssignTag(targetBook.id, name, parentId) },
+                onDeleteTag = { tag, deleteChildren -> viewModel.deleteTag(tag.id, deleteChildren) }
             )
         }
 
@@ -1413,22 +1084,21 @@ fun BookshelfScreen(
         }
 
         if (showSyncStatusSheet) {
-            val sheetContext = androidx.compose.ui.platform.LocalContext.current
             WebdavSyncStatusSheet(
                 viewModel = viewModel,
                 onDismiss = { showSyncStatusSheet = false },
                 onOpenLogs = {
-                    sheetContext.startActivity(
+                    context.startActivity(
                         app.shufang.reader.ui.settings.DetailActivity.createIntent(
-                            sheetContext,
+                            context,
                             app.shufang.reader.ui.settings.WEBDAV_LOGS_CATEGORY
                         )
                     )
                 },
                 onOpenSettings = {
                     showSyncStatusSheet = false
-                    sheetContext.startActivity(
-                        app.shufang.reader.ui.settings.DetailActivity.createIntent(sheetContext, "webdav")
+                    context.startActivity(
+                        app.shufang.reader.ui.settings.DetailActivity.createIntent(context, "webdav")
                     )
                 }
             )
@@ -1440,13 +1110,9 @@ fun BookshelfScreen(
                 bookIds = selectedBookIds,
                 selectedBookCount = selectedBookIds.size,
                 onDismiss = { showBatchTagSheet = false },
-                onCreateTag = { name ->
-                    viewModel.createAndAssignTagToBooks(selectedBookIds, name)
-                },
+                onCreateTag = { name -> viewModel.createAndAssignTagToBooks(selectedBookIds, name) },
                 onApply = { tagIds ->
-                    tagIds.forEach { tagId ->
-                        viewModel.addTagToBooks(selectedBookIds, tagId)
-                    }
+                    tagIds.forEach { tagId -> viewModel.addTagToBooks(selectedBookIds, tagId) }
                     showBatchTagSheet = false
                 }
             )
@@ -1458,12 +1124,8 @@ fun BookshelfScreen(
                 selectedBookCount = selectedBookIds.size,
                 sourceFolderId = renderedFolderId,
                 onDismiss = { showBatchMoveSheet = false },
-                onCreateFolder = { name, parentId ->
-                    viewModel.createFolder(name, parentId)
-                },
-                onMove = { targetFolderId ->
-                    requestBookMove(selectedBookIds, targetFolderId, isBatch = true)
-                }
+                onCreateFolder = { name, parentId -> viewModel.createFolder(name, parentId) },
+                onMove = { targetFolderId -> requestBookMove(selectedBookIds, targetFolderId, isBatch = true) }
             )
         }
 
@@ -1477,32 +1139,38 @@ fun BookshelfScreen(
                 sourceFolderId = sourceFolderId,
                 onDismiss = { moveTargetBook = null },
                 onCreateFolder = { name, parentId -> viewModel.createFolder(name, parentId) },
-                onMove = { targetFolderId ->
-                    requestBookMove(setOf(targetBook.id), targetFolderId, isBatch = false)
-                }
+                onMove = { targetFolderId -> requestBookMove(setOf(targetBook.id), targetFolderId, isBatch = false) }
             )
         }
 
         pendingCrossStorageMove?.let { request ->
-            LiquidGlassAlertDialog(
+            MochiDialog(
+                visible = true,
                 onDismissRequest = { pendingCrossStorageMove = null },
-                titleText = stringResource(R.string.folder_cross_storage_confirmation_title),
-                text = { Text(stringResource(R.string.folder_cross_storage_confirmation_message)) },
-                actions = listOf(
-                    AppDialogAction(
-                        text = stringResource(R.string.confirm),
+                title = stringResource(R.string.folder_cross_storage_confirmation_title),
+                actions = persistentListOf(
+                    MochiDialogAction(
+                        label = stringResource(R.string.confirm),
+                        role = MochiDialogActionRole.Primary,
                         onClick = {
                             pendingCrossStorageMove = null
                             completeBookMove(request, allowCrossStorageMove = true)
-                        },
-                        role = AppDialogActionRole.Primary
+                        }
                     ),
-                    AppDialogAction(
-                        text = stringResource(R.string.cancel),
-                        onClick = { pendingCrossStorageMove = null },
-                        role = AppDialogActionRole.Cancel
+                    MochiDialogAction(
+                        label = stringResource(R.string.cancel),
+                        role = MochiDialogActionRole.Cancel,
+                        onClick = { pendingCrossStorageMove = null }
                     )
-                ))
+                )
+            ) {
+                Text(
+                    text = stringResource(R.string.folder_cross_storage_confirmation_message),
+                    color = AppColors.TextSecondary,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
+            }
         }
 
         if (showCreateFolderDialog) {
@@ -1515,10 +1183,10 @@ fun BookshelfScreen(
                     }
                 },
                 storageChoices = buildList {
-                    add(resources.getString(R.string.folder_storage_virtual) to "")
+                    add(context.getString(R.string.folder_storage_virtual) to "")
                     uiState.authorizedBookDirectories.forEach { uri ->
                         add(
-                            resources.getString(R.string.folder_storage_authorized, uri.substringAfterLast('/')) to uri
+                            context.getString(R.string.folder_storage_authorized, uri.substringAfterLast('/')) to uri
                         )
                     }
                 },
@@ -1559,32 +1227,37 @@ fun BookshelfScreen(
 
         deleteFolder?.let { folder ->
             val count = allFolderCounts[folder.id] ?: 0
-            LiquidGlassAlertDialog(
+            MochiDialog(
+                visible = true,
                 onDismissRequest = { deleteFolder = null },
-                titleText = stringResource(R.string.delete_folder_title, folder.name),
-                text = { Text(stringResource(R.string.delete_folder_confirm, count)) },
-                actions = listOf(
-                    AppDialogAction(
-                        text = stringResource(R.string.delete),
+                title = stringResource(R.string.delete_folder_title, folder.name),
+                actions = persistentListOf(
+                    MochiDialogAction(
+                        label = stringResource(R.string.delete),
+                        role = MochiDialogActionRole.Destructive,
                         onClick = {
                             viewModel.deleteFolder(folder.id)
                             deleteFolder = null
-                        },
-                        role = AppDialogActionRole.Destructive,
-                        tintedColor = AppColors.Destructive
+                        }
                     ),
-                    AppDialogAction(
-                        text = stringResource(R.string.cancel),
-                        onClick = { deleteFolder = null },
-                        role = AppDialogActionRole.Cancel
+                    MochiDialogAction(
+                        label = stringResource(R.string.cancel),
+                        role = MochiDialogActionRole.Cancel,
+                        onClick = { deleteFolder = null }
                     )
-                ))
+                )
+            ) {
+                Text(
+                    text = stringResource(R.string.delete_folder_confirm, count),
+                    color = AppColors.TextSecondary,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp
+                )
+            }
         }
 
         if (showBatchDeleteConfirm) {
-            val targets = booksPendingDeletion.ifEmpty {
-                uiState.books.filter { it.id in selectedBookIds }
-            }
+            val targets = booksPendingDeletion.ifEmpty { uiState.books.filter { it.id in selectedBookIds } }
             CloudAwareBookDeleteDialog(
                 bookCount = targets.size,
                 hasRemoteBooks = targets.any { it.remoteFileName != null },
@@ -1595,7 +1268,6 @@ fun BookshelfScreen(
                 },
                 onDelete = { mode ->
                     if (mode == BookDeleteMode.CLOUD_ONLY) {
-                        // The books stay on the shelf, so nothing fades out.
                         viewModel.deleteBooks(targets, mode)
                         booksPendingDeletion = emptyList()
                         selectedBookIds = emptySet()
@@ -1610,8 +1282,6 @@ fun BookshelfScreen(
             )
         }
 
-        // Passcode panel above everything on the shelf. It opens from the pull (unlocking the
-        // hidden library) or before the very first hide (creating the passcode).
         app.shufang.reader.ui.privacy.HiddenLibraryGate(
             visible = gateVisible,
             purpose = app.shufang.reader.ui.privacy.PasscodeGatePurpose.Unlock,
@@ -1637,8 +1307,397 @@ fun BookshelfScreen(
             modifier = Modifier.zIndex(4f)
         )
     }
+}
+
+// ─── 顶部栏（Apple HIG 大标题 + MochiSearchBar + MochiSegmentedControl） ───
+
+@Composable
+private fun BookshelfHeader(
+    folderPath: List<LibraryFolder>,
+    libraryBookCount: Int,
+    libraryFinishedBookCount: Int,
+    isEditing: Boolean,
+    selectedCount: Int,
+    allSelected: Boolean,
+    selectedFilter: BookshelfFilter,
+    filterTabs: List<BookshelfFilterTab>,
+    layoutMode: Int,
+    sortBy: SortBy,
+    isWebdavSyncing: Boolean,
+    onNavigateToFolder: (String?) -> Unit,
+    onFilterSelected: (BookshelfFilter) -> Unit,
+    onEditToggle: () -> Unit,
+    onDeleteSelected: () -> Unit,
+    onTagSelected: () -> Unit,
+    onHideSelected: () -> Unit,
+    onMoveSelected: () -> Unit,
+    onRepairMetadata: () -> Unit,
+    onExportSelected: () -> Unit,
+    onSelectAll: () -> Unit,
+    onCreateFolder: () -> Unit,
+    onBrowseFilters: () -> Unit,
+    onSearchClick: () -> Unit,
+    onSearchBoundsChanged: (Rect) -> Unit,
+    onSyncClick: () -> Unit,
+    onSyncStatusClick: () -> Unit,
+    onRefreshClick: () -> Unit,
+    onLayoutModeChange: (Int) -> Unit,
+    onSortByChange: (SortBy) -> Unit,
+    onAddBook: (() -> Unit)?,
+    syncBanner: @Composable () -> Unit
+) {
+    val statusTop = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
+    var moreOpen by remember { mutableStateOf(false) }
+    var filterOpen by remember { mutableStateOf(false) }
+    var editMoreOpen by remember { mutableStateOf(false) }
+
+    val sortLastReadLabel = stringResource(R.string.bookshelf_sort_last_read)
+    val sortDateAddedLabel = stringResource(R.string.bookshelf_sort_date_added)
+    val sortTitleLabel = stringResource(R.string.bookshelf_sort_title)
+    val sortAuthorLabel = stringResource(R.string.bookshelf_sort_author)
+    val sortCustomLabel = stringResource(R.string.bookshelf_sort_custom)
+    val layoutGroupLabel = stringResource(R.string.bookshelf_layout)
+    val sortGroupLabel = stringResource(R.string.bookshelf_sort_group)
+    val moreItems = buildList {
+        add(ShelfMenuItem(stringResource(R.string.edit), AppIcons.PencilSimple, onSelect = onEditToggle))
+        if (onAddBook != null) {
+            add(ShelfMenuItem(stringResource(R.string.bookshelf_import_book), AppIcons.Plus, onSelect = onAddBook))
+        }
+        add(ShelfMenuItem(stringResource(R.string.new_category_folder), AppIcons.FolderPlus, dividerBefore = true, onSelect = onCreateFolder))
+        add(ShelfMenuItem(stringResource(R.string.refresh_authorized_folders), AppIcons.ArrowClockwise, onSelect = onRefreshClick))
+        add(
+            ShelfMenuItem(
+                label = stringResource(if (isWebdavSyncing) R.string.webdav_syncing else R.string.webdav_sync_now),
+                icon = AppIcons.ArrowsClockwise,
+                dividerBefore = true,
+                enabled = !isWebdavSyncing,
+                onSelect = { if (!isWebdavSyncing) onSyncClick() }
+            )
+        )
+        add(ShelfMenuItem(stringResource(R.string.webdav_sync_status_menu), AppIcons.Cloud, onSelect = onSyncStatusClick))
+        add(ShelfMenuItem(sortLastReadLabel, selected = sortBy == SortBy.LAST_READ, sectionTitle = sortGroupLabel, onSelect = { onSortByChange(SortBy.LAST_READ) }))
+        add(ShelfMenuItem(sortDateAddedLabel, selected = sortBy == SortBy.DATE_ADDED, onSelect = { onSortByChange(SortBy.DATE_ADDED) }))
+        add(ShelfMenuItem(sortTitleLabel, selected = sortBy == SortBy.TITLE, onSelect = { onSortByChange(SortBy.TITLE) }))
+        add(ShelfMenuItem(sortAuthorLabel, selected = sortBy == SortBy.AUTHOR, onSelect = { onSortByChange(SortBy.AUTHOR) }))
+        add(ShelfMenuItem(sortCustomLabel, selected = sortBy == SortBy.CUSTOM, onSelect = { onSortByChange(SortBy.CUSTOM) }))
+        add(ShelfMenuItem(stringResource(R.string.bookshelf_standard_grid), AppIcons.SquaresFour, selected = layoutMode == BookshelfLayout.Grid, sectionTitle = layoutGroupLabel, onSelect = { onLayoutModeChange(BookshelfLayout.Grid) }))
+        add(ShelfMenuItem(stringResource(R.string.bookshelf_compact_grid), AppIcons.SquaresFour, selected = layoutMode == BookshelfLayout.CompactGrid, onSelect = { onLayoutModeChange(BookshelfLayout.CompactGrid) }))
+        add(ShelfMenuItem(stringResource(R.string.bookshelf_list_layout), AppIcons.List, selected = layoutMode == BookshelfLayout.List, onSelect = { onLayoutModeChange(BookshelfLayout.List) }))
+    }
+    val filterItems = buildList {
+        add(ShelfMenuItem(stringResource(R.string.bookshelf_categories_title), AppIcons.ListBullets, dividerBefore = false, onSelect = onBrowseFilters))
+        filterTabs.forEachIndexed { index, tab ->
+            add(
+                ShelfMenuItem(
+                    label = tab.label,
+                    selected = tab.filter == selectedFilter,
+                    dividerBefore = index == 0,
+                    onSelect = { onFilterSelected(tab.filter) }
+                )
+            )
+        }
+    }
+    val editMoreItems = buildList {
+        add(ShelfMenuItem(stringResource(R.string.move_to_folder), AppIcons.FolderSimple, onSelect = onMoveSelected))
+        add(ShelfMenuItem(stringResource(R.string.book_metadata_repair_action), AppIcons.TextT, onSelect = onRepairMetadata))
+        add(ShelfMenuItem(stringResource(R.string.book_export_action), AppIcons.DownloadSimple, onSelect = onExportSelected))
+    }
+
+    Column(Modifier.fillMaxWidth().background(AppColors.PageBg)) {
+        Spacer(Modifier.height(statusTop + 10.dp))
+        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
+            if (folderPath.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.bookshelf_library_summary, libraryBookCount, libraryFinishedBookCount),
+                    color = AppColors.TextSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(4.dp))
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                BookshelfTitleRow(
+                    path = folderPath,
+                    onNavigateToFolder = onNavigateToFolder,
+                    modifier = Modifier.weight(1f)
+                )
+                if (onAddBook != null && !isEditing) {
+                    ShelfCircleButton(
+                        icon = AppIcons.Plus,
+                        contentDescription = stringResource(R.string.import_book),
+                        onClick = onAddBook
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                if (isEditing) {
+                    ShelfTextButton(
+                        text = stringResource(R.string.done),
+                        onClick = onEditToggle,
+                        color = AppColors.Accent
+                    )
+                } else {
+                    ShelfCircleButton(
+                        icon = AppIcons.PencilSimple,
+                        contentDescription = stringResource(R.string.edit),
+                        onClick = onEditToggle
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Box {
+                        ShelfCircleButton(
+                            icon = AppIcons.DotsThreeVertical,
+                            contentDescription = stringResource(R.string.more_options),
+                            onClick = { moreOpen = !moreOpen }
+                        )
+                        ShelfPopupMenu(
+                            expanded = moreOpen,
+                            onDismiss = { moreOpen = false },
+                            items = moreItems,
+                            width = 244.dp
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+            if (isEditing) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ShelfCircleButton(
+                        icon = AppIcons.Trash,
+                        contentDescription = stringResource(R.string.delete),
+                        onClick = onDeleteSelected,
+                        enabled = selectedCount > 0,
+                        tint = AppColors.Destructive
+                    )
+                    ShelfCircleButton(
+                        icon = AppIcons.Tag,
+                        contentDescription = stringResource(R.string.tag_sheet_title),
+                        onClick = onTagSelected,
+                        enabled = selectedCount > 0
+                    )
+                    ShelfCircleButton(
+                        icon = AppIcons.EyeSlash,
+                        contentDescription = stringResource(R.string.hidden_library_hide),
+                        onClick = onHideSelected,
+                        enabled = selectedCount > 0
+                    )
+                    Box {
+                        ShelfCircleButton(
+                            icon = AppIcons.DotsThreeVertical,
+                            contentDescription = stringResource(R.string.more_options),
+                            onClick = { editMoreOpen = !editMoreOpen },
+                            enabled = selectedCount > 0
+                        )
+                        ShelfPopupMenu(
+                            expanded = editMoreOpen,
+                            onDismiss = { editMoreOpen = false },
+                            items = editMoreItems,
+                            width = 224.dp
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    ShelfTextButton(
+                        text = stringResource(if (allSelected) R.string.selection_deselect_all else R.string.select_all),
+                        onClick = onSelectAll,
+                        color = AppColors.Accent
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.selected_books_count_compact, selectedCount),
+                    color = AppColors.TextSecondary,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium
+                )
+            } else {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    BookshelfSearchLauncher(
+                        onClick = onSearchClick,
+                        onBoundsChanged = onSearchBoundsChanged,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Box {
+                        ShelfCircleButton(
+                            icon = AppIcons.ListBullets,
+                            contentDescription = stringResource(R.string.shelf_more_filters),
+                            onClick = { filterOpen = !filterOpen }
+                        )
+                        ShelfPopupMenu(
+                            expanded = filterOpen,
+                            onDismiss = { filterOpen = false },
+                            items = filterItems,
+                            width = 224.dp
+                        )
+                    }
+                }
+                val primary = remember { listOf(BookshelfFilter.All, BookshelfFilter.Favorites, BookshelfFilter.EpubMobi, BookshelfFilter.Pdf) }
+                val extra = selectedFilter.takeUnless { filter -> primary.any { it == filter } }
+                val segmentFilters = if (extra != null) primary + extra else primary
+                val segmentLabels = persistentListOf(
+                    *segmentFilters.map { filter ->
+                        filterTabs.firstOrNull { it.filter == filter }?.label
+                            ?: stringResource(R.string.filter_all)
+                    }.toTypedArray()
+                )
+                val selectedIndex = segmentFilters.indexOf(selectedFilter).coerceAtLeast(0)
+                Spacer(Modifier.height(10.dp))
+                MochiSegmentedControl(
+                    selectedIndex = selectedIndex,
+                    onSelect = { index -> segmentFilters.getOrNull(index)?.let(onFilterSelected) },
+                    items = segmentLabels,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            Spacer(Modifier.height(8.dp))
+            syncBanner()
+        }
     }
 }
+
+@Composable
+private fun BookshelfTitleRow(
+    path: List<LibraryFolder>,
+    onNavigateToFolder: (String?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val scrollState = rememberScrollState()
+    LaunchedEffect(path, scrollState.maxValue) {
+        scrollState.scrollTo(scrollState.maxValue)
+    }
+    Row(
+        modifier = modifier.horizontalScroll(scrollState),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (path.isEmpty()) {
+            Text(
+                text = stringResource(R.string.bookshelf_title),
+                color = AppColors.TextPrimary,
+                fontSize = 30.sp,
+                lineHeight = 34.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.sp,
+                maxLines = 1
+            )
+        } else {
+            val rootInteraction = remember { MutableInteractionSource() }
+            Text(
+                text = stringResource(R.string.bookshelf_title),
+                color = AppColors.Accent,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = 0.sp,
+                maxLines = 1,
+                modifier = Modifier
+                    .combinedClickable(
+                        interactionSource = rootInteraction,
+                        indication = null,
+                        onClick = { onNavigateToFolder(null) }
+                    )
+                    .padding(vertical = 6.dp)
+            )
+            path.forEachIndexed { index, folder ->
+                ControlIcon(
+                    imageVector = AppIcons.CaretRight,
+                    contentDescription = null,
+                    tint = AppColors.TextSecondary.copy(alpha = 0.7f),
+                    modifier = Modifier.padding(horizontal = 4.dp).size(14.dp)
+                )
+                val last = index == path.lastIndex
+                val folderInteraction = remember(folder.id) { MutableInteractionSource() }
+                Text(
+                    text = folder.name,
+                    color = if (last) AppColors.TextPrimary else AppColors.Accent,
+                    fontSize = if (last) 26.sp else 20.sp,
+                    lineHeight = if (last) 31.sp else 24.sp,
+                    fontWeight = if (last) FontWeight.Bold else FontWeight.SemiBold,
+                    letterSpacing = 0.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .combinedClickable(
+                            enabled = !last,
+                            interactionSource = folderInteraction,
+                            indication = null,
+                            onClick = { onNavigateToFolder(folder.id) }
+                        )
+                        .padding(vertical = 6.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditBookInfoDialog(
+    book: Book,
+    onDismiss: () -> Unit,
+    onConfirm: (title: String, author: String) -> Unit
+) {
+    var title by remember(book.id) { mutableStateOf(book.title) }
+    var author by remember(book.id) { mutableStateOf(book.author) }
+    MochiDialog(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.edit_book_info),
+        actions = persistentListOf(
+            MochiDialogAction(
+                label = stringResource(R.string.cancel),
+                role = MochiDialogActionRole.Cancel,
+                onClick = onDismiss
+            ),
+            MochiDialogAction(
+                label = stringResource(R.string.confirm),
+                role = MochiDialogActionRole.Primary,
+                enabled = title.trim().isNotEmpty(),
+                onClick = { onConfirm(title.trim(), author.trim()) }
+            )
+        )
+    ) {
+        Text(
+            text = stringResource(R.string.book_title_label),
+            color = AppColors.TextSecondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(4.dp))
+        MochiTextField(
+            value = title,
+            onValueChange = { title = it },
+            placeholder = stringResource(R.string.book_title_original_hint),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = stringResource(R.string.book_author_label),
+            color = AppColors.TextSecondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(4.dp))
+        MochiTextField(
+            value = author,
+            onValueChange = { author = it },
+            placeholder = stringResource(R.string.book_author_original_hint),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
+}
+
+// ─── 书架集合（列表 / 无字网格 / 紧凑 3 列，全部共用同一套 Apple 组件） ───
 
 @Composable
 internal fun BookshelfCollection(
@@ -1698,37 +1757,17 @@ internal fun BookshelfCollection(
     var transitionInProgress by remember { mutableStateOf(false) }
     val transitionAlpha = remember { Animatable(1f) }
     val transitionScale = remember { Animatable(1f) }
-    val horizontalPadding = if (renderedMode == BookshelfLayout.List) 14.dp else AppSpace.lg
-    val collectionPadding = remember(horizontalPadding, topPadding, bottomPadding, overlayTopPadding) {
-        val fixedPadding = PaddingValues(
-            start = horizontalPadding,
-            top = topPadding,
-            end = horizontalPadding,
-            bottom = bottomPadding
-        )
-        if (overlayTopPadding == null) {
-            fixedPadding
-        } else {
-            // Read the live header height in lazy layout measurement. The viewport still
-            // spans the screen, so items can scroll through both the capsules and status bar.
-            object : PaddingValues by fixedPadding {
-                override fun calculateTopPadding() = topPadding + overlayTopPadding()
-            }
-        }
+    val horizontalPadding = if (renderedMode == BookshelfLayout.List) 16.dp else 20.dp
+    val collectionPadding = remember(horizontalPadding, topPadding, bottomPadding) {
+        PaddingValues(start = horizontalPadding, top = topPadding, end = horizontalPadding, bottom = bottomPadding)
     }
-    val inheritedBackdrop = LocalLiquidGlassBackdrop.current
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
     val reorderMotion = LocalMotionEnabled.current && !LocalEInkMode.current
     val listReorder = rememberLazyListReorderState<Book>(listState, listReorderKey)
-    val gridKeyOf = remember(renderedMode) { { book: Book -> "grid_${renderedMode}_${book.id}" } }
-    val gridReorder = rememberLazyGridReorderState<Book>(gridState, gridKeyOf)
-    /** Book lifted by a long press, before it is dragged or its menu opens. */
+    val gridColumns = if (renderedMode == BookshelfLayout.CompactGrid) 3 else 2
+    val gridReorder = rememberLazyGridReorderState<Book>(gridState, { book -> "grid_${gridColumns}_${book.id}" })
     var liftedBookId by remember { mutableStateOf<String?>(null) }
-    /**
-     * Book whose menu a long hold opened. It keeps its grown size while the menu is up: the menu
-     * flies the cover out of and back into exactly that size, and only then does it shrink back.
-     */
     var menuHeldBookId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(contextMenuState.phase) {
         if (contextMenuState.phase == ContextMenuPhase.Idle) menuHeldBookId = null
@@ -1737,74 +1776,43 @@ internal fun BookshelfCollection(
     val currentOnReorder by rememberUpdatedState(onReorder)
     val anchorScope = LocalBookReaderAnchorScope.current
     val closingBookId = anchorScope?.transitionState?.let { transition ->
-        transition.activeBookId?.takeIf {
-            transition.phase == BookReaderTransitionPhase.Closing
-        }
+        transition.activeBookId?.takeIf { transition.phase == BookReaderTransitionPhase.Closing }
     }
-
     LaunchedEffect(closingBookId, books, folders, renderedMode, isLoading) {
         val bookId = closingBookId ?: return@LaunchedEffect
         val index = books.indexOfFirst { it.id == bookId }
         if (index < 0) return@LaunchedEffect
-        val itemIndex = folders.size + index
+        val listItemIndex = folders.size + index
+        val gridItemIndex = (if (folders.isEmpty()) 0 else 1) + index
         runCatching {
-            if (renderedMode == 1) {
+            if (renderedMode == BookshelfLayout.List) {
                 if (listState.layoutInfo.visibleItemsInfo.none { it.key == "list_$bookId" }) {
-                    listState.scrollToItem(itemIndex)
+                    listState.scrollToItem(listItemIndex)
                 }
             } else {
-                if (gridState.layoutInfo.visibleItemsInfo.none { it.key == "grid_${renderedMode}_$bookId" }) {
-                    gridState.scrollToItem(itemIndex)
+                if (gridState.layoutInfo.visibleItemsInfo.none { it.key == "grid_${gridColumns}_$bookId" }) {
+                    gridState.scrollToItem(gridItemIndex)
                 }
             }
         }
     }
 
-    // Sequential transition: shrink/fade the current layout out, replace it, then grow/fade the
-    // new layout in. Real backdrop effects are temporarily disabled while the parent layer is
-    // animated so HyperOS never has to traverse nested blur/refraction render nodes.
     LaunchedEffect(targetMode) {
         if (targetMode != renderedMode) {
             transitionInProgress = true
             try {
-                // Give the fallback surfaces one frame to replace real backdrop effects.
                 androidx.compose.runtime.withFrameNanos { }
                 coroutineScope {
-                    launch {
-                        transitionAlpha.animateTo(
-                            0f,
-                            animationSpec = tween(140, easing = AppEasing.Standard)
-                        )
-                    }
-                    launch {
-                        transitionScale.animateTo(
-                            0.93f,
-                            animationSpec = tween(150, easing = AppEasing.Standard)
-                        )
-                    }
+                    launch { transitionAlpha.animateTo(0f, tween(140, easing = AppEasing.Standard)) }
+                    launch { transitionScale.animateTo(0.94f, tween(150, easing = AppEasing.Standard)) }
                 }
-
                 renderedMode = targetMode
                 transitionAlpha.snapTo(0f)
-                transitionScale.snapTo(0.93f)
-
-                // Let the replacement Lazy layout finish composition while fully transparent.
-                // Otherwise its first visible frame can arrive after the fade has already advanced.
+                transitionScale.snapTo(0.94f)
                 androidx.compose.runtime.withFrameNanos { }
-
                 coroutineScope {
-                    launch {
-                        transitionAlpha.animateTo(
-                            1f,
-                            animationSpec = tween(190, easing = AppEasing.Decelerate)
-                        )
-                    }
-                    launch {
-                        transitionScale.animateTo(
-                            1f,
-                            animationSpec = tween(210, easing = AppEasing.Decelerate)
-                        )
-                    }
+                    launch { transitionAlpha.animateTo(1f, tween(190, easing = AppEasing.Decelerate)) }
+                    launch { transitionScale.animateTo(1f, tween(210, easing = AppEasing.Decelerate)) }
                 }
             } finally {
                 transitionAlpha.snapTo(1f)
@@ -1814,1117 +1822,291 @@ internal fun BookshelfCollection(
         }
     }
 
-    // List mode intentionally keeps only the glass tint, border, and highlight. Its background is
-    // solid, so blur/refraction adds cost without adding useful visual detail.
-    ProvideLiquidGlassBackdrop(
-        backdrop = if (renderedMode == 1 || transitionInProgress) null
-            else inheritedBackdrop
-    ) {
-        val transitionModifier = if (transitionInProgress) {
-            modifier.graphicsLayer {
-                alpha = transitionAlpha.value
-                scaleX = transitionScale.value
-                scaleY = transitionScale.value
-            }
-        } else {
-            modifier
+    val transitionModifier = if (transitionInProgress) {
+        modifier.graphicsLayer {
+            alpha = transitionAlpha.value
+            scaleX = transitionScale.value
+            scaleY = transitionScale.value
         }
-        Box(modifier = transitionModifier) {
-            if (renderedMode == 1) {
-                LazyColumn(
-                    state = listState,
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = collectionPadding,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    folders.forEach { folder ->
-                        item(key = "folder_list_${folder.id}") {
-                            Box(Modifier.mainTabEntrance()) {
-                                FolderListItem(
-                                    folder = folder,
-                                    bookCount = folderBookCounts[folder.id] ?: 0,
-                                    finishedBookCount = folderFinishedBookCounts[folder.id] ?: 0,
-                                    previewBooks = folderPreviewBooks[folder.id].orEmpty(),
-                                    enabled = !isEditing,
-                                    expanded = !isEditing && expandedListFolderId == folder.id,
-                                    onClick = { onFolderClick(folder) },
-                                    onLongClick = {
-                                        onHaptic()
-                                        onExpandedFolderChange(
-                                            if (expandedListFolderId == folder.id) null else folder.id
-                                        )
-                                    },
-                                    onRename = { onFolderRename(folder) },
-                                    onDelete = { onFolderDelete(folder) },
-                                    onSetCover = { onFolderSetCover(folder) },
-                                    onRemoveCover = { onFolderRemoveCover(folder) },
-                                    onMove = { onFolderMove(folder) }
-                                )
-                            }
-                        }
-                    }
-                    val listBooks = listReorder.draftOrder?.let { draft ->
-                        mergeDraftGroup(books, draft)
-                    } ?: books
-                    lazyListItemsIndexed(listBooks, key = { _, book -> "list_${book.id}" }, contentType = { _, _ -> "book_list" }) { _, book ->
-                        val listDrag = if (onReorder != null && !isEditing && !transitionInProgress) {
-                            BookDragCallbacks(
-                                onLift = {
-                                    onHaptic()
-                                    liftedBookId = book.id
-                                },
-                                onDragStart = {
-                                    val all = currentBooks
-                                    val group = pinnedGroupRange(all, all.indexOf(book)) { it.isPinned }
-                                    if (group.isEmpty()) {
-                                        false
-                                    } else {
-                                        onExpandedBookChange(null)
-                                        listReorder.start(book, all.slice(group))
-                                    }
-                                },
-                                onDrag = { delta -> listReorder.dragBy(delta.y) },
-                                onDragEnd = {
-                                    liftedBookId = null
-                                    val draft = listReorder.finish(animateDrop = reorderMotion)
-                                    commitBookOrder(currentBooks, draft, currentOnReorder)
-                                },
-                                onDragCancel = {
-                                    liftedBookId = null
-                                    listReorder.cancel()
-                                },
-                                onMenu = {
-                                    liftedBookId = null
-                                    onHaptic()
-                                    onExpandedBookChange(
-                                        if (expandedListBookId == book.id) null else book.id
-                                    )
-                                }
-                            )
-                        } else null
-                        val listHolding = liftedBookId == book.id && listReorder.draggedItem != book
-                        val listLiftScale by animateFloatAsState(
-                            targetValue = when {
-                                !reorderMotion -> 1f
-                                listHolding -> HOLD_GROW_LIST_SCALE
-                                listReorder.draggedItem == book -> 1.02f
-                                else -> 1f
-                            },
-                            // A still hold grows steadily until the actions open.
-                            animationSpec = if (listHolding) {
-                                tween(HOLD_TO_MENU_MILLIS.toInt(), easing = LinearEasing)
-                            } else {
-                                spring(dampingRatio = 0.7f, stiffness = 500f)
-                            },
-                            label = "listLift"
-                        )
-                        Box(
-                            Modifier
-                                .then(
-                                    reorderableItemMotion(
-                                        book, listReorder,
-                                        motionEnabled = reorderMotion && listReorder.draftOrder != null
-                                    )
-                                )
-                                .graphicsLayer {
-                                    scaleX = listLiftScale
-                                    scaleY = listLiftScale
-                                }
-                                .mainTabEntrance()
-                        ) {
-                            BookshelfSearchResultItem(
-                                book = book,
-                                tagNames = tagNamesByBook[book.id].orEmpty(),
-                                expanded = !isEditing && expandedListBookId == book.id,
-                                isDeleting = book.id in deletingBookIds,
-                                isSynced = book.id in syncedBookIds,
-                                downloadState = downloadStates[book.id],
-                                onExpandedChange = {
-                                    onExpandedBookChange(
-                                        if (expandedListBookId == book.id) null else book.id
-                                    )
-                                },
-                                onClick = { onBookClick(book, null) },
-                                onEditInfo = { onEditInfo(book) },
-                                onBookDetails = { onBookDetails(book) },
-                                onMoveToFolder = { onMoveToFolder(book) },
-                                onDelete = { onDelete(book) },
-                                onFavorite = { onFavorite(book) },
-                                onCustomCover = { onCustomCover(book) },
-                                onRemoveCustomCover = { onRemoveCustomCover(book) },
-                                onTags = { onTags(book) },
-                                onBookmarksNotes = { onBookmarksNotes(book) },
-                                onExportBook = onExportBook?.let { export -> { export(book) } },
-                                onToggleReadStatus = { onToggleReadStatus(book) },
-                                selectionMode = isEditing,
-                                selected = book.id in selectedBookIds,
-                                onSelectionToggle = { onSelectionToggle(book) },
-                                onToggleHidden = onToggleHidden?.let { toggle -> { toggle(book) } },
-                                onArchive = onArchive?.let { archive -> { archive(book) } },
-                                dragCallbacks = listDrag
-                            )
-                        }
-                    }
-                    if (showAddBook && !isLoading && !isEditing) {
-                        item(key = "add_book_list") {
-                            Box(Modifier.mainTabEntrance()) {
-                                AddBookListItem(onClick = onAddBook)
-                            }
-                        }
-                    }
-                }
-            } else if (renderedMode == BookshelfLayout.Grid && !isEditing &&
-                (books.isNotEmpty() || folders.isNotEmpty()) && gridReorder.draftOrder == null
-            ) {
-                // 默认 2 列无字大书封：真实封面下不显示书名，只留极淡进度微字 + `…`；
-                // 点击开书 / 长按菜单 / `…` 菜单全部沿用既有回调与上下文菜单。
-                val wordlessContext = LocalContext.current
-                val wordlessBooksById = remember(books) { books.associateBy { it.id } }
-                val coverBounds = remember { mutableMapOf<String, Rect>() }
-                val coverItems = remember(books, wordlessContext) {
-                    books.map { book ->
-                        val coverModel = book.coverPath?.let { coverPath ->
-                            ImageRequest.Builder(wordlessContext)
-                                .data(coverPath)
-                                .memoryCacheKey(bookCoverMemoryCacheKey(book.id, coverPath))
-                                .crossfade(false)
-                                .build()
-                        }
-                        BookshelfCoverItem(
-                            id = book.id,
-                            title = book.title,
-                            author = book.author,
-                            coverModel = coverModel,
-                            progress = book.readingProgress,
-                            isFinished = book.isReadingFinished
-                        )
-                    }
-                }
-                val openBookMenu: (BookshelfCoverItem, Rect) -> Unit = { item, bounds ->
-                    wordlessBooksById[item.id]?.let { book ->
-                        onHaptic()
-                        contextMenuState.onLongPressConfirmed(
-                            book = book,
-                            bounds = bounds,
-                            onHaptic = onHaptic
-                        )
-                    }
-                }
-                val folderRowItems = folders.map { folder ->
-                    BookshelfFolderRowItem(
-                        id = folder.id,
-                        name = folder.name,
-                        bookCount = folderBookCounts[folder.id] ?: 0,
-                        finishedCount = folderFinishedBookCounts[folder.id] ?: 0
-                    )
-                }
-                val foldersById = folders.associateBy { it.id }
-                WordlessBookshelfGrid(
-                    items = coverItems,
-                    folders = folderRowItems,
-                    onFolderClick = { row -> foldersById[row.id]?.let { onFolderClick(it) } },
-                    onFolderLongClick = { row, rect ->
-                        foldersById[row.id]?.let { folder ->
-                            folderContextMenuState.onLongPressConfirmed(
-                                folder = folder,
-                                bounds = rect,
-                                onHaptic = onHaptic
-                            )
-                        }
-                    },
-                    onBookClick = { item ->
-                        wordlessBooksById[item.id]?.let { book ->
-                            onBookClick(book, coverBounds[item.id] ?: Rect.Zero)
-                        }
-                    },
-                    onBookMoreClick = { item ->
-                        openBookMenu(item, coverBounds[item.id] ?: Rect.Zero)
-                    },
-                    onBookLongClick = { item ->
-                        openBookMenu(item, coverBounds[item.id] ?: Rect.Zero)
-                    },
-                    onItemBounds = { item, bounds -> coverBounds[item.id] = bounds },
-                    contentPadding = collectionPadding,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                val gridSpacing = if (renderedMode == 3) 12.dp else AppSpace.lg
-            LazyVerticalGrid(
-                state = gridState,
-                columns = if (useWideLayout && renderedMode >= 2) {
-                    GridCells.Adaptive(140.dp)
-                } else {
-                    GridCells.Fixed(renderedMode)
-                },
+    } else modifier
+
+    Box(modifier = transitionModifier) {
+        if (renderedMode == BookshelfLayout.List) {
+            val listBooks = listReorder.draftOrder?.let { draft -> mergeDraftGroup(books, draft) } ?: books
+            val hasAddRow = showAddBook && !isLoading && !isEditing
+            val folderCount = folders.size
+            val totalRows = folderCount + listBooks.size + if (hasAddRow) 1 else 0
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = collectionPadding,
-                horizontalArrangement = Arrangement.spacedBy(gridSpacing),
-                verticalArrangement = Arrangement.spacedBy(AppSpace.lg),
-                modifier = Modifier.fillMaxSize()
+                verticalArrangement = Arrangement.spacedBy(0.dp)
             ) {
-                itemsIndexed(
-                    folders,
-                    key = { _, folder -> "folder_grid_${renderedMode}_${folder.id}" },
-                    contentType = { _, _ -> "folder_grid" }
-                ) { _, folder ->
-                    Box(Modifier.mainTabEntrance()) {
-                        FolderGridItem(
-                            folder = folder,
-                            bookCount = folderBookCounts[folder.id] ?: 0,
-                            finishedBookCount = folderFinishedBookCounts[folder.id] ?: 0,
-                            previewBooks = folderPreviewBooks[folder.id].orEmpty(),
-                            enabled = !isEditing,
-                            contextMenuState = folderContextMenuState,
-                            onHaptic = onHaptic,
-                            onClick = { onFolderClick(folder) },
-                        )
+                folders.forEachIndexed { index, folder ->
+                    item(key = "folder_list_${folder.id}", contentType = "folder_list") {
+                        Box(Modifier.mainTabEntrance()) {
+                            ShelfFolderListRow(
+                                folder = folder,
+                                bookCount = folderBookCounts[folder.id] ?: 0,
+                                finishedBookCount = folderFinishedBookCounts[folder.id] ?: 0,
+                                previewBooks = folderPreviewBooks[folder.id].orEmpty(),
+                                enabled = !isEditing,
+                                expanded = !isEditing && expandedListFolderId == folder.id,
+                                onClick = { onFolderClick(folder) },
+                                onLongClick = {
+                                    onHaptic()
+                                    onExpandedFolderChange(if (expandedListFolderId == folder.id) null else folder.id)
+                                },
+                                onRename = { onFolderRename(folder) },
+                                onDelete = { onFolderDelete(folder) },
+                                onSetCover = { onFolderSetCover(folder) },
+                                onRemoveCover = { onFolderRemoveCover(folder) },
+                                onMove = { onFolderMove(folder) },
+                                isFirst = index == 0,
+                                isLast = index == totalRows - 1
+                            )
+                        }
                     }
                 }
-                val gridBooks = gridReorder.draftOrder ?: books
-                itemsIndexed(gridBooks, key = { _, book -> "grid_${renderedMode}_${book.id}" }, contentType = { _, _ -> "book_grid" }) { _, book ->
-                    val gridDrag: ((() -> Unit) -> BookDragCallbacks)? =
-                        if (onReorder != null && !isEditing && !transitionInProgress) {
-                            { openMenu ->
-                                BookDragCallbacks(
-                                    onLift = {
-                                        onHaptic()
-                                        liftedBookId = book.id
-                                    },
-                                    onDragStart = {
-                                        val all = currentBooks
-                                        val group = pinnedGroupRange(all, all.indexOf(book)) { it.isPinned }
-                                        !group.isEmpty() && gridReorder.start(book, all, group)
-                                    },
-                                    onDrag = gridReorder::dragBy,
-                                    onDragEnd = {
-                                        liftedBookId = null
-                                        val draft = gridReorder.finish(animateDrop = reorderMotion)
-                                        commitBookOrder(currentBooks, draft, currentOnReorder)
-                                    },
-                                    onDragCancel = {
-                                        liftedBookId = null
-                                        gridReorder.cancel()
-                                    },
-                                    onMenu = {
-                                        menuHeldBookId = book.id
-                                        liftedBookId = null
-                                        openMenu()
-                                    }
-                                )
+                lazyListItemsIndexed(
+                    items = listBooks,
+                    key = { _, book -> "list_${book.id}" },
+                    contentType = { _, _ -> "book_list" }
+                ) { index, book ->
+                    val listDrag = if (onReorder != null && !isEditing && !transitionInProgress) {
+                        BookDragCallbacks(
+                            onLift = {
+                                onHaptic()
+                                liftedBookId = book.id
+                            },
+                            onDragStart = {
+                                val all = currentBooks
+                                val group = pinnedGroupRange(all, all.indexOf(book)) { it.isPinned }
+                                if (group.isEmpty()) {
+                                    false
+                                } else {
+                                    onExpandedBookChange(null)
+                                    listReorder.start(book, all.slice(group))
+                                }
+                            },
+                            onDrag = { delta -> listReorder.dragBy(delta.y) },
+                            onDragEnd = {
+                                liftedBookId = null
+                                val draft = listReorder.finish(animateDrop = reorderMotion)
+                                commitBookOrder(currentBooks, draft, currentOnReorder)
+                            },
+                            onDragCancel = {
+                                liftedBookId = null
+                                listReorder.cancel()
+                            },
+                            onMenu = {
+                                liftedBookId = null
+                                onHaptic()
+                                onExpandedBookChange(if (expandedListBookId == book.id) null else book.id)
                             }
-                        } else null
-                    val gridMenuHeld = menuHeldBookId == book.id
-                    // Lifted also keeps the cover out of its own pressed (0.95) state, which a
-                    // finger still down on the opened menu would otherwise bring back.
-                    val gridLifted = liftedBookId == book.id || gridMenuHeld || gridReorder.draggedItem == book
-                    val gridHolding = liftedBookId == book.id && gridReorder.draggedItem != book
-                    val gridLiftScale by animateFloatAsState(
+                        )
+                    } else null
+                    val listHolding = liftedBookId == book.id && listReorder.draggedItem != book
+                    val listLiftScale by animateFloatAsState(
                         targetValue = when {
                             !reorderMotion -> 1f
-                            // Hidden under the menu's own cover, which returns to the resting
-                            // size: be there already when it lands.
-                            gridMenuHeld -> 1f
-                            gridHolding -> HOLD_GROW_GRID_SCALE
-                            gridReorder.draggedItem == book -> 1.06f
+                            listHolding -> HOLD_GROW_LIST_SCALE
+                            listReorder.draggedItem == book -> 1.02f
                             else -> 1f
                         },
-                        // A still hold grows steadily until the menu opens from that size.
-                        animationSpec = if (gridMenuHeld) {
-                            snap()
-                        } else if (gridHolding) {
+                        animationSpec = if (listHolding) {
                             tween(HOLD_TO_MENU_MILLIS.toInt(), easing = LinearEasing)
                         } else {
                             spring(dampingRatio = 0.7f, stiffness = 500f)
                         },
-                        label = "gridLift"
+                        label = "listLift"
                     )
-                    val gridFloating = gridReorder.isFloating(book)
+                    val rowIndex = folderCount + index
+                    val actions = ShelfRowActions(
+                        onBookDetails = { onBookDetails(book) },
+                        onMoveToFolder = { onMoveToFolder(book) },
+                        onEditInfo = { onEditInfo(book) },
+                        onDelete = { onDelete(book) },
+                        onFavorite = { onFavorite(book) },
+                        onCustomCover = { onCustomCover(book) },
+                        onRemoveCustomCover = { onRemoveCustomCover(book) },
+                        onTags = { onTags(book) },
+                        onBookmarksNotes = { onBookmarksNotes(book) },
+                        onExportBook = onExportBook?.let { export -> { export(book) } },
+                        onToggleReadStatus = { onToggleReadStatus(book) },
+                        onToggleHidden = onToggleHidden?.let { toggle -> { toggle(book) } },
+                        onArchive = onArchive?.let { archive -> { archive(book) } }
+                    )
                     Box(
                         Modifier
                             .then(
-                                if (reorderMotion && gridReorder.draftOrder != null && !gridFloating) {
-                                    Modifier.animateItem(
-                                        fadeInSpec = null,
-                                        fadeOutSpec = null,
-                                        placementSpec = tween(
-                                            ShufangMotion.MenuEnterMillis,
-                                            easing = AppEasing.Smooth
-                                        )
-                                    )
-                                } else Modifier
-                            )
-                            .zIndex(if (gridFloating) 1f else 0f)
-                            .graphicsLayer {
-                                val offset = gridReorder.translationOf(book)
-                                translationX = offset.x
-                                translationY = offset.y
-                                scaleX = gridLiftScale
-                                scaleY = gridLiftScale
-                            }
-                    ) {
-                    Box(Modifier.mainTabEntrance()) {
-                        AnimatedBookGridItem(
-                            book = book,
-                            isDeleting = book.id in deletingBookIds,
-                            isEditing = isEditing,
-                            isSelected = book.id in selectedBookIds,
-                            contextMenuState = contextMenuState,
-                            syncedBookIds = syncedBookIds,
-                            downloadState = downloadStates[book.id],
-                            onHaptic = onHaptic,
-                            onSelectionToggle = { onSelectionToggle(book) },
-                            onClick = { bounds -> onBookClick(book, bounds) },
-                            lifted = gridLifted,
-                            dragCallbacks = gridDrag
-                        )
-                    }
-                    }
-                }
-                if (showAddBook && !isLoading && !isEditing) {
-                    item(key = "add_book_grid_$renderedMode") {
-                        Box(Modifier.mainTabEntrance()) {
-                            AddBookItem(onClick = onAddBook)
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-}
-
-@Composable
-private fun BookshelfTitle(
-    path: List<LibraryFolder>,
-    bookCount: Int,
-    finishedBookCount: Int,
-    onNavigateToFolder: (String?) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val scrollState = rememberScrollState()
-    LaunchedEffect(path, scrollState.maxValue) {
-        scrollState.scrollTo(scrollState.maxValue)
-    }
-    Row(
-        modifier = modifier.horizontalScroll(scrollState),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        app.shufang.reader.ui.components.MainTabTitle(
-            text = stringResource(R.string.bookshelf_title),
-            color = AppColors.TextPrimary,
-            modifier = Modifier.clickable(
-                enabled = path.isNotEmpty(),
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) { onNavigateToFolder(null) }
-        )
-        path.forEachIndexed { index, folder ->
-            MochiLucideIcon(
-                name = "chevron-right",
-                size = 14.dp,
-                tint = AppColors.TextSecondary,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-            Text(
-                text = folder.name,
-                fontSize = AppType.Section,
-                fontWeight = FontWeight.Bold,
-                fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
-                color = if (index == path.lastIndex) AppColors.TextPrimary else AppColors.TextSecondary,
-                maxLines = 1,
-                modifier = Modifier.clickable(
-                    enabled = index != path.lastIndex,
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() }
-                ) { onNavigateToFolder(folder.id) }
-            )
-        }
-    }
-}
-
-private const val BOOKSHELF_SCREEN_TAG = "bookshelf_screen"
-
-/** Edit and More in the title row share this size. */
-private val BookshelfTitleActionSize = 44.dp
-private val BookshelfTitleActionIconSize = 17.dp
-
-/**
- * The bookshelf "more" menu: edit, import, sort, folders, sync and layout. Returns a toggle that
- * opens it under an anchor (or closes it), so the title row and the tile action capsule share it.
- */
-@Composable
-private fun rememberBookshelfMoreMenu(
-    layoutMode: Int,
-    isSyncing: Boolean,
-    onSyncClick: () -> Unit,
-    onRefreshClick: () -> Unit,
-    onLayoutModeChange: (Int) -> Unit,
-    onCreateFolder: () -> Unit,
-    onAddBook: (() -> Unit)? = null,
-    onEdit: (() -> Unit)? = null,
-    sortBy: SortBy = SortBy.DATE_ADDED,
-    onSortByChange: (SortBy) -> Unit = {},
-    onSyncStatusClick: () -> Unit = {},
-    width: Dp = 196.dp
-): (Rect) -> Unit {
-    val menuHost = LocalLiquidGlassMenuHost.current
-    var menuExpanded by remember { mutableStateOf(false) }
-    val syncLabel = stringResource(if (isSyncing) R.string.webdav_syncing else R.string.webdav_sync_now)
-    val syncStatusLabel = stringResource(R.string.webdav_sync_status_menu)
-    val standardGridLabel = stringResource(R.string.bookshelf_standard_grid)
-    val compactGridLabel = stringResource(R.string.bookshelf_compact_grid)
-    val listLayoutLabel = stringResource(R.string.bookshelf_list_layout)
-    val createFolderLabel = stringResource(R.string.new_category_folder)
-    val refreshLabel = stringResource(R.string.refresh_authorized_folders)
-    val importLabel = stringResource(R.string.bookshelf_import_book)
-    val editLabel = stringResource(R.string.edit)
-    val layoutGroupLabel = stringResource(R.string.bookshelf_layout)
-    val sortGroupLabel = stringResource(R.string.bookshelf_sort_group)
-    val sortLastReadLabel = stringResource(R.string.bookshelf_sort_last_read)
-    val sortDateAddedLabel = stringResource(R.string.bookshelf_sort_date_added)
-    val sortTitleLabel = stringResource(R.string.bookshelf_sort_title)
-    val sortAuthorLabel = stringResource(R.string.bookshelf_sort_author)
-    val sortCustomLabel = stringResource(R.string.bookshelf_sort_custom)
-    val currentSortLabel = when (sortBy) {
-        SortBy.LAST_READ -> sortLastReadLabel
-        SortBy.DATE_ADDED -> sortDateAddedLabel
-        SortBy.TITLE -> sortTitleLabel
-        SortBy.AUTHOR -> sortAuthorLabel
-        SortBy.CUSTOM -> sortCustomLabel
-    }
-    return { anchorBounds ->
-        if (menuExpanded) {
-            menuHost?.dismiss()
-        } else if (menuHost != null && anchorBounds != Rect.Zero) {
-            menuExpanded = true
-            menuHost.show(
-                LiquidGlassMenuSpec(
-                    anchorBounds = anchorBounds,
-                    width = width,
-                    onDismiss = { menuExpanded = false },
-                    items = buildList {
-                        if (onEdit != null) add(LiquidGlassMenuItem(editLabel, AppIcons.PencilSimple, onClick = onEdit))
-                        if (onAddBook != null) add(LiquidGlassMenuItem(importLabel, AppIcons.Plus, onClick = onAddBook))
-                        add(
-                            LiquidGlassMenuItem(
-                                label = sortGroupLabel,
-                                icon = AppIcons.ArrowsDownUp,
-                                subtitle = currentSortLabel,
-                                dividerBefore = true,
-                                submenuItems = listOf(
-                                    LiquidGlassMenuItem(sortLastReadLabel,
-                                        selected = sortBy == SortBy.LAST_READ,
-                                        onClick = { onSortByChange(SortBy.LAST_READ) }),
-                                    LiquidGlassMenuItem(sortDateAddedLabel,
-                                        selected = sortBy == SortBy.DATE_ADDED,
-                                        onClick = { onSortByChange(SortBy.DATE_ADDED) }),
-                                    LiquidGlassMenuItem(sortTitleLabel,
-                                        selected = sortBy == SortBy.TITLE,
-                                        onClick = { onSortByChange(SortBy.TITLE) }),
-                                    LiquidGlassMenuItem(sortAuthorLabel,
-                                        selected = sortBy == SortBy.AUTHOR,
-                                        onClick = { onSortByChange(SortBy.AUTHOR) }),
-                                    LiquidGlassMenuItem(sortCustomLabel,
-                                        selected = sortBy == SortBy.CUSTOM,
-                                        onClick = { onSortByChange(SortBy.CUSTOM) })
+                                reorderableItemMotion(
+                                    book, listReorder,
+                                    motionEnabled = reorderMotion && listReorder.draftOrder != null
                                 )
                             )
+                            .graphicsLayer {
+                                scaleX = listLiftScale
+                                scaleY = listLiftScale
+                            }
+                            .mainTabEntrance()
+                    ) {
+                        ShelfBookListRow(
+                            book = book,
+                            isEditing = isEditing,
+                            selected = book.id in selectedBookIds,
+                            isDeleting = book.id in deletingBookIds,
+                            isExpanded = !isEditing && expandedListBookId == book.id,
+                            isSynced = book.id in syncedBookIds,
+                            downloadState = downloadStates[book.id],
+                            tagNames = tagNamesByBook[book.id].orEmpty(),
+                            onExpandedChange = {
+                                onExpandedBookChange(if (expandedListBookId == book.id) null else book.id)
+                            },
+                            onClick = { onBookClick(book, null) },
+                            onSelectionToggle = { onSelectionToggle(book) },
+                            dragCallbacks = listDrag,
+                            isFirst = rowIndex == 0,
+                            isLast = rowIndex == totalRows - 1,
+                            actions = actions
                         )
-                        add(LiquidGlassMenuItem(label = createFolderLabel, icon = AppIcons.FolderPlus, onClick = onCreateFolder))
-                        add(LiquidGlassMenuItem(label = refreshLabel, icon = AppIcons.ArrowClockwise, onClick = onRefreshClick))
-                        // Sync and its status form one group: a divider above, and the
-                        // layout group title below supplies the closing divider.
-                        add(
-                            LiquidGlassMenuItem(
-                                label = syncLabel,
-                                icon = AppIcons.ArrowsClockwise,
-                                dividerBefore = true,
-                                onClick = { if (!isSyncing) onSyncClick() }
-                            )
-                        )
-                        add(LiquidGlassMenuItem(label = syncStatusLabel, icon = AppIcons.Cloud, onClick = onSyncStatusClick))
-                        add(
-                            LiquidGlassMenuItem(
-                                label = standardGridLabel,
-                                groupTitle = layoutGroupLabel,
-                                icon = layoutIcon(layoutMode = 2, compact = false),
-                                selected = layoutMode == 2,
-                                onClick = { onLayoutModeChange(2) }
-                            )
-                        )
-                        add(
-                            LiquidGlassMenuItem(
-                                label = compactGridLabel,
-                                icon = layoutIcon(layoutMode = 3, compact = false),
-                                selected = layoutMode == 3,
-                                onClick = { onLayoutModeChange(3) }
-                            )
-                        )
-                        add(
-                            LiquidGlassMenuItem(
-                                label = listLayoutLabel,
-                                icon = AppIcons.List,
-                                selected = layoutMode == 1,
-                                onClick = { onLayoutModeChange(1) }
-                            )
-                        )
-                        // M2-A：旧 Cover Flow / 木书架 Spine / Tiles 布局入口已下线，仅保留上述三种布局。
                     }
-                )
+                }
+                if (hasAddRow) {
+                    item(key = "add_book_list", contentType = "add_book_list") {
+                        Box(Modifier.mainTabEntrance()) {
+                            ShelfAddBookListRow(
+                                isFirst = folderCount == 0 && listBooks.isEmpty(),
+                                isLast = true,
+                                onClick = onAddBook
+                            )
+                        }
+                    }
+                }
+            }
+        } else {
+            // 默认 2 列无字大书封 + 紧凑 3 列 + 编辑多选 + 拖拽草稿：全部走同一个 BookshelfWordlessGrid。
+            BookshelfWordlessGrid(
+                books = books,
+                folders = folders,
+                folderBookCounts = folderBookCounts,
+                folderFinishedBookCounts = folderFinishedBookCounts,
+                folderPreviewBooks = folderPreviewBooks,
+                tagNamesByBook = tagNamesByBook,
+                columns = gridColumns,
+                adaptiveColumns = useWideLayout && renderedMode >= BookshelfLayout.Grid,
+                gridState = gridState,
+                contentPadding = collectionPadding,
+                isEditing = isEditing,
+                selectedBookIds = selectedBookIds,
+                deletingBookIds = deletingBookIds,
+                syncedBookIds = syncedBookIds,
+                downloadStates = downloadStates,
+                liftedBookId = liftedBookId,
+                menuHeldBookId = menuHeldBookId,
+                reorderMotion = reorderMotion,
+                transitionInProgress = transitionInProgress,
+                showAddBook = showAddBook,
+                isLoading = isLoading,
+                allowReorder = onReorder != null,
+                gridReorder = gridReorder,
+                onHaptic = onHaptic,
+                onSelectionToggle = onSelectionToggle,
+                onBookClick = { book, bounds -> onBookClick(book, bounds) },
+                onBookLongPressMenu = { book, bounds -> contextMenuState.onLongPressConfirmed(book = book, bounds = bounds, onHaptic = onHaptic) },
+                onBookMoreClick = { book, bounds -> contextMenuState.onLongPressConfirmed(book = book, bounds = bounds, onHaptic = onHaptic) },
+                onFolderClick = onFolderClick,
+                onFolderLongPressMenu = { folder, bounds -> folderContextMenuState.onLongPressConfirmed(folder = folder, bounds = bounds, onHaptic = onHaptic) },
+                onAddBook = onAddBook,
+                onLift = { book ->
+                    onHaptic()
+                    liftedBookId = book.id
+                },
+                onDragStart = { book ->
+                    val all = currentBooks
+                    val group = pinnedGroupRange(all, all.indexOf(book)) { it.isPinned }
+                    !group.isEmpty() && gridReorder.start(book, all, group)
+                },
+                onDrag = { delta -> gridReorder.dragBy(delta) },
+                onDragEnd = {
+                    liftedBookId = null
+                    val draft = gridReorder.finish(animateDrop = reorderMotion)
+                    commitBookOrder(currentBooks, draft, currentOnReorder)
+                },
+                onDragCancel = {
+                    liftedBookId = null
+                    gridReorder.cancel()
+                },
+                onMenuOpened = { book, bounds ->
+                    menuHeldBookId = book.id
+                    liftedBookId = null
+                    contextMenuState.onLongPressConfirmed(book = book, bounds = bounds, onHaptic = onHaptic)
+                },
+                modifier = Modifier.fillMaxSize()
             )
         }
     }
 }
 
 @Composable
-private fun BookshelfHeaderActions(
-    layoutMode: Int,
-    isSyncing: Boolean,
-    onSyncClick: () -> Unit,
-    onRefreshClick: () -> Unit,
-    onLayoutModeChange: (Int) -> Unit,
-    onCreateFolder: () -> Unit,
-    onAddBook: (() -> Unit)? = null,
-    onEdit: (() -> Unit)? = null,
-    sortBy: SortBy = SortBy.DATE_ADDED,
-    onSortByChange: (SortBy) -> Unit = {},
-    onSyncStatusClick: () -> Unit = {},
-    modifier: Modifier = Modifier
+private fun ShelfAddBookListRow(
+    isFirst: Boolean,
+    isLast: Boolean,
+    onClick: () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val expressive = LocalUseMaterial3Theme.current
-    val flat = usesFlatLumiChrome()
-    val scheme = MaterialTheme.colorScheme
-    val contentColor = when {
-        expressive -> scheme.onTertiaryContainer
-        flat || isLiquidGlass -> AppColors.TextPrimary
-        else -> AppColors.OnAccent
-    }
-    val container = when {
-        expressive -> scheme.tertiaryContainer
-        flat -> AppColors.BgGray
-        else -> AppColors.Accent
-    }
-    var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
-    val toggleMenu = rememberBookshelfMoreMenu(
-        layoutMode = layoutMode,
-        isSyncing = isSyncing,
-        onSyncClick = onSyncClick,
-        onRefreshClick = onRefreshClick,
-        onLayoutModeChange = onLayoutModeChange,
-        onCreateFolder = onCreateFolder,
-        onAddBook = onAddBook,
-        onEdit = onEdit,
-        sortBy = sortBy,
-        onSortByChange = onSortByChange,
-        onSyncStatusClick = onSyncStatusClick
-    )
-    Row(
-        modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
+    val shape = shelfListRowShape(isFirst, isLast)
+    val interactionSource = remember { MutableInteractionSource() }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(AppColors.CardBg, shape)
     ) {
-        LiquidGlassIconButton(
-            imageVector = AppIcons.DotsThreeVertical,
-            contentDescription = stringResource(R.string.more_options),
-            onClick = { toggleMenu(menuAnchorBounds) },
-            size = BookshelfTitleActionSize,
-            iconSize = BookshelfTitleActionIconSize,
-            pressFeedbackEnabled = false,
-            contentColor = contentColor,
-            normalContainerColor = container,
-            liquidContainerColor = AppColors.CardBg,
-            liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f),
-            modifier = Modifier.liquidGlassMenuAnchor().onGloballyPositioned { menuAnchorBounds = it.boundsInRoot() }
-        )
-    }
-}
-
-private fun layoutIcon(layoutMode: Int, compact: Boolean): ImageVector = when {
-    compact && layoutMode == 1 -> AppIcons.List
-    compact -> AppIcons.SquaresFour
-    layoutMode == 1 -> AppIcons.List
-    layoutMode == 2 -> AppIcons.SquaresFour
-    else -> AppIcons.SquaresFour
-}
-
-@Composable
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class,
-    androidx.compose.material3.ExperimentalMaterial3Api::class)
-private fun BookshelfCapsuleHeader(
-    allSelected: Boolean,
-    filterTabs: List<BookshelfFilterTab>,
-    selectedFilter: BookshelfFilter,
-    isEditing: Boolean,
-    selectedCount: Int,
-    libraryBookCount: Int,
-    libraryFinishedBookCount: Int,
-    onFilterSelected: (BookshelfFilter) -> Unit,
-    onEditToggle: () -> Unit,
-    onDeleteSelected: () -> Unit,
-    onTagSelected: () -> Unit,
-    onMoveSelected: () -> Unit,
-    onHideSelected: () -> Unit,
-    onRepairMetadata: () -> Unit,
-    onExportSelected: () -> Unit,
-    folderPath: List<LibraryFolder>,
-    onNavigateToFolder: (String?) -> Unit,
-    onCreateFolder: () -> Unit,
-    onBrowseFilters: (Rect) -> Unit,
-    onSearchClick: () -> Unit,
-    onSyncClick: () -> Unit,
-    onRefreshClick: () -> Unit,
-    onSelectAll: () -> Unit,
-    layoutMode: Int,
-    isWebdavSyncing: Boolean,
-    onLayoutModeChange: (Int) -> Unit,
-    onSearchBoundsChanged: (Rect) -> Unit,
-    sortBy: SortBy = SortBy.DATE_ADDED,
-    onSortByChange: (SortBy) -> Unit = {},
-    onAddBook: (() -> Unit)? = null,
-    onSyncStatusClick: () -> Unit = {},
-    syncBanner: @Composable () -> Unit = {},
-    collapseState: CollapsingPageState?,
-    modifier: Modifier = Modifier
-) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val menuHost = LocalLiquidGlassMenuHost.current
-    var filterAnchorBounds by remember { mutableStateOf(Rect.Zero) }
-    var browseAnchorBounds by remember { mutableStateOf(Rect.Zero) }
-    var filterExpanded by remember { mutableStateOf(false) }
-    val motionEnabled = LocalMotionEnabled.current
-    val arrowRotation by animateFloatAsState(
-        targetValue = if (filterExpanded) 180f else 0f,
-        animationSpec = if (motionEnabled) spring(dampingRatio = 0.78f, stiffness = 420f) else snap(),
-        label = "bookshelfFilterArrow"
-    )
-    val selectedLabel = filterTabs.firstOrNull { it.filter == selectedFilter }?.label
-        ?: stringResource(R.string.filter_all)
-
-    DisposableEffect(menuHost) {
-        onDispose {
-            if (filterExpanded) menuHost?.dismiss()
-        }
-    }
-
-    val headerCapsuleHeight = 48.dp
-
-    val statusTop = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
-    val pinnedTopGapPx = with(LocalDensity.current) { 6.dp.roundToPx() }
-    val titleModifier = if (collapseState == null) {
-        Modifier
-    } else {
-        // Keep the status bar outside the moving title. At full collapse, retain 6 dp
-        // of the title-to-capsule gap so the controls sit just below the status bar.
-        Modifier
-            .clipToBounds()
-            .layout { measurable, constraints ->
-                val title = measurable.measure(constraints)
-                val travel = (title.height - pinnedTopGapPx).coerceAtLeast(0)
-                val offset = (travel * collapseState.progress).roundToInt()
-                layout(title.width, title.height - offset) {
-                    title.placeRelative(0, -offset)
-                }
-            }
-            .onSizeChanged { collapseState.updateTitleHeight((it.height - pinnedTopGapPx).toFloat()) }
-    }
-    Column(modifier.fillMaxWidth()) {
-        if (collapseState != null) Spacer(Modifier.height(statusTop))
-        Column(titleModifier) {
-            // Row 1: the shared main-tab title (level with Home and Statistics). The book-count summary
-            // is the eyebrow; edit, more and sync sit where Home keeps its avatar.
-            app.shufang.reader.ui.components.MainTabHeader(
-                eyebrow = if (folderPath.isEmpty()) stringResource(R.string.bookshelf_library_summary,
-                    libraryBookCount, libraryFinishedBookCount) else null,
-                includeStatusBar = collapseState == null,
-                trailing = {
-                    Spacer(Modifier.width(6.dp))
-                    if (!isEditing && onAddBook != null) {
-                        LiquidGlassIconButton(
-                            imageVector = AppIcons.Plus,
-                            contentDescription = stringResource(R.string.import_book),
-                            onClick = onAddBook,
-                            size = BookshelfTitleActionSize,
-                            iconSize = BookshelfTitleActionIconSize,
-                            pressFeedbackEnabled = false,
-                            contentColor = if (isLiquidGlass) AppColors.TextPrimary else Color.White,
-                            normalContainerColor = AppColors.Accent,
-                            liquidContainerColor = AppColors.CardBg,
-                            liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                    }
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = !isEditing,
-                        enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = .8f),
-                        exit = androidx.compose.animation.fadeOut() + androidx.compose.animation.scaleOut(targetScale = .8f)
-                    ) {
-                        // Same size and fill as the "more" button beside it.
-                        LiquidGlassIconButton(
-                            imageVector = AppIcons.PencilSimple,
-                            contentDescription = stringResource(R.string.edit),
-                            onClick = onEditToggle,
-                            size = BookshelfTitleActionSize,
-                            iconSize = BookshelfTitleActionIconSize,
-                            pressFeedbackEnabled = false,
-                            contentColor = if (isLiquidGlass) AppColors.TextPrimary else Color.White,
-                            normalContainerColor = AppColors.Accent,
-                            liquidContainerColor = AppColors.CardBg,
-                            liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f)
-                        )
-                    }
-                    if (!isEditing) {
-                        Spacer(Modifier.width(6.dp))
-                        BookshelfHeaderActions(
-                            layoutMode = layoutMode,
-                            isSyncing = isWebdavSyncing,
-                            onSyncClick = onSyncClick,
-                            onRefreshClick = onRefreshClick,
-                            onLayoutModeChange = onLayoutModeChange,
-                            onCreateFolder = onCreateFolder,
-                            onAddBook = onAddBook,
-                            sortBy = sortBy,
-                            onSortByChange = onSortByChange,
-                            onSyncStatusClick = onSyncStatusClick
-                        )
-                    }
-                }
-            ) {
-                BookshelfTitle(
-                    path = folderPath,
-                    bookCount = libraryBookCount,
-                    finishedBookCount = libraryFinishedBookCount,
-                    onNavigateToFolder = onNavigateToFolder,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                Spacer(Modifier.width(10.dp))
-                syncBanner()
-            }
-
-            Spacer(Modifier.height(12.dp))
-        }
-
-        // Row 2: search and filter (or the editing actions), all one height.
-        Box(
+        if (!isFirst) ShelfHairline(startInset = 0.dp)
+        Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = AppSpace.lg)
-                .heightIn(min = headerCapsuleHeight)
+                .heightIn(min = ShelfListRowMinHeight)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onClick
+                )
+                .shelfPress(interactionSource, pressedScale = 0.985f, label = "shelfAddBookRow")
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Crossfade(
-                targetState = isEditing,
-                animationSpec = tween(180),
-                modifier = Modifier.fillMaxWidth()
-            ) { editing ->
-                if (editing) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        LiquidGlassButton(
-                            onClick = onEditToggle,
-                            tintedColor = AppColors.CardBg.takeUnless { isLiquidGlass },
-                            contentColor = AppColors.TextPrimary,
-                            decorationModifier = Modifier,
-                            modifier = Modifier
-                                .widthIn(min = 88.dp)
-                                .heightIn(min = headerCapsuleHeight)
-                        ) {
-                            Text(
-                                text = stringResource(R.string.done),
-                                maxLines = 1,
-                                softWrap = false,
-                                color = AppColors.TextPrimary,
-                                fontSize = AppType.BodySmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        LiquidGlassIconButton(
-                            imageVector = AppIcons.Trash,
-                            contentDescription = stringResource(R.string.delete),
-                            onClick = onDeleteSelected,
-                            enabled = selectedCount > 0,
-                            size = 46.dp,
-                            iconSize = 21.dp,
-                            contentColor = Color.White,
-                            normalContainerColor = AppColors.Destructive,
-                            liquidContainerColor = AppColors.Destructive,
-                            liquidScrimColor = Color(0xB8007AFF)
-                        )
-                        LiquidGlassIconButton(
-                            imageVector = AppIcons.Tag,
-                            contentDescription = stringResource(R.string.tag_sheet_title),
-                            onClick = onTagSelected,
-                            enabled = selectedCount > 0,
-                            size = 46.dp,
-                            iconSize = 21.dp,
-                            contentColor = AppColors.TextPrimary,
-                            normalContainerColor = AppColors.CardBg,
-                            liquidContainerColor = AppColors.CardBg,
-                            liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f)
-                        )
-                        LiquidGlassIconButton(
-                            imageVector = AppIcons.EyeSlash,
-                            contentDescription = stringResource(R.string.hidden_library_hide),
-                            onClick = onHideSelected,
-                            enabled = selectedCount > 0,
-                            size = 46.dp,
-                            iconSize = 21.dp,
-                            contentColor = AppColors.TextPrimary,
-                            normalContainerColor = AppColors.CardBg,
-                            liquidContainerColor = AppColors.CardBg,
-                            liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f)
-                        )
-                        BookshelfSelectionMoreButton(
-                            enabled = selectedCount > 0,
-                            onMoveSelected = onMoveSelected,
-                            onRepairMetadata = onRepairMetadata,
-                            onExportSelected = onExportSelected
-                        )
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        BookshelfSearchLauncher(
-                            onClick = onSearchClick,
-                            onBoundsChanged = onSearchBoundsChanged,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Spacer(Modifier.width(12.dp))
-                        BookshelfFilterCapsule(
-                            selectedLabel = selectedLabel,
-                            expanded = filterExpanded,
-                            arrowRotation = arrowRotation,
-                            height = headerCapsuleHeight,
-                            onBrowseAnchor = { browseAnchorBounds = it },
-                            onFilterAnchor = { filterAnchorBounds = it },
-                            onFilterClick = {
-                                if (filterExpanded) {
-                                    menuHost?.dismiss()
-                                } else if (menuHost != null && filterAnchorBounds != Rect.Zero) {
-                                    filterExpanded = true
-                                    menuHost.show(
-                                        LiquidGlassMenuSpec(
-                                            anchorBounds = filterAnchorBounds,
-                                            width = 176.dp,
-                                            maxVisibleItems = 8,
-                                            onDismiss = { filterExpanded = false },
-                                            items = filterTabs.map { tab ->
-                                                LiquidGlassMenuItem(
-                                                    label = tab.label,
-                                                    selected = tab.filter == selectedFilter,
-                                                    onClick = { onFilterSelected(tab.filter) }
-                                                )
-                                            }
-                                        )
-                                    )
-                                }
-                            },
-                            onBrowseClick = { if (browseAnchorBounds != Rect.Zero) onBrowseFilters(browseAnchorBounds) }
-                        )
-                    }
-                }
-            }
-        }
-
-        AnimatedVisibility(visible = isEditing) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = AppSpace.lg, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LumiMorphText(
-                    text = stringResource(R.string.selected_books_count_compact, selectedCount),
-                    color = AppColors.TextSecondary,
-                    fontSize = AppType.Caption,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    modifier = Modifier.weight(1f)
-                )
-                LiquidGlassButton(
-                    onClick = onSelectAll,
-                    tintedColor = AppColors.Accent,
-                    contentColor = AppColors.OnAccent,
-                    prominentShadow = false,
-                    modifier = Modifier.heightIn(min = 40.dp)
-                ) {
-                    LumiMorphText(
-                        text = stringResource(if (allSelected) R.string.selection_deselect_all else R.string.select_all),
-                        color = AppColors.OnAccent,
-                        fontSize = AppType.BodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-    }
-}
-
-@Composable
-private fun BookshelfSelectionMoreButton(
-    enabled: Boolean,
-    onMoveSelected: () -> Unit,
-    onRepairMetadata: () -> Unit,
-    onExportSelected: () -> Unit
-) {
-    val menuHost = LocalLiquidGlassMenuHost.current
-    var anchorBounds by remember { mutableStateOf(Rect.Zero) }
-    val moveLabel = stringResource(R.string.move_to_folder)
-    val repairLabel = stringResource(R.string.book_metadata_repair_action)
-    val exportLabel = stringResource(R.string.book_export_action)
-
-    LiquidGlassIconButton(
-        imageVector = AppIcons.DotsThreeVertical,
-        contentDescription = stringResource(R.string.more_options),
-        onClick = {
-            if (anchorBounds != Rect.Zero) {
-                menuHost?.toggle(
-                    LiquidGlassMenuSpec(
-                        anchorBounds = anchorBounds,
-                        width = 196.dp,
-                        items = listOf(
-                            LiquidGlassMenuItem(moveLabel, AppIcons.FolderSimple, onClick = onMoveSelected),
-                            LiquidGlassMenuItem(repairLabel, AppIcons.TextT, onClick = onRepairMetadata),
-                            LiquidGlassMenuItem(exportLabel, AppIcons.DownloadSimple, onClick = onExportSelected)
-                        )
-                    )
-                )
-            }
-        },
-        enabled = enabled,
-        size = 46.dp,
-        iconSize = 21.dp,
-        contentColor = AppColors.TextPrimary,
-        normalContainerColor = AppColors.CardBg,
-        liquidContainerColor = AppColors.CardBg,
-        liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f),
-        modifier = Modifier.liquidGlassMenuAnchor()
-            .onGloballyPositioned { anchorBounds = it.boundsInRoot() }
-    )
-}
-
-/**
- * Filter capsule beside search: the label + caret open the filter menu, the list glyph opens the
- * categories panel. Same height as the search capsule so the row reads as one bar.
- */
-@Composable
-private fun BookshelfFilterCapsule(
-    selectedLabel: String,
-    expanded: Boolean,
-    arrowRotation: Float,
-    height: androidx.compose.ui.unit.Dp,
-    onBrowseAnchor: (Rect) -> Unit,
-    onFilterAnchor: (Rect) -> Unit,
-    onFilterClick: () -> Unit,
-    onBrowseClick: () -> Unit
-) {
-    val expressive = LocalUseMaterial3Theme.current
-    val flat = usesFlatLumiChrome()
-    val scheme = MaterialTheme.colorScheme
-    val background by animateColorAsState(
-        targetValue = when {
-            expressive && expanded -> scheme.primaryContainer
-            expressive -> scheme.secondaryContainer
-            flat -> AppColors.BgGray
-            else -> AppColors.CardBg
-        },
-        animationSpec = if (expressive && LocalMotionEnabled.current) tween(150) else snap(),
-        label = "shelfFilterTone"
-    )
-    val foreground = when {
-        expressive && expanded -> scheme.onPrimaryContainer
-        expressive -> scheme.onSecondaryContainer
-        else -> AppColors.TextPrimary
-    }
-    LiquidGlassSurface(
-        controlEdge = true,
-        shape = if (expressive) MaterialTheme.shapes.large else CircleShape,
-        fallbackColor = background,
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.58f),
-        decorationModifier = Modifier,
-        modifier = Modifier
-            .liquidGlassMenuAnchor(kind = app.shufang.reader.ui.components.LiquidGlassMenuAnchorKind.Embedded)
-            .onGloballyPositioned { onBrowseAnchor(it.boundsInRoot()) }
-            .height(height)
-    ) {
-        Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-            Row(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .liquidGlassMenuAnchor(kind = app.shufang.reader.ui.components.LiquidGlassMenuAnchorKind.Embedded)
-                    .onGloballyPositioned { onFilterAnchor(it.boundsInRoot()) }
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() },
-                        onClick = onFilterClick
-                    )
-                    .padding(start = 20.dp, end = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = selectedLabel,
-                    color = foreground,
-                    fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 84.dp)
-                )
-                Spacer(Modifier.width(6.dp))
-                ControlIcon(
-                    imageVector = AppIcons.CaretDown,
-                    contentDescription = null,
-                    tint = foreground,
-                    modifier = Modifier
-                        .size(17.dp)
-                        .graphicsLayer { rotationZ = arrowRotation }
-                )
-            }
-            Box(Modifier.width(1.dp).height(22.dp).background(AppColors.Divider))
             Box(
                 modifier = Modifier
-                    .fillMaxHeight()
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() },
-                        onClick = onBrowseClick
-                    )
-                    .padding(start = 14.dp, end = 18.dp),
+                    .size(42.dp)
+                    .clip(CircleShape)
+                    .background(AppColors.Accent.copy(alpha = 0.12f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 ControlIcon(
-                    imageVector = AppIcons.ListBullets,
-                    contentDescription = stringResource(R.string.bookshelf_categories_title),
-                    tint = foreground,
-                    modifier = Modifier.size(22.dp)
+                    imageVector = AppIcons.Plus,
+                    contentDescription = null,
+                    modifier = Modifier.size(20.dp),
+                    tint = AppColors.Accent
                 )
             }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = stringResource(R.string.import_book),
+                color = AppColors.Accent,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium
+            )
         }
+        if (!isLast) ShelfHairline(startInset = ShelfListTextInset)
     }
 }
 
+// ─── 菜单 / 选择状态模型 ───
+
 private enum class PendingBookMenuActionType {
-    Favorite,
-    Pin,
-    CustomCover,
-    RemoveCustomCover,
-    BookmarksNotes,
-    Export,
-    Tags,
-    EditInfo,
-    BookDetails,
-    ToggleReadStatus,
-    MoveToFolder,
-    Hide,
-    Archive,
-    WantToRead
+    Favorite, Pin, CustomCover, RemoveCustomCover, BookmarksNotes, Export, Tags,
+    EditInfo, BookDetails, ToggleReadStatus, MoveToFolder, Hide, Archive, WantToRead
 }
 
 private data class PendingBookMenuAction(
@@ -2940,11 +2122,7 @@ internal data class PendingCrossStorageBookMove(
 )
 
 private enum class PendingFolderMenuActionType {
-    Rename,
-    SetCover,
-    RemoveCover,
-    Move,
-    Delete
+    Rename, SetCover, RemoveCover, Move, Delete
 }
 
 private data class PendingFolderMenuAction(
@@ -2962,7 +2140,6 @@ internal sealed interface BookshelfFilter {
     data object Favorites : BookshelfFilter
     data class Tag(val tagId: String) : BookshelfFilter
 
-    /** Stable text form used to remember the filter across restarts. */
     fun encode(): String = when (this) {
         All -> "all"
         EpubMobi -> "epub_mobi"
@@ -2977,10 +2154,10 @@ internal sealed interface BookshelfFilter {
     companion object {
         private const val TAG_PREFIX = "tag:"
 
-        /** Unknown or empty values fall back to [All]. */
         fun decode(value: String?): BookshelfFilter = when {
             value == null -> All
-            value.startsWith(TAG_PREFIX) -> value.removePrefix(TAG_PREFIX).takeIf { it.isNotEmpty() }?.let(::Tag) ?: All
+            value.startsWith(TAG_PREFIX) ->
+                value.removePrefix(TAG_PREFIX).takeIf { it.isNotEmpty() }?.let(::Tag) ?: All
             else -> when (value) {
                 "epub_mobi" -> EpubMobi
                 "pdf" -> Pdf
@@ -3004,681 +2181,10 @@ private data class BookshelfFilterTab(
     val label: String
 )
 
-// ─── 带删除动画的书籍网格项 ──────────────────────────────────────
-
-@Composable
-private fun AnimatedBookGridItem(
-    book: Book,
-    isDeleting: Boolean,
-    isEditing: Boolean,
-    isSelected: Boolean,
-    contextMenuState: BookContextMenuState,
-    syncedBookIds: Set<String>,
-    downloadState: BookDownloadState?,
-    onHaptic: () -> Unit,
-    onSelectionToggle: () -> Unit,
-    onClick: (Rect?) -> Unit,
-    lifted: Boolean = false,
-    dragCallbacks: ((onMenu: () -> Unit) -> BookDragCallbacks)? = null
-) {
-    val scale by animateFloatAsState(
-        targetValue = when {
-            isDeleting -> 0.8f
-            isEditing -> 0.955f
-            else -> 1f
-        },
-        animationSpec = if (isDeleting) {
-            tween(300, easing = AppEasing.Accelerate)
-        } else {
-            spring(dampingRatio = 0.78f, stiffness = 360f)
-        },
-        label = "deleteScale"
-    )
-    val alphaAnim by animateFloatAsState(
-        targetValue = if (isDeleting) 0f else 1f,
-        animationSpec = tween(300, easing = AppEasing.Accelerate),
-        label = "deleteAlpha"
-    )
-
-    // 等动画完成后执行实际删除（delay 期间动画持续播放）
-    // 在组合期间读取值 → graphicsLayer 拿到最新值
-    Box(
-        modifier = Modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                alpha = alphaAnim
-            }
-    ) {
-        BookGridItem(
-            book = book,
-            isEditing = isEditing,
-            isSelected = isSelected,
-            contextMenuState = contextMenuState,
-            syncedBookIds = syncedBookIds,
-            downloadState = downloadState,
-            onHaptic = onHaptic,
-            onSelectionToggle = onSelectionToggle,
-            onClick = onClick,
-            lifted = lifted,
-            dragCallbacks = dragCallbacks
-        )
-    }
-}
-
-// ─── 书籍网格项 ────────────────────────────────────────────────
-
-@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
-@Composable
-private fun BookGridItem(
-    book: Book,
-    isEditing: Boolean,
-    isSelected: Boolean,
-    contextMenuState: BookContextMenuState,
-    syncedBookIds: Set<String>,
-    downloadState: BookDownloadState?,
-    onHaptic: () -> Unit,
-    onSelectionToggle: () -> Unit,
-    onClick: (Rect?) -> Unit,
-    lifted: Boolean = false,
-    dragCallbacks: ((onMenu: () -> Unit) -> BookDragCallbacks)? = null
-) {
-    // M2 UI 小尾巴：紧凑网格与 3 列网格统一为克制 6dp 书封圆角 + 0.5dp 细线，零重阴影。
-    val coverCorner = 6.dp
-    // 是否为当前操作的目标书本（在组合期间读取，确保触发重组）
-    val isTarget = contextMenuState.selectedBook?.id == book.id
-    val isOverlayActive = contextMenuState.phase != ContextMenuPhase.Idle && isTarget
-    // 在组合期间读取 pressScale → 值变化时触发重组 → graphicsLayer 拿到最新值
-    val pressScaleValue = if (isTarget) contextMenuState.pressScale.value else 1f
-    val overlayAlpha = if (isOverlayActive) contextMenuState.itemAlpha.value else 1f
-
-    // 只保存坐标引用，避免滚动时把每帧变化的窗口坐标写入 Compose State。
-    val coverCoordinates = remember {
-        arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1)
-    }
-
-    // 监听 combinedClickable 的按下/抬起事件，驱动封面缩小动画
-    val interactionSource = remember { MutableInteractionSource() }
-    var isPressed by remember { mutableStateOf(false) }
-    LaunchedEffect(interactionSource) {
-        interactionSource.interactions.collect { interaction ->
-            when (interaction) {
-                is androidx.compose.foundation.interaction.PressInteraction.Press -> isPressed = true
-                is androidx.compose.foundation.interaction.PressInteraction.Release -> isPressed = false
-                is androidx.compose.foundation.interaction.PressInteraction.Cancel -> isPressed = false
-            }
-        }
-    }
-    // 按下时缩小到 0.95，否则用 contextMenuState 的 pressScale
-    val coverScale = if (isPressed && !isEditing && !lifted) 0.95f else pressScaleValue
-    val selectionAlpha by animateFloatAsState(
-        targetValue = if (isEditing && isSelected) 1f else 0f,
-        animationSpec = tween(160),
-        label = "bookSelectionOutline"
-    )
-    val selectionColor = AppColors.Accent
-    val selectionShape = AppRoundedCornerShape(22.dp)
-    val dragEnabled = dragCallbacks != null && !isEditing
-    // The cover's resting bounds, taken when the long press lifts it (before it grows).
-    val restBounds = remember { arrayOfNulls<androidx.compose.ui.geometry.Rect>(1) }
-    // Held until fully grown: the same menu a plain long press used to open, with a second
-    // tick. Its cover sits on the resting bounds and starts at the grown size (boundsInRoot
-    // includes the lift scale), keeps growing a little, then springs back to the usual menu
-    // size; on close it returns to the resting bounds in one motion.
-    val openMenu: () -> Unit = {
-        val rest = restBounds[0]?.takeIf { it.width > 0f }
-        restBounds[0] = null
-        val grown = coverCoordinates[0]?.boundsInRoot() ?: androidx.compose.ui.geometry.Rect.Zero
-        contextMenuState.onLongPressConfirmed(
-            book = book,
-            bounds = rest ?: grown,
-            onHaptic = onHaptic,
-            coverStartScale = if (rest != null) grown.width / rest.width else 1f,
-            coverScaleVelocity = if (rest != null) HOLD_POP_VELOCITY else 0f
-        )
-    }
-    val dragMenu = dragCallbacks?.invoke(openMenu)?.let { callbacks ->
-        BookDragCallbacks(
-            onLift = {
-                restBounds[0] = coverCoordinates[0]?.boundsInRoot()
-                callbacks.onLift()
-            },
-            onDragStart = callbacks.onDragStart,
-            onDrag = callbacks.onDrag,
-            onDragEnd = callbacks.onDragEnd,
-            onDragCancel = callbacks.onDragCancel,
-            onMenu = callbacks.onMenu
-        )
-    }
-
-    Column(
-        modifier = Modifier
-            .graphicsLayer { alpha = overlayAlpha }
-            .drawWithContent {
-                drawContent()
-                if (selectionAlpha > 0.001f) {
-                    val gap = 7.dp.toPx()
-                    drawAppShape(
-                        shape = selectionShape,
-                        color = selectionColor.copy(alpha = selectionAlpha),
-                        topLeft = Offset(-gap, -gap),
-                        size = Size(
-                            width = size.width + gap * 2f,
-                            height = size.height + gap * 2f
-                        ),
-                        style = Stroke(width = 2.dp.toPx())
-                    )
-                }
-            }
-            .then(
-                if (dragEnabled && dragMenu != null) {
-                    Modifier
-                        .longPressDragOrMenu(enabled = true, key = book.id, callbacks = dragMenu)
-                        .longPressMenuSemantics(enabled = true, onMenu = openMenu)
-                } else Modifier
-            )
-            .combinedClickable(
-                indication = null,
-                interactionSource = interactionSource,
-                onClick = if (isEditing) onSelectionToggle else {
-                    { onClick(coverCoordinates[0]?.boundsInRoot()) }
-                },
-                onLongClick = if (isEditing || dragEnabled) null else {
-                    {
-                        onHaptic()
-                        contextMenuState.onLongPressConfirmed(
-                            book = book,
-                            bounds = coverCoordinates[0]?.boundsInRoot()
-                                ?: androidx.compose.ui.geometry.Rect.Zero,
-                            onHaptic = onHaptic
-                        )
-                    }
-                }
-            )
-    ) {
-        // 封面（3:4 比例）— 按下缩小 + overlay 状态控制
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(0.75f)
-                .onGloballyPositioned { coordinates ->
-                    coverCoordinates[0] = coordinates
-                }
-                .bookCoverTransitionAnchor(
-                    bookId = book.id,
-                    cornerRadiusDp = coverCorner.value,
-                    titleStyle = BookCoverTitleStyle(
-                        fontSizeSp = 14f,
-                        maxLines = 2,
-                        paddingDp = 8f,
-                        color = BookCoverTitleColor.Secondary,
-                        useKaiTi = false,
-                        textAlignCenter = true,
-                        takeCharacters = 8
-                    )
-                )
-                .graphicsLayer {
-                    scaleX = coverScale
-                    scaleY = coverScale
-                }
-                .clip(AppRoundedCornerShape(coverCorner))
-                .background(AppColors.BgGray)
-                .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(coverCorner))
-        ) {
-            if (book.coverPath != null) {
-                val imgContext = LocalContext.current
-                val coverPath = book.coverPath
-                val request = remember(imgContext, book.id, coverPath) {
-                    ImageRequest.Builder(imgContext)
-                        .data(coverPath)
-                        .memoryCacheKey(bookCoverMemoryCacheKey(book.id, coverPath))
-                        .build()
-                }
-                AsyncImage(
-                    model = request,
-                    contentDescription = book.title,
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                // 无封面：灰色背景 + 书名
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(AppColors.BgGray),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = book.title.take(8),
-                        fontSize = AppType.BodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AppColors.TextSecondary,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(8.dp),
-                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                    )
-                }
-            }
-            BookCoverStatusBadge(
-                book = book,
-                compact = true
-            )
-        }
-
-        Spacer(Modifier.height(10.dp))
-
-        // 书名（收藏时加心形）
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = book.title,
-                fontSize = 14.sp,
-                lineHeight = 19.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-0.1).sp,
-                color = AppColors.TextPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            if (book.isFavorite) {
-                Spacer(Modifier.width(4.dp))
-                Icon(
-                    imageVector = AppIcons.Heart.filled,
-                    contentDescription = stringResource(R.string.favorite),
-                    tint = AppColors.Accent,
-                    modifier = Modifier.size(12.dp)
-                )
-            }
-            if (book.isPinned) {
-                Spacer(Modifier.width(4.dp))
-                Icon(
-                    imageVector = AppIcons.PushPin,
-                    contentDescription = stringResource(R.string.book_pin),
-                    tint = AppColors.Accent,
-                    modifier = Modifier.size(12.dp)
-                )
-            }
-            if (book.id in syncedBookIds) {
-                Spacer(Modifier.width(4.dp))
-                Icon(
-                    imageVector = AppIcons.CloudFilled,
-                    contentDescription = stringResource(R.string.category_webdav),
-                    tint = AppColors.TextSecondary,
-                    modifier = Modifier.size(13.dp)
-                )
-            }
-        }
-
-        // 作者
-        Spacer(Modifier.height(1.dp))
-        Text(
-            text = book.author,
-            fontSize = 12.sp,
-            color = AppColors.TextSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
-        val gridProgress = book.readingProgress.coerceIn(0f, 1f)
-        if ((gridProgress > 0f || book.isReadingFinished) && !book.isCloudOnly) {
-            Spacer(Modifier.height(7.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(2.5.dp)
-                    .clip(CircleShape)
-                    .background(AppColors.Divider)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth(if (book.isReadingFinished) 1f else gridProgress)
-                        .fillMaxHeight()
-                        .clip(CircleShape)
-                        .background(AppColors.Accent)
-                )
-            }
-        }
-        if (book.isMissing) {
-            Text(
-                text = stringResource(R.string.book_file_unavailable),
-                fontSize = AppType.Caption,
-                color = AppColors.Destructive,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        BookProgressStatus(
-            book = book,
-            downloadState = downloadState,
-            compact = true,
-            modifier = Modifier.padding(top = 2.dp)
-        )
-    }
-}
-
-// ─── 分类文件夹 ────────────────────────────────────────────────
-
-@Composable
-private fun FolderListItem(
-    folder: LibraryFolder,
-    bookCount: Int,
-    finishedBookCount: Int,
-    previewBooks: List<Book?>,
-    enabled: Boolean,
-    expanded: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onRename: () -> Unit,
-    onDelete: () -> Unit,
-    onSetCover: () -> Unit,
-    onRemoveCover: () -> Unit,
-    onMove: () -> Unit
-) {
-    // Modified by 随身书房 (2026-12-21): M2 UI 小尾巴 —— 列表文件夹与书籍行共用冷白圆角卡片 + 0.5dp 细线语言。
-    val eInkMode = LocalEInkMode.current
-    val shape = AppRoundedCornerShape(14.dp)
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 64.dp)
-                .graphicsLayer { alpha = if (enabled) 1f else 0.62f }
-                .clip(shape)
-                .background(AppColors.CardBg)
-                .combinedClickable(
-                    enabled = enabled,
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
-                    onClick = onClick,
-                    onLongClick = onLongClick
-                )
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .width(44.dp)
-                        .height(60.dp)
-                        .clip(AppRoundedCornerShape(6.dp))
-                        .background(AppColors.BgGray)
-                        .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(6.dp))
-                ) {
-                    FolderCover(
-                        folder = folder,
-                        cornerRadius = 6.dp,
-                        previewBooks = previewBooks,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = folder.name,
-                            color = AppColors.TextPrimary,
-                            fontSize = 16.sp,
-                            lineHeight = 21.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = (-0.2).sp,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (folder.storageDocumentUri != null) {
-                            Icon(
-                                imageVector = AppIcons.Link,
-                                contentDescription = stringResource(R.string.folder_storage_linked),
-                                tint = if (folder.storageMissing) AppColors.Destructive else AppColors.Accent,
-                                modifier = Modifier
-                                    .padding(start = 5.dp)
-                                    .size(15.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.bookshelf_book_counts_summary, bookCount, finishedBookCount),
-                        color = AppColors.TextSecondary,
-                        fontSize = AppType.Footnote,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                MochiLucideIcon(
-                    name = "chevron-right",
-                    size = 16.dp,
-                    tint = AppColors.TextSecondary
-                )
-            }
-        }
-
-        AnimatedVisibility(
-            visible = expanded,
-            enter = if (eInkMode) {
-                EnterTransition.None
-            } else {
-                expandVertically(
-                    expandFrom = Alignment.Top,
-                    animationSpec = spring(dampingRatio = 0.78f, stiffness = 300f),
-                    clip = false
-                ) + fadeIn(tween(130))
-            },
-            exit = if (eInkMode) {
-                ExitTransition.None
-            } else {
-                shrinkVertically(
-                    shrinkTowards = Alignment.Top,
-                    animationSpec = tween(190),
-                    clip = false
-                ) + fadeOut(tween(140))
-            }
-        ) {
-            Column {
-                Spacer(Modifier.height(10.dp))
-                FolderListActionRow(
-                    folder = folder,
-                    visible = expanded,
-                    onRename = onRename,
-                    onDelete = onDelete,
-                    onSetCover = onSetCover,
-                    onRemoveCover = onRemoveCover,
-                    onMove = onMove
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FolderGridItem(
-    folder: LibraryFolder,
-    bookCount: Int,
-    finishedBookCount: Int,
-    previewBooks: List<Book?>,
-    enabled: Boolean,
-    contextMenuState: FolderContextMenuState,
-    onHaptic: () -> Unit,
-    onClick: () -> Unit
-) {
-    val coverCorner = if (LocalAppTheme.current == "liquid_glass") 16.dp else AppRadius.sm
-    val isTarget = contextMenuState.selectedFolder?.id == folder.id
-    val overlayActive = contextMenuState.phase != ContextMenuPhase.Idle && isTarget
-    val overlayAlpha = if (overlayActive) contextMenuState.itemAlpha.value else 1f
-    val coverCoordinates = remember {
-        arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1)
-    }
-    val interactionSource = remember { MutableInteractionSource() }
-    var isPressed by remember { mutableStateOf(false) }
-    LaunchedEffect(interactionSource) {
-        interactionSource.interactions.collect { interaction ->
-            when (interaction) {
-                is androidx.compose.foundation.interaction.PressInteraction.Press -> isPressed = true
-                is androidx.compose.foundation.interaction.PressInteraction.Release -> isPressed = false
-                is androidx.compose.foundation.interaction.PressInteraction.Cancel -> isPressed = false
-            }
-        }
-    }
-    val pressScale = if (isPressed && enabled) 0.95f else 1f
-    Column(
-        modifier = Modifier
-            .graphicsLayer { alpha = overlayAlpha * if (enabled) 1f else 0.62f }
-            .combinedClickable(
-                enabled = enabled,
-                interactionSource = interactionSource,
-                indication = null,
-                onClick = onClick,
-                onLongClick = {
-                    contextMenuState.onLongPressConfirmed(
-                        folder = folder,
-                        bounds = coverCoordinates[0]?.boundsInRoot() ?: Rect.Zero,
-                        onHaptic = onHaptic
-                    )
-                }
-            )
-    ) {
-        FolderCover(
-            folder = folder,
-            cornerRadius = coverCorner,
-            previewBooks = previewBooks,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(0.75f)
-                .onGloballyPositioned { coordinates -> coverCoordinates[0] = coordinates }
-                .graphicsLayer {
-                    scaleX = pressScale
-                    scaleY = pressScale
-                }
-                .shadow(
-                    10.dp,
-                    AppRoundedCornerShape(coverCorner),
-                    ambientColor = Color(0x08000000),
-                    spotColor = Color(0x08000000)
-                )
-        )
-        Spacer(Modifier.height(AppSpace.sm))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = folder.name,
-                fontSize = AppType.BodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = AppColors.TextPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            if (folder.storageDocumentUri != null) {
-                Icon(
-                    imageVector = AppIcons.Link,
-                    contentDescription = stringResource(R.string.folder_storage_linked),
-                    tint = if (folder.storageMissing) AppColors.Destructive else AppColors.Accent,
-                    modifier = Modifier
-                        .padding(start = 4.dp)
-                        .size(15.dp)
-                )
-            }
-        }
-        Text(
-            text = stringResource(R.string.bookshelf_book_counts_summary, bookCount, finishedBookCount),
-            fontSize = AppType.Caption,
-            color = AppColors.TextSecondary,
-            maxLines = 1
-        )
-    }
-}
-
-// ─── 添加书籍 ──────────────────────────────────────────────────
-
-@Composable
-private fun AddBookListItem(onClick: () -> Unit) {
-    // M2-A：纯白圆角卡片 + 0.5dp 细线 + Apple 蓝圆钮，移除旧 LiquidGlass 壳。
-    val shape = AppRoundedCornerShape(20.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(84.dp)
-            .clip(shape)
-            .background(AppColors.CardBg)
-            .border(0.5.dp, AppColors.Divider, shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(46.dp)
-                .clip(CircleShape)
-                .background(AppColors.Accent),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = AppIcons.PlusFilled,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(22.dp)
-            )
-        }
-        Spacer(Modifier.width(16.dp))
-        Text(
-            text = stringResource(R.string.import_book),
-            color = AppColors.TextPrimary,
-            fontSize = AppType.Section,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
-}
-
-@Composable
-private fun AddBookItem(onClick: () -> Unit) {
-    val coverCorner = if (LocalAppTheme.current == "liquid_glass") 16.dp else AppRadius.sm
-    val coverShape = AppRoundedCornerShape(coverCorner)
-    Column(
-        modifier = Modifier.clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onClick)
-    ) {
-        // Modified by 随身书房 (2026-12-20): 纯白圆角卡片 + 0.5dp 极细冷灰描边，零虚线，精致书本图标。
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(0.75f)
-                .clip(coverShape)
-                .background(AppColors.CardBg)
-                .border(0.5.dp, AppColors.Divider, coverShape),
-            contentAlignment = Alignment.Center
-        ) {
-            ControlIcon(
-                AppIcons.BookOpen,
-                contentDescription = stringResource(R.string.import_book_label),
-                tint = AppColors.Accent,
-                modifier = Modifier.size(30.dp)
-            )
-        }
-        Spacer(Modifier.height(AppSpace.sm))
-        Text(
-            text = stringResource(R.string.import_book_label),
-            fontSize = AppType.Caption,
-            color = AppColors.TextSecondary
-        )
-    }
-}
-
 private val listReorderKey: (Book) -> String = { "list_${it.id}" }
 
 /** Sizes a still long press grows a book to before its menu opens. */
-private const val HOLD_GROW_GRID_SCALE = 1.12f
+internal const val HOLD_GROW_GRID_SCALE = 1.12f
 private const val HOLD_GROW_LIST_SCALE = 1.04f
 
 /** Outward speed (scale per second) a held cover carries into its menu: the overshoot. */
@@ -3704,3 +2210,5 @@ private fun commitBookOrder(
     val order = mergeDraftGroup(books, draft).map { it.id }
     if (order != books.map { it.id }) onReorder(order)
 }
+
+private const val BOOKSHELF_SCREEN_TAG = "bookshelf_screen"

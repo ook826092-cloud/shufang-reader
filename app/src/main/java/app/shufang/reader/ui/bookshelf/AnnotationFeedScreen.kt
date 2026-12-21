@@ -1,30 +1,21 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.bookshelf
 
-import app.shufang.reader.ui.components.AppToastBus
+// Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 全书批注流：
+// 纯白分组卡、MochiSegmentedControl、44dp 圆钮、AppMochiToastHost，去掉 LiquidGlass 外壳。
 
-import app.shufang.reader.ui.icons.ControlIcon
-
-import app.shufang.reader.ui.components.LocalCollapsingPageTopPaddingValues
-import app.shufang.reader.ui.components.CollapsingPageScaffold
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import app.shufang.reader.ui.animation.ShufangMotion
-import app.shufang.reader.ui.components.LocalLiquidGlassBackdrop
-import app.shufang.reader.ui.theme.AppRadius
-import app.shufang.reader.ui.theme.LocalShufangBackgroundBackdrop
-import app.shufang.reader.ui.theme.LocalEInkMode
-import app.shufang.reader.ui.theme.LocalMotionEnabled
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -42,7 +33,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -52,8 +45,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -63,20 +56,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -86,26 +80,22 @@ import app.shufang.reader.R
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.domain.model.Bookmark
 import app.shufang.reader.domain.model.Note
+import app.shufang.reader.ui.animation.ShufangMotion
 import app.shufang.reader.ui.components.AnnotationListFilters
 import app.shufang.reader.ui.components.AnnotationTagSheet
+import app.shufang.reader.ui.components.AppMochiToastHost
+import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.ui.components.ConfigurableBackHandler
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassMenuHost
-import app.shufang.reader.ui.components.LiquidGlassSurface
 import app.shufang.reader.ui.excerpt.ExcerptLauncher
 import app.shufang.reader.ui.excerpt.ExcerptRequest
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.reader.NoteInputSheet
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.KaiTi
-import app.shufang.reader.ui.theme.LocalAppTheme
-import app.shufang.reader.ui.theme.LocalIsDarkTheme
-import app.shufang.reader.ui.theme.resolveAppFontFamily
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import app.shufang.reader.ui.theme.LocalEInkMode
+import app.shufang.reader.ui.theme.LocalMotionEnabled
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.time.LocalDate
@@ -122,12 +112,10 @@ internal fun AnnotationFeedScreen(
     app.shufang.reader.ui.components.ReconcileAnnotationTagDraft(listOfNotNull(uiState.selectedTag)) {
         viewModel.setTag(it.firstOrNull())
     }
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val excerptDark = LocalIsDarkTheme.current
-    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
+    val excerptDark = app.shufang.reader.ui.theme.LocalIsDarkTheme.current
     val scope = rememberCoroutineScope()
-    val glassBackdrop = rememberLayerBackdrop()
-    val segmentedControlBackdrop = rememberLayerBackdrop()
     val listState = rememberLazyListState()
     val focusManager = LocalFocusManager.current
     var searchOpen by rememberSaveable { mutableStateOf(false) }
@@ -138,13 +126,11 @@ internal fun AnnotationFeedScreen(
     var bookmarkRemarkText by remember { mutableStateOf("") }
     var bookmarkRemarkTags by remember { mutableStateOf<List<String>>(emptyList()) }
 
-    // The field owns the text so typing never waits on filtering; re-sync after process death.
     LaunchedEffect(Unit) { if (searchOpen) viewModel.setSearchText(searchText) }
     val openSearch: () -> Unit = {
         searchText = ""
         searchOpen = true
     }
-    // The old text stays in the shrinking capsule; only the filter clears at once.
     val closeSearch: () -> Unit = {
         focusManager.clearFocus()
         searchOpen = false
@@ -156,16 +142,22 @@ internal fun AnnotationFeedScreen(
         scope.launch {
             runCatching {
                 val request = when (entry) {
-                    is AnnotationFeedEntry.NoteEntry -> ExcerptRequest.fromNote(entry.book, entry.note,
-                        resources.getString(R.string.chapter_number, entry.note.chapterIndex + 1))
-                    is AnnotationFeedEntry.BookmarkEntry -> ExcerptRequest.fromBookmark(entry.book, entry.bookmark,
-                        resources.getString(R.string.chapter_number, entry.bookmark.chapterIndex + 1))
+                    is AnnotationFeedEntry.NoteEntry -> ExcerptRequest.fromNote(
+                        entry.book, entry.note,
+                        resources.getString(R.string.chapter_number, entry.note.chapterIndex + 1)
+                    )
+                    is AnnotationFeedEntry.BookmarkEntry -> ExcerptRequest.fromBookmark(
+                        entry.book, entry.bookmark,
+                        resources.getString(R.string.chapter_number, entry.bookmark.chapterIndex + 1)
+                    )
                 }
-                ExcerptLauncher.open(context, viewModel.excerptTheme(entry.book.id, request, excerptDark))
+                ExcerptLauncher.open(
+                    context,
+                    viewModel.excerptTheme(entry.book.id, request, excerptDark)
+                )
             }.onFailure { AppToastBus.show(resources.getString(R.string.excerpt_failed)) }
         }
     }
-    // Same order as AnnotationFeedType.
     val tabs = listOf(
         stringResource(R.string.annotation_feed_tab_all),
         stringResource(R.string.tab_highlights),
@@ -174,83 +166,59 @@ internal fun AnnotationFeedScreen(
         stringResource(R.string.tab_bookmarks)
     )
 
-    LiquidGlassMenuHost(
-        // Controls sample only the background; the host captures the completed page
-        // separately for menus. Sampling glassBackdrop here would capture themselves.
-        backdrop = segmentedControlBackdrop.takeIf { isLiquidGlass },
-        modifier = Modifier
-            .fillMaxSize()
-            .background(AppColors.PageBg)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .then(if (isLiquidGlass) Modifier.layerBackdrop(segmentedControlBackdrop) else Modifier)
-                .background(AppColors.PageBg)
-        )
-        CollapsingPageScaffold(
-            title = stringResource(R.string.annotation_feed_title),
-            drawContentBehindHeader = true,
-            onBack = onNavigateBack,
-            modifier = Modifier.fillMaxSize()
-                .then(if (isLiquidGlass) Modifier.layerBackdrop(glassBackdrop) else Modifier),
-            actions = {
-                LiquidGlassIconButton(
-                    imageVector = AppIcons.MagnifyingGlass,
-                    contentDescription = stringResource(R.string.search),
-                    size = app.shufang.reader.ui.components.PageToolbarButtonSize,
-                    iconSize = app.shufang.reader.ui.components.PageToolbarIconSize,
-                    onClick = { if (searchOpen) closeSearch() else openSearch() }
-                )
-                app.shufang.reader.edition.EditionAnnotationFeedExportButton(
-                    entries = uiState.entries,
-                    enabled = !uiState.isLoading && uiState.entries.isNotEmpty()
-                )
-                app.shufang.reader.edition.EditionTagManagementButton(
-                    app.shufang.reader.domain.model.TagTypes.ANNOTATION, toolbar = true
-                )
-            },
-            pinnedContent = {
-                Column {
-                    AnnotationFeedSearchField(
-                        open = searchOpen,
-                        text = searchText,
-                        onTextChange = { searchText = it; viewModel.setSearchText(it) },
-                        onClose = closeSearch,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.lg, vertical = AppSpace.sm)
+    Box(Modifier.fillMaxSize().background(AppColors.PageBg)) {
+        Column(Modifier.fillMaxSize()) {
+            ShelfPageHeader(
+                title = stringResource(R.string.annotation_feed_title),
+                onBack = onNavigateBack,
+                actions = {
+                    ShelfCircleButton(
+                        icon = AppIcons.MagnifyingGlass,
+                        contentDescription = stringResource(R.string.search),
+                        onClick = { if (searchOpen) closeSearch() else openSearch() }
                     )
-                    SegmentedTabBar(
-                        selectedTab = uiState.type.ordinal,
-                        tabs = tabs,
-                        onTabSelected = { viewModel.setType(AnnotationFeedType.entries[it]) },
-                        modifier = Modifier.padding(horizontal = AppSpace.lg),
-                        backdrop = segmentedControlBackdrop.takeIf { isLiquidGlass },
-                        labelFontSize = 13.sp
+                    app.shufang.reader.edition.EditionAnnotationFeedExportButton(
+                        entries = uiState.entries,
+                        enabled = !uiState.isLoading && uiState.entries.isNotEmpty()
                     )
-
-                    Spacer(Modifier.height(AppSpace.md))
-
-                    AnnotationListFilters(
-                        tags = uiState.tags,
-                        selectedTag = uiState.selectedTag,
-                        onTagSelected = viewModel::setTag,
-                        colors = uiState.colors,
-                        selectedColor = uiState.selectedColor,
-                        onColorSelected = viewModel::setColor,
-                        selectedLine = uiState.selectedLine,
-                        onLineSelected = viewModel::setLine,
-                        showLines = uiState.type == AnnotationFeedType.UNDERLINES,
-                        modifier = Modifier.padding(horizontal = AppSpace.lg)
+                    app.shufang.reader.edition.EditionTagManagementButton(
+                        app.shufang.reader.domain.model.TagTypes.ANNOTATION,
+                        toolbar = true
                     )
                 }
+            )
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                AnnotationFeedSearchField(
+                    open = searchOpen,
+                    text = searchText,
+                    onTextChange = { searchText = it; viewModel.setSearchText(it) },
+                    onClose = closeSearch,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                )
+                MochiSegmentedTabBar(
+                    selectedTab = uiState.type.ordinal,
+                    tabs = tabs,
+                    onTabSelected = { viewModel.setType(AnnotationFeedType.entries[it]) }
+                )
+                Spacer(Modifier.height(8.dp))
+                AnnotationListFilters(
+                    tags = uiState.tags,
+                    selectedTag = uiState.selectedTag,
+                    onTagSelected = viewModel::setTag,
+                    colors = uiState.colors,
+                    selectedColor = uiState.selectedColor,
+                    onColorSelected = viewModel::setColor,
+                    selectedLine = uiState.selectedLine,
+                    onLineSelected = viewModel::setLine,
+                    showLines = uiState.type == AnnotationFeedType.UNDERLINES,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(4.dp))
             }
-        ) {
             AnnotationFeedList(
                 uiState = uiState,
                 listState = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(AppColors.PageBg),
+                modifier = Modifier.fillMaxSize(),
                 onShare = shareEntry,
                 onEditNoteTags = { editingNoteTags = it },
                 onEditBookmarkTags = { editingBookmarkTags = it },
@@ -266,7 +234,7 @@ internal fun AnnotationFeedScreen(
         }
         NoteInputSheet(
             visible = editingBookmarkRemark != null,
-            glassBackdrop = glassBackdrop.takeIf { isLiquidGlass },
+            glassBackdrop = null,
             initialText = bookmarkRemarkText,
             onTextChange = { bookmarkRemarkText = it },
             tags = bookmarkRemarkTags,
@@ -285,7 +253,7 @@ internal fun AnnotationFeedScreen(
         )
         editingNoteTags?.let { note ->
             AnnotationTagSheet(
-                backdrop = glassBackdrop.takeIf { isLiquidGlass },
+                backdrop = null,
                 selected = note.tags,
                 available = uiState.availableTags,
                 onSave = { viewModel.updateNoteTags(note, it) },
@@ -297,7 +265,7 @@ internal fun AnnotationFeedScreen(
         }
         editingBookmarkTags?.let { bookmark ->
             AnnotationTagSheet(
-                backdrop = glassBackdrop.takeIf { isLiquidGlass },
+                backdrop = null,
                 selected = bookmark.tags,
                 available = uiState.availableTags,
                 onSave = { viewModel.updateBookmarkTags(bookmark, it) },
@@ -307,7 +275,22 @@ internal fun AnnotationFeedScreen(
                 onDelete = viewModel::deleteTag
             )
         }
+        AppMochiToastHost()
     }
+}
+
+@Composable
+private fun MochiSegmentedTabBar(
+    selectedTab: Int,
+    tabs: List<String>,
+    onTabSelected: (Int) -> Unit
+) {
+    ui.feice.mochi.basic.MochiSegmentedControl(
+        selectedIndex = selectedTab.coerceIn(0, tabs.lastIndex),
+        onSelect = onTabSelected,
+        items = persistentListOf(*tabs.toTypedArray()),
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable
@@ -323,24 +306,18 @@ private fun AnnotationFeedList(
     onDeleteBookmark: (Bookmark) -> Unit,
     onToggleRuleHighlights: () -> Unit
 ) {
-    val collapsingTopPadding = LocalCollapsingPageTopPaddingValues.current
-    val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + AppSpace.xl
-    val contentPadding = remember(collapsingTopPadding, bottomPadding) {
-        object : PaddingValues {
-            override fun calculateLeftPadding(layoutDirection: androidx.compose.ui.unit.LayoutDirection) = AppSpace.lg
-            override fun calculateRightPadding(layoutDirection: androidx.compose.ui.unit.LayoutDirection) = AppSpace.lg
-            override fun calculateTopPadding() = collapsingTopPadding.calculateTopPadding() + AppSpace.sm
-            override fun calculateBottomPadding() = bottomPadding
-        }
+    val bottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + 96.dp
+    val contentPadding = remember(bottomPadding) {
+        PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = bottomPadding)
     }
-    // Room usually answers within a frame, so stay blank first (no flash) and only show the
-    // skeleton when loading genuinely takes a moment.
     if (uiState.isLoading) {
         var showSkeleton by remember { mutableStateOf(false) }
         LaunchedEffect(Unit) { kotlinx.coroutines.delay(250); showSkeleton = true }
-        if (showSkeleton) LazyColumn(state = listState, modifier = modifier, contentPadding = contentPadding) {
-            item(key = "loading", contentType = "loading") {
-                app.shufang.reader.ui.components.ShufangListSkeleton(rows = 5, rowHeight = 92.dp)
+        if (showSkeleton) {
+            LazyColumn(state = listState, modifier = modifier, contentPadding = contentPadding) {
+                item(key = "loading", contentType = "loading") {
+                    app.shufang.reader.ui.components.ShufangListSkeleton(rows = 5, rowHeight = 92.dp)
+                }
             }
         }
         return
@@ -349,7 +326,7 @@ private fun AnnotationFeedList(
         state = listState,
         modifier = modifier,
         contentPadding = contentPadding,
-        verticalArrangement = Arrangement.spacedBy(AppSpace.sm)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (uiState.ruleHighlightCount > 0) {
             item(key = "rule_toggle", contentType = "rule-toggle") {
@@ -364,7 +341,7 @@ private fun AnnotationFeedList(
             item(key = "empty", contentType = "empty") {
                 app.shufang.reader.ui.components.EmptyState(
                     message = stringResource(R.string.no_content),
-                    icon = app.shufang.reader.ui.icons.AppIcons.PencilSimple,
+                    icon = AppIcons.PencilSimple,
                     modifier = Modifier.fillMaxWidth().padding(top = 72.dp)
                 )
             }
@@ -374,7 +351,6 @@ private fun AnnotationFeedList(
                 is AnnotationFeedRow.Day -> Box(Modifier.animateItem()) { DayHeader(row.label) }
                 is AnnotationFeedRow.Entry -> {
                     val entry = row.entry
-                    // Filters, tabs and deletions move rows instead of snapping them.
                     Box(Modifier.animateItem()) {
                         when (entry) {
                             is AnnotationFeedEntry.NoteEntry -> HighlightNoteItem(
@@ -384,8 +360,7 @@ private fun AnnotationFeedList(
                                 onDelete = { onDeleteNote(entry.note) },
                                 header = { FeedBookHeader(entry.book) },
                                 dateText = row.timeText,
-                                expandable = true,
-                                cornerRadius = AppRadius.lg
+                                expandable = true
                             )
                             is AnnotationFeedEntry.BookmarkEntry -> BookmarkItem(
                                 bookmark = entry.bookmark,
@@ -394,8 +369,7 @@ private fun AnnotationFeedList(
                                 onEditTags = { onEditBookmarkTags(entry.bookmark) },
                                 onDelete = { onDeleteBookmark(entry.bookmark) },
                                 header = { FeedBookHeader(entry.book) },
-                                dateText = row.timeText,
-                                cornerRadius = AppRadius.lg
+                                dateText = row.timeText
                             )
                         }
                     }
@@ -405,7 +379,9 @@ private fun AnnotationFeedList(
     }
 }
 
-/** Keep the transition composed while closed so both entering and leaving have a visible ramp. */
+/**
+ * 搜索栏展开 / 收起：保持节点在收起动画期间占位（与旧行为一致的逐帧展开），e-ink 立即切换。
+ */
 @Composable
 internal fun AnnotationFeedSearchField(
     open: Boolean,
@@ -421,38 +397,52 @@ internal fun AnnotationFeedSearchField(
         modifier = Modifier.fillMaxWidth(),
         enter = when {
             eInk -> EnterTransition.None
-            motionEnabled -> expandVertically(animationSpec = tween(ShufangMotion.MenuEnterMillis), expandFrom = Alignment.Top) +
-                fadeIn(tween(ShufangMotion.MenuEnterMillis))
-            else -> fadeIn(tween(100))
+            motionEnabled -> expandVertically(
+                animationSpec = androidx.compose.animation.core.tween(ShufangMotion.MenuEnterMillis),
+                expandFrom = Alignment.Top
+            ) + fadeIn(androidx.compose.animation.core.tween(ShufangMotion.MenuEnterMillis))
+            else -> fadeIn(androidx.compose.animation.core.tween(100))
         },
         exit = when {
             eInk -> ExitTransition.None
-            motionEnabled -> shrinkVertically(animationSpec = tween(ShufangMotion.MenuExitMillis), shrinkTowards = Alignment.Top) +
-                fadeOut(tween(ShufangMotion.MenuExitMillis))
-            else -> fadeOut(tween(100))
+            motionEnabled -> shrinkVertically(
+                animationSpec = androidx.compose.animation.core.tween(ShufangMotion.MenuExitMillis),
+                shrinkTowards = Alignment.Top
+            ) + fadeOut(androidx.compose.animation.core.tween(ShufangMotion.MenuExitMillis))
+            else -> fadeOut(androidx.compose.animation.core.tween(100))
         }
     ) {
         Box(modifier.then(if (open) Modifier else Modifier.clearAndSetSemantics {})) {
-            LiquidGlassSurface(
-                controlEdge = true,
-                shape = CircleShape,
-                backdrop = LocalLiquidGlassBackdrop.current ?: LocalShufangBackgroundBackdrop.current,
-                fallbackColor = if (LocalAppTheme.current == "liquid_glass") AppColors.CardBg else AppColors.BgGray,
-                contentScrimColor = AppColors.CardBg.copy(alpha = if (LocalIsDarkTheme.current) 0.60f else 0.72f),
-                modifier = Modifier.fillMaxWidth().height(SearchButtonSize)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(SearchButtonSize)
+                    .clip(CircleShape)
+                    .background(AppColors.BgGray, CircleShape),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f)) {
-                        AnnotationSearchInput(text = text, onTextChange = onTextChange, enabled = open)
-                    }
-                    Box(
-                        modifier = Modifier.size(SearchButtonSize).clip(CircleShape)
-                            .clickable(enabled = open, onClick = onClose),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        ControlIcon(AppIcons.X, stringResource(R.string.close), tint = AppColors.TextPrimary,
-                            modifier = Modifier.size(20.dp))
-                    }
+                Box(Modifier.weight(1f)) {
+                    AnnotationSearchInput(text = text, onTextChange = onTextChange, enabled = open)
+                }
+                val interactionSource = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .size(SearchButtonSize)
+                        .clip(CircleShape)
+                        .combinedClickable(
+                            enabled = open,
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = onClose
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ControlIcon(
+                        AppIcons.X,
+                        stringResource(R.string.close),
+                        tint = AppColors.TextSecondary,
+                        modifier = Modifier.size(17.dp)
+                    )
                 }
             }
         }
@@ -463,10 +453,10 @@ internal fun AnnotationFeedSearchField(
 private fun DayHeader(label: String) {
     Text(
         text = label,
-        fontSize = AppType.Caption,
+        fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
         color = AppColors.TextSecondary,
-        modifier = Modifier.padding(top = AppSpace.sm, start = AppSpace.xs)
+        modifier = Modifier.padding(top = 6.dp, start = 4.dp)
     )
 }
 
@@ -540,18 +530,18 @@ private fun FeedBookHeader(book: Book) {
             contentDescription = null,
             modifier = Modifier
                 .size(18.dp, 24.dp)
-                .clip(AppRoundedCornerShape(3.dp))
-                .background(AppColors.BgGray),
+                .clip(AppRoundedCornerShape(2.dp))
+                .background(AppColors.BgGray, AppRoundedCornerShape(2.dp)),
             contentScale = ContentScale.Crop
         )
-        Spacer(Modifier.width(AppSpace.sm))
+        Spacer(Modifier.width(8.dp))
         val secondary = AppColors.TextSecondary
         Text(
             text = buildAnnotatedString {
                 withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(book.title) }
                 if (book.author.isNotBlank()) withStyle(SpanStyle(color = secondary)) { append(" · ${book.author}") }
             },
-            fontSize = AppType.Caption,
+            fontSize = 12.sp,
             color = AppColors.TextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -560,16 +550,23 @@ private fun FeedBookHeader(book: Book) {
     }
 }
 
-/** Rule highlights arrive in batches, so the feed hides them until asked. */
 @Composable
 private fun RuleHighlightToggle(count: Int, shown: Boolean, onToggle: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val shape = AppRoundedCornerShape(12.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 44.dp)
-            .clip(AppRoundedCornerShape(12.dp))
-            .clickable(onClick = onToggle)
-            .padding(horizontal = AppSpace.xs),
+            .clip(shape)
+            .background(AppColors.CardBg, shape)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onToggle
+            )
+            .shelfPress(interactionSource, pressedScale = 0.985f, label = "ruleHighlightToggle")
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -577,13 +574,13 @@ private fun RuleHighlightToggle(count: Int, shown: Boolean, onToggle: () -> Unit
                 if (shown) R.string.annotation_feed_rule_shown else R.string.annotation_feed_rule_hidden,
                 count
             ),
-            fontSize = AppType.Caption,
+            fontSize = 13.sp,
             color = AppColors.TextSecondary,
             modifier = Modifier.weight(1f)
         )
         Text(
             text = stringResource(if (shown) R.string.annotation_feed_rule_hide else R.string.annotation_feed_rule_show),
-            fontSize = AppType.Caption,
+            fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             color = AppColors.Accent
         )
@@ -594,7 +591,6 @@ private fun RuleHighlightToggle(count: Int, shown: Boolean, onToggle: () -> Unit
 private fun AnnotationSearchInput(text: String, onTextChange: (String) -> Unit, enabled: Boolean) {
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
-    // Keyed on enabled so reopening during the close animation focuses again.
     LaunchedEffect(enabled) { if (enabled) runCatching { focusRequester.requestFocus() } }
     BasicTextField(
         value = text,
@@ -603,9 +599,9 @@ private fun AnnotationSearchInput(text: String, onTextChange: (String) -> Unit, 
         modifier = Modifier
             .fillMaxWidth()
             .focusRequester(focusRequester)
-            .padding(start = AppSpace.md),
+            .padding(start = 14.dp),
         singleLine = true,
-        textStyle = TextStyle(color = AppColors.TextPrimary, fontSize = AppType.BodySmall),
+        textStyle = TextStyle(color = AppColors.TextPrimary, fontSize = 16.sp),
         cursorBrush = SolidColor(AppColors.Accent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
@@ -615,7 +611,7 @@ private fun AnnotationSearchInput(text: String, onTextChange: (String) -> Unit, 
                     Text(
                         text = stringResource(R.string.annotation_feed_search_hint),
                         color = AppColors.TextSecondary,
-                        fontSize = AppType.BodySmall,
+                        fontSize = 16.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )

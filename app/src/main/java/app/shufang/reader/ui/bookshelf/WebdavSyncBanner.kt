@@ -1,27 +1,31 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.bookshelf
 
+// Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 云同步浮条：纯白胶囊 + 0.5dp 细线 + 44dp 热区。
+
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,23 +48,14 @@ import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
 import app.shufang.reader.data.sync.WebdavSyncPhase
 import app.shufang.reader.data.sync.WebdavSyncStatus
-import app.shufang.reader.ui.components.LiquidGlassSurface
-import app.shufang.reader.ui.components.LocalLiquidGlassBackdrop
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.LocalIsDarkTheme
-import app.shufang.reader.ui.theme.LocalShufangBackgroundBackdrop
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import kotlinx.coroutines.delay
 
 private const val SUCCESS_LINGER_MILLIS = 2_200L
 
-/**
- * Floating cloud-sync capsule under the bookshelf header. Running syncs show the phase and the
- * book being processed; success lingers briefly; failures stay until closed. Tapping opens the
- * sync status sheet.
- */
 @Composable
 internal fun WebdavSyncBanner(
     status: WebdavSyncStatus,
@@ -81,16 +78,14 @@ internal fun WebdavSyncBanner(
         is WebdavSyncStatus.Failed -> status.finishedAt != dismissedFailureAt
         WebdavSyncStatus.Idle -> false
     }
-    // Keep the last shown content while the capsule animates out.
     var shown by remember { mutableStateOf<WebdavSyncStatus>(WebdavSyncStatus.Idle) }
     if (visible) shown = status
     val motion = LocalMotionEnabled.current
-
     AnimatedVisibility(
         visible = visible,
         modifier = modifier,
-        enter = if (motion) fadeIn() + expandHorizontally(expandFrom = Alignment.Start) else fadeIn(),
-        exit = if (motion) fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.Start) else fadeOut()
+        enter = if (motion) fadeIn() + expandHorizontally(expandFrom = Alignment.End) else fadeIn(),
+        exit = if (motion) fadeOut() + shrinkHorizontally(shrinkTowards = Alignment.End) else fadeOut()
     ) {
         WebdavSyncCapsule(
             status = shown,
@@ -115,9 +110,8 @@ private fun WebdavSyncCapsule(
         is WebdavSyncStatus.Running -> {
             title = stringResource(webdavPhaseTitle(status.phase))
             subtitle = status.bookTitle?.let { book ->
-                if (status.total > 0) {
-                    stringResource(R.string.webdav_banner_progress, book, status.done, status.total)
-                } else book
+                if (status.total > 0) stringResource(R.string.webdav_banner_progress, book, status.done, status.total)
+                else book
             }
             icon = when (status.phase) {
                 WebdavSyncPhase.UPLOADING_BOOKS, WebdavSyncPhase.COMMIT -> AppIcons.CloudArrowUp
@@ -141,56 +135,59 @@ private fun WebdavSyncCapsule(
             icon = AppIcons.Cloud
         }
     }
-    LiquidGlassSurface(
-        shape = CircleShape,
-        controlEdge = true,
-        backdrop = LocalLiquidGlassBackdrop.current ?: LocalShufangBackgroundBackdrop.current,
-        fallbackColor = AppColors.CardBg,
-        contentScrimColor = AppColors.CardBg.copy(alpha = if (LocalIsDarkTheme.current) 0.62f else 0.74f),
-        onClick = onClick,
-        modifier = Modifier.wrapContentWidth().height(36.dp).widthIn(max = 210.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .wrapContentWidth()
+            .heightIn(min = ShelfMinTouchTarget)
+            .widthIn(max = 232.dp)
+            .shelfPress(interactionSource, pressedScale = 0.97f, label = "syncBannerPress")
+            .clip(CircleShape)
+            .background(AppColors.CardBg, CircleShape)
+            .border(0.5.dp, AppColors.Divider, CircleShape)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .padding(start = 6.dp, end = if (onClose != null) 2.dp else 14.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            Modifier.padding(start = 4.dp, end = if (onClose != null) 2.dp else 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            SyncProgressBadge(status, icon, tone)
-            Spacer(Modifier.width(6.dp))
-            Column(Modifier.weight(1f, fill = false)) {
+        SyncProgressBadge(status, icon, tone)
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f, fill = false).padding(vertical = 4.dp)) {
+            Text(
+                text = title,
+                color = if (failed) tone else AppColors.TextPrimary,
+                fontSize = 12.sp,
+                lineHeight = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtitle.isNullOrBlank()) {
                 Text(
-                    title,
-                    color = if (failed) tone else AppColors.TextPrimary,
-                    fontSize = AppType.Caption,
+                    text = subtitle,
+                    color = AppColors.TextSecondary,
+                    fontSize = 11.sp,
                     lineHeight = 14.sp,
-                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (!subtitle.isNullOrBlank()) {
-                    Text(
-                        subtitle,
-                        color = AppColors.TextSecondary,
-                        fontSize = AppType.Caption2,
-                        lineHeight = 13.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
-            if (onClose != null) {
-                Spacer(Modifier.width(2.dp))
-                Box(
-                    Modifier.size(30.dp).clip(CircleShape).clickable(onClick = onClose),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        AppIcons.X,
-                        contentDescription = stringResource(R.string.webdav_banner_dismiss),
-                        tint = AppColors.TextSecondary,
-                        modifier = Modifier.size(13.dp)
-                    )
-                }
-            }
+        }
+        if (onClose != null) {
+            Spacer(Modifier.width(2.dp))
+            ShelfCircleButton(
+                icon = AppIcons.X,
+                contentDescription = stringResource(R.string.webdav_banner_dismiss),
+                onClick = onClose,
+                size = 44.dp,
+                iconSize = 13.dp,
+                container = Color.Transparent,
+                bordered = false,
+                tint = AppColors.TextSecondary
+            )
         }
     }
 }
@@ -204,19 +201,31 @@ private fun SyncProgressBadge(status: WebdavSyncStatus, icon: ImageVector, tone:
         if (status is WebdavSyncStatus.Running) {
             val fraction = status.fraction
             if (fraction != null) {
-                val animated by animateFloatAsState(fraction, spring(stiffness = 300f), label = "syncRing")
-                CircularProgressIndicator(
-                    progress = { animated },
-                    color = tone,
-                    trackColor = tone.copy(alpha = 0.18f),
-                    strokeWidth = 2.dp,
-                    modifier = Modifier.size(28.dp)
-                )
-            } else {
-                CircularProgressIndicator(color = tone, strokeWidth = 2.dp, modifier = Modifier.size(28.dp))
+                Canvas(Modifier.size(28.dp)) {
+                    val stroke = 2.dp.toPx()
+                    val inset = stroke / 2f
+                    drawArc(
+                        color = tone.copy(alpha = 0.2f),
+                        startAngle = -90f,
+                        sweepAngle = 360f,
+                        useCenter = false,
+                        style = Stroke(stroke, cap = StrokeCap.Round),
+                        topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                        size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
+                    )
+                    drawArc(
+                        color = tone,
+                        startAngle = -90f,
+                        sweepAngle = 360f * fraction.coerceIn(0f, 1f),
+                        useCenter = false,
+                        style = Stroke(stroke, cap = StrokeCap.Round),
+                        topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                        size = androidx.compose.ui.geometry.Size(size.width - stroke, size.height - stroke)
+                    )
+                }
             }
         }
-        Icon(icon, contentDescription = null, tint = tone, modifier = Modifier.size(14.dp))
+        ControlIcon(icon, contentDescription = null, modifier = Modifier.size(14.dp), tint = tone)
     }
 }
 

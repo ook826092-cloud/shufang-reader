@@ -1,73 +1,67 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.bookshelf
-import app.shufang.reader.ui.icons.AppIcons
+
+import ui.feice.mochi.shape.MochiRoundedRectangle
+// Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— Apple Books 长按菜单：
+// 浮起书封 + 两张纯白 16dp 卡片（信息面板 / 动作面板），零液态玻璃、零阴影、零楷体、零负字距。
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.layout.onSizeChanged
-import app.shufang.reader.ui.components.scrollEdgeFade
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.Book
+import app.shufang.reader.shufang.ui.HardcoverBookCover
 import app.shufang.reader.ui.components.ConfigurableBackHandler
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
-import androidx.compose.ui.res.stringResource
-import app.shufang.reader.ui.theme.AppRadius
-import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.KaiTi
-import app.shufang.reader.ui.theme.LocalAppTheme
-import app.shufang.reader.ui.theme.resolveAppFontFamily
-import app.shufang.reader.ui.components.LiquidGlassSurface
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
 
-/**
- * 上下文菜单操作类型（UI 阶段仅定义，不接逻辑）
- */
+/** 上下文菜单操作类型（保留给键盘 / 辅助功能路径使用）。 */
 sealed class ContextMenuAction {
     data object BookDetails : ContextMenuAction()
     data object ToggleReadStatus : ContextMenuAction()
@@ -86,14 +80,8 @@ sealed class ContextMenuAction {
     data object ToggleWantToRead : ContextMenuAction()
 }
 
-/**
- * 书本长按上下文菜单全屏覆盖层
- */
-
-
-
-
-
+private val ContextMenuPanelShape = MochiRoundedRectangle(16.dp)
+private val ContextMenuListMaxHeight = 360.dp
 
 @Composable
 fun BookContextMenuOverlay(
@@ -119,51 +107,45 @@ fun BookContextMenuOverlay(
     hiddenLibrary: Boolean = false
 ) {
     if (state.phase == ContextMenuPhase.Idle) return
-
     val book = state.selectedBook ?: return
     ConfigurableBackHandler(enabled = state.phase != ContextMenuPhase.Pressing) {
         state.dismiss()
     }
     val coverBounds = state.coverBounds
     val coverScale = state.coverScale.value
-
-
-
-
-
     val menuAlpha = state.menuAlpha.value
     val actionsAlpha = state.actionsAlpha.value
     Box(
         modifier = Modifier
             .fillMaxSize()
             .zIndex(3f)
-            .graphicsLayer { }
-    ) { // 覆盖层需要始终高于书架顶部胶囊。
-        // ── 1. 半透明背景 + 点击关闭 ──
+    ) {
+        // 点击遮罩关闭。
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clickable(
+                .combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() },
                     indication = null,
-                    interactionSource = remember { MutableInteractionSource() }
-                ) { state.dismiss() }
+                    onClick = { state.dismiss() }
+                )
         )
-
-        // ── 2. 高亮封面（在遮罩之上，原始位置放大） ──
-        HighlightedCover(
-            book = book,
-
-            coverBounds = coverBounds,
-            coverScale = coverScale
-        )
-
-        // ── 3. 菜单布局（信息面板或操作面板任一可见时显示） ──
+        HighlightedCover(book = book, coverBounds = coverBounds, coverScale = coverScale)
         if (menuAlpha > 0.01f || actionsAlpha > 0.01f) {
             ContextMenuLayout(
                 book = book,
                 menuAlpha = menuAlpha,
                 actionsAlpha = actionsAlpha,
                 coverBounds = coverBounds,
+                hiddenLibrary = hiddenLibrary,
+                canToggleHidden = onToggleHidden != null,
+                canArchive = onArchive != null && !hiddenLibrary,
+                canToggleWantToRead = onToggleWantToRead != null && !hiddenLibrary,
+                canExport = onExportBook != null,
+                onEditInfo = {
+                    state.dismiss()
+                    onEditInfo(book)
+                },
                 onAction = { action ->
                     state.dismiss()
                     when (action) {
@@ -183,22 +165,11 @@ fun BookContextMenuOverlay(
                         is ContextMenuAction.Archive -> onArchive?.invoke(book)
                         is ContextMenuAction.ToggleWantToRead -> onToggleWantToRead?.invoke(book)
                     }
-                },
-                hiddenLibrary = hiddenLibrary,
-                canToggleHidden = onToggleHidden != null,
-                canArchive = onArchive != null && !hiddenLibrary,
-                canToggleWantToRead = onToggleWantToRead != null && !hiddenLibrary,
-                canExport = onExportBook != null,
-                onEditInfo = {
-                    state.dismiss()
-                    onEditInfo(book)
                 }
             )
         }
     }
 }
-
-// ─── 高亮封面 ─────────────────────────────────────────────────────
 
 @Composable
 private fun HighlightedCover(
@@ -207,70 +178,31 @@ private fun HighlightedCover(
     coverScale: Float
 ) {
     val density = LocalDensity.current
-
     val coverLeftDp = with(density) { coverBounds.left.toDp() }
     val coverTopDp = with(density) { coverBounds.top.toDp() }
     val coverWidthDp = with(density) { coverBounds.width.toDp() }
     val coverHeightDp = with(density) { coverBounds.height.toDp() }
-    val context = LocalContext.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val coverShape = AppRoundedCornerShape(if (isLiquidGlass) 16.dp else AppRadius.sm)
-    // Keep the highlighted cover anchored to its original position. Moving it to make
-    // room for the menu causes a large jump when the pressed book is near the bottom.
-    val coverOffsetY = coverTopDp
-
     Box(
         modifier = Modifier
-            .offset(x = coverLeftDp, y = coverOffsetY)
+            .offset(x = coverLeftDp, y = coverTopDp)
             .size(width = coverWidthDp, height = coverHeightDp)
             .graphicsLayer {
                 scaleX = coverScale
                 scaleY = coverScale
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 0.5f)
             }
-            .shadow(
-                12.dp,
-                coverShape,
-                ambientColor = AppColors.CardShadow,
-                spotColor = AppColors.CardShadow
-            )
-            .clip(coverShape)
+            .clip(AppRoundedCornerShape(4.dp))
+            .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(4.dp))
     ) {
-        if (book.coverPath != null) {
-            AsyncImage(
-                model = ImageRequest.Builder(context)
-                    .data(book.coverPath)
-                    .memoryCacheKey("${book.id}_${book.coverPath}")
-                    .build(),
-                contentDescription = book.title,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
-            )
-        } else {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(AppColors.BgGray),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = book.title.take(8),
-                    fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppColors.TextSecondary,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(8.dp),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                )
-            }
-        }
-        app.shufang.reader.ui.components.BookCoverReadingProgress(book, compact = true)
+        HardcoverBookCover(
+            title = book.title,
+            coverModel = book.coverPath,
+            author = book.author,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize()
+        )
     }
 }
-
-// ─── 菜单布局 ─────────────────────────────────────────────────────
-// 信息面板（上）和操作面板（下）都在封面同一侧
 
 @Composable
 private fun ContextMenuLayout(
@@ -288,8 +220,6 @@ private fun ContextMenuLayout(
 ) {
     val density = LocalDensity.current
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        // Use the actual Compose container bounds. Configuration height includes system
-        // bars on some devices, which previously let the menu extend below the viewport.
         val screenWidthDp = maxWidth
         val screenHeightDp = maxHeight
         val coverLeftDp = with(density) { coverBounds.left.toDp() }
@@ -297,17 +227,15 @@ private fun ContextMenuLayout(
         val coverBottomDp = with(density) { coverBounds.bottom.toDp() }
         val coverWidthDp = with(density) { coverBounds.width.toDp() }
         val horizontalMargin = 12.dp
-        val regularPanelWidth = minOf(170.dp, (screenWidthDp - horizontalMargin * 2).coerceAtLeast(120.dp))
+        val regularPanelWidth = minOf(190.dp, (screenWidthDp - horizontalMargin * 2).coerceAtLeast(140.dp))
         val regularPanelGap = 12.dp
         val availableLeft = coverLeftDp - horizontalMargin
         val availableRight = screenWidthDp - (coverLeftDp + coverWidthDp) - horizontalMargin
         val canFitRegularLeft = availableLeft >= regularPanelWidth + regularPanelGap
         val canFitRegularRight = availableRight >= regularPanelWidth + regularPanelGap
-        val useCompactMiddlePanel = !canFitRegularLeft && !canFitRegularRight
-        val panelWidth = if (useCompactMiddlePanel) minOf(148.dp, regularPanelWidth) else regularPanelWidth
-        val horizontalPanelGap = if (useCompactMiddlePanel) 8.dp else regularPanelGap
-        val verticalPanelGap = 12.dp
-        val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
+        val compactMiddle = !canFitRegularLeft && !canFitRegularRight
+        val panelWidth = if (compactMiddle) minOf(160.dp, regularPanelWidth) else regularPanelWidth
+        val horizontalPanelGap = if (compactMiddle) 8.dp else regularPanelGap
         val placePanelOnRight = when {
             canFitRegularRight -> true
             canFitRegularLeft -> false
@@ -320,8 +248,8 @@ private fun ContextMenuLayout(
         }
         val maxPanelX = (screenWidthDp - panelWidth - horizontalMargin).coerceAtLeast(horizontalMargin)
         val panelX = desiredPanelX.coerceIn(horizontalMargin, maxPanelX)
-        val estimatedMenuHeight = 520.dp
-        val bottomMargin = if (isLiquidGlass) 24.dp else 16.dp
+        val estimatedMenuHeight = 500.dp
+        val bottomMargin = 24.dp
         val topMargin = with(density) { WindowInsets.statusBars.getTop(this).toDp() } + 8.dp
         val maxMenuHeight = (screenHeightDp - topMargin - bottomMargin).coerceAtLeast(180.dp)
         val maxPanelY = (screenHeightDp - minOf(estimatedMenuHeight, maxMenuHeight) - bottomMargin)
@@ -339,39 +267,34 @@ private fun ContextMenuLayout(
                 .width(panelWidth)
                 .heightIn(max = maxMenuHeight)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(verticalPanelGap)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-        // 上部：信息面板（整体淡入）
-        BookInfoPanel(
-            book = book,
-            alpha = menuAlpha,
-            compact = useCompactMiddlePanel,
-            onEditInfo = onEditInfo,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        // 下部：操作面板（各项错开淡入）
-        MenuActionsPanel(
-            modifier = Modifier.fillMaxWidth(),
-            actionsAlpha = actionsAlpha,
-            compact = useCompactMiddlePanel,
-            isFavorite = book.isFavorite,
-            isPinned = book.isPinned,
-            hasCustomCover = app.shufang.reader.util.FileUtils.isCustomCover(book.coverPath),
-            isReadingFinished = book.isReadingFinished,
-            hiddenLibrary = hiddenLibrary,
-            canToggleHidden = canToggleHidden,
-            canArchive = canArchive,
-            canToggleWantToRead = canToggleWantToRead,
-            canExport = canExport,
-            isWantToRead = book.isWantToRead,
-            onAction = onAction
-        )
+            BookInfoPanel(
+                book = book,
+                alpha = menuAlpha,
+                compact = compactMiddle,
+                onEditInfo = onEditInfo,
+                modifier = Modifier.fillMaxWidth()
+            )
+            MenuActionsPanel(
+                modifier = Modifier.fillMaxWidth(),
+                actionsAlpha = actionsAlpha,
+                compact = compactMiddle,
+                isFavorite = book.isFavorite,
+                isPinned = book.isPinned,
+                hasCustomCover = app.shufang.reader.util.FileUtils.isCustomCover(book.coverPath),
+                isReadingFinished = book.isReadingFinished,
+                hiddenLibrary = hiddenLibrary,
+                canToggleHidden = canToggleHidden,
+                canArchive = canArchive,
+                canToggleWantToRead = canToggleWantToRead,
+                canExport = canExport,
+                isWantToRead = book.isWantToRead,
+                onAction = onAction
+            )
         }
     }
 }
-
-// ─── 信息面板（书名 + 作者 + 编辑） ─────────────────────────────
 
 @Composable
 private fun BookInfoPanel(
@@ -381,82 +304,76 @@ private fun BookInfoPanel(
     onEditInfo: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    val shape = AppRoundedCornerShape(
-        if (LocalAppTheme.current == "liquid_glass") 24.dp else AppRadius.md
-    )
-    val motionProgress = alpha.coerceIn(-0.08f, 1.08f)
-    LiquidGlassSurface(
-        shape = shape,
-        fallbackColor = AppColors.CardBg,
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.70f),
-        modifier = modifier.graphicsLayer {
-            this.alpha = motionProgress.coerceIn(0f, 1f)
-            val scale = 0.84f + 0.16f * motionProgress
-            scaleX = scale
-            scaleY = scale
-        },
-        contentAlignment = Alignment.TopStart
+    val progress = alpha.coerceIn(-0.08f, 1.08f)
+    val interactionSource = remember { MutableInteractionSource() }
+    Column(
+        modifier = modifier
+            .graphicsLayer {
+                this.alpha = progress.coerceIn(0f, 1f)
+                val scale = 0.86f + 0.14f * progress
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(ContextMenuPanelShape)
+            .background(AppColors.CardBg, ContextMenuPanelShape)
+            .padding(if (compact) 12.dp else 16.dp)
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(if (compact) 12.dp else 16.dp)
-        ) {
         Text(
             text = book.title,
-            fontSize = AppType.Section,
-            fontWeight = FontWeight.Bold,
-            fontFamily = resolveAppFontFamily(KaiTi),
+            fontSize = 17.sp,
+            lineHeight = 23.sp,
+            fontWeight = FontWeight.SemiBold,
             color = AppColors.TextPrimary,
             maxLines = 3,
-            lineHeight = 26.sp
+            overflow = TextOverflow.Ellipsis
         )
-
-        Spacer(Modifier.height(6.dp))
-
+        Spacer(Modifier.height(4.dp))
         Text(
             text = book.author,
-            fontSize = AppType.BodySmall,
+            fontSize = 13.sp,
             color = AppColors.TextSecondary,
-            maxLines = 1
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
-
-        Spacer(Modifier.height(16.dp))
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(0.5.dp)
-                .background(AppColors.Divider)
-        )
-
         Spacer(Modifier.height(12.dp))
-
+        ShelfHairline(startInset = 0.dp, color = AppColors.Divider)
+        Spacer(Modifier.height(4.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
-                .clip(AppRoundedCornerShape(AppRadius.sm))
-                .clickable { onEditInfo() }
+                .fillMaxWidth()
+                .heightIn(min = 44.dp)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onEditInfo
+                )
+                .shelfPress(interactionSource, pressedScale = 0.97f, label = "contextEditInfo")
                 .padding(vertical = 4.dp)
         ) {
-            Icon(
+            ControlIcon(
                 imageVector = AppIcons.PencilSimple,
                 contentDescription = null,
-                tint = AppColors.Accent,
-                modifier = Modifier.size(16.dp)
+                modifier = Modifier.size(16.dp),
+                tint = AppColors.Accent
             )
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = stringResource(R.string.edit_book_info),
-                fontSize = AppType.Caption,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
                 color = AppColors.Accent
             )
         }
     }
-    }
 }
 
-// ─── 操作面板（4 个选项，从下到上依次淡入） ────────────────────
+private data class ContextMenuEntry(
+    val label: String,
+    val icon: ImageVector,
+    val action: ContextMenuAction,
+    val destructive: Boolean = false
+)
 
 @Composable
 private fun MenuActionsPanel(
@@ -475,140 +392,127 @@ private fun MenuActionsPanel(
     isWantToRead: Boolean = false,
     onAction: (ContextMenuAction) -> Unit
 ) {
-    val shape = AppRoundedCornerShape(
-        if (LocalAppTheme.current == "liquid_glass") 24.dp else AppRadius.md
-    )
-    val motionProgress = actionsAlpha.coerceIn(-0.08f, 1.08f)
+    val progress = actionsAlpha.coerceIn(-0.08f, 1.08f)
     val favoriteIcon = AppIcons.Heart.resolve(isFavorite)
     val favoriteLabel = if (isFavorite) stringResource(R.string.remove_favorite_short) else stringResource(R.string.favorite)
     val pinLabel = if (isPinned) stringResource(R.string.book_unpin) else stringResource(R.string.book_pin)
     val readStatusLabel = if (isReadingFinished) stringResource(R.string.book_unmark_read) else stringResource(R.string.book_mark_read)
-    data class MenuItem(val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val action: ContextMenuAction)
     val menuItems = buildList {
-        add(MenuItem(stringResource(R.string.book_details), AppIcons.Info, ContextMenuAction.BookDetails))
-        add(MenuItem(readStatusLabel, AppIcons.BookOpen, ContextMenuAction.ToggleReadStatus))
+        add(ContextMenuEntry(stringResource(R.string.book_details), AppIcons.Info, ContextMenuAction.BookDetails))
+        add(ContextMenuEntry(readStatusLabel, AppIcons.BookOpen, ContextMenuAction.ToggleReadStatus))
         if (canToggleWantToRead) {
             add(
-                MenuItem(
-                    stringResource(if (isWantToRead) R.string.book_remove_want_to_read else R.string.book_want_to_read),
+                ContextMenuEntry(
+                    if (isWantToRead) stringResource(R.string.book_remove_want_to_read) else stringResource(R.string.book_want_to_read),
                     AppIcons.Timer,
                     ContextMenuAction.ToggleWantToRead
                 )
             )
         }
         if (!hiddenLibrary) {
-            add(MenuItem(favoriteLabel, favoriteIcon, ContextMenuAction.Favorite))
-            add(MenuItem(pinLabel, AppIcons.PushPin, ContextMenuAction.Pin))
-            add(MenuItem(stringResource(R.string.add_tag), AppIcons.Tag, ContextMenuAction.Tags))
-            add(MenuItem(stringResource(R.string.move_to_folder), AppIcons.FolderSimple, ContextMenuAction.MoveToFolder))
+            add(ContextMenuEntry(favoriteLabel, favoriteIcon, ContextMenuAction.Favorite))
+            add(ContextMenuEntry(pinLabel, AppIcons.PushPin, ContextMenuAction.Pin))
+            add(ContextMenuEntry(stringResource(R.string.add_tag), AppIcons.Tag, ContextMenuAction.Tags))
+            add(ContextMenuEntry(stringResource(R.string.move_to_folder), AppIcons.FolderSimple, ContextMenuAction.MoveToFolder))
         }
-        add(MenuItem(stringResource(R.string.bookmarks_notes), AppIcons.Bookmark.regular, ContextMenuAction.BookmarksNotes))
+        add(ContextMenuEntry(stringResource(R.string.bookmarks_notes), AppIcons.Bookmark.regular, ContextMenuAction.BookmarksNotes))
         if (canExport) {
-            add(MenuItem(stringResource(R.string.book_export_action), AppIcons.DownloadSimple, ContextMenuAction.ExportBook))
+            add(ContextMenuEntry(stringResource(R.string.book_export_action), AppIcons.DownloadSimple, ContextMenuAction.ExportBook))
         }
-        add(MenuItem(stringResource(R.string.custom_cover), AppIcons.Image, ContextMenuAction.CustomCover))
-        if (hasCustomCover) add(MenuItem(stringResource(R.string.remove_custom_cover), AppIcons.ArrowCounterClockwise, ContextMenuAction.RemoveCustomCover))
+        add(ContextMenuEntry(stringResource(R.string.custom_cover), AppIcons.Image, ContextMenuAction.CustomCover))
+        if (hasCustomCover) {
+            add(ContextMenuEntry(stringResource(R.string.remove_custom_cover), AppIcons.ArrowCounterClockwise, ContextMenuAction.RemoveCustomCover))
+        }
         if (canToggleHidden) {
             add(
-                MenuItem(
-                    stringResource(if (hiddenLibrary) R.string.hidden_library_unhide else R.string.hidden_library_hide),
+                ContextMenuEntry(
+                    if (hiddenLibrary) stringResource(R.string.hidden_library_unhide) else stringResource(R.string.hidden_library_hide),
                     if (hiddenLibrary) AppIcons.Eye else AppIcons.EyeSlash,
                     ContextMenuAction.ToggleHidden
                 )
             )
         }
-        if (canArchive) add(MenuItem(stringResource(R.string.archive_book), AppIcons.Archive, ContextMenuAction.Archive))
-        add(MenuItem(stringResource(R.string.delete), AppIcons.Trash, ContextMenuAction.Delete))
+        if (canArchive) {
+            add(ContextMenuEntry(stringResource(R.string.archive_book), AppIcons.Archive, ContextMenuAction.Archive))
+        }
+        add(ContextMenuEntry(stringResource(R.string.delete), AppIcons.Trash, ContextMenuAction.Delete, destructive = true))
     }
-    LiquidGlassSurface(
-        shape = shape,
-        fallbackColor = AppColors.CardBg,
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.70f),
-        modifier = modifier.graphicsLayer {
-            alpha = motionProgress.coerceIn(0f, 1f)
-            val scale = 0.84f + 0.16f * motionProgress
-            scaleX = scale
-            scaleY = scale
-        },
-        contentAlignment = Alignment.TopStart
-        ) {
-        val listPadding = if (compact) 8.dp else 12.dp
-        val itemSpacing = 2.dp
-        val density = LocalDensity.current
-        val listState = rememberLazyListState()
-        // Measured once so the cap follows font scale. When the actions overflow, the
-        // viewport stops halfway through a row: the peeking row plus the edge fade imply
-        // there is more below without any explicit hint.
-        var rowHeightPx by remember { mutableIntStateOf(0) }
-        val maxListHeight = if (rowHeightPx > 0) {
-            val row = with(density) { rowHeightPx.toDp() }
-            val rowWithGap = row + itemSpacing
-            val fullHeight = rowWithGap * menuItems.size - itemSpacing + listPadding * 2
-            if (fullHeight <= ActionsListMaxHeight) fullHeight
-            else {
-                // Top padding, whole rows, then half of the next row.
-                val fullRows = ((ActionsListMaxHeight - listPadding - row * 0.5f) / rowWithGap).toInt().coerceAtLeast(1)
-                listPadding + rowWithGap * fullRows + row * 0.5f
+    val listPadding = if (compact) 6.dp else 8.dp
+    Column(
+        modifier = modifier
+            .graphicsLayer {
+                this.alpha = progress.coerceIn(0f, 1f)
+                val scale = 0.86f + 0.14f * progress
+                scaleX = scale
+                scaleY = scale
             }
-        } else ActionsListMaxHeight
+            .clip(ContextMenuPanelShape)
+            .background(AppColors.CardBg, ContextMenuPanelShape)
+    ) {
+        val density = LocalDensity.current
+        var rowHeightPx by remember { mutableIntStateOf(0) }
+        val rowWithGap = with(density) { (rowHeightPx + with(density) { 2.dp.toPx() }).toDp() }
+        val fullHeight = rowWithGap * menuItems.size + listPadding * 2
+        val maxListHeight = if (rowHeightPx > 0) minOf(fullHeight, ContextMenuListMaxHeight) else ContextMenuListMaxHeight
         LazyColumn(
-            state = listState,
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 48.dp, max = maxListHeight)
-                .scrollEdgeFade(listState),
-            contentPadding = PaddingValues(listPadding),
-            verticalArrangement = Arrangement.spacedBy(itemSpacing)
+                .heightIn(min = 48.dp, max = maxListHeight),
+            contentPadding = PaddingValues(vertical = listPadding),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
-        itemsIndexed(menuItems, key = { _, item -> item.label }) { index, item ->
-            MenuActionItem(
-                label = item.label,
-                icon = item.icon,
-                compact = compact,
-                modifier = if (index == 0) Modifier.onSizeChanged { rowHeightPx = it.height } else Modifier,
-                onClick = { onAction(item.action) }
-            )
+            itemsIndexed(menuItems, key = { _, item -> item.label }) { index, item ->
+                if (index > 0) {
+                    ShelfHairline(startInset = if (compact) 36.dp else 42.dp)
+                }
+                ContextMenuActionRow(
+                    item = item,
+                    compact = compact,
+                    modifier = if (index == 0) Modifier.onSizeChanged { rowHeightPx = it.height } else Modifier,
+                    onClick = { onAction(item.action) }
+                )
+            }
         }
-    }
     }
 }
 
-private val ActionsListMaxHeight = 360.dp
-
-// ─── 单个菜单项（支持错开淡入） ─────────────────────────────────
-
 @Composable
-private fun MenuActionItem(
-    label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    alpha: Float = 1f,
-    compact: Boolean = false,
+private fun ContextMenuActionRow(
+    item: ContextMenuEntry,
+    compact: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer { this.alpha = alpha }
-            .clip(AppRoundedCornerShape(AppRadius.sm))
-            .clickable(onClick = onClick)
+            .heightIn(min = 44.dp)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .shelfPress(interactionSource, pressedScale = 0.98f, label = "contextMenuAction")
             .padding(
-                horizontal = if (compact) 6.dp else 10.dp,
-                vertical = if (compact) 8.dp else 10.dp
+                horizontal = if (compact) 10.dp else 14.dp,
+                vertical = 9.dp
             )
     ) {
-        Icon(
-            imageVector = icon,
+        ControlIcon(
+            imageVector = item.icon,
             contentDescription = null,
-            tint = AppColors.TextPrimary,
+            tint = if (item.destructive) AppColors.Destructive else AppColors.TextPrimary,
             modifier = Modifier.size(18.dp)
         )
-        Spacer(Modifier.width(if (compact) 7.dp else 10.dp))
+        Spacer(Modifier.width(if (compact) 8.dp else 12.dp))
         Text(
-            text = label,
-            fontSize = AppType.BodySmall,
-            color = AppColors.TextPrimary
+            text = item.label,
+            fontSize = 15.sp,
+            color = if (item.destructive) AppColors.Destructive else AppColors.TextPrimary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }

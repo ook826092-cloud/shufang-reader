@@ -1,10 +1,14 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.bookshelf
+
+// Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 3:4 封面裁剪覆盖层：
+// 纯几何 Canvas 实现（无任何 LiquidGlass / 阴影 / 1dp 描边依赖）：圆角遮罩镂空 + 细白边 + 三分网格 + 四角圆点手柄。
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import app.shufang.reader.ui.animation.VisualMotion.spring
-import app.shufang.reader.ui.animation.VisualMotion.tween
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Canvas
@@ -17,22 +21,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.unit.dp
-import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
+import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.ui.theme.toAppPath
 import kotlin.math.abs
 import kotlin.math.max
@@ -61,19 +66,15 @@ fun CoverCropOverlay(
     val borderStroke = with(density) { 2.5f.dp.toPx() }
     val gridStroke = with(density) { 0.75f.dp.toPx() }
     val frameShape = AppRoundedCornerShape(16.dp)
-
-    // 0=左上 1=右上 2=右下 3=左下；-1=整体拖动；null=未命中
     var dragMode by remember { mutableStateOf<Int?>(null) }
 
-    // pointerInput 块仅在 keys 变化时重建，必须经 rememberUpdatedState 读取最新值，
-    // 否则闭包持有旧 frame（初始居中框），拖动时会"恢复原大小、钉死屏幕中间"
     val latestFrame by rememberUpdatedState(frame)
     val latestOnFrameChange by rememberUpdatedState(onFrameChange)
 
     val appearScale by animateFloatAsState(
         targetValue = if (visible) 1f else 1.14f,
         animationSpec = if (motionEnabled) {
-            spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium)
+            androidx.compose.animation.core.spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium)
         } else {
             tween(0)
         },
@@ -94,35 +95,28 @@ fun CoverCropOverlay(
                     scaleX = appearScale
                     scaleY = appearScale
                     transformOrigin = TransformOrigin(
-                        pivotFractionX = if (containerSize.width > 0f) {
-                            currentFrame.center.x / containerSize.width
-                        } else 0.5f,
-                        pivotFractionY = if (containerSize.height > 0f) {
-                            currentFrame.center.y / containerSize.height
-                        } else 0.5f
+                        pivotFractionX = if (containerSize.width > 0f) currentFrame.center.x / containerSize.width else 0.5f,
+                        pivotFractionY = if (containerSize.height > 0f) currentFrame.center.y / containerSize.height else 0.5f
                     )
                 }
                 .pointerInput(containerSize, aspectRatio) {
                     detectDragGestures(
                         onDragStart = { position ->
                             val currentFrame = latestFrame ?: return@detectDragGestures
-                            dragMode = resolveDragMode(
-                                position, currentFrame, cornerTouchRadius
-                            )
-                            if (dragMode != null && dragMode != -1) {
+                            val mode = hitTestDragMode(position, currentFrame, cornerTouchRadius)
+                            dragMode = mode
+                            if (mode != null && mode != DRAG_WHOLE_FRAME) {
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             }
                         },
                         onDrag = { change, _ ->
                             val mode = dragMode ?: return@detectDragGestures
                             val currentFrame = latestFrame ?: return@detectDragGestures
-                            val nextFrame = if (mode == -1) {
-                                currentFrame.translateWithin(
-                                    delta = change.position - change.previousPosition,
-                                    bounds = containerSize
-                                )
+                            val delta = change.position - change.previousPosition
+                            val next = if (mode == DRAG_WHOLE_FRAME) {
+                                currentFrame.movedInside(delta, containerSize)
                             } else {
-                                resizeFrame(
+                                scaleFrameFromOppositeCorner(
                                     anchorCorner = (mode + 2) % 4,
                                     pointer = change.position,
                                     frame = currentFrame,
@@ -131,7 +125,7 @@ fun CoverCropOverlay(
                                     bounds = containerSize
                                 )
                             }
-                            latestOnFrameChange(nextFrame)
+                            latestOnFrameChange(next)
                             change.consume()
                         },
                         onDragEnd = { dragMode = null },
@@ -140,35 +134,30 @@ fun CoverCropOverlay(
                 }
         ) {
             val currentFrame = frame ?: return@Canvas
-
-            // 截取瞬间整体隐藏（含圆角遮罩，避免圆角外的暗角被截进封面）
             if (decorationsHidden) return@Canvas
 
             // 遮罩镂空：外矩形减去圆角框
             val outer = Path().apply { addRect(Rect(0f, 0f, size.width, size.height)) }
             val hole = frameShape.createOutline(currentFrame.size, layoutDirection, this).toAppPath()
                 .apply { translate(currentFrame.topLeft) }
-            val scrimPath = Path.combine(PathOperation.Difference, outer, hole)
-            drawPath(scrimPath, color = Color.Black.copy(alpha = 0.45f))
+            val scrim = Path.combine(PathOperation.Difference, outer, hole)
+            drawPath(scrim, color = Color.Black.copy(alpha = 0.46f))
 
-            // 框边框
-            drawPath(
-                path = hole,
-                color = Color.White.copy(alpha = 0.95f),
-                style = Stroke(width = borderStroke)
-            )
+            // 细白边框
+            drawPath(hole, color = Color.White.copy(alpha = 0.95f), style = Stroke(width = borderStroke))
 
             // 三分网格
-            val gridColor = Color.White.copy(alpha = 0.40f)
-            for (index in 1..2) {
-                val x = currentFrame.left + currentFrame.width * index / 3f
+            val gridColor = Color.White.copy(alpha = 0.38f)
+            for (step in 1..2) {
+                val fraction = step / 3f
+                val x = currentFrame.left + currentFrame.width * fraction
                 drawLine(
                     color = gridColor,
                     start = Offset(x, currentFrame.top),
                     end = Offset(x, currentFrame.bottom),
                     strokeWidth = gridStroke
                 )
-                val y = currentFrame.top + currentFrame.height * index / 3f
+                val y = currentFrame.top + currentFrame.height * fraction
                 drawLine(
                     color = gridColor,
                     start = Offset(currentFrame.left, y),
@@ -177,66 +166,53 @@ fun CoverCropOverlay(
                 )
             }
 
-            // 四角圆点手柄（贴合圆角边框）
-            val cornerDots = listOf(
-                Offset(currentFrame.left, currentFrame.top),
-                Offset(currentFrame.right, currentFrame.top),
-                Offset(currentFrame.right, currentFrame.bottom),
-                Offset(currentFrame.left, currentFrame.bottom)
-            )
+            // 四角圆点手柄
             val dotRadius = with(density) { 6.dp.toPx() }
-            cornerDots.forEach { corner ->
-                drawCircle(
-                    color = Color.Black.copy(alpha = 0.22f),
-                    radius = dotRadius + borderStroke,
-                    center = corner
-                )
-                drawCircle(
-                    color = Color.White,
-                    radius = dotRadius,
-                    center = corner
-                )
+            frameCorners(currentFrame).forEach { corner ->
+                drawCircle(Color.Black.copy(alpha = 0.22f), radius = dotRadius + borderStroke, center = corner)
+                drawCircle(Color.White, radius = dotRadius, center = corner)
             }
         }
     }
 }
 
-/** 判断触点命中：四角手柄 → 缩放，框内 → 拖动，其余（遮罩）→ 不响应 */
-private fun resolveDragMode(position: Offset, frame: Rect, touchRadius: Float): Int? {
-    val corners = listOf(
-        Offset(frame.left, frame.top),
-        Offset(frame.right, frame.top),
-        Offset(frame.right, frame.bottom),
-        Offset(frame.left, frame.bottom)
-    )
-    corners.forEachIndexed { index, corner ->
-        if (
-            position.x in (corner.x - touchRadius)..(corner.x + touchRadius) &&
-            position.y in (corner.y - touchRadius)..(corner.y + touchRadius)
-        ) {
+private const val DRAG_WHOLE_FRAME = -1
+
+/** 0=左上 1=右上 2=右下 3=左下；-1=整体拖动；null=未命中 */
+private fun hitTestDragMode(position: Offset, frame: Rect, touchRadius: Float): Int? {
+    frameCorners(frame).forEachIndexed { index, corner ->
+        if (abs(position.x - corner.x) <= touchRadius && abs(position.y - corner.y) <= touchRadius) {
             return index
         }
     }
-    return if (frame.contains(position)) -1 else null
+    return if (frame.contains(position)) DRAG_WHOLE_FRAME else null
 }
 
-/** 整体拖动并限制在容器内 */
-private fun Rect.translateWithin(delta: Offset, bounds: Size): Rect {
-    val left = (left + delta.x).coerceIn(0f, (bounds.width - width).coerceAtLeast(0f))
-    val top = (top + delta.y).coerceIn(0f, (bounds.height - height).coerceAtLeast(0f))
-    return Rect(left, top, left + width, top + height)
+private fun frameCorners(frame: Rect): List<Offset> = listOf(
+    Offset(frame.left, frame.top),
+    Offset(frame.right, frame.top),
+    Offset(frame.right, frame.bottom),
+    Offset(frame.left, frame.bottom)
+)
+
+private fun Rect.movedInside(delta: Offset, bounds: Size): Rect {
+    val maxLeft = (bounds.width - width).coerceAtLeast(0f)
+    val maxTop = (bounds.height - height).coerceAtLeast(0f)
+    val newLeft = (left + delta.x).coerceIn(0f, maxLeft)
+    val newTop = (top + delta.y).coerceIn(0f, maxTop)
+    return Rect(newLeft, newTop, newLeft + width, newTop + height)
 }
 
-private fun Rect.clampInto(bounds: Size): Rect {
-    val width = width.coerceAtMost(bounds.width)
-    val height = height.coerceAtMost(bounds.height)
-    val left = left.coerceIn(0f, bounds.width - width)
-    val top = top.coerceIn(0f, bounds.height - height)
-    return Rect(left, top, left + width, top + height)
+private fun Rect.fittedInside(bounds: Size): Rect {
+    val fittedWidth = width.coerceAtMost(bounds.width)
+    val fittedHeight = height.coerceAtMost(bounds.height)
+    val newLeft = left.coerceIn(0f, (bounds.width - fittedWidth).coerceAtLeast(0f))
+    val newTop = top.coerceIn(0f, (bounds.height - fittedHeight).coerceAtLeast(0f))
+    return Rect(newLeft, newTop, newLeft + fittedWidth, newTop + fittedHeight)
 }
 
 /** 以对角为锚点等比缩放（保持 aspectRatio = 宽/高） */
-private fun resizeFrame(
+private fun scaleFrameFromOppositeCorner(
     anchorCorner: Int,
     pointer: Offset,
     frame: Rect,
@@ -250,15 +226,13 @@ private fun resizeFrame(
         2 -> Offset(frame.right, frame.bottom)
         else -> Offset(frame.left, frame.bottom)
     }
-    val dirX = if (pointer.x >= anchor.x) 1f else -1f
-    val dirY = if (pointer.y >= anchor.y) 1f else -1f
-
+    val towardRight = pointer.x >= anchor.x
+    val towardBottom = pointer.y >= anchor.y
     var width = max(abs(pointer.x - anchor.x), abs(pointer.y - anchor.y) * aspectRatio)
     width = width.coerceIn(minWidth, bounds.width)
     width = width.coerceAtMost(bounds.height * aspectRatio)
     val height = width / aspectRatio
-
-    val left = if (dirX > 0) anchor.x else anchor.x - width
-    val top = if (dirY > 0) anchor.y else anchor.y - height
-    return Rect(left, top, left + width, top + height).clampInto(bounds)
+    val left = if (towardRight) anchor.x else anchor.x - width
+    val top = if (towardBottom) anchor.y else anchor.y - height
+    return Rect(left, top, left + width, top + height).fittedInside(bounds)
 }

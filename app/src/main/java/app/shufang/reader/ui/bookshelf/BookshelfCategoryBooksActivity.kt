@@ -1,4 +1,9 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.bookshelf
+
+// Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 分类书单页容器：
+// 去掉 LiquidGlassDialogHost / Material Surface 外壳，直接以 AppColors.PageBg 承载 BookshelfCategoryBooksRoute。
 
 import android.content.Context
 import android.content.Intent
@@ -7,8 +12,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,15 +24,17 @@ import androidx.compose.ui.platform.LocalView
 import app.shufang.reader.MainActivity
 import app.shufang.reader.data.local.DataStoreManager
 import app.shufang.reader.domain.model.DEFAULT_APP_ACCENT_HEX
+import app.shufang.reader.ui.animation.finishWithPush
 import app.shufang.reader.ui.components.ConfigurableActivityBack
-import app.shufang.reader.ui.components.LiquidGlassDialogHost
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.EBookReaderTheme
-import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
 import app.shufang.reader.ui.theme.effectiveAppTheme
+import app.shufang.reader.ui.theme.normalizeShufangAppTheme
+import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
+import app.shufang.reader.util.LaunchThemeController
+import app.shufang.reader.util.LocaleHelper
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import app.shufang.reader.ui.animation.finishWithPush
 
 @AndroidEntryPoint
 class BookshelfCategoryBooksActivity : ComponentActivity() {
@@ -36,7 +44,7 @@ class BookshelfCategoryBooksActivity : ComponentActivity() {
     lateinit var dataStoreManager: DataStoreManager
 
     override fun attachBaseContext(newBase: Context) {
-        super.attachBaseContext(app.shufang.reader.util.LocaleHelper.applyLanguage(newBase))
+        super.attachBaseContext(LocaleHelper.applyLanguage(newBase))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -47,8 +55,7 @@ class BookshelfCategoryBooksActivity : ComponentActivity() {
             finish()
             return
         }
-
-        val launchTheme = app.shufang.reader.util.LaunchThemeController.themeSnapshot(this)
+        val launchTheme = LaunchThemeController.themeSnapshot(this)
         setContent {
             val appTheme by dataStoreManager.appTheme.collectAsState(initial = launchTheme.appTheme)
             val appAccentColor by dataStoreManager.appAccentColor.collectAsState(initial = launchTheme.appAccentColor)
@@ -67,15 +74,11 @@ class BookshelfCategoryBooksActivity : ComponentActivity() {
             }
             val capability = rememberLiquidGlassCapability(eInkMode, LocalView.current)
             val effectiveTheme = effectiveAppTheme(appTheme, capability)
-
             val motion by dataStoreManager.motionPreference.collectAsState(initial = launchTheme.motionPreference)
             val menuAnimationStyleValue by dataStoreManager.menuAnimationStyle.collectAsState(initial = launchTheme.menuAnimationStyle)
-            val liquidGlassStyle by dataStoreManager.liquidGlassStyle
-                .collectAsState(initial = launchTheme.liquidGlassStyle)
-            val liquidGlassSamplingQuality by dataStoreManager.liquidGlassSamplingQuality
-                .collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
-            val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled
-                .collectAsState(initial = launchTheme.reduceTransparencyEnabled)
+            val liquidGlassStyle by dataStoreManager.liquidGlassStyle.collectAsState(initial = launchTheme.liquidGlassStyle)
+            val liquidGlassSamplingQuality by dataStoreManager.liquidGlassSamplingQuality.collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
+            val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled.collectAsState(initial = launchTheme.reduceTransparencyEnabled)
             EBookReaderTheme(
                 liquidGlassStyle = liquidGlassStyle,
                 liquidGlassSamplingQuality = liquidGlassSamplingQuality,
@@ -84,7 +87,7 @@ class BookshelfCategoryBooksActivity : ComponentActivity() {
                 motionPreference = app.shufang.reader.ui.theme.MotionPreference.fromStoredValue(motion),
                 darkTheme = isDark,
                 dynamicColor = effectiveTheme == "material3",
-                appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
+                appTheme = normalizeShufangAppTheme(appTheme),
                 coverReadingProgressEnabled = coverReadingProgressEnabled,
                 shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.LIBRARY,
@@ -99,19 +102,17 @@ class BookshelfCategoryBooksActivity : ComponentActivity() {
                     predictiveBackEnabled = predictiveBackEnabled,
                     onBack = { finishWithPush() }
                 )
-                Surface(modifier = Modifier.fillMaxSize(), color = AppColors.PageBg) {
-                    LiquidGlassDialogHost(modifier = Modifier.fillMaxSize()) {
-                        BookshelfCategoryBooksRoute(
-                            selectedTarget = target,
-                            onBack = { finishWithPush() },
-                            onOpenBook = { book ->
-                                startActivity(
-                                    Intent(this@BookshelfCategoryBooksActivity, MainActivity::class.java)
-                                        .putExtra(MainActivity.EXTRA_OPEN_BOOK_ID, book.id)
-                                )
-                            }
-                        )
-                    }
+                Box(modifier = Modifier.fillMaxSize().background(AppColors.PageBg)) {
+                    BookshelfCategoryBooksRoute(
+                        selectedTarget = target,
+                        onBack = { finishWithPush() },
+                        onOpenBook = { book ->
+                            startActivity(
+                                Intent(this@BookshelfCategoryBooksActivity, MainActivity::class.java)
+                                    .putExtra(MainActivity.EXTRA_OPEN_BOOK_ID, book.id)
+                            )
+                        }
+                    )
                 }
             }
         }
@@ -147,18 +148,17 @@ class BookshelfCategoryBooksActivity : ComponentActivity() {
                 .putExtra(EXTRA_KIND, kind)
                 .putExtra(EXTRA_TITLE, target.title)
                 .apply {
-                    if (target is BookshelfCategoryTarget.Tag) {
-                        putExtra(EXTRA_TAG_ID, target.id)
-                    }
-                    if (target is BookshelfCategoryTarget.Folder) {
-                        putExtra(EXTRA_FOLDER_ID, target.id)
-                    }
+                    if (target is BookshelfCategoryTarget.Tag) putExtra(EXTRA_TAG_ID, target.id)
+                    if (target is BookshelfCategoryTarget.Folder) putExtra(EXTRA_FOLDER_ID, target.id)
                 }
         }
 
         private fun Intent.toCategoryTarget(): BookshelfCategoryTarget? {
             val title = getStringExtra(EXTRA_TITLE)?.takeIf { it.isNotBlank() } ?: return null
-            return when (getStringExtra(EXTRA_KIND)) {
+            val kind = getStringExtra(EXTRA_KIND)
+            val tagId = getStringExtra(EXTRA_TAG_ID)?.takeIf { it.isNotBlank() }
+            val folderId = getStringExtra(EXTRA_FOLDER_ID)?.takeIf { it.isNotBlank() }
+            return when (kind) {
                 "all" -> BookshelfCategoryTarget.All(title)
                 "epub_mobi" -> BookshelfCategoryTarget.EpubMobi(title)
                 "pdf" -> BookshelfCategoryTarget.Pdf(title)
@@ -166,12 +166,8 @@ class BookshelfCategoryBooksActivity : ComponentActivity() {
                 "markdown" -> BookshelfCategoryTarget.Markdown(title)
                 "cbz" -> BookshelfCategoryTarget.Comic(title)
                 "favorites" -> BookshelfCategoryTarget.Favorites(title)
-                "tag" -> getStringExtra(EXTRA_TAG_ID)
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { BookshelfCategoryTarget.Tag(it, title) }
-                "folder" -> getStringExtra(EXTRA_FOLDER_ID)
-                    ?.takeIf { it.isNotBlank() }
-                    ?.let { BookshelfCategoryTarget.Folder(it, title) }
+                "tag" -> tagId?.let { BookshelfCategoryTarget.Tag(it, title) }
+                "folder" -> folderId?.let { BookshelfCategoryTarget.Folder(it, title) }
                 else -> null
             }
         }

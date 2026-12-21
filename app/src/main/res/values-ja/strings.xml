@@ -989,7 +989,6 @@
     <string name="txt_editor_structure_changed_warning">章構成の変更を検出しました。本文は保存されましたが、既存の注釈位置は再確認が必要な場合があります。</string>
     <string name="filter_epub_mobi">EPUB · MOBI · AZW · AZW3</string>
     <string name="new_category_folder">カテゴリフォルダを作成</string>
-    <string name="folder_name">フォルダ名</string>
     <string name="folder_name_hint">フォルダ名を入力</string>
     <string name="folder_name_required">フォルダ名を入力してください</string>
     <string name="folder_name_too_long">フォルダ名は %1$d 文字以内です</string>
@@ -1446,4 +1445,13 @@
     <string name="ui_tail_log_unknown_error">不明なエラー</string>
     <string name="ui_tail_theme_shufang_cool_white">Shufang Reader · クールグレー</string>
     <string name="ui_tail_diagnostic_startup_desc">起動スプラッシュ診断</string>
+    <string name="shelf_cover_description">「%1$s」の表紙</string>
+    <string name="shelf_book_more_actions">「%1$s」のその他の操作</string>
+    <string name="shelf_unread">未読</string>
+    <string name="shelf_selected_book">「%1$s」を選択済み</string>
+    <string name="shelf_select_book">「%1$s」を選択</string>
+    <string name="shelf_search_bing">Bing で「%1$s」を検索</string>
+    <string name="shelf_search_bing_hint">アプリ内ブラウザで検索結果を開く</string>
+    <string name="shelf_segment_epub">EPUB</string>
+    <string name="shelf_more_filters">絞り込み</string>
 </resources>

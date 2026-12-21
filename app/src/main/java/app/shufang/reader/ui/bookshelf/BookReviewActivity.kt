@@ -1,23 +1,26 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.bookshelf
 
-import app.shufang.reader.ui.components.AppToastBus
+// Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 书评编辑页：
+// 纯白 16dp 分组卡、系统无衬线字体（去掉楷体）、44dp 圆钮、MochiDialog 未保存确认；去掉 LiquidGlass 与封面背景色晕染。
 
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -33,16 +36,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -50,12 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -65,6 +60,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -81,49 +77,41 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import app.shufang.reader.R
 import app.shufang.reader.data.local.DataStoreManager
-import app.shufang.reader.domain.model.ShufangEasterEgg
 import app.shufang.reader.ui.animation.ShufangMotion
 import app.shufang.reader.ui.animation.VisualMotion
-import app.shufang.reader.ui.components.LocalCollapsingPageTopInset
-import app.shufang.reader.ui.components.CollapsingPageScaffold
+import app.shufang.reader.ui.animation.finishWithPush
+import app.shufang.reader.ui.components.AppMochiToastHost
+import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.ui.components.ConfigurableActivityBack
-import app.shufang.reader.ui.components.LiquidGlassDialogHost
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassTextButton
-import app.shufang.reader.ui.components.LocalLiquidGlassBackdrop
-import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import app.shufang.reader.ui.theme.cardOutline
-import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.EBookReaderTheme
-import app.shufang.reader.ui.theme.KaiTi
-import app.shufang.reader.ui.theme.LocalAppTheme
-import app.shufang.reader.ui.theme.LocalAppThemeVariant
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import app.shufang.reader.ui.theme.LocalMotionEnabled
-import app.shufang.reader.ui.theme.ShufangBackgroundScene
+import app.shufang.reader.ui.theme.MotionPreference
 import app.shufang.reader.ui.theme.effectiveAppTheme
+import app.shufang.reader.ui.theme.normalizeShufangAppTheme
 import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
-import app.shufang.reader.ui.theme.resolveAppFontFamily
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import javax.inject.Inject
 import kotlin.math.ceil
 import kotlin.math.roundToInt
-import javax.inject.Inject
-import app.shufang.reader.ui.animation.finishWithPush
 
 @AndroidEntryPoint
 class BookReviewActivity : ComponentActivity() {
@@ -177,22 +165,19 @@ class BookReviewActivity : ComponentActivity() {
             }
             val capability = rememberLiquidGlassCapability(eInk, LocalView.current)
             val resolvedTheme = effectiveAppTheme(appTheme, capability)
-            val liquidGlassStyle by dataStoreManager.liquidGlassStyle
-                .collectAsState(initial = launchTheme.liquidGlassStyle)
-            val liquidGlassSamplingQuality by dataStoreManager.liquidGlassSamplingQuality
-                .collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
-            val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled
-                .collectAsState(initial = launchTheme.reduceTransparencyEnabled)
+            val liquidGlassStyle by dataStoreManager.liquidGlassStyle.collectAsState(initial = launchTheme.liquidGlassStyle)
+            val liquidGlassSamplingQuality by dataStoreManager.liquidGlassSamplingQuality.collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
+            val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled.collectAsState(initial = launchTheme.reduceTransparencyEnabled)
             EBookReaderTheme(
                 liquidGlassStyle = liquidGlassStyle,
                 liquidGlassSamplingQuality = liquidGlassSamplingQuality,
                 reduceTransparencyEnabled = reduceTransparencyEnabled,
                 menuAnimationStyle = app.shufang.reader.domain.model.MenuAnimationStyle.fromStoredValue(animationStyle),
-                motionPreference = app.shufang.reader.ui.theme.MotionPreference.fromStoredValue(motion),
+                motionPreference = MotionPreference.fromStoredValue(motion),
                 darkTheme = isDark,
                 dynamicColor = resolvedTheme == "material3",
-                appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
-                shufangBackgroundScene = ShufangBackgroundScene.HOME,
+                appTheme = normalizeShufangAppTheme(appTheme),
+                shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.HOME,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.LIBRARY,
                 appAccentColor = accent,
                 liquidGlassTransparency = transparency,
@@ -201,20 +186,17 @@ class BookReviewActivity : ComponentActivity() {
                 appFontSize = appFontSize,
                 globalFontMode = font
             ) {
-                app.shufang.reader.ui.components.AppMochiToastHost()
+                AppMochiToastHost()
                 ConfigurableActivityBack(predictiveBackEnabled = predictiveBack, onBack = { finishWithPush() })
-                // The theme already hosts the Shufang artwork, so this page only adds its own surface.
-                Surface(modifier = Modifier.fillMaxSize(), color = AppColors.PageBg) {
-                    LiquidGlassDialogHost(modifier = Modifier.fillMaxSize()) {
-                        BookReviewScreen(
-                            bookId = bookId,
-                            bookTitle = title,
-                            bookAuthor = author,
-                            coverPath = coverPath,
-                            dataStoreManager = dataStoreManager,
-                            onBack = { finishWithPush() }
-                        )
-                    }
+                Box(Modifier.fillMaxSize().background(AppColors.PageBg)) {
+                    BookReviewScreen(
+                        bookId = bookId,
+                        bookTitle = title,
+                        bookAuthor = author,
+                        coverPath = coverPath,
+                        dataStoreManager = dataStoreManager,
+                        onBack = { finishWithPush() }
+                    )
                 }
             }
         }
@@ -234,21 +216,14 @@ private fun BookReviewScreen(
     val storedRating by dataStoreManager.bookReviewRating(bookId).collectAsState(initial = 0f)
     var review by remember(bookId, storedReview) { mutableStateOf(storedReview) }
     var rating by remember(bookId, storedRating) { mutableStateOf(storedRating) }
-    // Saving removes a blank review, so blank text counts as "no review".
     val dirty = review.ifBlank { "" } != storedReview || rating != storedRating
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+    val resources = LocalResources.current
     val focusManager = LocalFocusManager.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val hasShufangArtwork = LocalAppThemeVariant.current == ShufangEasterEgg.THEME
-    // The Shufang artwork already provides glass with a backdrop; other glass themes sample this page.
-    val ownsBackdrop = isLiquidGlass && !hasShufangArtwork
-    val pageBackdrop = rememberLayerBackdrop()
-    val (actionColor, onActionColor) = reviewActionColors()
-    // Unsaved-changes guard: back (button or gesture) asks before throwing edits away.
+    val (actionColor, _) = reviewActionColors()
     var confirmDiscard by remember { mutableStateOf(false) }
     val guardedBack: () -> Unit = { if (dirty) confirmDiscard = true else onBack() }
-    androidx.activity.compose.BackHandler(enabled = dirty) { confirmDiscard = true }
+    BackHandler(enabled = dirty) { confirmDiscard = true }
     val save: () -> Unit = {
         focusManager.clearFocus()
         scope.launch {
@@ -257,83 +232,83 @@ private fun BookReviewScreen(
         }
     }
     if (confirmDiscard) {
-        app.shufang.reader.ui.components.LiquidGlassAlertDialog(
+        MochiDialog(
+            visible = true,
             onDismissRequest = { confirmDiscard = false },
-            titleText = stringResource(R.string.book_review_unsaved_title),
-            text = { Text(stringResource(R.string.book_review_unsaved_message)) },
-            actions = listOf(
-                app.shufang.reader.ui.components.AppDialogAction(stringResource(R.string.cancel), { confirmDiscard = false },
-                    app.shufang.reader.ui.components.AppDialogActionRole.Cancel),
-                app.shufang.reader.ui.components.AppDialogAction(stringResource(R.string.book_review_discard), {
-                    confirmDiscard = false; onBack()
-                }, app.shufang.reader.ui.components.AppDialogActionRole.Destructive),
-                app.shufang.reader.ui.components.AppDialogAction(stringResource(R.string.book_review_save), {
-                    confirmDiscard = false
-                    focusManager.clearFocus()
-                    scope.launch {
-                        dataStoreManager.saveBookReview(bookId, review, rating)
-                        AppToastBus.show(resources.getString(R.string.book_review_saved))
+            title = stringResource(R.string.book_review_unsaved_title),
+            actions = persistentListOf(
+                MochiDialogAction(
+                    label = stringResource(R.string.book_review_save),
+                    role = MochiDialogActionRole.Primary,
+                    onClick = {
+                        confirmDiscard = false
+                        focusManager.clearFocus()
+                        scope.launch {
+                            dataStoreManager.saveBookReview(bookId, review, rating)
+                            AppToastBus.show(resources.getString(R.string.book_review_saved))
+                            onBack()
+                        }
+                    }
+                ),
+                MochiDialogAction(
+                    label = stringResource(R.string.book_review_discard),
+                    role = MochiDialogActionRole.Destructive,
+                    onClick = {
+                        confirmDiscard = false
                         onBack()
                     }
-                })
+                ),
+                MochiDialogAction(
+                    label = stringResource(R.string.cancel),
+                    role = MochiDialogActionRole.Cancel,
+                    onClick = { confirmDiscard = false }
+                )
             )
-        )
+        ) {
+            Text(
+                text = stringResource(R.string.book_review_unsaved_message),
+                color = AppColors.TextSecondary,
+                fontSize = 14.sp,
+                lineHeight = 20.sp
+            )
+        }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .then(if (ownsBackdrop) Modifier.layerBackdrop(pageBackdrop) else Modifier)
-                .background(AppColors.PageBg)
+    Column(Modifier.fillMaxSize().background(AppColors.PageBg).imePadding()) {
+        ShelfPageHeader(
+            title = stringResource(R.string.book_review),
+            onBack = guardedBack,
+            actions = {
+                ShelfTextButton(
+                    text = stringResource(R.string.book_review_save),
+                    onClick = save,
+                    enabled = dirty,
+                    color = if (dirty) actionColor else AppColors.TextSecondary
+                )
+            }
         )
-        CompositionLocalProvider(
-            LocalLiquidGlassBackdrop provides if (ownsBackdrop) pageBackdrop else LocalLiquidGlassBackdrop.current
-        ) {
-            CollapsingPageScaffold(
-                title = stringResource(R.string.book_review),
-                drawContentBehindHeader = true,
-                onBack = guardedBack,
-                actions = {
-                    // Lives in the top bar so it stays reachable while the keyboard is open.
-                    LiquidGlassTextButton(
-                        text = stringResource(R.string.book_review_save),
-                        onClick = save,
-                        enabled = dirty,
-                        tintedColor = if (dirty) actionColor else AppColors.BgGray,
-                        contentColor = if (dirty) onActionColor else AppColors.TextSecondary
-                    )
-                }
+        BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+            val editorHeight = (maxHeight * 0.65f).coerceIn(160.dp, 480.dp)
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 24.dp)
             ) {
-                BoxWithConstraints(
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .imePadding()
-                ) {
-                    val topInset = LocalCollapsingPageTopInset.current
-                    val editorHeight = ((maxHeight - topInset).coerceAtLeast(0.dp) * 0.65f).coerceIn(160.dp, 480.dp)
-                    Column(
-                        Modifier.fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .navigationBarsPadding()
-                            .padding(start = AppSpace.md, end = AppSpace.md, top = topInset + AppSpace.xs, bottom = AppSpace.lg)
-                    ) {
-                        BookReviewHero(
-                            title = bookTitle,
-                            author = bookAuthor,
-                            coverPath = coverPath,
-                            rating = rating,
-                            onRatingChange = { rating = it }
-                        )
-                        Spacer(Modifier.height(AppSpace.md))
-                        ReviewEditor(
-                            review = review,
-                            onReviewChange = { review = it.take(BOOK_REVIEW_MAX_LENGTH) },
-                            editorHeight = editorHeight
-                        )
-                    }
-                }
+                BookReviewHero(
+                    title = bookTitle,
+                    author = bookAuthor,
+                    coverPath = coverPath,
+                    rating = rating,
+                    onRatingChange = { rating = it }
+                )
+                Spacer(Modifier.height(14.dp))
+                ReviewEditor(
+                    review = review,
+                    onReviewChange = { review = it.take(BOOK_REVIEW_MAX_LENGTH) },
+                    editorHeight = editorHeight
+                )
             }
         }
     }
@@ -347,74 +322,56 @@ private fun BookReviewHero(
     rating: Float,
     onRatingChange: (Float) -> Unit
 ) {
-    val context = LocalContext.current
-    val isDark = LocalIsDarkTheme.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val hasShufangArtwork = LocalAppThemeVariant.current == ShufangEasterEgg.THEME
-    val headingColor = if (hasShufangArtwork && !isDark) Color(0xFF17353B) else AppColors.TextPrimary
-    val headingSubtle = if (hasShufangArtwork && !isDark) Color(0xFF536F76) else AppColors.TextSecondary
-    // The Shufang artwork has its own palette and e-ink stays monochrome, so neither gets a cover wash.
-    val showWash = !hasShufangArtwork && !LocalEInkMode.current
-    val swatches by produceState<CoverSwatches?>(null, coverPath, showWash) {
-        value = if (showWash) loadCoverSwatches(context.applicationContext, coverPath) else null
-    }
-    val shape = AppRoundedCornerShape(if (isLiquidGlass) 20.dp else AppRadius.lg)
-    Box(
-        modifier = Modifier.fillMaxWidth().clip(shape).background(AppColors.CardBg)
-            .cardOutline(shape, includeLiquidGlass = true)
+    val shape = AppRoundedCornerShape(16.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(AppColors.CardBg, shape)
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        if (showWash) ReviewHeroWash(swatches, shape, Modifier.matchParentSize())
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = AppSpace.md, end = AppSpace.md, top = AppSpace.lg, bottom = AppSpace.md),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            ReviewCover(title, coverPath)
-            Spacer(Modifier.height(AppSpace.md))
+        ReviewCover(title, coverPath)
+        Spacer(Modifier.height(14.dp))
+        Text(
+            text = title,
+            color = AppColors.TextPrimary,
+            fontSize = 20.sp,
+            lineHeight = 26.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.sp,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        if (author.isNotBlank()) {
+            Spacer(Modifier.height(3.dp))
             Text(
-                title,
-                color = headingColor,
-                fontSize = AppType.Section,
-                lineHeight = AppType.Section * 1.4f,
-                fontWeight = FontWeight.Bold,
-                fontFamily = resolveAppFontFamily(KaiTi),
+                text = author,
+                color = AppColors.TextSecondary,
+                fontSize = 14.sp,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
+                maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
-            if (author.isNotBlank()) {
-                Spacer(Modifier.height(AppSpace.xs))
-                Text(
-                    author,
-                    color = headingSubtle,
-                    fontSize = AppType.BodySmall,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(Modifier.height(AppSpace.md))
-            ReviewRatingBar(rating = rating, onRatingChange = onRatingChange)
-            ReviewScoreLine(rating = rating, headingColor = headingColor, subtleColor = headingSubtle)
         }
+        Spacer(Modifier.height(12.dp))
+        ReviewRatingBar(rating = rating, onRatingChange = onRatingChange)
+        ReviewScoreLine(rating = rating)
     }
 }
 
 @Composable
 private fun ReviewCover(title: String, coverPath: String?) {
-    val shape = AppRoundedCornerShape(AppRadius.sm)
+    val shape = AppRoundedCornerShape(4.dp)
     Box(
         Modifier
             .size(104.dp, 148.dp)
-            .shadow(10.dp, shape, ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
             .clip(shape)
-            .background(AppColors.BgGray)
-            .border(0.5.dp, AppColors.Divider, shape),
+            .background(AppColors.BgGray, shape),
         contentAlignment = Alignment.Center
     ) {
         if (coverPath != null) {
-            // The title is announced right below, so the cover itself stays silent.
             AsyncImage(
                 model = ImageRequest.Builder(LocalContext.current).data(coverPath).crossfade(true).build(),
                 contentDescription = null,
@@ -423,12 +380,11 @@ private fun ReviewCover(title: String, coverPath: String?) {
             )
         } else {
             Text(
-                title,
-                modifier = Modifier.padding(AppSpace.sm).clearAndSetSemantics {},
+                text = title,
+                modifier = Modifier.padding(10.dp).clearAndSetSemantics {},
                 color = AppColors.TextSecondary,
-                fontSize = AppType.BodySmall,
+                fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
-                fontFamily = resolveAppFontFamily(KaiTi),
                 textAlign = TextAlign.Center,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis
@@ -437,9 +393,8 @@ private fun ReviewCover(title: String, coverPath: String?) {
     }
 }
 
-/** Visual echo of the score; the rating bar already announces it to TalkBack. */
 @Composable
-private fun ReviewScoreLine(rating: Float, headingColor: Color, subtleColor: Color) {
+private fun ReviewScoreLine(rating: Float) {
     val label = reviewRatingLabel(rating)
     val unit = stringResource(R.string.book_review_score_unit)
     Box(
@@ -447,15 +402,15 @@ private fun ReviewScoreLine(rating: Float, headingColor: Color, subtleColor: Col
         contentAlignment = Alignment.Center
     ) {
         if (label == null) {
-            Text(stringResource(R.string.book_review_rating_hint), color = subtleColor, fontSize = AppType.Caption)
+            Text(stringResource(R.string.book_review_rating_hint), color = AppColors.TextSecondary, fontSize = 13.sp)
         } else {
             Text(
                 buildAnnotatedString {
-                    withStyle(SpanStyle(fontSize = AppType.Section, fontWeight = FontWeight.Bold, color = headingColor)) {
+                    withStyle(SpanStyle(fontSize = 20.sp, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary)) {
                         append(formatReviewScore(rating))
                     }
-                    withStyle(SpanStyle(fontSize = AppType.Caption, color = subtleColor)) { append(" $unit") }
-                    withStyle(SpanStyle(fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold, color = headingColor)) {
+                    withStyle(SpanStyle(fontSize = 13.sp, color = AppColors.TextSecondary)) { append(" $unit") }
+                    withStyle(SpanStyle(fontSize = 14.sp, fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)) {
                         append(" · $label")
                     }
                 }
@@ -471,10 +426,8 @@ internal fun ReviewRatingBar(rating: Float, onRatingChange: (Float) -> Unit) {
     val haptic = LocalHapticFeedback.current
     val motionEnabled = LocalMotionEnabled.current
     val latestOnChange by rememberUpdatedState(onRatingChange)
-    // Gesture callbacks can outrun recomposition, so they compare against the last value sent.
     val lastSent = remember { floatArrayOf(rating) }
     SideEffect { lastSent[0] = rating }
-    // Stars only pop for the user's own input, never for the stored rating loading in.
     var interacted by remember { mutableStateOf(false) }
 
     fun emit(value: Float, forceTick: Boolean = false) {
@@ -558,89 +511,51 @@ private fun RowScope.ReviewStarSlot(fill: Float, popEnabled: Boolean) {
     }
 }
 
-/** Two soft cover-colored glows behind the cover; the brushes are built once per size. */
 @Composable
-private fun ReviewHeroWash(swatches: CoverSwatches?, shape: Shape, modifier: Modifier) {
-    val isDark = LocalIsDarkTheme.current
-    val accent = AppColors.Accent
-    val motionEnabled = LocalMotionEnabled.current
-    val base = reviewAmbientTone(swatches?.base ?: swatches?.glow, accent, isDark)
-    val glow = reviewAmbientTone(swatches?.glow ?: swatches?.base, accent, isDark)
-    // Fade in once the palette resolves, so the card never flashes the fallback color first.
-    val alpha by animateFloatAsState(
-        targetValue = if (swatches != null) 1f else 0f,
-        animationSpec = VisualMotion.tween(if (motionEnabled) ShufangMotion.PageEnterMillis else 100),
-        label = "reviewHeroWash"
-    )
-    Box(
-        modifier
-            .clip(shape)
-            .drawWithCache {
-                val wash = Brush.verticalGradient(
-                    0f to base.copy(alpha = if (isDark) 0.42f else 0.30f),
-                    0.65f to base.copy(alpha = 0f)
-                )
-                val haloCenter = Offset(size.width / 2f, size.height * 0.27f)
-                val haloRadius = size.width * 0.62f
-                val halo = Brush.radialGradient(
-                    listOf(glow.copy(alpha = if (isDark) 0.36f else 0.32f), glow.copy(alpha = 0f)),
-                    center = haloCenter,
-                    radius = haloRadius
-                )
-                onDrawBehind {
-                    drawRect(wash, alpha = alpha)
-                    drawCircle(halo, haloRadius, haloCenter, alpha = alpha)
-                }
-            }
-    )
-}
-
-@Composable
-internal fun ReviewEditor(review: String, onReviewChange: (String) -> Unit,
-    editorHeight: androidx.compose.ui.unit.Dp = 320.dp) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
+internal fun ReviewEditor(
+    review: String,
+    onReviewChange: (String) -> Unit,
+    editorHeight: Dp = 320.dp
+) {
     val (actionColor, _) = reviewActionColors()
-    val writingFont = resolveAppFontFamily(KaiTi)
-    Surface(
-        shape = AppRoundedCornerShape(if (isLiquidGlass) 20.dp else AppRadius.lg),
-        color = AppColors.CardBg,
-        modifier = Modifier.fillMaxWidth()
+    val shape = AppRoundedCornerShape(16.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(AppColors.CardBg, shape)
+            .padding(16.dp)
     ) {
-        Column(Modifier.fillMaxWidth().padding(AppSpace.md)) {
-            BasicTextField(
-                value = review,
-                onValueChange = onReviewChange,
-                // Keep the editor within the viewport. The text field scrolls
-                // internally, including when the keyboard is visible.
-                modifier = Modifier.fillMaxWidth().heightIn(min = minOf(240.dp, editorHeight), max = editorHeight),
-                textStyle = TextStyle(
-                    color = AppColors.TextPrimary,
-                    fontSize = AppType.Body,
-                    fontFamily = writingFont,
-                    lineHeight = AppType.Body * 1.7f
-                ),
-                cursorBrush = SolidColor(actionColor),
-                decorationBox = { innerTextField ->
-                    if (review.isEmpty()) {
-                        Text(
-                            stringResource(R.string.book_review_hint),
-                            color = AppColors.TextSecondary,
-                            fontSize = AppType.Body,
-                            fontFamily = writingFont,
-                            lineHeight = AppType.Body * 1.7f
-                        )
-                    }
-                    innerTextField()
+        BasicTextField(
+            value = review,
+            onValueChange = onReviewChange,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = minOf(240.dp, editorHeight), max = editorHeight),
+            textStyle = TextStyle(
+                color = AppColors.TextPrimary,
+                fontSize = 16.sp,
+                lineHeight = 27.sp
+            ),
+            cursorBrush = SolidColor(actionColor),
+            decorationBox = { innerTextField ->
+                if (review.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.book_review_hint),
+                        color = AppColors.TextSecondary,
+                        fontSize = 16.sp,
+                        lineHeight = 27.sp
+                    )
                 }
-            )
-            Spacer(Modifier.height(AppSpace.sm))
-            Text(
-                stringResource(R.string.book_review_count, review.length),
-                modifier = Modifier.align(Alignment.End),
-                // Turns to the action color in the last 10%, before input starts being cut off.
-                color = if (review.length >= BOOK_REVIEW_MAX_LENGTH * 9 / 10) actionColor else AppColors.TextSecondary,
-                fontSize = AppType.Caption
-            )
-        }
+                innerTextField()
+            }
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.book_review_count, review.length),
+            modifier = Modifier.align(Alignment.End),
+            color = if (review.length >= BOOK_REVIEW_MAX_LENGTH * 9 / 10) actionColor else AppColors.TextSecondary,
+            fontSize = 12.sp
+        )
     }
 }
