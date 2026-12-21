@@ -47,7 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import app.shufang.reader.R
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius

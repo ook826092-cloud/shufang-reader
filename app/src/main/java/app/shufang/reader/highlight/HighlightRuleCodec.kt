@@ -6,7 +6,7 @@ import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
-import java.util.UUID
+import kotlin.uuid.Uuid
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -79,7 +79,7 @@ object HighlightRuleCodec {
     }
 
     private fun decodeRule(json: JSONObject, index: Int): HighlightRule {
-        val id = json.optString("id").ifBlank { UUID.randomUUID().toString() }
+        val id = json.optString("id").ifBlank { Uuid.random().toString() }
         val sourcePattern = json.optString("pattern")
         val pattern = normalizePattern(sourcePattern)
         require(pattern.isNotBlank()) { "第 ${index + 1} 条规则缺少正则" }

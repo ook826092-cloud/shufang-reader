@@ -8,32 +8,31 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 @HiltViewModel
 class WebClipViewModel @Inject constructor(
     private val repository: WebClipRepository
 ) : ViewModel() {
-    private val _clipping = MutableStateFlow(false)
-    val clipping: StateFlow<Boolean> = _clipping.asStateFlow()
+    val clipping: StateFlow<Boolean>
+        field = MutableStateFlow<Boolean>(false)
 
-    private val _lastOutcome = MutableStateFlow<WebClipOutcome?>(null)
-    val lastOutcome: StateFlow<WebClipOutcome?> = _lastOutcome.asStateFlow()
+    val lastOutcome: StateFlow<WebClipOutcome?>
+        field = MutableStateFlow<WebClipOutcome?>(null)
 
     fun clip(url: String) {
-        if (_clipping.value || url.isBlank()) return
+        if (clipping.value || url.isBlank()) return
         viewModelScope.launch {
-            _clipping.value = true
+            clipping.value = true
             try {
-                _lastOutcome.value = repository.clipToLibrary(url)
+                lastOutcome.value = repository.clipToLibrary(url)
             } finally {
-                _clipping.value = false
+                clipping.value = false
             }
         }
     }
 
     fun consumeOutcome() {
-        _lastOutcome.value = null
+        lastOutcome.value = null
     }
 }

@@ -40,7 +40,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.collectLatest
@@ -79,9 +78,9 @@ class FloatingSubtitleOverlayController @Inject constructor(
     private var scrollTarget = -1
     /** True once the engine reported a range inside the displayed sentence. */
 
-    private val _overlayLocked = MutableStateFlow(false)
     /** True while a locked (touch-through) overlay is on screen; the notification offers to unlock it. */
-    val overlayLocked: StateFlow<Boolean> = _overlayLocked.asStateFlow()
+    val overlayLocked: StateFlow<Boolean>
+        field = MutableStateFlow<Boolean>(false)
 
     private var subtitleView: TextView? = null
     private var overlayView: FloatingSubtitleView? = null
@@ -161,7 +160,7 @@ class FloatingSubtitleOverlayController @Inject constructor(
         }
         scope.launch {
             // Locked overlays ignore every touch; keep a way back out in the notification shade.
-            _overlayLocked.collect { locked ->
+            overlayLocked.collect { locked ->
                 if (locked) notificationManager.showFloatingLocked() else notificationManager.hideFloatingLocked()
             }
         }
@@ -265,7 +264,7 @@ class FloatingSubtitleOverlayController @Inject constructor(
                 return
             }
         }
-        _overlayLocked.value = settings.locked
+        overlayLocked.value = settings.locked
         // Controls cannot be used through a touch-through window, so a lock always collapses them.
         if (settings.locked && mode == FloatingSubtitleMode.CONTROLS && geometryAnimator == null) {
             transitionTo(FloatingSubtitleMode.SUBTITLE)
@@ -552,7 +551,7 @@ class FloatingSubtitleOverlayController @Inject constructor(
             }
         }
         overlayRegistered = false
-        _overlayLocked.value = false
+        overlayLocked.value = false
         subtitleView = null
         overlayView = null
         layoutParams = null

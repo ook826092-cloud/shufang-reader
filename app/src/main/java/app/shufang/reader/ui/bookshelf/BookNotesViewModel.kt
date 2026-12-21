@@ -13,7 +13,6 @@ import app.shufang.reader.domain.repository.ReadingRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
@@ -43,8 +42,8 @@ class BookNotesViewModel @Inject constructor(
 
     private val bookId: String = savedStateHandle.get<String>("bookId") ?: ""
 
-    private val _uiState = MutableStateFlow(BookNotesUiState())
-    val uiState: StateFlow<BookNotesUiState> = _uiState.asStateFlow()
+    val uiState: StateFlow<BookNotesUiState>
+        field = MutableStateFlow<BookNotesUiState>(BookNotesUiState())
 
     suspend fun excerptTheme(request: app.shufang.reader.ui.excerpt.ExcerptRequest, dark: Boolean): app.shufang.reader.ui.excerpt.ExcerptRequest =
         request.withReaderTheme(dataStoreManager.readerPreferences(bookId).first(), dark)
@@ -55,7 +54,7 @@ class BookNotesViewModel @Inject constructor(
         loadNotes()
         viewModelScope.launch {
             readingRepository.observeAnnotationTags().collectLatest { tags ->
-                _uiState.value = _uiState.value.copy(availableTags = tags)
+                uiState.value = uiState.value.copy(availableTags = tags)
             }
         }
     }
@@ -63,14 +62,14 @@ class BookNotesViewModel @Inject constructor(
     private fun loadBook() {
         viewModelScope.launch {
             val book = bookRepository.getBookById(bookId)
-            _uiState.value = _uiState.value.copy(book = book, isLoading = false)
+            uiState.value = uiState.value.copy(book = book, isLoading = false)
         }
     }
 
     private fun loadBookmarks() {
         viewModelScope.launch {
             readingRepository.getBookmarksByBookId(bookId).collectLatest { bookmarks ->
-                _uiState.value = _uiState.value.copy(bookmarks = bookmarks)
+                uiState.value = uiState.value.copy(bookmarks = bookmarks)
             }
         }
     }
@@ -79,7 +78,7 @@ class BookNotesViewModel @Inject constructor(
         viewModelScope.launch {
             readingRepository.getNotesByBookId(bookId).collectLatest { notes ->
                 // Ink strokes are drawings, not marks: keep them out of lists, filters and export.
-                _uiState.value = _uiState.value.copy(notes = notes.filterNot { it.isInkStroke })
+                uiState.value = uiState.value.copy(notes = notes.filterNot { it.isInkStroke })
             }
         }
     }
@@ -96,7 +95,7 @@ class BookNotesViewModel @Inject constructor(
 
     fun updateBookmarkRemarkAndTags(bookmark: Bookmark, remark: String, tags: List<String>) {
         viewModelScope.launch {
-            val current = _uiState.value.bookmarks.firstOrNull { it.syncId == bookmark.syncId } ?: bookmark
+            val current = uiState.value.bookmarks.firstOrNull { it.syncId == bookmark.syncId } ?: bookmark
             readingRepository.updateBookmark(current.copy(remark = remark.trim(), tags = tags))
         }
     }
@@ -126,14 +125,14 @@ class BookNotesViewModel @Inject constructor(
     }
 
     fun prepareExport(onComplete: (Result<BookNotesExportDocument>) -> Unit) {
-        val snapshot = _uiState.value
+        val snapshot = uiState.value
         val book = snapshot.book ?: run {
             onComplete(Result.failure(IllegalStateException("Book is not loaded")))
             return
         }
         if (snapshot.isExporting) return
 
-        _uiState.value = snapshot.copy(isExporting = true)
+        uiState.value = snapshot.copy(isExporting = true)
         viewModelScope.launch {
             try {
                 val document = exportBuilder.build(
@@ -147,7 +146,7 @@ class BookNotesViewModel @Inject constructor(
             } catch (error: Exception) {
                 onComplete(Result.failure(error))
             } finally {
-                _uiState.value = _uiState.value.copy(isExporting = false)
+                uiState.value = uiState.value.copy(isExporting = false)
             }
         }
     }

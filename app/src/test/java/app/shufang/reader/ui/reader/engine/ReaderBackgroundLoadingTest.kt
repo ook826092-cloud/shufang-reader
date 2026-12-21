@@ -6,14 +6,16 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.widget.ImageView
-import coil.Coil
-import coil.ImageLoader
-import coil.decode.DataSource
-import coil.request.Disposable
-import coil.request.ErrorResult
-import coil.request.ImageRequest
-import coil.request.ImageResult
-import coil.request.SuccessResult
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import coil3.annotation.DelicateCoilApi
+import coil3.asImage
+import coil3.decode.DataSource
+import coil3.request.Disposable
+import coil3.request.ErrorResult
+import coil3.request.ImageRequest
+import coil3.request.ImageResult
+import coil3.request.SuccessResult
 import app.shufang.reader.domain.model.ReaderEdgeTapMode
 import app.shufang.reader.domain.model.ReaderTextAlignment
 import app.shufang.reader.domain.model.ReaderWritingMode
@@ -31,6 +33,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import java.io.File
 
+@OptIn(DelicateCoilApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class)
 class ReaderBackgroundLoadingTest {
@@ -44,7 +47,7 @@ class ReaderBackgroundLoadingTest {
     fun setUp() {
         val context = RuntimeEnvironment.getApplication()
         loader = PendingImageLoader(ImageLoader.Builder(context).diskCache(null).build())
-        Coil.setImageLoader(loader)
+        SingletonImageLoader.setUnsafe(loader)
         page = PageContentView(context)
         image = page.getChildAt(0) as ImageView
         source = temporaryFolder.newFile("background.jpg")
@@ -52,7 +55,7 @@ class ReaderBackgroundLoadingTest {
 
     @After
     fun tearDown() {
-        Coil.reset()
+        SingletonImageLoader.reset()
         loader.shutdown()
     }
 
@@ -151,8 +154,8 @@ class ReaderBackgroundLoadingTest {
         reader.applyRenderConfig(config)
         assertEquals(false, reader.isTwoPageSpreadActive)
         val currentImage = reader.curPageView.getChildAt(0) as ImageView
-        val currentRequest = loader.requests.single { it.target is coil.target.ImageViewTarget &&
-            (it.target as coil.target.ImageViewTarget).view === currentImage }
+        val currentRequest = loader.requests.single { it.target is coil3.target.ImageViewTarget &&
+            (it.target as coil3.target.ImageViewTarget).view === currentImage }
         loader.requests.filter { it !== currentRequest }.forEach {
             loader.succeed(it, ColorDrawable(Color.BLUE))
         }
@@ -237,7 +240,7 @@ class ReaderBackgroundLoadingTest {
 
         override fun enqueue(request: ImageRequest): Disposable {
             requests += request
-            request.target?.onStart(request.placeholder)
+            request.target?.onStart(request.placeholderFactory(request))
             val pending = CompletableDeferred<ImageResult>()
             jobs += pending
             return object : Disposable {
@@ -248,13 +251,15 @@ class ReaderBackgroundLoadingTest {
         }
 
         fun succeed(request: ImageRequest, drawable: Drawable) {
-            request.target?.onSuccess(drawable)
-            request.listener?.onSuccess(request, SuccessResult(drawable, request, DataSource.MEMORY))
+            val image = drawable.asImage()
+            request.target?.onSuccess(image)
+            request.listener?.onSuccess(request, SuccessResult(image, request, DataSource.MEMORY))
         }
 
         fun fail(request: ImageRequest) {
-            request.target?.onError(request.error)
-            request.listener?.onError(request, ErrorResult(request.error, request, IllegalStateException("Image unavailable")))
+            val image = request.errorFactory(request)
+            request.target?.onError(image)
+            request.listener?.onError(request, ErrorResult(image, request, IllegalStateException("Image unavailable")))
         }
 
         override fun shutdown() {

@@ -5,7 +5,7 @@ import android.widget.Toast
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import coil.Coil
+import coil3.imageLoader
 import app.shufang.reader.R
 import app.shufang.reader.data.local.DataStoreManager
 import app.shufang.reader.domain.repository.BookRepository
@@ -1082,7 +1082,7 @@ class SettingsViewModel @Inject constructor(
 
     // ─── 存储管理 ───
 
-    @OptIn(coil.annotation.ExperimentalCoilApi::class)
+    @OptIn(coil3.annotation.ExperimentalCoilApi::class)
     fun clearCache() {
         viewModelScope.launch(Dispatchers.IO) {
             try {
@@ -1098,8 +1098,8 @@ class SettingsViewModel @Inject constructor(
                     }
                 }
                 // 清除图片缓存目录
-                try { Coil.imageLoader(context).diskCache?.clear() } catch (_: Exception) { }
-                try { Coil.imageLoader(context).memoryCache?.clear() } catch (_: Exception) { }
+                try { context.imageLoader.diskCache?.clear() } catch (_: Exception) { }
+                try { context.imageLoader.memoryCache?.clear() } catch (_: Exception) { }
                 refreshStorageBreakdown()
                 withContext(Dispatchers.Main) {
                     Toast.makeText(context, R.string.cache_cleared, Toast.LENGTH_SHORT).show()

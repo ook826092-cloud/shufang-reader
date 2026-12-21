@@ -5,7 +5,6 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     id("com.android.test")
-    id("org.jetbrains.kotlin.android")
     id("androidx.baselineprofile")
 }
 
@@ -13,7 +12,7 @@ android {
     namespace = "app.shufang.reader.benchmark"
     compileSdk {
         version = release(37) {
-            minorApiLevel = 0
+            minorApiLevel = 1
         }
     }
 
@@ -49,9 +48,9 @@ baselineProfile {
 }
 
 dependencies {
-    implementation("androidx.test.ext:junit:1.2.1")
-    implementation("androidx.test.uiautomator:uiautomator:2.3.0")
-    implementation("androidx.benchmark:benchmark-macro-junit4:1.4.1")
+    implementation("androidx.test.ext:junit:1.3.0")
+    implementation("androidx.test.uiautomator:uiautomator:2.4.1")
+    implementation("androidx.benchmark:benchmark-macro-junit4:1.5.0")
 }
 
 val generatedFixtures = layout.buildDirectory.dir("generated/benchmark-fixtures")
@@ -129,7 +128,7 @@ val generateBenchmarkFixtures by tasks.registering {
     }
 }
 
-android.sourceSets.getByName("main").assets.srcDir(generatedFixtures)
+android.sourceSets.getByName("main").assets.directories += generatedFixtures.get().asFile.absolutePath
 tasks.configureEach {
     if (name.startsWith("merge") && name.endsWith("Assets")) dependsOn(generateBenchmarkFixtures)
 }

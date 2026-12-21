@@ -22,6 +22,7 @@ import app.shufang.reader.domain.model.ReaderThemeSettings
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.MotionPreference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -61,7 +62,7 @@ class ReaderThemeColorPanelsTest {
             compose.onNodeWithContentDescription(context.getString(it)).assertIsDisplayed()
                 .fetchSemanticsNode().boundsInRoot.left
         }
-        assertEquals(positions.sorted(), positions)
+        assertTrue(positions.isSorted())
         save(view!!, "background-builtins")
         compose.onNodeWithContentDescription("Second color").performScrollTo().performClick().assertIsSelected()
         compose.runOnIdle { assertEquals(custom[1].selectionKey, settings.value.backgroundColorSelection) }

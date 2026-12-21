@@ -12,7 +12,6 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 
 data class HiddenLibraryLockState(
     val hasPasscode: Boolean = false,
@@ -58,8 +57,8 @@ class HiddenLibraryPasscodeStore internal constructor(
         System::currentTimeMillis
     )
 
-    private val _state = MutableStateFlow(readState())
-    val state: StateFlow<HiddenLibraryLockState> = _state.asStateFlow()
+    val state: StateFlow<HiddenLibraryLockState>
+        field = MutableStateFlow(readState())
 
     @Synchronized
     fun setPasscode(passcode: String) {
@@ -126,7 +125,7 @@ class HiddenLibraryPasscodeStore internal constructor(
     }
 
     private fun publish() {
-        _state.value = readState()
+        state.value = readState()
     }
 
     private fun readState() = HiddenLibraryLockState(

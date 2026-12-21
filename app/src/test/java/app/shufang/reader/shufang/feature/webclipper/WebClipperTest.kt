@@ -16,10 +16,10 @@ import java.net.InetAddress
 import java.net.UnknownHostException
 import java.nio.charset.Charset
 import java.time.OffsetDateTime
-import okhttp3.mockwebserver.Dispatcher
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -44,7 +44,7 @@ class WebClipperTest {
     fun tearDown() {
         server?.let { started ->
             try {
-                started.shutdown()
+                started.close()
             } catch (e: java.io.IOException) {
                 // 测试清理阶段关闭 MockWebServer 失败（极少见）：记录到 stderr，不影响已完成的断言。
                 System.err.println("MockWebServer shutdown failed: ${e.message}")
@@ -722,19 +722,11 @@ inner fence
         """.trimIndent()
         val started = startServer(object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                return when (request.path?.substringBefore('?')) {
-                    "/start" -> MockResponse()
-                        .setResponseCode(302)
-                        .setHeader("Location", "/final")
-                    "/final" -> MockResponse()
-                        .setResponseCode(200)
-                        .setHeader("Content-Type", "text/html; charset=GBK")
-                        .setBody(Buffer().write(gbkHtml.toByteArray(Charset.forName("GBK"))))
-                    "/meta-gbk" -> MockResponse()
-                        .setResponseCode(200)
-                        .setHeader("Content-Type", "text/html")
-                        .setBody(Buffer().write(gbkHtml.toByteArray(Charset.forName("GBK"))))
-                    else -> MockResponse().setResponseCode(404)
+                return when (request.target?.substringBefore('?')) {
+                    "/start" -> MockResponse.Builder().code(302).setHeader("Location", "/final").build()
+                    "/final" -> MockResponse.Builder().code(200).setHeader("Content-Type", "text/html; charset=GBK").body(Buffer().write(gbkHtml.toByteArray(Charset.forName("GBK")))).build()
+                    "/meta-gbk" -> MockResponse.Builder().code(200).setHeader("Content-Type", "text/html").body(Buffer().write(gbkHtml.toByteArray(Charset.forName("GBK")))).build()
+                    else -> MockResponse.Builder().code(404).build()
                 }
             }
         })
@@ -795,15 +787,12 @@ inner fence
         val requestPaths = java.util.Collections.synchronizedList(ArrayList<String>())
         val started = startServer(object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                val path = request.path?.substringBefore('?').orEmpty()
+                val path = request.target?.substringBefore('?').orEmpty()
                 requestPaths.add(path)
                 return when (path) {
-                    "/img.png" -> MockResponse()
-                        .setResponseCode(200)
-                        .setHeader("Content-Type", "image/png")
-                        .setBody(Buffer().write(png))
-                    "/missing.png" -> MockResponse().setResponseCode(404)
-                    else -> MockResponse().setResponseCode(500)
+                    "/img.png" -> MockResponse.Builder().code(200).setHeader("Content-Type", "image/png").body(Buffer().write(png)).build()
+                    "/missing.png" -> MockResponse.Builder().code(404).build()
+                    else -> MockResponse.Builder().code(500).build()
                 }
             }
         })
@@ -866,39 +855,20 @@ inner fence
         val bigHtml = "<html><body><article><p>" + "字".repeat(4096) + "</p></article></body></html>"
         val started = startServer(object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                val path = request.path?.substringBefore('?') ?: ""
+                val path = request.target?.substringBefore('?') ?: ""
                 return when {
-                    path == "/big" -> MockResponse()
-                        .setResponseCode(200)
-                        .setHeader("Content-Type", "text/html; charset=utf-8")
-                        .setBody(bigHtml)
-                    path == "/pdf" -> MockResponse()
-                        .setResponseCode(200)
-                        .setHeader("Content-Type", "application/pdf")
-                        .setBody("%PDF-1.4")
-                    path == "/not-found" -> MockResponse()
-                        .setResponseCode(404)
-                        .setBody("missing")
-                    path == "/empty" -> MockResponse()
-                        .setResponseCode(200)
-                        .setHeader("Content-Type", "text/html")
-                        .setBody("")
-                    path == "/jump-internal" -> MockResponse()
-                        .setResponseCode(302)
-                        .setHeader("Location", "http://169.254.169.254/latest/meta-data/")
-                    path == "/loop-a" -> MockResponse()
-                        .setResponseCode(302)
-                        .setHeader("Location", "/loop-b")
-                    path == "/loop-b" -> MockResponse()
-                        .setResponseCode(302)
-                        .setHeader("Location", "/loop-a")
+                    path == "/big" -> MockResponse.Builder().code(200).setHeader("Content-Type", "text/html; charset=utf-8").body(bigHtml).build()
+                    path == "/pdf" -> MockResponse.Builder().code(200).setHeader("Content-Type", "application/pdf").body("%PDF-1.4").build()
+                    path == "/not-found" -> MockResponse.Builder().code(404).body("missing").build()
+                    path == "/empty" -> MockResponse.Builder().code(200).setHeader("Content-Type", "text/html").body("").build()
+                    path == "/jump-internal" -> MockResponse.Builder().code(302).setHeader("Location", "http://169.254.169.254/latest/meta-data/").build()
+                    path == "/loop-a" -> MockResponse.Builder().code(302).setHeader("Location", "/loop-b").build()
+                    path == "/loop-b" -> MockResponse.Builder().code(302).setHeader("Location", "/loop-a").build()
                     path.startsWith("/hop/") -> {
                         val index = path.removePrefix("/hop/").toIntOrNull() ?: 0
-                        MockResponse()
-                            .setResponseCode(302)
-                            .setHeader("Location", "/hop/${index + 1}")
+                        MockResponse.Builder().code(302).setHeader("Location", "/hop/${index + 1}").build()
                     }
-                    else -> MockResponse().setResponseCode(404)
+                    else -> MockResponse.Builder().code(404).build()
                 }
             }
         })
@@ -939,11 +909,11 @@ inner fence
         val png = pngBytes()
         val started = startServer(object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                val path = request.path?.substringBefore('?').orEmpty()
+                val path = request.target?.substringBefore('?').orEmpty()
                 return if (path == "/ok.png") {
-                    MockResponse().setResponseCode(200).setHeader("Content-Type", "image/png").setBody(Buffer().write(png))
+                    MockResponse.Builder().code(200).setHeader("Content-Type", "image/png").body(Buffer().write(png)).build()
                 } else {
-                    MockResponse().setResponseCode(404)
+                    MockResponse.Builder().code(404).build()
                 }
             }
         })

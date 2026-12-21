@@ -7,7 +7,6 @@ import app.shufang.reader.edition.PremiumAccess
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -20,23 +19,23 @@ class VocabularyReaderViewModel @Inject constructor(
     val glossIndex: StateFlow<GlossIndex> = repository.glossIndex
     val unlocked: StateFlow<Boolean> = premiumAccess.unlocked
 
-    private val _receipt = MutableStateFlow<VocabularyRecordReceipt?>(null)
     /** The last word added from the dictionary sheet, for its "added · undo" bar. */
-    val receipt: StateFlow<VocabularyRecordReceipt?> = _receipt.asStateFlow()
+    val receipt: StateFlow<VocabularyRecordReceipt?>
+        field = MutableStateFlow<VocabularyRecordReceipt?>(null)
 
     fun record(query: String, lookup: DictionaryLookupResult?, context: VocabularyLookupContext) {
-        viewModelScope.launch { _receipt.value = repository.record(query, lookup, context) }
+        viewModelScope.launch { receipt.value = repository.record(query, lookup, context) }
     }
 
-    fun undo(receipt: VocabularyRecordReceipt) {
+    fun undo(item: VocabularyRecordReceipt) {
         viewModelScope.launch {
-            repository.undo(receipt)
-            if (_receipt.value == receipt) _receipt.value = null
+            repository.undo(item)
+            if (receipt.value == item) receipt.value = null
         }
     }
 
     fun clearReceipt() {
-        _receipt.value = null
+        receipt.value = null
     }
 
     fun applyAiFallback(normalized: String, translation: String) {

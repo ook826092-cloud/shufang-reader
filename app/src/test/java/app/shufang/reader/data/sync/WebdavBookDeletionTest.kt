@@ -12,10 +12,10 @@ import app.shufang.reader.domain.model.WebdavConfig
 import app.shufang.reader.translation.TranslationTokenStore
 import app.shufang.reader.tts.ExternalTtsTokenStore
 import kotlinx.coroutines.runBlocking
-import okhttp3.mockwebserver.Dispatcher
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
@@ -88,12 +88,12 @@ class WebdavBookDeletionTest {
             MockWebServer().use { server ->
                 server.dispatcher = object : Dispatcher() {
                     override fun dispatch(request: RecordedRequest): MockResponse = when (request.method) {
-                        "GET" -> if (request.requestUrl?.encodedPath?.endsWith("/state.json") == true) {
-                            MockResponse().setBody(remoteState).setHeader("ETag", "\"stale\"")
-                        } else MockResponse().setResponseCode(404)
-                        "MKCOL", "PUT" -> MockResponse().setResponseCode(201)
-                        "PROPFIND" -> MockResponse().setResponseCode(207).setBody("<d:multistatus xmlns:d=\"DAV:\"/>")
-                        else -> MockResponse().setResponseCode(404)
+                        "GET" -> if (request.url.encodedPath.endsWith("/state.json") == true) {
+                            MockResponse.Builder().body(remoteState).setHeader("ETag", "\"stale\"").build()
+                        } else MockResponse.Builder().code(404).build()
+                        "MKCOL", "PUT" -> MockResponse.Builder().code(201).build()
+                        "PROPFIND" -> MockResponse.Builder().code(207).body("<d:multistatus xmlns:d=\"DAV:\"/>").build()
+                        else -> MockResponse.Builder().code(404).build()
                     }
                 }
                 server.start()

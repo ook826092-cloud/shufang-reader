@@ -27,7 +27,12 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
-import coil.load
+import coil3.load
+import coil3.request.allowHardware
+import coil3.request.crossfade
+import coil3.request.error
+import coil3.request.placeholder
+import coil3.request.transformations
 import app.shufang.reader.domain.model.ReaderTextAlignment
 import app.shufang.reader.ui.reader.readerCoverEdgeColor
 import app.shufang.reader.ui.reader.readerBreakStrategyForText

@@ -194,7 +194,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.hilt.navigation.compose.hiltViewModel
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.haze
+import dev.chrisbanes.haze.hazeSource
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -1375,7 +1375,7 @@ fun MainNavGraph(
                         if (canCaptureNavigationBackdrop && isLiquidGlass && !hasThemeBackground) {
                             Modifier.layerBackdrop(liquidGlassBackdrop)
                         } else if (canCaptureNavigationBackdrop && !eInkMode && !reduceTransparency) {
-                            Modifier.haze(hazeState)
+                            Modifier.hazeSource(hazeState)
                         } else {
                             Modifier
                         }
@@ -1728,9 +1728,11 @@ fun MainNavGraph(
                     (bookReaderTransition.phase != BookReaderTransitionPhase.Library &&
                         bookReaderTransition.phase != BookReaderTransitionPhase.Reader)
                 // The shelf recedes behind the hidden library, as its NavHost exit used to.
-                val hiddenLibraryAbove = currentEntry != null && runCatching {
-                    navController.getBackStackEntry(Screen.HiddenLibrary.route)
-                }.isSuccess
+                val hiddenLibraryAbove = remember(currentEntry) {
+                    runCatching {
+                        navController.getBackStackEntry(Screen.HiddenLibrary.route)
+                    }.isSuccess
+                }
                 val hiddenLibraryCover by androidx.compose.animation.core.animateFloatAsState(
                     targetValue = if (hiddenLibraryAbove) 1f else 0f,
                     animationSpec = if (eInkMode) androidx.compose.animation.core.snap()

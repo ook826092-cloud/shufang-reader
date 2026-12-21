@@ -13,9 +13,11 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.palette.graphics.Palette
-import coil.imageLoader
-import coil.request.CachePolicy
-import coil.request.ImageRequest
+import coil3.asDrawable
+import coil3.imageLoader
+import coil3.request.CachePolicy
+import coil3.request.allowHardware
+import coil3.request.ImageRequest
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.ShufangEasterEgg
 import app.shufang.reader.ui.theme.AppColors
@@ -128,7 +130,7 @@ internal suspend fun loadCoverSwatches(context: Context, coverPath: String?): Co
                 .allowHardware(false)
                 .memoryCachePolicy(CachePolicy.DISABLED)
                 .build()
-            val bitmap = (context.imageLoader.execute(request).drawable as? BitmapDrawable)?.bitmap
+            val bitmap = (context.imageLoader.execute(request).image?.asDrawable(context.resources) as? BitmapDrawable)?.bitmap
                 ?: return@runCatching CoverSwatches()
             val palette = Palette.from(bitmap).generate()
             val glow = palette.vibrantSwatch ?: palette.lightVibrantSwatch ?: palette.dominantSwatch

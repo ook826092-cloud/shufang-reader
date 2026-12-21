@@ -12,7 +12,6 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -29,8 +28,8 @@ class ExcerptViewModel internal constructor(
         savePreferences = dataStoreManager::saveExcerptPreferences
     )
 
-    private val _selection = MutableStateFlow<ExcerptSelection?>(null)
-    internal val selection: StateFlow<ExcerptSelection?> = _selection.asStateFlow()
+    internal val selection: StateFlow<ExcerptSelection?>
+        field = MutableStateFlow<ExcerptSelection?>(null)
     private val commands = Channel<Command>(Channel.UNLIMITED)
 
     init {
@@ -44,7 +43,7 @@ class ExcerptViewModel internal constructor(
                         } catch (_: IOException) {
                             null
                         }
-                        _selection.value = initialExcerptSelection(isPremium(), stored)
+                        selection.value = initialExcerptSelection(isPremium(), stored)
                     }
                     is Command.Save -> if (isPremium()) {
                         try {
@@ -59,14 +58,14 @@ class ExcerptViewModel internal constructor(
     }
 
     fun openSession() {
-        _selection.value = null
+        selection.value = null
         commands.trySend(Command.Open)
     }
 
-    internal fun select(selection: ExcerptSelection) {
-        if (_selection.value == null) return
-        val normalized = selection.normalized()
-        _selection.value = normalized
+    internal fun select(next: ExcerptSelection) {
+        if (selection.value == null) return
+        val normalized = next.normalized()
+        selection.value = normalized
         if (isPremium()) commands.trySend(Command.Save(normalized))
     }
 

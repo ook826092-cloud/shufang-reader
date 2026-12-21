@@ -24,11 +24,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import okhttp3.mockwebserver.Dispatcher
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
-import okhttp3.mockwebserver.SocketPolicy
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import mockwebserver3.SocketEffect
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -504,34 +504,34 @@ class WebdavReconciliationTest {
             set(value) { files["manifest.json"] = value.toJson() }
 
         override fun dispatch(request: RecordedRequest): MockResponse {
-            val path = request.requestUrl!!.pathSegments.drop(1).joinToString("/")
+            val path = request.url.pathSegments.drop(1).joinToString("/")
             if (request.method == "PUT") beforePut.remove(path)?.invoke()
             return synchronized(this) {
-                statuses[path]?.let { return@synchronized MockResponse().setResponseCode(it) }
+                statuses[path]?.let { return@synchronized MockResponse.Builder().code(it).build() }
                 val old = files[path]
                 val tag = old?.let { "\"${digest(it)}\"" }
                 when (request.method) {
-                    "MKCOL" -> MockResponse().setResponseCode(201)
-                    "PROPFIND" -> MockResponse().setResponseCode(207).setBody("<d:multistatus xmlns:d=\"DAV:\"/>")
-                    "GET", "HEAD" -> if (old == null) MockResponse().setResponseCode(404) else {
-                        val response = MockResponse().setHeader("ETag", tag!!)
+                    "MKCOL" -> MockResponse.Builder().code(201).build()
+                    "PROPFIND" -> MockResponse.Builder().code(207).body("<d:multistatus xmlns:d=\"DAV:\"/>").build()
+                    "GET", "HEAD" -> if (old == null) MockResponse.Builder().code(404).build() else {
+                        val response = MockResponse.Builder().setHeader("ETag", tag!!)
                         if (request.method == "GET") {
                             if (path.startsWith("books/")) downloads.incrementAndGet()
-                            response.setBody(old)
-                            if (interrupt == path) response.setSocketPolicy(SocketPolicy.DISCONNECT_DURING_RESPONSE_BODY)
+                            response.body(old)
+                            if (interrupt == path) response.onResponseBody(SocketEffect.CloseSocket())
                         }
-                        response
+                        response.build()
                     }
-                    "PUT" -> if ((request.getHeader("If-Match")?.let { it != tag } == true) ||
-                        (request.getHeader("If-None-Match") == "*" && old != null)) {
+                    "PUT" -> if ((request.headers["If-Match"]?.let { it != tag } == true) ||
+                        (request.headers["If-None-Match"]== "*" && old != null)) {
                         conflicts.incrementAndGet()
-                        MockResponse().setResponseCode(412)
+                        MockResponse.Builder().code(412).build()
                     } else {
-                        files[path] = request.body.readUtf8()
-                        MockResponse().setResponseCode(201)
+                        files[path] = request.body!!.utf8()
+                        MockResponse.Builder().code(201).build()
                     }
-                    "DELETE" -> { files.remove(path); MockResponse().setResponseCode(204) }
-                    else -> MockResponse().setResponseCode(405)
+                    "DELETE" -> { files.remove(path); MockResponse.Builder().code(204).build() }
+                    else -> MockResponse.Builder().code(405).build()
                 }
             }
         }

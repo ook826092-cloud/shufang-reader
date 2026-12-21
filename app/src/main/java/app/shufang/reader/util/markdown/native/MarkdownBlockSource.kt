@@ -7,10 +7,12 @@ import android.text.Spanned
 import android.text.style.*
 import android.util.Base64
 import android.util.LruCache
-import coil.ImageLoader
-import coil.decode.SvgDecoder
-import coil.request.ImageRequest
-import coil.request.SuccessResult
+import coil3.ImageLoader
+import coil3.asDrawable
+import coil3.svg.SvgDecoder
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.request.SuccessResult
 import app.shufang.reader.util.markdown.MarkdownRenderer
 import app.shufang.reader.domain.model.ReaderPunctuationWidth
 import app.shufang.reader.ui.reader.engine.formatReaderPunctuation
@@ -148,7 +150,7 @@ class MarkwonBlockSource(
                         val drawable = data?.let {
                             (withTimeoutOrNull(10_000) { imageLoaderDelegate.value.execute(ImageRequest.Builder(context).data(it)
                                 .size(style.width.coerceAtLeast(1), style.height.coerceAtLeast(1))
-                                .allowHardware(false).build()) } as? SuccessResult)?.drawable
+                                .allowHardware(false).build()) } as? SuccessResult)?.image?.asDrawable(context.resources)
                         }
                         if (drawable != null) {
                             val w = drawable.intrinsicWidth.coerceAtLeast(1)

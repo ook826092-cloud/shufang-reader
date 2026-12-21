@@ -16,8 +16,8 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -50,7 +50,7 @@ class RemoteDownloadSourceTest {
                     val source = RemoteSource(id, RemoteSourceType.WEBDAV, id, root.toString())
                     val format = RemoteFormat(root.resolve("book.txt").toString(), "txt")
                     val item = RemoteBookItem(id, "webdav:book.txt", "book.txt", formats = listOf(format))
-                    server.enqueue(MockResponse().setBody("Book from $id"))
+                    server.enqueue(MockResponse.Builder().body("Book from $id").build())
                     val batch = withTimeout(15_000) {
                         val finished = async(start = CoroutineStart.UNDISPATCHED) { manager.batchFinished.first() }
                         manager.enqueue(source, listOf(item to format), RemoteDestination.AppStorage())

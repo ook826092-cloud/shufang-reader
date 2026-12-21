@@ -392,7 +392,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import coil.load
+import coil3.load
 import android.text.Spanned
 import androidx.compose.ui.layout.ContentScale
 import app.shufang.reader.ui.components.AppSheetHeader

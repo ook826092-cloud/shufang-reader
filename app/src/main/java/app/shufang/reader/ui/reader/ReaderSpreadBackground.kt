@@ -4,9 +4,12 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
-import coil.imageLoader
-import coil.request.Disposable
-import coil.request.ImageRequest
+import coil3.asDrawable
+import coil3.imageLoader
+import coil3.request.Disposable
+import coil3.request.allowHardware
+import coil3.request.ImageRequest
+import coil3.request.transformations
 import app.shufang.reader.util.ReaderBackgroundBlurTransformation
 import java.io.File
 import kotlin.math.roundToInt
@@ -40,8 +43,8 @@ internal class ReaderSpreadBackground(private val context: Context, private val 
             .allowHardware(false).apply {
                 val radius = (next.second * context.resources.displayMetrics.density).roundToInt()
                 if (radius > 0) transformations(ReaderBackgroundBlurTransformation(radius))
-            }.target(onSuccess = { drawable ->
-                if (token == generation) { image = drawable; invalidate() }
+            }.target(onSuccess = { loaded ->
+                if (token == generation) { image = loaded.asDrawable(context.resources); invalidate() }
             }, onError = { if (token == generation) failed = true }).build())
     }
 

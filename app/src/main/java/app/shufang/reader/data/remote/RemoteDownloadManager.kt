@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -74,8 +73,8 @@ class RemoteDownloadManager @Inject constructor(
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val queue = Channel<Request>(Channel.UNLIMITED)
     private val cancelled = ConcurrentHashMap.newKeySet<String>()
-    private val _states = MutableStateFlow<Map<String, RemoteDownloadState>>(emptyMap())
-    val states: StateFlow<Map<String, RemoteDownloadState>> = _states.asStateFlow()
+    val states: StateFlow<Map<String, RemoteDownloadState>>
+        field = MutableStateFlow<Map<String, RemoteDownloadState>>(emptyMap())
     private val _batchFinished = MutableSharedFlow<BatchSummary>(extraBufferCapacity = 4)
     val batchFinished: SharedFlow<BatchSummary> = _batchFinished.asSharedFlow()
     private var pendingInBatch = 0
@@ -102,12 +101,12 @@ class RemoteDownloadManager @Inject constructor(
         prefetched: Map<String, File> = emptyMap()
     ) {
         val accepted = items.filter { (item, _) ->
-            val current = _states.value[item.documentKey]
+            val current = states.value[item.documentKey]
             current == null || current is RemoteDownloadState.Failed || current is RemoteDownloadState.Completed
         }
         if (accepted.isEmpty()) return
         synchronized(this) { pendingInBatch += accepted.size }
-        _states.update { states -> states + accepted.associate { (item, _) -> item.documentKey to RemoteDownloadState.Queued } }
+        states.update { states -> states + accepted.associate { (item, _) -> item.documentKey to RemoteDownloadState.Queued } }
         accepted.forEach { (item, format) ->
             cancelled.remove(item.documentKey)
             // The caller's preview may be deleted when its page closes; queue a private copy.
@@ -124,14 +123,14 @@ class RemoteDownloadManager @Inject constructor(
     }
 
     fun cancel(documentKey: String) {
-        val state = _states.value[documentKey]
+        val state = states.value[documentKey]
         if (state is RemoteDownloadState.Queued || state is RemoteDownloadState.Downloading) {
             cancelled.add(documentKey)
         }
     }
 
     fun clearFinished(documentKey: String) {
-        _states.update { states ->
+        states.update { states ->
             val state = states[documentKey]
             if (state is RemoteDownloadState.Failed || state is RemoteDownloadState.Completed) states - documentKey else states
         }
@@ -154,7 +153,7 @@ class RemoteDownloadManager @Inject constructor(
         // The private preview copy is moved into the batch on success; otherwise drop it here.
         request.prefetched?.delete()
         // A cancelled download simply disappears from the list.
-        _states.update { states -> if (result == null) states - key else states + (key to result) }
+        states.update { states -> if (result == null) states - key else states + (key to result) }
         cancelled.remove(key)
         finishOne(result)
     }
@@ -209,10 +208,10 @@ class RemoteDownloadManager @Inject constructor(
             } else {
                 staged = File(batch, "download.part")
                 val password = store.password(source.id)
-                _states.update { it + (documentKey to RemoteDownloadState.Downloading(0L, format.sizeBytes)) }
+                states.update { it + (documentKey to RemoteDownloadState.Downloading(0L, format.sizeBytes)) }
                 val onProgress: (Long, Long) -> Unit = { read, total ->
                     val known = total.takeIf { it > 0L } ?: format.sizeBytes
-                    _states.update { it + (documentKey to RemoteDownloadState.Downloading(read, known)) }
+                    states.update { it + (documentKey to RemoteDownloadState.Downloading(read, known)) }
                 }
                 val isCancelled = { documentKey in cancelled }
                 val downloaded = when (source.type) {
@@ -241,7 +240,7 @@ class RemoteDownloadManager @Inject constructor(
             if (!RemoteFileSniffer.matches(staged, extension)) {
                 throw RemoteException(RemoteErrorKind.INVALID_FILE, message = "Content does not match $extension")
             }
-            _states.update { it + (documentKey to RemoteDownloadState.Importing) }
+            states.update { it + (documentKey to RemoteDownloadState.Importing) }
             val bookFile = File(batch, fileName).also { target ->
                 check(staged.renameTo(target)) { "Unable to stage download" }
             }

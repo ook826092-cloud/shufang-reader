@@ -11,7 +11,6 @@ import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -36,8 +35,8 @@ class RemoteLibraryStore @Inject constructor(
     private val file = File(context.filesDir, FILE_NAME)
     private val mutex = Mutex()
     private var loaded = false
-    private val _state = MutableStateFlow(State())
-    val state: StateFlow<State> = _state.asStateFlow()
+    val state: StateFlow<State>
+        field = MutableStateFlow<State>(State())
 
     suspend fun load(): State = mutex.withLock { loadLocked() }
 
@@ -69,7 +68,7 @@ class RemoteLibraryStore @Inject constructor(
     fun password(sourceId: String): String? = credentialStore.read(sourceId)
 
     private suspend fun loadLocked(): State {
-        if (loaded) return _state.value
+        if (loaded) return state.value
         val stored = withContext(Dispatchers.IO) {
             runCatching {
                 if (!file.isFile) return@runCatching State()
@@ -89,20 +88,20 @@ class RemoteLibraryStore @Inject constructor(
                 State()
             }
         }
-        _state.value = stored
+        state.value = stored
         loaded = true
         return stored
     }
 
-    private suspend fun writeLocked(state: State) {
-        _state.value = state
+    private suspend fun writeLocked(next: State) {
+        state.value = next
         withContext(Dispatchers.IO) {
             runCatching {
                 val root = JSONObject()
                     .put("version", 1)
-                    .put("sources", JSONArray().apply { state.sources.forEach { put(it.toJson()) } })
+                    .put("sources", JSONArray().apply { next.sources.forEach { put(it.toJson()) } })
                     .put("importedBooks", JSONObject().apply {
-                        state.importedBooks.forEach { (key, bookId) -> put(key, bookId) }
+                        next.importedBooks.forEach { (key, bookId) -> put(key, bookId) }
                     })
                 val parent = file.parentFile
                 parent?.mkdirs()

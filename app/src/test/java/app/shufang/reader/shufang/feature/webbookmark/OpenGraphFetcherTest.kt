@@ -15,10 +15,10 @@ import java.io.ByteArrayInputStream
 import java.net.InetAddress
 import java.net.UnknownHostException
 import java.nio.charset.Charset
-import okhttp3.mockwebserver.Dispatcher
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -35,7 +35,7 @@ class OpenGraphFetcherTest {
 
     @After
     fun tearDown() {
-        server?.let { runCatching { it.shutdown() } }
+        server?.let { runCatching { it.close() } }
         server = null
     }
 
@@ -326,15 +326,10 @@ class OpenGraphFetcherTest {
     fun fetchParsesHtmlOverHttpAndFollowsValidatedRedirect() {
         val mockServer = startServer()
         mockServer.enqueue(
-            MockResponse()
-                .setResponseCode(301)
-                .setHeader("Location", "/final")
+            MockResponse.Builder().code(301).setHeader("Location", "/final").build()
         )
         mockServer.enqueue(
-            MockResponse()
-                .setResponseCode(200)
-                .setHeader("Content-Type", "text/html; charset=utf-8")
-                .setBody(
+            MockResponse.Builder().code(200).setHeader("Content-Type", "text/html; charset=utf-8").body(
                     """
                     <html><head>
                       <meta property="og:title" content="重定向后的页面">
@@ -343,7 +338,7 @@ class OpenGraphFetcherTest {
                       <link rel="icon" href="/favicon.png">
                     </head></html>
                     """.trimIndent()
-                )
+                ).build()
         )
 
         val result = localFetcher().fetch(mockServer.url("/old").toString())
@@ -362,9 +357,7 @@ class OpenGraphFetcherTest {
     fun fetchBlocksRedirectHopToLinkLocalAddress() {
         val mockServer = startServer()
         mockServer.enqueue(
-            MockResponse()
-                .setResponseCode(302)
-                .setHeader("Location", "http://169.254.169.254/latest/meta-data/")
+            MockResponse.Builder().code(302).setHeader("Location", "http://169.254.169.254/latest/meta-data/").build()
         )
 
         val failure = failureOf(localFetcher().fetch(mockServer.url("/jump").toString()))
@@ -380,23 +373,23 @@ class OpenGraphFetcherTest {
         val chainServer = startServer()
         chainServer.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                val index = request.path.orEmpty().removePrefix("/r").toIntOrNull() ?: -1
-                return MockResponse().setResponseCode(302).setHeader("Location", "/r${index + 1}")
+                val index = request.target.orEmpty().removePrefix("/r").toIntOrNull() ?: -1
+                return MockResponse.Builder().code(302).setHeader("Location", "/r${index + 1}").build()
             }
         }
         val tooMany = failureOf(localFetcher().fetch(chainServer.url("/r0").toString()))
         assertEquals(OpenGraphFailureReason.TOO_MANY_REDIRECTS, tooMany.reason)
-        chainServer.shutdown()
+        chainServer.close()
 
         val loopServer = MockWebServer()
         loopServer.start()
         server = loopServer
         loopServer.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                return if (request.path == "/a") {
-                    MockResponse().setResponseCode(302).setHeader("Location", "/b")
+                return if (request.target == "/a") {
+                    MockResponse.Builder().code(302).setHeader("Location", "/b").build()
                 } else {
-                    MockResponse().setResponseCode(302).setHeader("Location", "/a")
+                    MockResponse.Builder().code(302).setHeader("Location", "/a").build()
                 }
             }
         }
@@ -408,10 +401,10 @@ class OpenGraphFetcherTest {
     @Test
     fun fetchReturnsStructuredFailuresForHttpErrorsContentTypeAndEmptyBody() {
         val mockServer = startServer()
-        mockServer.enqueue(MockResponse().setResponseCode(404).setHeader("Content-Type", "text/html").setBody("<html></html>"))
-        mockServer.enqueue(MockResponse().setResponseCode(200).setHeader("Content-Type", "image/png").setBody("PNGDATA"))
-        mockServer.enqueue(MockResponse().setResponseCode(200).setHeader("Content-Type", "text/html").setBody(""))
-        mockServer.enqueue(MockResponse().setResponseCode(302))
+        mockServer.enqueue(MockResponse.Builder().code(404).setHeader("Content-Type", "text/html").body("<html></html>").build())
+        mockServer.enqueue(MockResponse.Builder().code(200).setHeader("Content-Type", "image/png").body("PNGDATA").build())
+        mockServer.enqueue(MockResponse.Builder().code(200).setHeader("Content-Type", "text/html").body("").build())
+        mockServer.enqueue(MockResponse.Builder().code(302).build())
 
         val notFound = failureOf(localFetcher().fetch(mockServer.url("/404").toString()))
         assertEquals(OpenGraphFailureReason.HTTP_ERROR, notFound.reason)
@@ -447,10 +440,7 @@ class OpenGraphFetcherTest {
         val html = "<html><head><meta property=\"og:title\" content=\"头部标题\">$padding" +
             "<meta property=\"og:description\" content=\"越过上限的描述\"></head></html>"
         mockServer.enqueue(
-            MockResponse()
-                .setResponseCode(200)
-                .setHeader("Content-Type", "text/html; charset=utf-8")
-                .setBody(html)
+            MockResponse.Builder().code(200).setHeader("Content-Type", "text/html; charset=utf-8").body(html).build()
         )
 
         val preview = successOf(localFetcher(maxBytes = 1024).fetch(mockServer.url("/big").toString()))
@@ -470,10 +460,7 @@ class OpenGraphFetcherTest {
             </head></html>
         """.trimIndent()
         mockServer.enqueue(
-            MockResponse()
-                .setResponseCode(200)
-                .setHeader("Content-Type", "text/html; charset=utf-8")
-                .setBody(html)
+            MockResponse.Builder().code(200).setHeader("Content-Type", "text/html; charset=utf-8").body(html).build()
         )
 
         val preview = successOf(localFetcher().fetch(mockServer.url("/evil").toString()))
@@ -512,10 +499,7 @@ class OpenGraphFetcherTest {
         val html = "<html><head><meta charset=\"gbk\"><meta property=\"og:title\" content=\"网易新闻\">" +
             "<title>兜底</title></head></html>"
         mockServer.enqueue(
-            MockResponse()
-                .setResponseCode(200)
-                .setHeader("Content-Type", "text/html; charset=GBK")
-                .setBody(Buffer().write(html.toByteArray(Charset.forName("GBK"))))
+            MockResponse.Builder().code(200).setHeader("Content-Type", "text/html; charset=GBK").body(Buffer().write(html.toByteArray(Charset.forName("GBK")))).build()
         )
 
         val preview = successOf(localFetcher().fetch(mockServer.url("/news").toString()))

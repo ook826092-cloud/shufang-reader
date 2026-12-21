@@ -2,8 +2,8 @@ package app.shufang.reader.util
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import coil.size.Size
-import coil.transform.Transformation
+import coil3.size.Size
+import coil3.transform.Transformation
 import java.io.File
 import kotlin.math.max
 
@@ -87,7 +87,7 @@ object ReaderBackgroundImageProcessor {
  * Coil transformation used when a baked background has not been generated yet.
  * The blur is part of the drawable pixels, so software curl snapshots retain it.
  */
-class ReaderBackgroundBlurTransformation(radiusPx: Int) : Transformation {
+class ReaderBackgroundBlurTransformation(radiusPx: Int) : Transformation() {
     private val radius = radiusPx.coerceIn(1, 160)
 
     override val cacheKey: String = "reader-background-blur-v1-$radius"

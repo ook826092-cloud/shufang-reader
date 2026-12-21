@@ -43,7 +43,10 @@ import app.shufang.reader.util.performance.EpubGestureTrace
 import app.shufang.reader.util.performance.EpubTurnTrace
 import app.shufang.reader.util.performance.ReaderOpenPerformance
 import app.shufang.reader.util.performance.ReaderPageTurnPerformance
-import coil.load
+import coil3.load
+import coil3.request.allowHardware
+import coil3.request.crossfade
+import coil3.request.transformations
 import java.io.File
 import kotlin.math.abs
 import kotlin.math.roundToInt

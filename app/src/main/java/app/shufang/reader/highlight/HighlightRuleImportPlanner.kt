@@ -2,7 +2,7 @@ package app.shufang.reader.highlight
 
 import app.shufang.reader.domain.model.HighlightRule
 import org.json.JSONObject
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 data class HighlightRuleImportAnalysis(
     val supported: Int,
@@ -43,7 +43,7 @@ object HighlightRuleImportPlanner {
         incoming: List<HighlightRule>,
         replaceConflicts: Boolean,
         importedName: (String) -> String,
-        newId: () -> String = { UUID.randomUUID().toString() }
+        newId: () -> String = { Uuid.random().toString() }
     ): HighlightRuleImportPlan {
         val byId = current.associateBy(HighlightRule::id).toMutableMap()
         val output = mutableListOf<HighlightRule>()

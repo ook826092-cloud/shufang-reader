@@ -23,9 +23,9 @@ import kotlin.math.roundToInt
 internal val ReaderUiState.imageAdjustments: ReaderImageAdjustments
     get() = ReaderImageAdjustments(imageBrightness, imageContrast, imageSharpen)
 
-internal class ReaderSharpenTransformation(private val amount: Float) : coil.transform.Transformation {
+internal class ReaderSharpenTransformation(private val amount: Float) : coil3.transform.Transformation() {
     override val cacheKey = "reader-sharpen-v1:$amount"
-    override suspend fun transform(input: Bitmap, size: coil.size.Size): Bitmap = withContext(Dispatchers.Default) {
+    override suspend fun transform(input: Bitmap, size: coil3.size.Size): Bitmap = withContext(Dispatchers.Default) {
         val context = currentCoroutineContext()
         sharpenReaderBitmap(input, amount) { context.ensureActive() }
     }

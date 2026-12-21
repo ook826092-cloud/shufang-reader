@@ -2,6 +2,7 @@ package app.shufang.reader.ui.reader
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,62 +47,72 @@ internal fun EpubNavigationLoadingOverlay(
         EpubNavigationStage.WAITING_FOR_FRAME,
         EpubNavigationStage.ANIMATING -> stringResource(R.string.epub_navigation_rendering)
     }
-    Surface(
+    val sizing = if (compact) Modifier.fillMaxWidth() else Modifier.fillMaxSize()
+    Box(
         modifier = modifier
-            .then(if (compact) Modifier.fillMaxWidth() else Modifier.fillMaxSize())
+            .then(sizing)
             .testTag("epubNavigationLoading")
-            .pointerInput(Unit) {
-                awaitPointerEventScope {
-                    while (true) {
-                        awaitPointerEvent(PointerEventPass.Final).changes.forEach {
-                            if (!it.isConsumed) it.consume()
+    ) {
+        // 透明屏蔽层位于内容之下：点按钮时命中按钮分支，点其余区域命中屏蔽层并阻断底层翻页。
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .pointerInput(Unit) {
+                    awaitPointerEventScope {
+                        while (true) {
+                            awaitPointerEvent(PointerEventPass.Main).changes.forEach {
+                                if (!it.isConsumed) it.consume()
+                            }
                         }
                     }
                 }
-            },
-        color = backgroundColor,
-        contentColor = contentColor
-    ) {
-        if (compact) {
-            Row(
-                modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AppLoadingIndicator(size = 24.dp, background = backgroundColor)
-                Text(status, modifier = Modifier.weight(1f).padding(horizontal = 12.dp), color = contentColor)
-                TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel), color = contentColor) }
-            }
-        } else {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 32.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
+        )
+        Surface(
+            modifier = sizing,
+            color = backgroundColor,
+            contentColor = contentColor
         ) {
-            AppLoadingIndicator(size = 40.dp, background = backgroundColor)
-            Text(
-                text = chapterTitle,
-                modifier = Modifier.padding(top = 24.dp),
-                color = contentColor,
-                fontSize = 18.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center
-            )
-            Text(
-                text = status,
-                modifier = Modifier.padding(top = 8.dp),
-                color = contentColor.copy(alpha = 0.68f),
-                fontSize = AppType.BodySmall
-            )
-            TextButton(
-                onClick = onCancel,
-                modifier = Modifier.padding(top = 16.dp)
-            ) {
-                Text(stringResource(R.string.cancel), color = contentColor)
+            if (compact) {
+                Row(
+                    modifier = Modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AppLoadingIndicator(size = 24.dp, background = backgroundColor)
+                    Text(status, modifier = Modifier.weight(1f).padding(horizontal = 12.dp), color = contentColor)
+                    TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel), color = contentColor) }
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    AppLoadingIndicator(size = 40.dp, background = backgroundColor)
+                    Text(
+                        text = chapterTitle,
+                        modifier = Modifier.padding(top = 24.dp),
+                        color = contentColor,
+                        fontSize = 18.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = status,
+                        modifier = Modifier.padding(top = 8.dp),
+                        color = contentColor.copy(alpha = 0.68f),
+                        fontSize = AppType.BodySmall
+                    )
+                    TextButton(
+                        onClick = onCancel,
+                        modifier = Modifier.padding(top = 16.dp)
+                    ) {
+                        Text(stringResource(R.string.cancel), color = contentColor)
+                    }
+                }
             }
-        }
         }
     }
 }

@@ -144,8 +144,8 @@ data class ReaderCornerMargins(
         /** 页脚与屏幕底部的默认距离（旧版固定值）。 */
         const val DEFAULT_BOTTOM_DP = 16f
 
-        val HORIZONTAL_RANGE = ReaderThemeSettings.HORIZONTAL_MARGIN_RANGE
-        val VERTICAL_RANGE = ReaderThemeSettings.VERTICAL_MARGIN_RANGE
+        val HORIZONTAL_RANGE get() = ReaderThemeSettings.HORIZONTAL_MARGIN_RANGE
+        val VERTICAL_RANGE get() = ReaderThemeSettings.VERTICAL_MARGIN_RANGE
 
         fun clampHorizontal(valueDp: Float): Float =
             valueDp.coerceIn(HORIZONTAL_RANGE.start, HORIZONTAL_RANGE.endInclusive)

@@ -26,6 +26,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,9 +38,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImagePainter
-import coil.compose.rememberAsyncImagePainter
-import coil.request.ImageRequest
+import coil3.compose.AsyncImagePainter
+import coil3.compose.rememberAsyncImagePainter
+import coil3.request.ImageRequest
+import coil3.request.crossfade
 import app.shufang.reader.shufang.design.ShufangTheme
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
@@ -166,7 +169,8 @@ private fun WebBookmarkThumbnail(
             .build()
     }
     val painter = rememberAsyncImagePainter(model = request)
-    val failed = painter.state is AsyncImagePainter.State.Error
+    val painterState by painter.state.collectAsState()
+    val failed = painterState is AsyncImagePainter.State.Error
 
     Box(
         modifier = Modifier
@@ -236,7 +240,8 @@ private fun WebBookmarkFavicon(faviconUrl: String?) {
             .build()
     }
     val painter = rememberAsyncImagePainter(model = request)
-    if (painter.state is AsyncImagePainter.State.Error) {
+    val painterState by painter.state.collectAsState()
+    if (painterState is AsyncImagePainter.State.Error) {
         WebBookmarkFaviconFallback()
         return
     }

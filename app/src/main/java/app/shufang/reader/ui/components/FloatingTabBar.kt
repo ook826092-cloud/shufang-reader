@@ -150,9 +150,11 @@ import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.backdrop.shadow.InnerShadow
 import com.kyant.backdrop.shadow.Shadow
+import dev.chrisbanes.haze.HazeInput
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeChild
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.HazeColorEffect
+import dev.chrisbanes.haze.blur.hazeBlur
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.sign
@@ -246,13 +248,16 @@ fun floatingBarPlainSurface(
     }
     val reduceTransparency = LocalReduceTransparency.current
     val hazeModifier = hazeState?.takeIf { !reduceTransparency }?.let { state ->
-        Modifier.hazeChild(state) {
-            backgroundColor = if (isDark) Color(0xFF1C1C1E) else Color.White
-            tints = listOf(HazeTint(if (isDark) Color(0x521C1C1E) else Color(0x5CFFFFFF)))
-            blurRadius = 36.dp
-            noiseFactor = 0.08f
-            fallbackTint = HazeTint(if (isDark) Color(0xC81C1C1E) else Color(0xCCFFFFFF))
+        val hazeStyle = remember(isDark) {
+            HazeBlurStyle {
+                backgroundColor(if (isDark) Color(0xFF1C1C1E) else Color.White)
+                colorEffects(listOf(HazeColorEffect.tint(if (isDark) Color(0x521C1C1E) else Color(0x5CFFFFFF))))
+                blurRadius(36.dp)
+                noiseFactor(0.08f)
+                fallbackColorEffect(HazeColorEffect.tint(if (isDark) Color(0xC81C1C1E) else Color(0xCCFFFFFF)))
+            }
         }
+        Modifier.hazeBlur(input = HazeInput.Sources(state), style = hazeStyle)
     } ?: Modifier
     return Modifier
         .clip(shape)
@@ -367,25 +372,34 @@ fun FloatingTabBar(
         SolidColor(Color.Black.copy(alpha = 0.08f))
     }
     val hazeModifier = hazeState?.takeIf { !reduceTransparency }?.let { state ->
-        Modifier.hazeChild(state) {
-            backgroundColor = if (isDark) Color(0xFF1C1C1E) else Color.White
-            tints = listOf(
-                HazeTint(
-                    if (isLiquidGlass) {
-                        if (isDark) Color(0x441C1C1E) else Color.White.copy(alpha = 0.12f)
-                    } else if (isDark) Color(0x521C1C1E) else Color(0x5CFFFFFF)
+        val hazeStyle = remember(isDark, isLiquidGlass, transparency) {
+            HazeBlurStyle {
+                backgroundColor(if (isDark) Color(0xFF1C1C1E) else Color.White)
+                colorEffects(
+                    listOf(
+                        HazeColorEffect.tint(
+                            if (isLiquidGlass) {
+                                if (isDark) Color(0x441C1C1E) else Color.White.copy(alpha = 0.12f)
+                            } else if (isDark) Color(0x521C1C1E) else Color(0x5CFFFFFF)
+                        )
+                    )
                 )
-            )
-            blurRadius = if (isLiquidGlass) {
-                10.dp * (1f - transparency)
-            } else {
-                36.dp
+                blurRadius(
+                    if (isLiquidGlass) {
+                        10.dp * (1f - transparency)
+                    } else {
+                        36.dp
+                    }
+                )
+                noiseFactor(0.08f)
+                fallbackColorEffect(
+                    HazeColorEffect.tint(
+                        if (isDark) Color(0xC81C1C1E) else Color(0xCCFFFFFF)
+                    )
+                )
             }
-            noiseFactor = 0.08f
-            fallbackTint = HazeTint(
-                if (isDark) Color(0xC81C1C1E) else Color(0xCCFFFFFF)
-            )
         }
+        Modifier.hazeBlur(input = HazeInput.Sources(state), style = hazeStyle)
     } ?: Modifier
     val liquidSurfaceColor = (if (isDark) Color(0xFF121214) else Color.White)
         .copy(alpha = navigationGlassScrimAlpha(transparency, isDark))

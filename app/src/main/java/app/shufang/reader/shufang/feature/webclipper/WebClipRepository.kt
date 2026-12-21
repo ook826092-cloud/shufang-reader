@@ -9,7 +9,7 @@ import android.net.Uri
 import app.shufang.reader.ui.home.BookImportPipeline
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
-import java.util.UUID
+import kotlin.uuid.Uuid
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
@@ -32,7 +32,7 @@ class WebClipRepository @Inject constructor(
         if (url.isEmpty()) {
             return@withContext WebClipOutcome.Failure(WebClipFailureReason.INVALID_URL, "网址为空")
         }
-        val clipDir = File(context.cacheDir, "webclips/${UUID.randomUUID()}").apply { mkdirs() }
+        val clipDir = File(context.cacheDir, "webclips/${Uuid.random()}").apply { mkdirs() }
         try {
             val result = service.fetchAndClipAsync(
                 url = url,

@@ -24,7 +24,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -60,8 +59,8 @@ class DictionaryRepository @Inject constructor(
     private val downloads = context.getSystemService(DownloadManager::class.java)
     private val client = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(30, TimeUnit.SECONDS).followRedirects(false).build()
-    private val _state = MutableStateFlow(DictionaryState())
-    val state: StateFlow<DictionaryState> = _state.asStateFlow()
+    val state: StateFlow<DictionaryState>
+        field = MutableStateFlow<DictionaryState>(DictionaryState())
     internal val personalEntries = personalDao.observeActive()
     private var catalog = emptyList<DictionaryDescriptor>()
     private val installed = linkedMapOf<String, InstalledDictionary>()
@@ -89,7 +88,7 @@ class DictionaryRepository @Inject constructor(
                     val saved = runCatching { JSONObject(stateFile.openRead().bufferedReader().use { it.readText() }) }.getOrNull()
                     if (saved == null) {
                         installationStateReadable = false
-                        _state.value = _state.value.copy(error = "词典安装记录损坏，请重新下载词典或反馈")
+                        state.value = state.value.copy(error = "词典安装记录损坏，请重新下载词典或反馈")
                     }
                     saved?.optJSONArray("installed")?.objects()?.forEach { obj ->
                         runCatching {
@@ -120,7 +119,7 @@ class DictionaryRepository @Inject constructor(
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 if (!ready.isCompleted) ready.completeExceptionally(error)
-                _state.value = _state.value.copy(error = "本地词典初始化失败，请反馈")
+                state.value = state.value.copy(error = "本地词典初始化失败，请反馈")
             }
         }
     }
@@ -138,7 +137,7 @@ class DictionaryRepository @Inject constructor(
                     if (mutex.withLock { tasks.isNotEmpty() }) reconcileDownloads()
                 } catch (error: Exception) {
                     if (error is CancellationException) throw error
-                    mutex.withLock { _state.value = _state.value.copy(error = "下载状态暂时不可用，将自动重试") }
+                    mutex.withLock { state.value = state.value.copy(error = "下载状态暂时不可用，将自动重试") }
                 }
                 delay(1500)
             }
@@ -162,7 +161,7 @@ class DictionaryRepository @Inject constructor(
     }
     private fun publish() {
         val all = catalog + installed.values.map { it.descriptor }.filter { saved -> catalog.none { it.id == saved.id } }
-        _state.value = _state.value.copy(items = all.map { d ->
+        state.value = state.value.copy(items = all.map { d ->
             val task = tasks[d.id]
             DictionaryCatalogItem(d, installed[d.id], if (task?.error != null)
                 DictionaryDownload(DictionaryDownloadPhase.FAILED, error = task.error, canRetry = task.confirmation == d.confirmationKey)
@@ -174,7 +173,7 @@ class DictionaryRepository @Inject constructor(
     suspend fun refreshCatalog() = withContext(Dispatchers.IO) {
         refreshMutex.withLock {
         ready.await()
-        mutex.withLock { _state.value = _state.value.copy(refreshing = true, error = null) }
+        mutex.withLock { state.value = state.value.copy(refreshing = true, error = null) }
         try {
             val bytes = fetchSmall(CATALOG_URL, 512 * 1024)
             val parsed = parseCatalog(bytes.toString(Charsets.UTF_8))
@@ -196,8 +195,8 @@ class DictionaryRepository @Inject constructor(
             }
         } catch (error: Exception) {
             if (error is CancellationException) throw error
-            mutex.withLock { _state.value = _state.value.copy(error = "目录或规则更新失败，继续使用本地版本") }
-        } finally { mutex.withLock { _state.value = _state.value.copy(refreshing = false) } }
+            mutex.withLock { state.value = state.value.copy(error = "目录或规则更新失败，继续使用本地版本") }
+        } finally { mutex.withLock { state.value = state.value.copy(refreshing = false) } }
         }
     }
 

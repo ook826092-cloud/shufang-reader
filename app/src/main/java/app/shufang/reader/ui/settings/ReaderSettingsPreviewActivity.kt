@@ -110,7 +110,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil.compose.AsyncImage
+import coil3.compose.AsyncImage
 import app.shufang.reader.R
 import app.shufang.reader.data.local.DataStoreManager
 import app.shufang.reader.domain.model.ReaderBackgroundPreset

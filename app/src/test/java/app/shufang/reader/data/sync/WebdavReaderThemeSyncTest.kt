@@ -22,10 +22,10 @@ import app.shufang.reader.translation.TranslationTokenStore
 import app.shufang.reader.tts.ExternalTtsTokenStore
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import okhttp3.mockwebserver.Dispatcher
-import okhttp3.mockwebserver.MockResponse
-import okhttp3.mockwebserver.MockWebServer
-import okhttp3.mockwebserver.RecordedRequest
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
 import okio.Buffer
 import org.junit.Assert.*
 import org.junit.Test
@@ -228,25 +228,25 @@ class WebdavReaderThemeSyncTest {
         init {
             server.dispatcher = object : Dispatcher() {
                 override fun dispatch(request: RecordedRequest): MockResponse {
-                    val path = request.requestUrl!!.encodedPath
+                    val path = request.url.encodedPath
                     if (path.startsWith(ASSET_PATH) && request.method in setOf("GET", "HEAD")) {
                         assetReads.incrementAndGet()
                     }
                     return when (request.method) {
-                        "MKCOL" -> MockResponse().setResponseCode(201)
-                        "GET" -> remote[path]?.let { MockResponse().setBody(Buffer().write(it)) }
-                            ?: MockResponse().setResponseCode(404)
-                        "HEAD" -> MockResponse().setResponseCode(if (remote.containsKey(path)) 200 else 404)
+                        "MKCOL" -> MockResponse.Builder().code(201).build()
+                        "GET" -> remote[path]?.let { MockResponse.Builder().body(Buffer().write(it)).build() }
+                            ?: MockResponse.Builder().code(404).build()
+                        "HEAD" -> MockResponse.Builder().code(if (remote.containsKey(path)) 200 else 404).build()
                         "PUT" -> {
-                            remote[path] = request.body.readByteArray()
-                            MockResponse().setResponseCode(201)
+                            remote[path] = request.body!!.toByteArray()
+                            MockResponse.Builder().code(201).build()
                         }
-                        "PROPFIND" -> MockResponse().setResponseCode(207).setBody(assetListing())
+                        "PROPFIND" -> MockResponse.Builder().code(207).body(assetListing()).build()
                         "DELETE" -> {
                             remote.remove(path)
-                            MockResponse().setResponseCode(204)
+                            MockResponse.Builder().code(204).build()
                         }
-                        else -> MockResponse().setResponseCode(405)
+                        else -> MockResponse.Builder().code(405).build()
                     }
                 }
             }

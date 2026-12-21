@@ -37,11 +37,13 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil.compose.AsyncImage
-import coil.imageLoader
-import coil.request.ImageRequest
-import coil.size.Precision
-import coil.size.Scale
+import coil3.asDrawable
+import coil3.compose.AsyncImage
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.size.Precision
+import coil3.size.Scale
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.*
 import app.shufang.reader.highlight.RuleStyleJson
@@ -80,8 +82,8 @@ internal class NoteDraft(private val context: Context, private val original: Not
         // Coil applies EXIF orientation. Encoding a fresh JPEG also strips location metadata.
         val result = context.imageLoader.execute(ImageRequest.Builder(context).data(uri)
             .size(2560, 2560).scale(Scale.FIT).precision(Precision.INEXACT)
-            .allowHardware(false).memoryCachePolicy(coil.request.CachePolicy.DISABLED).build())
-        val bitmap = (result.drawable as BitmapDrawable).bitmap
+            .allowHardware(false).memoryCachePolicy(coil3.request.CachePolicy.DISABLED).build())
+        val bitmap = (result.image?.asDrawable(context.resources) as BitmapDrawable).bitmap
         temp.mkdirs()
         val staged = File.createTempFile("image", ".tmp", temp)
         val digest = MessageDigest.getInstance("SHA-256")

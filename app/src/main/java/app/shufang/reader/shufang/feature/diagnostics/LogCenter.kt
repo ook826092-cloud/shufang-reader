@@ -17,7 +17,7 @@ import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.util.UUID
+import kotlin.uuid.Uuid
 
 /**
  * 日志中心设置（持久化到 SharedPreferences）。
@@ -302,7 +302,7 @@ object ShufangLogCenter {
         val saltFile = File(appContext.filesDir, "diagnostics/redaction.salt")
         return try {
             if (saltFile.exists()) saltFile.readText(Charsets.UTF_8).trim().ifEmpty { LogRedactor.DEFAULT_SALT }
-            else UUID.randomUUID().toString()
+            else Uuid.random().toString()
         } catch (e: IOException) {
             Log.w("ShufangLog", "read redaction salt failed", e)
             LogRedactor.DEFAULT_SALT

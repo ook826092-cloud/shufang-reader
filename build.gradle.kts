@@ -1,13 +1,12 @@
 // Top-level build file where you can add configuration options common to all sub-projects/modules.
 plugins {
-    id("com.android.application") version "8.13.2" apply false
-    id("com.android.library") version "8.13.2" apply false
-    id("com.android.test") version "8.13.2" apply false
-    id("org.jetbrains.kotlin.android") version "2.3.10" apply false
-    id("org.jetbrains.kotlin.plugin.compose") version "2.3.10" apply false
-    id("com.google.dagger.hilt.android") version "2.58" apply false
-    id("com.google.devtools.ksp") version "2.3.10" apply false
-    id("androidx.baselineprofile") version "1.4.1" apply false
-    // M2：开源许可清单 —— 兼容 Kotlin 2.3.x / AGP 8.x / Gradle 8.14 的 14.2.1（15.x 需 Kotlin 2.4）。
-    id("com.mikepenz.aboutlibraries.plugin.android") version "14.2.1" apply false
+    id("com.android.application") version "9.5.3" apply false
+    id("com.android.library") version "9.5.3" apply false
+    id("com.android.test") version "9.5.3" apply false
+    id("org.jetbrains.kotlin.plugin.compose") version "2.4.21" apply false
+    id("com.google.dagger.hilt.android") version "2.61" apply false
+    id("com.google.devtools.ksp") version "2.3.16" apply false
+    id("androidx.baselineprofile") version "1.5.0" apply false
+    // M2：开源许可清单 —— 随 Kotlin 2.4.21 / AGP 9.5.3 升至最新稳定 15.3.0。
+    id("com.mikepenz.aboutlibraries.plugin.android") version "15.3.0" apply false
 }

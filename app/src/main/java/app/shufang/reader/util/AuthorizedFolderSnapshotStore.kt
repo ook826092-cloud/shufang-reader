@@ -7,7 +7,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -28,10 +27,10 @@ class AuthorizedFolderSnapshotStore @Inject constructor(
 ) {
     private val snapshotFile = File(context.filesDir, FILE_NAME)
     private val mutex = Mutex()
-    private val _snapshot = MutableStateFlow(AuthorizedFolderSnapshot())
     private var loaded = false
 
-    val snapshot: StateFlow<AuthorizedFolderSnapshot> = _snapshot.asStateFlow()
+    val snapshot: StateFlow<AuthorizedFolderSnapshot>
+        field = MutableStateFlow<AuthorizedFolderSnapshot>(AuthorizedFolderSnapshot())
 
     /** Loads the payload once; later calls just return the in-memory value. */
     suspend fun load(): AuthorizedFolderSnapshot = mutex.withLock { loadLocked() }
@@ -58,7 +57,7 @@ class AuthorizedFolderSnapshotStore @Inject constructor(
         )
         val updated = AuthorizedFolderSnapshot(current.trees + (key to tree))
         writeLocked(updated)
-        _snapshot.value = updated
+        snapshot.value = updated
         authorizedFolderNewDocumentCount(previous, documents)
     }
 
@@ -80,7 +79,7 @@ class AuthorizedFolderSnapshotStore @Inject constructor(
             current.trees + (key to tree.copy(documents = documents))
         )
         writeLocked(updated)
-        _snapshot.value = updated
+        snapshot.value = updated
     }
 
     /** Forgets only this grant's scan; books and physical files are kept. */
@@ -89,30 +88,30 @@ class AuthorizedFolderSnapshotStore @Inject constructor(
         if (treeUri !in current.trees) return@withLock
         val updated = AuthorizedFolderSnapshot(current.trees - treeUri)
         writeLocked(updated)
-        _snapshot.value = updated
+        snapshot.value = updated
     }
 
     private suspend fun loadLocked(): AuthorizedFolderSnapshot {
-        if (loaded) return _snapshot.value
+        if (loaded) return snapshot.value
         val stored = withContext(Dispatchers.IO) {
             runCatching { snapshotFile.takeIf(File::isFile)?.readText() }
                 .getOrNull()
                 ?.let(AuthorizedFolderSnapshot::fromJson)
                 ?: AuthorizedFolderSnapshot()
         }
-        _snapshot.value = stored
+        snapshot.value = stored
         loaded = true
         return stored
     }
 
-    private suspend fun writeLocked(snapshot: AuthorizedFolderSnapshot) {
+    private suspend fun writeLocked(next: AuthorizedFolderSnapshot) {
         withContext(Dispatchers.IO) {
             runCatching {
                 val parent = snapshotFile.parentFile
                 parent?.mkdirs()
                 val temp = File.createTempFile(FILE_NAME, "$TEMP_SUFFIX", parent)
                 try {
-                    temp.writeText(snapshot.toJson())
+                    temp.writeText(next.toJson())
                     moveAtomically(temp, snapshotFile)
                 } finally {
                     if (temp.exists()) temp.delete()
