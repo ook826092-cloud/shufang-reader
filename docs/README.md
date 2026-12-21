@@ -27,9 +27,10 @@
 ## CI/CD 门禁说明（摘要，2026-12-21 起）
 
 - **静态检查与质量三道门禁**（`.github/workflows/ci.yml`）：
-  - `static-checks`（静态检查与合规基线）：`check-baseline.sh` + `./gradlew :app:compileReleaseKotlin :app:lintRelease`（release 编译 + Lint；**Slack compose-lints 1.6.1** 随 `lintRelease` 生效，`warningsAsErrors = true` + `app/lint-baseline.xml` 冻结存量，新增即阻断）。
-  - `detekt`（Detekt 静态质量门禁）：`./gradlew :app:detekt`（**Detekt 1.23.8**，`config/detekt/detekt-baseline.xml` 冻结存量 8,906 条，新增即阻断）。
-  - `unit-tests`（JVM 单元测试，4 分片并行）：matrix 4 台 runner 分片运行 `./gradlew :app:testDebugUnitTest --tests <分片测试类>`（3,400+ 用例，不产出 APK）；分片表由 `.github/scripts/shard-unit-tests.py` 确定性生成，全部分片通过才算通过。
+  - `static-checks`（静态检查与合规基线）：`check-baseline.sh` + `./gradlew :app:compileReleaseKotlin :app:lintRelease --build-cache`（release 编译 + Lint；**Slack compose-lints 1.6.1** 随 `lintRelease` 生效，`warningsAsErrors = true` + `app/lint-baseline.xml` 冻结存量，新增即阻断）。
+  - `detekt`（Detekt 静态质量门禁）：`./gradlew :app:detekt --build-cache`（**Detekt 1.23.8**，`config/detekt/detekt-baseline.xml` 冻结存量 8,906 条，新增即阻断）。
+  - `unit-tests`（JVM 单元测试，4 分片并行）：matrix 4 台 runner 分片运行 `./gradlew :app:testDebugUnitTest --tests <分片测试类> ... --build-cache`（3,400+ 用例，不产出 APK）；分片表由 `.github/scripts/shard-unit-tests.py` 确定性生成，全部分片通过才算通过。
+  - 缓存策略：Gradle 依赖缓存全 job 共用 `gradle-deps-*` 只读 key（仅 `static-checks` 写入）；Gradle Build Cache（`--build-cache`）按构建输入内容哈希 + job 类别存取（`bcache-*`，每类单一写入者），输入变化即失效重算，失败任务不入缓存；所有检查项与门禁语义保持 100% 不变。
 - **CodeQL**（`.github/workflows/codeql.yml`）：`java-kotlin` + `javascript-typescript`，`security-extended`，每周一定时全量扫。
 - **Macrobenchmark**（`.github/workflows/macrobenchmark.yml`）：仅 `workflow_dispatch` 手动触发的模拟器基准骨架（API 34/35/36），详见 [`ci/TOP_TIER_STATIC_CHECKS.md`](ci/TOP_TIER_STATIC_CHECKS.md)。
 - **只编译 release APK**：`.github/workflows/release.yml` 仅在手动 `workflow_dispatch` 或推送 `v*` tag 时触发，必须先通过 `ci.yml` 全部门禁（`needs: static-checks`），且只执行 `./gradlew :app:assembleRelease`，严禁在 GitHub Actions 中构建 debug APK；产物为单一 `arm64-v8a` release APK。
