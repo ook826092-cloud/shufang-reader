@@ -29,7 +29,7 @@
 - **静态检查与质量三道门禁**（`.github/workflows/ci.yml`）：
   - `static-checks`（静态检查与合规基线）：`check-baseline.sh` + `./gradlew :app:compileReleaseKotlin :app:lintRelease`（release 编译 + Lint；**Slack compose-lints 1.6.1** 随 `lintRelease` 生效，`warningsAsErrors = true` + `app/lint-baseline.xml` 冻结存量，新增即阻断）。
   - `detekt`（Detekt 静态质量门禁）：`./gradlew :app:detekt`（**Detekt 1.23.8**，`config/detekt/detekt-baseline.xml` 冻结存量 8,906 条，新增即阻断）。
-  - `unit-tests`（JVM 单元测试）：`./gradlew :app:testDebugUnitTest`（3,500+ 用例，不产出 APK）。
+  - `unit-tests`（JVM 单元测试，4 分片并行）：matrix 4 台 runner 分片运行 `./gradlew :app:testDebugUnitTest --tests <分片测试类>`（3,400+ 用例，不产出 APK）；分片表由 `.github/scripts/shard-unit-tests.py` 确定性生成，全部分片通过才算通过。
 - **CodeQL**（`.github/workflows/codeql.yml`）：`java-kotlin` + `javascript-typescript`，`security-extended`，每周一定时全量扫。
 - **Macrobenchmark**（`.github/workflows/macrobenchmark.yml`）：仅 `workflow_dispatch` 手动触发的模拟器基准骨架（API 34/35/36），详见 [`ci/TOP_TIER_STATIC_CHECKS.md`](ci/TOP_TIER_STATIC_CHECKS.md)。
 - **只编译 release APK**：`.github/workflows/release.yml` 仅在手动 `workflow_dispatch` 或推送 `v*` tag 时触发，必须先通过 `ci.yml` 全部门禁（`needs: static-checks`），且只执行 `./gradlew :app:assembleRelease`，严禁在 GitHub Actions 中构建 debug APK；产物为单一 `arm64-v8a` release APK。
