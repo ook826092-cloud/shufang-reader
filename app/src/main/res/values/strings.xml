@@ -472,6 +472,64 @@
     <string name="export_bookmarks_failed">导出失败，请重试</string>
     <string name="chapter_number">第 %d 章</string>
 
+    <!-- 六维性能监测（M3 第四枪，perf_monitor_* 独立区段） -->
+    <string translatable="false" name="perf_monitor_section_title">六维性能监测</string>
+    <string translatable="false" name="perf_monitor_master_title">性能监测总开关</string>
+    <string translatable="false" name="perf_monitor_master_desc">开启后在本地异步记录六大维度性能数据，默认关闭、零开销；不采集书名。</string>
+    <string translatable="false" name="perf_monitor_gate_paused">日志中心总开关已关闭，性能监测暂不记录</string>
+    <string translatable="false" name="perf_monitor_dim_startup">启动耗时</string>
+    <string translatable="false" name="perf_monitor_dim_book_open">开书与解析</string>
+    <string translatable="false" name="perf_monitor_dim_frames">渲染掉帧</string>
+    <string translatable="false" name="perf_monitor_dim_memory">内存与 GC</string>
+    <string translatable="false" name="perf_monitor_dim_stalls">主线程卡顿与慢 I/O</string>
+    <string translatable="false" name="perf_monitor_dim_network">网络与发热</string>
+    <string translatable="false" name="perf_monitor_empty">暂无记录</string>
+    <string translatable="false" name="perf_monitor_empty_frames">暂无帧样本</string>
+    <string translatable="false" name="perf_monitor_startup_kind_cold">冷启动</string>
+    <string translatable="false" name="perf_monitor_startup_kind_warm">温启动</string>
+    <string translatable="false" name="perf_monitor_startup_kind_hot">热启动</string>
+    <string translatable="false" name="perf_monitor_startup_value">%1$s · TTID %2$d ms · TTFD %3$d ms</string>
+    <string translatable="false" name="perf_monitor_book_open_webview_none">无 WebView</string>
+    <string translatable="false" name="perf_monitor_book_open_webview_cold">冷 WebView</string>
+    <string translatable="false" name="perf_monitor_book_open_webview_hot">热 WebView</string>
+    <string translatable="false" name="perf_monitor_book_open_value">%1$s · %2$s · 共 %3$d ms（解析 %4$d ms）</string>
+    <string translatable="false" name="perf_monitor_frames_value">P50 %1$s / P95 %2$s / P99 %3$s ms · 掉帧 %4$s%% · %5$s Hz</string>
+    <string translatable="false" name="perf_monitor_memory_value">Java %1$s / %2$s · Native %3$s · 可用 %4$s</string>
+    <string translatable="false" name="perf_monitor_memory_low_watermark">可用内存偏低</string>
+    <string translatable="false" name="perf_monitor_stalls_value">主线程阻塞 %1$d 次 · 慢 I/O %2$d 次 · 慢帧 %3$d 次</string>
+    <string translatable="false" name="perf_monitor_stalls_latest">最近：%1$s %2$d ms</string>
+    <string translatable="false" name="perf_monitor_network_value">网络 %1$d 条 · %2$s · %3$s</string>
+    <string translatable="false" name="perf_monitor_network_no_ttfb">首包 —</string>
+    <string translatable="false" name="perf_monitor_network_ttfb_avg">首包均值 %1$d ms</string>
+    <string translatable="false" name="perf_monitor_thermal_none">发热正常</string>
+    <string translatable="false" name="perf_monitor_thermal_light">轻微发热</string>
+    <string translatable="false" name="perf_monitor_thermal_moderate">中度降频</string>
+    <string translatable="false" name="perf_monitor_thermal_severe">严重降频</string>
+    <string translatable="false" name="perf_monitor_thermal_critical">发热临界</string>
+    <string translatable="false" name="perf_monitor_thermal_emergency">发热紧急</string>
+    <string translatable="false" name="perf_monitor_thermal_shutdown">发热关机</string>
+    <string translatable="false" name="perf_monitor_export_json">导出 JSON</string>
+    <string translatable="false" name="perf_monitor_export_txt">导出 TXT</string>
+    <string translatable="false" name="perf_monitor_clear">清空</string>
+    <string translatable="false" name="perf_monitor_notice_exported_json">已导出 JSON 性能报告</string>
+    <string translatable="false" name="perf_monitor_notice_exported_txt">已导出 TXT 性能报告</string>
+    <string translatable="false" name="perf_monitor_notice_export_failed">性能报告导出失败</string>
+    <string translatable="false" name="perf_monitor_notice_cleared">性能监测数据已清空</string>
+    <string translatable="false" name="perf_monitor_share_subject">随身书房性能监测报告（%1$s）</string>
+    <string translatable="false" name="perf_monitor_share_chooser">分享 %1$s 性能报告</string>
+    <string translatable="false" name="perf_monitor_format_epub">EPUB</string>
+    <string translatable="false" name="perf_monitor_format_pdf">PDF</string>
+    <string translatable="false" name="perf_monitor_format_txt">TXT</string>
+    <string translatable="false" name="perf_monitor_format_markdown">Markdown</string>
+    <string translatable="false" name="perf_monitor_format_web_clip">网页剪藏</string>
+    <string translatable="false" name="perf_monitor_format_mobi">MOBI</string>
+    <string translatable="false" name="perf_monitor_format_fb2">FB2</string>
+    <string translatable="false" name="perf_monitor_format_cbz">CBZ</string>
+    <string translatable="false" name="perf_monitor_format_unknown">未知</string>
+    <string translatable="false" name="perf_monitor_stall_kind_slow_frame">慢帧</string>
+    <string translatable="false" name="perf_monitor_stall_kind_main_thread_block">主线程阻塞</string>
+    <string translatable="false" name="perf_monitor_stall_kind_slow_io">慢 I/O</string>
+
     <!-- 统计 -->
     <string name="stats_title">统计</string>
     <string name="tab_week">周</string>

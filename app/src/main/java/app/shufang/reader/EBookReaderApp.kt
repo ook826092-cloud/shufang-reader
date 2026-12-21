@@ -31,6 +31,7 @@ import app.shufang.reader.util.diagnostics.DiagnosticLoggerRegistry
 import app.shufang.reader.util.ErrorHandler
 import app.shufang.reader.util.performance.tracePerformance
 import app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
+import app.shufang.reader.shufang.feature.diagnostics.perf.ShufangPerfMonitor
 
 @HiltAndroidApp
 class EBookReaderApp : Application(), Application.ActivityLifecycleCallbacks, Configuration.Provider {
@@ -87,6 +88,7 @@ class EBookReaderApp : Application(), Application.ActivityLifecycleCallbacks, Co
         // 双日志诊断中心：链式挂在既有诊断异常处理器外层（记录后无条件转发，不吞上游处理器）。
         // 必须先于任何网络客户端创建，后续 OkHttpClient 才能在构造时挂上请求日志拦截器。
         ShufangLogCenter.getOrInit(applicationContext, BuildConfig.VERSION_NAME)
+        ShufangPerfMonitor.getOrInit(applicationContext, BuildConfig.VERSION_NAME).onApplicationCreated(this)
         tracePerformance("Shufang.start.dictionary") { dictionaryRepository.get().start() }
         ErrorHandler.installDiagnosticLogger(diagnosticLogger)
         DiagnosticLoggerRegistry.logger = diagnosticLogger
@@ -161,9 +163,11 @@ class EBookReaderApp : Application(), Application.ActivityLifecycleCallbacks, Co
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
         StartupTrace.activity(activity, "activity_created", savedInstanceState != null)
         StartupTrace.observeFirstDraw(activity)
+        ShufangPerfMonitor.peek()?.onActivityCreated(activity, savedInstanceState)
     }
     override fun onActivityResumed(activity: Activity) {
         StartupTrace.activity(activity, "activity_resumed")
+        ShufangPerfMonitor.peek()?.onActivityResumed(activity)
         if (!postFirstFrameStarted.compareAndSet(false, true)) return
         activity.window.decorView.post {
             activity.window.decorView.post {
@@ -177,7 +181,10 @@ class EBookReaderApp : Application(), Application.ActivityLifecycleCallbacks, Co
             }
         }
     }
-    override fun onActivityPaused(activity: Activity) { StartupTrace.activity(activity, "activity_paused") }
+    override fun onActivityPaused(activity: Activity) {
+        ShufangPerfMonitor.peek()?.onActivityPaused(activity)
+        StartupTrace.activity(activity, "activity_paused")
+    }
     override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
     override fun onActivityDestroyed(activity: Activity) { StartupTrace.activity(activity, "activity_destroyed") }
 

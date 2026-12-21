@@ -1,4 +1,4 @@
-@file:Suppress("FunctionNaming", "TooManyFunctions")
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod")
 package app.shufang.reader.shufang.feature.diagnostics
 
 import androidx.activity.compose.BackHandler
@@ -22,19 +22,27 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.shufang.reader.R
+import app.shufang.reader.shufang.feature.diagnostics.perf.PerfMonitorController
+import app.shufang.reader.shufang.feature.diagnostics.perf.PerfMonitorSettingsSection
+import app.shufang.reader.shufang.feature.diagnostics.perf.sharePerfReportFile
+import kotlinx.coroutines.delay
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+
+private const val PERF_REFRESH_INTERVAL_MS = 1500L
 
 /**
  * 顶圆底方 MochiSheet：「日志设置」。
@@ -51,9 +59,11 @@ internal fun MochiLogSettingsSheet(
     onMaxSizeMbChange: (Int?) -> Unit,
     onExportClick: (LogExportFormat) -> Unit,
     onRequestClear: () -> Unit,
-    palette: LogCenterPalette
+    palette: LogCenterPalette,
+    perfController: PerfMonitorController? = null
 ) {
     BackHandler(onBack = onDismiss)
+    val context = LocalContext.current
     val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
     val sheetShape = RoundedCornerShape(
         topStart = 26.dp,
@@ -168,6 +178,27 @@ internal fun MochiLogSettingsSheet(
                     onExportClick = onExportClick,
                     palette = palette
                 )
+                if (perfController != null) {
+                    val perfState = perfController.state
+                    LaunchedEffect(perfController) {
+                        perfController.refresh()
+                        while (true) {
+                            delay(PERF_REFRESH_INTERVAL_MS)
+                            perfController.refresh()
+                        }
+                    }
+                    PerfMonitorSettingsSection(
+                        state = perfState,
+                        onToggleEnabled = perfController::setEnabled,
+                        onExport = { format ->
+                            perfController.exportAsync(format) { file ->
+                                if (file != null) sharePerfReportFile(context, file, format)
+                            }
+                        },
+                        onClear = perfController::clearAll,
+                        palette = palette
+                    )
+                }
                 ClearAllButton(onClick = onRequestClear, palette = palette)
                 Spacer(modifier = Modifier.height(18.dp))
             }
