@@ -11,7 +11,9 @@ import app.shufang.reader.domain.repository.BookRepository
 import app.shufang.reader.domain.repository.FolderRepository
 import app.shufang.reader.util.AuthorizedStorageManager
 import app.shufang.reader.util.FileUtils
+import app.shufang.reader.util.markdown.MarkdownEnginePolicy
 import app.shufang.reader.util.markdown.MarkdownSnapshotStore
+import app.shufang.reader.util.markdown.MarkdownZipPackage
 import app.shufang.reader.util.parser.BookFilenameMetadata
 import app.shufang.reader.util.parser.BookNameMetadata
 import app.shufang.reader.util.parser.BookParserFactory
@@ -23,6 +25,7 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -64,7 +67,9 @@ class BookImportPipeline @Inject constructor(
         /** App-private cover snapshot used when the file itself has no extractable cover. */
         val fallbackCoverPath: String? = null,
         /** The original download name when a destination adds a collision suffix. */
-        val metadataFileName: String = name
+        val metadataFileName: String = name,
+        /** Main Markdown entry inside a `.zip` package when the user picked one explicitly. */
+        val markdownZipEntry: String? = null
     )
 
     enum class Status { IMPORTED, DUPLICATE, UNSUPPORTED, FAILED }
@@ -91,7 +96,29 @@ class BookImportPipeline @Inject constructor(
         documents.forEach { document ->
             currentCoroutineContext().ensureActive()
             val extension = FileUtils.getFileExtension(document.name)
-            val format = BookFormat.fromExtension(extension)?.takeIf { extension in BookFormat.importExtensions }
+            val directFormat = BookFormat.fromExtension(extension)?.takeIf { extension in BookFormat.importExtensions }
+            var zipFormat: BookFormat? = null
+            var zipEntry: String? = document.markdownZipEntry
+            if (directFormat == null && MarkdownZipPackage.isZipName(document.name)) {
+                val location = document.localFile?.absolutePath ?: document.uri.toString()
+                val inspection = withContext(Dispatchers.IO) { MarkdownZipPackage.inspect(context, location) }
+                if (inspection.isMarkdownZip) {
+                    val chosen = zipEntry?.let {
+                        MarkdownEnginePolicy.normalizeSnapshotPath(it, requireImageExtension = false)
+                    } ?: inspection.preferredEntry
+                    if (chosen == null) {
+                        val names = inspection.candidates.take(6).joinToString("、") { it.entryName }
+                        outcomes += Outcome(
+                            document, Status.FAILED,
+                            failureMessage = "ZIP 内有多个 Markdown 文件（$names），请选择主入口"
+                        )
+                        return@forEach
+                    }
+                    zipFormat = BookFormat.MARKDOWN
+                    zipEntry = chosen
+                }
+            }
+            val format = directFormat ?: zipFormat
             if (format == null) {
                 outcomes += Outcome(document, Status.UNSUPPORTED)
                 return@forEach
@@ -147,7 +174,9 @@ class BookImportPipeline @Inject constructor(
                     runCatching { context.contentResolver.takePersistableUriPermission(document.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
                 }
                 val markdownSnapshot = if (format == BookFormat.MARKDOWN) {
-                    MarkdownSnapshotStore.createWithMetadata(context, bookId, readableLocation, document.sourceDirectoryDocumentUri)
+                    MarkdownSnapshotStore.createWithMetadata(
+                        context, bookId, readableLocation, document.sourceDirectoryDocumentUri, zipEntry = zipEntry
+                    )
                 } else null
                 val location = when {
                     markdownSnapshot != null -> markdownSnapshot.file.absolutePath

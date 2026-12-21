@@ -52,6 +52,10 @@ internal suspend fun readEmbeddedBookMetadata(
                 val metadata = MarkdownNativeParser.inspect(source.readText())
                 BookNameMetadata(metadata.title, metadata.author)
             }
+            BookFormat.FB2 -> BookFileAccess.openInputStream(context, location).use { input ->
+                val book = Fb2Converter.parse(input)
+                BookNameMetadata(book.title.takeIf(String::isNotBlank), book.author.takeIf(String::isNotBlank))
+            }
         }
     }
 } catch (cancelled: CancellationException) {

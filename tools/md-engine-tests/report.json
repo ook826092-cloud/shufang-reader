@@ -1,0 +1,337 @@
+{
+  "generatedAt": "2026-12-21T10:10:25",
+  "sample": "/workspace/scratch/shufang-m2-b/tools/md-engine-tests/user_sample.md",
+  "passed": 62,
+  "total": 62,
+  "elapsedSeconds": 23.43,
+  "checks": [
+    {
+      "name": "引擎加载且有 onReady/onToc 桥接",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "页面 URL 与资源全在 appassets.androidplatform.net 本地域，零外网请求",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "§1 标题层级 H1–H6 全部渲染",
+      "ok": true,
+      "detail": "{'h1': ['Markdown 渲染示例文件', '一级标题 H1'], 'h2': ['1. 标题层级', '二级标题 H2', '2. 段落与换行', '3. 强调', '4. 引用', '5. 无序列表', '6. 有序列表', '7. 任务列表', '8. 链接', '9. 图片', '10. 代码块', '11. 表格', '12. 分隔线', '13. 脚注', '14. 定义列表（扩展）', '15. HTML 混排', '16. 数学公式（扩展）', '17. 特殊字符与转义', '18. 中文排版', '19. 混合嵌套', '20. 前言元数据（YAML Frontmatter）', '21. 警告框（扩展）', '22. 流程图（扩展）', '23. 空行与空白', '24. 超长内容', '25. 文档结束标记'], 'h3': ['三级标题 H3'], 'h4': ['四级标题 H4'], 'h5': ['五级标题 H5'], 'h6': ['六级标题 H6']}"
+    },
+    {
+      "name": "§2 反斜杠硬换行（同段两行）",
+      "ok": true,
+      "detail": "['这一行行尾用反斜杠这一行也应同段换行。', 'Ctrl + C 键盘按键。\\n强制换行后文本。']"
+    },
+    {
+      "name": "§3 斜体/粗体/删除线",
+      "ok": true,
+      "detail": "{'em': ['斜体星号', '斜体下划线', '粗斜体星号', '粗斜体下划线', '斜体'], 'strong': ['粗体星号', '粗体下划线', '粗斜体星号', '粗斜体下划线', '粗体', '粗体'], 'del': ['删除线', '删除'], 'mark': ['高亮标记'], 'sub': ['2'], 'sup': ['2'], 'codes': ['行内代码', '含 ` 反引号的行内代码', 'code', '代码']}"
+    },
+    {
+      "name": "§3 ==高亮== 渲染为 mark.sf-mark",
+      "ok": true,
+      "detail": "['高亮标记']"
+    },
+    {
+      "name": "§3 H~2~O 下标与 x^2^ 上标",
+      "ok": true,
+      "detail": "{'em': ['斜体星号', '斜体下划线', '粗斜体星号', '粗斜体下划线', '斜体'], 'strong': ['粗体星号', '粗体下划线', '粗斜体星号', '粗斜体下划线', '粗体', '粗体'], 'del': ['删除线', '删除'], 'mark': ['高亮标记'], 'sub': ['2'], 'sup': ['2'], 'codes': ['行内代码', '含 ` 反引号的行内代码', 'code', '代码']}"
+    },
+    {
+      "name": "§3 行内代码与含反引号的行内代码",
+      "ok": true,
+      "detail": "['行内代码', '含 ` 反引号的行内代码', 'code', '代码']"
+    },
+    {
+      "name": "§4 三级引用嵌套与引用内列表/代码",
+      "ok": true,
+      "detail": "{'count': 7, 'nested': 2, 'lists': 2, 'code': 1}"
+    },
+    {
+      "name": "§5 无序列表（-、*、+ 与嵌套）",
+      "ok": true,
+      "detail": "[['项目一', '项目二'], ['星号外同级用减号', '第二项', '嵌套一级', '嵌套二级', '嵌套三级', '回到顶层'], ['星号列表项', '星号第二项'], ['加号列表项', '加号第二项'], ['已完成任务', '未完成任务', '大写 X 已完成', '嵌套未完成', '嵌套已完成'], ['折叠内列表']]"
+    },
+    {
+      "name": "§6 有序列表自动递增 / start=5",
+      "ok": true,
+      "detail": "[{'start': None, 'texts': ['第一项']}, {'start': '2', 'texts': ['第二项']}, {'start': '3', 'texts': ['第三项', '嵌套第一']}, {'start': '2', 'texts': ['嵌套第二']}, {'start': '4', 'texts': ['第四项', '编号自动递增测试', '源码全写 1', '渲染应为 1、2、3']}, {'start': '5', 'texts': ['起始编号为 5']}, {'start': '6', 'texts': ['应显示 5、6']}, {'start': None, 'texts': ['有序项含引用：\\n引用内容', '有序项含代码块：']}, {'start': '3', 'texts': ['有序项含表格：\\n\\n\\n甲\\n乙\\n', '有序项含任务：']}, {'start': None, 'texts': ['第一个脚注内容。', '命名脚注内容。', '长脚注第一段。\\n长脚注第二段']}]"
+    },
+    {
+      "name": "§7 任务复选框为可点击 button（7 项，4 项已勾选）",
+      "ok": true,
+      "detail": "[{'checked': '1', 'role': 'checkbox', 'aria': 'true', 'id': '0', 'text': '已完成任务', 'tag': 'BUTTON'}, {'checked': '0', 'role': 'checkbox', 'aria': 'false', 'id': '1', 'text': '未完成任务', 'tag': 'BUTTON'}, {'checked': '1', 'role': 'checkbox', 'aria': 'true', 'id': '2', 'text': '大写 X 已完成', 'tag': 'BUTTON'}, {'checked': '0', 'role': 'checkbox', 'aria': 'false', 'id': '3', 'text': '嵌套未完成', 'tag': 'BUTTON'}, {'checked': '1', 'role': 'checkbox', 'aria': 'true', 'id': '4', 'text': '嵌套已完成', 'tag': 'BUTTON'}, {'checked': '1', 'role': 'checkbox', 'aria': 'true', 'id': '5', 'text': '子任务完成', 'tag': 'BUTTON'}, {'checked': '0', 'role': 'checkbox', 'aria': 'false', 'id': '6', 'text': '子任务未完成', 'tag': 'BUTTON'}]"
+    },
+    {
+      "name": "§7 兼容无空格 '- []' 未完成语法",
+      "ok": true,
+      "detail": "[{'checked': '1', 'role': 'checkbox', 'aria': 'true', 'id': '0', 'text': '已完成任务', 'tag': 'BUTTON'}, {'checked': '0', 'role': 'checkbox', 'aria': 'false', 'id': '1', 'text': '未完成任务', 'tag': 'BUTTON'}, {'checked': '1', 'role': 'checkbox', 'aria': 'true', 'id': '2', 'text': '大写 X 已完成', 'tag': 'BUTTON'}, {'checked': '0', 'role': 'checkbox', 'aria': 'false', 'id': '3', 'text': '嵌套未完成', 'tag': 'BUTTON'}, {'checked': '1', 'role': 'checkbox', 'aria': 'true', 'id': '4', 'text': '嵌套已完成', 'tag': 'BUTTON'}, {'checked': '1', 'role': 'checkbox', 'aria': 'true', 'id': '5', 'text': '子任务完成', 'tag': 'BUTTON'}, {'checked': '0', 'role': 'checkbox', 'aria': 'false', 'id': '6', 'text': '子任务未完成', 'tag': 'BUTTON'}]"
+    },
+    {
+      "name": "§7 点击任务复选框可交互并回调持久化",
+      "ok": true,
+      "detail": "{'toggled': {'checked': '1', 'aria': 'true', 'states': {'1': True}}, 'calls': [{'name': 'onTaskToggle', 'payload': {'id': 1, 'checked': True, 'text': '未完成任务', 'key': 'task-1'}}]}"
+    },
+    {
+      "name": "§8 普通/带标题/自动/邮箱/引用式链接",
+      "ok": true,
+      "detail": "[{'href': 'https://example.com', 'text': '普通链接', 'ext': 'https://example.com'}, {'href': 'https://example.com', 'text': '带标题链接', 'ext': 'https://example.com'}, {'href': 'https://example.com', 'text': 'https://example.com', 'ext': 'https://example.com'}, {'href': 'mailto:user@example.com', 'text': 'user@example.com', 'ext': 'mailto:user@example.com'}, {'href': 'https://example.com', 'text': '引用式链接', 'ext': 'https://example.com'}, {'href': './%E5%8F%A6%E4%B8%80%E6%96%87%E4%BB%B6.md', 'text': '相对路径链接', 'ext': './%E5%8F%A6%E4%B8%80%E6%96%87%E4%BB%B6.md'}, {'href': '#1-%E6%A0%87%E9%A2%98%E5%B1%82%E7%BA%A7', 'text': '锚点链接', 'ext': None}, {'href': 'https://example.com', 'text': 'https://example.com', 'ext': 'https://example.com'}, {'href': 'https://example.com/full.png', 'text': '外链图片已关闭 · 图片套链接显示外链图', 'ext': 'https://example.com/full.png'}, {'href': 'https://example.com', 'text': '链接', 'ext': 'https://example.com'}, {'href': '#fn-1', 'text': '1', 'ext': None}, {'href': '#fn-2', 'text': '2', 'ext': None}]"
+    },
+    {
+      "name": "§8 裸网址自动链接",
+      "ok": true,
+      "detail": "[{'href': 'https://example.com', 'text': '普通链接', 'ext': 'https://example.com'}, {'href': 'https://example.com', 'text': '带标题链接', 'ext': 'https://example.com'}, {'href': 'https://example.com', 'text': 'https://example.com', 'ext': 'https://example.com'}, {'href': 'mailto:user@example.com', 'text': 'user@example.com', 'ext': 'mailto:user@example.com'}, {'href': 'https://example.com', 'text': '引用式链接', 'ext': 'https://example.com'}, {'href': './%E5%8F%A6%E4%B8%80%E6%96%87%E4%BB%B6.md', 'text': '相对路径链接', 'ext': './%E5%8F%A6%E4%B8%80%E6%96%87%E4%BB%B6.md'}, {'href': '#1-%E6%A0%87%E9%A2%98%E5%B1%82%E7%BA%A7', 'text': '锚点链接', 'ext': None}, {'href': 'https://example.com', 'text': 'https://example.com', 'ext': 'https://example.com'}, {'href': 'https://example.com/full.png', 'text': '外链图片已关闭 · 图片套链接显示外链图', 'ext': 'https://example.com/full.png'}, {'href': 'https://example.com', 'text': '链接', 'ext': 'https://example.com'}, {'href': '#fn-1', 'text': '1', 'ext': None}, {'href': '#fn-2', 'text': '2', 'ext': None}, {'href': '#fn-3', 'text': '3', 'ext': None}, {'href': 'https://example.com', 'text': '链接', 'ext': 'https://example.com'}, {'href': 'https://example.com/very/long/path/that/keeps/going/and/going', 'text': '这是一个非常非常非常非常非常非常非常非常', 'ext': 'https://example.com/very/long/path/that/keeps/going/and/going'}]"
+    },
+    {
+      "name": "§9 外链图片关闭时显示占位卡（非报错砖块）并带开关按钮",
+      "ok": true,
+      "detail": "{'placeholders': [{'kind': 'off', 'text': '外链图片已关闭 · 替代文本显示外链图片', 'btn': True}, {'kind': 'off', 'text': '外链图片已关闭 · 带标题图片显示外链图片', 'btn': True}, {'kind': 'off', 'text': '外链图片已关闭 · 图片套链接显示外链图片', 'btn': True}], 'externalImgTags': 0}"
+    },
+    {
+      "name": "§9 点击「显示外链图片」触发原生开关回调",
+      "ok": true,
+      "detail": "[{'name': 'onRequestExternalImages', 'payload': {'enabled': True}}]"
+    },
+    {
+      "name": "§10 围栏/缩进/多语言高亮代码块",
+      "ok": true,
+      "detail": "{'blocks': 8, 'kotlin': 2, 'hl': 15, 'fourTick': ['四反引号围栏内嵌三反引号：\\n```kotlin\\nval x = 1\\n```\\n'], 'mermaidRawCode': 0, 'diagram': 1}"
+    },
+    {
+      "name": "§10 四反引号围栏内嵌三反引号",
+      "ok": true,
+      "detail": "{'blocks': 8, 'kotlin': 2, 'hl': 15, 'fourTick': ['四反引号围栏内嵌三反引号：\\n```kotlin\\nval x = 1\\n```\\n'], 'mermaidRawCode': 0, 'diagram': 1}"
+    },
+    {
+      "name": "§10 代码复制按钮回调 onCopyText",
+      "ok": true,
+      "detail": "[{'name': 'onCopyText', 'payload': {'text': '围栏代码块，无语言高亮\\n第二行\\n'}}]"
+    },
+    {
+      "name": "§10 复制按钮反馈「已复制」",
+      "ok": true,
+      "detail": "已复制"
+    },
+    {
+      "name": "§11 表格与横向滚动容器（5 张表）",
+      "ok": true,
+      "detail": "{'wraps': 5, 'rows': 14, 'pipe': 1, 'alignCenter': 3}"
+    },
+    {
+      "name": "§11 转义管道符显示为竖线",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "§2 行尾两个空格硬换行（独立输入）",
+      "ok": true,
+      "detail": "{'html': '第一行行尾两空格<br>第二行应换行', 'text': '第一行行尾两空格第二行应换行'}"
+    },
+    {
+      "name": "§10 缩进四空格与制表符代码块（独立输入）",
+      "ok": true,
+      "detail": "['缩进四空格代码块\\n第二行\\n\\n制表符代码块。\\n']"
+    },
+    {
+      "name": "§11 表格与横向滚动容器（5 张表）",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "§12 五组分隔线",
+      "ok": true,
+      "detail": "8"
+    },
+    {
+      "name": "§13 脚注 3 引用 / 3 条（含命名与长脚注）",
+      "ok": true,
+      "detail": "{'refs': 3, 'items': 3, 'text': '第一个脚注内容。\\n命名脚注内容。\\n长脚注第一段。\\n长脚注第二段，缩进四空格。\\n'}"
+    },
+    {
+      "name": "§13 点按脚注显示兜底预览卡",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "§14 定义列表 <dl>/<dt>/<dd>",
+      "ok": true,
+      "detail": "[{'dt': 'Markdown', 'dds': ['一种轻量级标记语言。']}, {'dt': '随身书房', 'dds': ['安卓原生阅读器。', '支持 EPUB 与 Markdown。']}]"
+    },
+    {
+      "name": "§15 <details><summary> 折叠块保留可用",
+      "ok": true,
+      "detail": "{'open': False, 'summary': '折叠标题，点击展开', 'text': '\\n折叠标题，点击展开\\n\\n折叠内容段落。\\n\\n折叠内列表\\n\\n', 'radius': '12px', 'border': '1px', 'padTop': '0px', 'tri': {'borderLeftWidth': '5px', 'content': '\"\"'}, 'kbd': 2, 'br': 2}"
+    },
+    {
+      "name": "§15 <details> 轻卡片 + 左侧展开三角 + 呼吸边距",
+      "ok": true,
+      "detail": "{'open': False, 'summary': '折叠标题，点击展开', 'text': '\\n折叠标题，点击展开\\n\\n折叠内容段落。\\n\\n折叠内列表\\n\\n', 'radius': '12px', 'border': '1px', 'padTop': '0px', 'tri': {'borderLeftWidth': '5px', 'content': '\"\"'}, 'kbd': 2, 'br': 2}"
+    },
+    {
+      "name": "§15 kbd / br / hr 混排",
+      "ok": true,
+      "detail": "{'open': False, 'summary': '折叠标题，点击展开', 'text': '\\n折叠标题，点击展开\\n\\n折叠内容段落。\\n\\n折叠内列表\\n\\n', 'radius': '12px', 'border': '1px', 'padTop': '0px', 'tri': {'borderLeftWidth': '5px', 'content': '\"\"'}, 'kbd': 2, 'br': 2}"
+    },
+    {
+      "name": "§16 KaTeX 行内 + 块级公式零错误",
+      "ok": true,
+      "detail": "{'katex': 4, 'errors': 0, 'tails': [{'text': 'E=mc2E = mc^2E=mc2，', 'ws': 'nowrap'}, {'text': '∑i=1ni=n(n+1)2\\\\sum_{i=1}^{n} i = \\\\frac{n(n+1)}{2}∑i=1n\\u200bi=2n(n+1)\\u200b。', 'ws': 'nowrap'}], 'blocks': 2}"
+    },
+    {
+      "name": "§16 行内公式末尾句读 white-space:nowrap 包装",
+      "ok": true,
+      "detail": "[{'text': 'E=mc2E = mc^2E=mc2，', 'ws': 'nowrap'}, {'text': '∑i=1ni=n(n+1)2\\\\sum_{i=1}^{n} i = \\\\frac{n(n+1)}{2}∑i=1n\\u200bi=2n(n+1)\\u200b。', 'ws': 'nowrap'}]"
+    },
+    {
+      "name": "§17 反斜杠转义/符号/Emoji",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "§18 中英混排与标点",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "§19 混合嵌套（列表内引用/代码/表格/任务）",
+      "ok": true,
+      "detail": "{'quoteInList': 1, 'codeInList': 0, 'tableInList': 1, 'nestedTasks': 7, 'codeBlockPresent': True}"
+    },
+    {
+      "name": "§21 Obsidian Callout NOTE/TIP/IMPORTANT/WARNING/CAUTION",
+      "ok": true,
+      "detail": "[{'type': 'note', 'title': '笔记', 'color': '#0066CC', 'bar': 'rgb(0, 102, 204)'}, {'type': 'tip', 'title': '提示', 'color': '#1B7F3A', 'bar': 'rgb(27, 127, 58)'}, {'type': 'important', 'title': '重要', 'color': '#6E3FD1', 'bar': 'rgb(110, 63, 209)'}, {'type': 'warning', 'title': '注意', 'color': '#A85400', 'bar': 'rgb(168, 84, 0)'}, {'type': 'caution', 'title': '警告', 'color': '#C7221A', 'bar': 'rgb(199, 34, 26)'}]"
+    },
+    {
+      "name": "§21 IMPORTANT（紫·重要）与 CAUTION（红·危险）独立色',",
+      "ok": true,
+      "detail": "{'important': {'type': 'important', 'title': '重要', 'color': '#6E3FD1', 'bar': 'rgb(110, 63, 209)'}, 'caution': {'type': 'caution', 'title': '警告', 'color': '#C7221A', 'bar': 'rgb(199, 34, 26)'}}"
+    },
+    {
+      "name": "§22 Pele 流程图渲染为内联 SVG",
+      "ok": true,
+      "detail": "{'rendered': 1, 'svg': 1}"
+    },
+    {
+      "name": "§24 全文零横向溢出（长单词/长链接/长代码行）",
+      "ok": true,
+      "detail": "{'docW': 390, 'innerW': 390, 'bodyW': 390}"
+    },
+    {
+      "name": "§24 超长代码行保留",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "顶部提示胶囊实时显示当前 H2 小节名",
+      "ok": true,
+      "detail": "{'text': '§2 · 16. 数学公式（扩展）·约剩 2 分钟', 'visible': True, 'bg': 'rgba(255, 255, 255, 0.94)', 'backdrop': 'none', 'opacity': '1'}"
+    },
+    {
+      "name": "顶部提示胶囊 94% 纯白实底且无背景模糊",
+      "ok": true,
+      "detail": "{'text': '§2 · 16. 数学公式（扩展）·约剩 2 分钟', 'visible': True, 'bg': 'rgba(255, 255, 255, 0.94)', 'backdrop': 'none', 'opacity': '1'}"
+    },
+    {
+      "name": "空间锚点：右侧 2px 章节刻度轨（H1/H2 刻度）",
+      "ok": true,
+      "detail": "{'trackW': '2px', 'ticks': 28, 'h1': 2, 'h2': 26}"
+    },
+    {
+      "name": "空间锚点：restore 命中块淡蓝闪显",
+      "ok": true,
+      "detail": "1"
+    },
+    {
+      "name": "空间锚点：闪显 1.4s 后自动移除",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "YAML frontmatter 不渲染进正文",
+      "ok": true,
+      "detail": "{'text': '正文标题\\n展开的折叠框展开内容\\n\\n收起的折叠框收起内容\\n\\n', 'foldables': [{'type': 'note', 'collapsed': False, 'expanded': 'true'}, {'type': 'info', 'collapsed': True, 'expanded': 'false'}], 'bodyVisible': ['block', 'none']}"
+    },
+    {
+      "name": "Obsidian 可折叠 Callout（+ 展开 / - 收起）",
+      "ok": true,
+      "detail": "{'text': '正文标题\\n展开的折叠框展开内容\\n\\n收起的折叠框收起内容\\n\\n', 'foldables': [{'type': 'note', 'collapsed': False, 'expanded': 'true'}, {'type': 'info', 'collapsed': True, 'expanded': 'false'}], 'bodyVisible': ['block', 'none']}"
+    },
+    {
+      "name": "Obsidian 可折叠 Callout 点击标题展开/收起",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "相对路径图片经 assetBase 走本地安全域并加载成功",
+      "ok": true,
+      "detail": "[{'tag': 'IMG', 'src': 'https://appassets.androidplatform.net/assets/md_engine/assets/images/local.png', 'level': None, 'natural': 1, 'kind': None, 'text': ''}, {'tag': 'IMG', 'src': 'https://appassets.androidplatform.net/assets/md_engine/assets/images/static.svg', 'level': 'local-static', 'natural': 120, 'kind': None, 'text': ''}, {'tag': 'IMG', 'src': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'level': None, 'natural': 1, 'kind': None, 'text': ''}, {'tag': 'DIV', 'src': None, 'level': None, 'natural': 0, 'kind': 'blocked', 'text': 'SVG 无法显示（可能含动态脚本或文件缺失） · 本地动态 SVG'}]"
+    },
+    {
+      "name": "本地静态 SVG 放行",
+      "ok": true,
+      "detail": "[{'tag': 'IMG', 'src': 'https://appassets.androidplatform.net/assets/md_engine/assets/images/local.png', 'level': None, 'natural': 1, 'kind': None, 'text': ''}, {'tag': 'IMG', 'src': 'https://appassets.androidplatform.net/assets/md_engine/assets/images/static.svg', 'level': 'local-static', 'natural': 120, 'kind': None, 'text': ''}, {'tag': 'IMG', 'src': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'level': None, 'natural': 1, 'kind': None, 'text': ''}, {'tag': 'DIV', 'src': None, 'level': None, 'natural': 0, 'kind': 'blocked', 'text': 'SVG 无法显示（可能含动态脚本或文件缺失） · 本地动态 SVG'}]"
+    },
+    {
+      "name": "单文件 data:image base64 放行",
+      "ok": true,
+      "detail": "[{'tag': 'IMG', 'src': 'https://appassets.androidplatform.net/assets/md_engine/assets/images/local.png', 'level': None, 'natural': 1, 'kind': None, 'text': ''}, {'tag': 'IMG', 'src': 'https://appassets.androidplatform.net/assets/md_engine/assets/images/static.svg', 'level': 'local-static', 'natural': 120, 'kind': None, 'text': ''}, {'tag': 'IMG', 'src': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'level': None, 'natural': 1, 'kind': None, 'text': ''}, {'tag': 'DIV', 'src': None, 'level': None, 'natural': 0, 'kind': 'blocked', 'text': 'SVG 无法显示（可能含动态脚本或文件缺失） · 本地动态 SVG'}]"
+    },
+    {
+      "name": "本地动态 SVG 被拦截并显示占位提示",
+      "ok": true,
+      "detail": "[{'tag': 'IMG', 'src': 'https://appassets.androidplatform.net/assets/md_engine/assets/images/local.png', 'level': None, 'natural': 1, 'kind': None, 'text': ''}, {'tag': 'IMG', 'src': 'https://appassets.androidplatform.net/assets/md_engine/assets/images/static.svg', 'level': 'local-static', 'natural': 120, 'kind': None, 'text': ''}, {'tag': 'IMG', 'src': 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'level': None, 'natural': 1, 'kind': None, 'text': ''}, {'tag': 'DIV', 'src': None, 'level': None, 'natural': 0, 'kind': 'blocked', 'text': 'SVG 无法显示（可能含动态脚本或文件缺失） · 本地动态 SVG'}]"
+    },
+    {
+      "name": "外链静态 PNG 图片开启开关后加载（referrerpolicy=no-referrer）",
+      "ok": true,
+      "detail": "{'imgs': [{'src': 'https://example.com/ext-static.png', 'ext': '1', 'level': None, 'natural': 1, 'ref': 'no-referrer'}, {'src': 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A', 'ext': '1', 'level': 'external-static-sanitized', 'natural': 120, 'ref': 'no-referrer'}], 'placeholders': [{'kind': 'blocked', 'text': '外链动态 SVG 已拦截（含脚本或动画） · 外链动态 SVG'}], 'calls': 2}"
+    },
+    {
+      "name": "外链静态 SVG 经 DOMPurify 净化后放行",
+      "ok": true,
+      "detail": "{'imgs': [{'src': 'https://example.com/ext-static.png', 'ext': '1', 'level': None, 'natural': 1, 'ref': 'no-referrer'}, {'src': 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A', 'ext': '1', 'level': 'external-static-sanitized', 'natural': 120, 'ref': 'no-referrer'}], 'placeholders': [{'kind': 'blocked', 'text': '外链动态 SVG 已拦截（含脚本或动画） · 外链动态 SVG'}], 'calls': 2}"
+    },
+    {
+      "name": "外链动态 SVG 严格禁止并提示拦截",
+      "ok": true,
+      "detail": "{'imgs': [{'src': 'https://example.com/ext-static.png', 'ext': '1', 'level': None, 'natural': 1, 'ref': 'no-referrer'}, {'src': 'data:image/svg+xml;charset=utf-8,%3Csvg%20xmlns%3D%22http%3A', 'ext': '1', 'level': 'external-static-sanitized', 'natural': 120, 'ref': 'no-referrer'}], 'placeholders': [{'kind': 'blocked', 'text': '外链动态 SVG 已拦截（含脚本或动画） · 外链动态 SVG'}], 'calls': 2}"
+    },
+    {
+      "name": "外链 SVG 无脚本执行 / 零 pageerror",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "零 console error/warning（排除受控拦截请求）",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "name": "零 pageerror",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "console": [
+    {
+      "type": "error",
+      "text": "Failed to load resource: the server responded with a status of 403 (Forbidden)"
+    }
+  ],
+  "pageErrors": [],
+  "shots": [
+    "01_用户样本首屏_390x844.png",
+    "02_强调_高亮_上下标_390x844.png",
+    "03_任务复选框交互_390x844.png",
+    "04_details折叠卡片_390x844.png",
+    "05_公式与顶部H2提示胶囊_390x844.png",
+    "06_五种Callout独立色_390x844.png",
+    "07_外链图片关闭占位卡_390x844.png",
+    "08_Pele流程图_390x844.png",
+    "09_OLED夜间首屏_390x844.png"
+  ]
+}

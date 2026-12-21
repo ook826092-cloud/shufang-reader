@@ -36,6 +36,10 @@ class MarkdownParser(private val context: Context? = null) : BookParser, BookSea
     fun headingAnchorAt(offset: Int): String? =
         readingHeadings.getOrNull(headingIndexAt(offset))?.anchor
 
+    fun headingOffsetByIndex(index: Int): Int? = readingHeadings.getOrNull(index)?.offset
+
+    fun headingAnchorByIndex(index: Int): String? = readingHeadings.getOrNull(index)?.anchor
+
     internal fun headingRangeAt(offset: Int): IntRange {
         val index = headingIndexAt(offset)
         val start = readingHeadings.getOrNull(index)?.offset ?: 0

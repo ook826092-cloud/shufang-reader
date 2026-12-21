@@ -1803,6 +1803,7 @@ class WebdavSyncManager @Inject constructor(
             BookFormat.DOC -> ".doc"
             app.shufang.reader.domain.model.BookFormat.CBZ -> ".cbz"
             app.shufang.reader.domain.model.BookFormat.MARKDOWN -> ".mdpack"
+            app.shufang.reader.domain.model.BookFormat.FB2 -> ".fb2"
             else -> ".txt"
         }
     }

@@ -41,7 +41,7 @@ data class BookEntity(
 )
 
 enum class BookFormat {
-    EPUB, PDF, TXT, MOBI, CBZ, MARKDOWN, AZW, AZW3, DOCX, DOC;
+    EPUB, PDF, TXT, MOBI, CBZ, MARKDOWN, AZW, AZW3, DOCX, DOC, FB2;
 
     companion object {
         fun fromString(format: String): BookFormat {
@@ -56,6 +56,7 @@ enum class BookFormat {
                 "DOC" -> DOC
                 "CBZ" -> CBZ
                 "MARKDOWN", "MD" -> MARKDOWN
+                "FB2" -> FB2
                 else -> TXT
             }
         }

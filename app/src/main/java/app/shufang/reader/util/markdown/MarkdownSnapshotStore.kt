@@ -16,6 +16,7 @@ import java.security.MessageDigest
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /** Immutable, versioned snapshots survive cache eviction, permission loss and deferred updates. */
@@ -33,41 +34,122 @@ object MarkdownSnapshotStore {
         return File(FileUtils.getBooksDirectory(context), "markdown/$bookId").apply { mkdirs() }
     }
 
-    fun create(context: Context, bookId: String, source: String, parentUri: String? = null): File =
-        createWithMetadata(context, bookId, source, parentUri).file
+    fun create(context: Context, bookId: String, source: String, parentUri: String? = null, zipEntry: String? = null): File =
+        createWithMetadata(context, bookId, source, parentUri, zipEntry = zipEntry).file
 
     internal data class CreatedSnapshot(val file: File, val metadata: BookNameMetadata)
 
     internal fun createWithMetadata(
-        context: Context, bookId: String, source: String, parentUri: String?, isolated: Boolean = false
+        context: Context, bookId: String, source: String, parentUri: String?, isolated: Boolean = false,
+        zipEntry: String? = null
     ): CreatedSnapshot {
         val stage = File(bookRoot(context, bookId), "stage-${UUID.randomUUID()}").apply { mkdirs() }
         try {
             val markdown = File(stage, "document.md")
-            BookFileAccess.openInputStream(context, source).use { input -> markdown.outputStream().use { copyBounded(input, it, MAX_DOCUMENT) } }
+            val zipSource = isZipSource(context, source)
+            var chosenZipEntry: String? = null
+            val assets: JSONObject
+            if (zipSource) {
+                val extracted = extractZipSnapshot(context, source, stage, markdown, zipEntry)
+                assets = extracted.first
+                chosenZipEntry = extracted.second
+            } else {
+                BookFileAccess.openInputStream(context, source).use { input -> markdown.outputStream().use { copyBounded(input, it, MAX_DOCUMENT) } }
+                assets = JSONObject()
+                val parsedForAssets = app.shufang.reader.util.markdown.native.MarkdownNativeParser.inspect(markdown.readText(Charsets.UTF_8))
+                var total = markdown.length()
+                parsedForAssets.images.forEach { src ->
+                    val relative = MarkdownRenderer.safeRelativePath(src) ?: return@forEach
+                    if (relative.substringAfterLast('.', "").lowercase() !in imageExtensions || assets.length() >= MAX_ENTRIES - 2) return@forEach
+                    val input = resolveAsset(context, source, parentUri, relative) ?: return@forEach
+                    val target = File(stage, "assets/$relative")
+                    target.parentFile?.mkdirs()
+                    // Missing images are non-fatal; resource-limit failures must not discard the document.
+                    val copied = runCatching { input.use { stream -> target.outputStream().use { copyBounded(stream, it, MAX_PACKAGE - total) } } }.isSuccess
+                    if (copied) { total += target.length(); assets.put(relative, sha256(target)) } else target.delete()
+                }
+            }
             val raw = markdown.readText(Charsets.UTF_8)
             val parsed = app.shufang.reader.util.markdown.native.MarkdownNativeParser.inspect(raw)
-            val assets = JSONObject()
-            var total = markdown.length()
-            parsed.images.forEach { src ->
-                val relative = MarkdownRenderer.safeRelativePath(src) ?: return@forEach
-                if (relative.substringAfterLast('.', "").lowercase() !in imageExtensions || assets.length() >= MAX_ENTRIES - 2) return@forEach
-                val input = resolveAsset(context, source, parentUri, relative) ?: return@forEach
-                val target = File(stage, "assets/$relative")
-                target.parentFile?.mkdirs()
-                // Missing images are non-fatal; resource-limit failures must not discard the document.
-                val copied = runCatching { input.use { stream -> target.outputStream().use { copyBounded(stream, it, MAX_PACKAGE - total) } } }.isSuccess
-                if (copied) { total += target.length(); assets.put(relative, sha256(target)) } else target.delete()
-            }
             val hash = sha256(markdown)
+            val displayName = BookFileAccess.displayName(context, source) ?: "document.md"
             val manifest = JSONObject().put("version", 1).put("sourceSha256", hash)
                 .put("sourceSize", markdown.length()).put("sourceLastModified", sourceLastModified(context, source))
-                .put("originalName", BookFileAccess.displayName(context, source) ?: "document.md")
-                .put("title", parsed.title ?: BookFileAccess.displayName(context, source)?.substringBeforeLast('.').orEmpty())
+                .put("originalName", displayName)
+                .put("title", parsed.title ?: displayName.substringBeforeLast('.').orEmpty())
                 .put("author", parsed.author.orEmpty()).put("assets", assets)
+                .put("zipSource", zipSource)
+            if (zipSource) manifest.put("zipEntry", chosenZipEntry.orEmpty())
             File(stage, "manifest.json").writeText(manifest.toString())
             return CreatedSnapshot(commit(stage, bookRoot(context, bookId), isolated), BookNameMetadata(parsed.title, parsed.author))
         } catch (error: Throwable) { stage.deleteRecursively(); throw error }
+    }
+
+    private fun isZipSource(context: Context, source: String): Boolean {
+        val path = source.substringBefore('?').substringBefore('#')
+        if (path.endsWith(".zip", ignoreCase = true)) return true
+        val name = runCatching { BookFileAccess.displayName(context, source) }.getOrNull()
+        return MarkdownZipPackage.isZipName(name)
+    }
+
+    /** Extracts the chosen Markdown entry and all sibling image resources into the snapshot stage. */
+    private fun extractZipSnapshot(
+        context: Context, source: String, stage: File, markdown: File, entryOverride: String?
+    ): Pair<JSONObject, String> {
+        val archiveCopy = File(stage, "archive-${UUID.randomUUID()}.tmp")
+        val local = if (!BookFileAccess.isContentUri(source)) File(source) else null
+        val zipFile = if (local != null && local.isFile) local else {
+            BookFileAccess.openInputStream(context, source).use { input ->
+                archiveCopy.outputStream().use { copyBounded(input, it, MAX_PACKAGE) }
+            }
+            archiveCopy
+        }
+        try {
+            ZipFile(zipFile).use { zip ->
+                val inspection = MarkdownZipPackage.inspect(zipFile)
+                require(inspection.isMarkdownZip) { "ZIP 内没有 Markdown 文件" }
+                val requested = entryOverride?.let { MarkdownEnginePolicy.normalizeSnapshotPath(it, requireImageExtension = false) }
+                val entryName = requested ?: inspection.preferredEntry
+                    ?: error("ZIP 内有多个 Markdown 文件，请选择主入口")
+                val entry = zip.entries().asSequence().firstOrNull { candidate ->
+                    !candidate.isDirectory &&
+                        MarkdownEnginePolicy.normalizeSnapshotPath(candidate.name, requireImageExtension = false) == entryName
+                } ?: error("ZIP 中找不到主入口：$entryName")
+                zip.getInputStream(entry).use { input ->
+                    markdown.outputStream().use { copyBounded(input, it, MAX_DOCUMENT) }
+                }
+                val chosenDir = entryName.substringBeforeLast('/', "")
+                val assets = JSONObject()
+                val assetsRoot = File(stage, "assets").canonicalFile
+                var total = markdown.length()
+                val names = mutableSetOf<String>()
+                val entries = zip.entries()
+                while (entries.hasMoreElements()) {
+                    val candidate = entries.nextElement()
+                    if (candidate.isDirectory) continue
+                    val normalized = MarkdownEnginePolicy.normalizeSnapshotPath(candidate.name, requireImageExtension = false) ?: continue
+                    if (normalized.substringAfterLast('.', "").lowercase() !in imageExtensions) continue
+                    val relative = when {
+                        chosenDir.isEmpty() -> normalized
+                        normalized.startsWith("$chosenDir/") -> normalized.removePrefix("$chosenDir/")
+                        else -> continue
+                    }
+                    if (!names.add(relative) || assets.length() >= MAX_ENTRIES - 2) continue
+                    val target = File(assetsRoot, relative).canonicalFile
+                    if (!target.toPath().startsWith(assetsRoot.toPath())) continue
+                    target.parentFile?.mkdirs()
+                    val copied = runCatching {
+                        zip.getInputStream(candidate).use { input ->
+                            target.outputStream().use { copyBounded(input, it, MAX_PACKAGE - total) }
+                        }
+                    }.isSuccess
+                    if (copied) { total += target.length(); assets.put(relative, sha256(target)) } else target.delete()
+                }
+                return assets to entryName
+            }
+        } finally {
+            if (zipFile == archiveCopy) archiveCopy.delete()
+        }
     }
 
     private fun commit(stage: File, root: File, isolated: Boolean = false): File {
@@ -85,9 +167,41 @@ object MarkdownSnapshotStore {
 
     /** No provider timestamps are assumed reliable. Hash the MD on open off the UI thread. */
     fun sourceChanged(context: Context, document: File, source: String): Boolean {
-        val original = manifest(document)?.optString("sourceSha256") ?: sha256(document)
+        val metadata = manifest(document)
+        val original = metadata?.optString("sourceSha256") ?: sha256(document)
+        if (metadata?.optBoolean("zipSource") == true) {
+            val entry = metadata.optString("zipEntry")
+            val current = sha256ZipEntry(context, source, entry)
+            return current != original
+        }
+        val isZip = isZipSource(context, source)
+        if (isZip) return true
         return BookFileAccess.openInputStream(context, source).use { sha256(it, MAX_DOCUMENT) } != original
     }
+
+    private fun sha256ZipEntry(context: Context, source: String, entryName: String): String? = runCatching {
+        val normalizedTarget = MarkdownEnginePolicy.normalizeSnapshotPath(entryName, requireImageExtension = false)
+            ?: return@runCatching null
+        if (!BookFileAccess.isContentUri(source) && File(source).isFile) {
+            ZipFile(File(source)).use { zip ->
+                val entry = zip.entries().asSequence().firstOrNull { !it.isDirectory && it.name == normalizedTarget }
+                    ?: return@runCatching null
+                zip.getInputStream(entry).use { sha256(it, MAX_DOCUMENT) }
+            }
+        } else {
+            BookFileAccess.openInputStream(context, source).use { stream ->
+                ZipInputStream(stream).use { zip ->
+                    var entry = zip.nextEntry
+                    while (entry != null) {
+                        if (!entry.isDirectory && entry.name == normalizedTarget) return@runCatching sha256(zip, MAX_DOCUMENT)
+                        zip.closeEntry()
+                        entry = zip.nextEntry
+                    }
+                    null
+                }
+            }
+        }
+    }.getOrNull()
 
     fun assets(document: File): Map<String, File> {
         val root = File(document.parentFile, "assets").canonicalFile

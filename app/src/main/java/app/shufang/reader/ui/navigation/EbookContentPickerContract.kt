@@ -44,6 +44,7 @@ internal class EbookContentPickerContract : ActivityResultContract<Unit, List<Ur
             "application/pdf",
             "text/plain",
             "text/markdown",
+            "application/x-fictionbook+xml",
             "text/html",
             "application/vnd.comicbook+zip",
             "application/x-mobipocket-ebook",

@@ -119,7 +119,7 @@ class BookNotesExportBuilder @Inject constructor(
                 BookFormat.PDF -> extractPdfBookmarkPages(book, bookmarks)
                 BookFormat.CBZ -> emptyMap()
                 BookFormat.EPUB, BookFormat.TXT, BookFormat.MOBI, BookFormat.AZW, BookFormat.AZW3,
-                BookFormat.MARKDOWN, BookFormat.DOCX, BookFormat.DOC -> parsed?.first?.let { parser ->
+                BookFormat.MARKDOWN, BookFormat.DOCX, BookFormat.DOC, BookFormat.FB2 -> parsed?.first?.let { parser ->
                     layoutBookmarkPages(parser, book.format, chapterTitles, bookmarks)
                 }.orEmpty()
             }

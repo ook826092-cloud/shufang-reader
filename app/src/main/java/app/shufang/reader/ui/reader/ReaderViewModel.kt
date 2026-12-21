@@ -2864,6 +2864,36 @@ class ReaderViewModel @Inject constructor(
     fun onMarkdownPaginationReady(ready: Boolean) {
         _uiState.value = _uiState.value.copy(markdownPaginationReady = ready)
     }
+
+    /**
+     * md-engine scroll progress → the same v3 Markdown locator shape used by restore/bookmarks.
+     * `headingId` is `h-<index>-<slug>` so the parser outline supplies the exact text offset.
+     */
+    fun onMarkdownEngineRelocate(percent: Float, headingId: String, chapterIndex: Int) {
+        if (textCallbacksBlocked) return
+        val markdown = parser as? app.shufang.reader.util.parser.MarkdownParser ?: return
+        val previous = _uiState.value
+        if (previous.book?.format != BookFormat.MARKDOWN) return
+        val clamped = percent.coerceIn(0f, 1f)
+        val index = Regex("^h-(\\d+)-").find(headingId)?.groupValues?.get(1)?.toIntOrNull()
+        val offset = index?.let { markdown.headingOffsetByIndex(it) }
+            ?: ((markdown.searchText.length * clamped).toInt())
+        val anchor = index?.let { markdown.headingAnchorByIndex(it) }
+        val locator = org.json.JSONObject()
+            .put("version", 3)
+            .put("href", "document.md")
+            .put("textPosition", offset)
+            .put("progression", clamped.toDouble())
+            .toString()
+        _uiState.value = previous.copy(
+            epubLocatorJson = locator,
+            pageReady = true,
+            isLoading = false,
+            currentTocAnchor = anchor ?: previous.currentTocAnchor
+        )
+        updateMarkdownTocPosition(locator)
+        scheduleProgressSave()
+    }
     fun onMarkdownRenderError(message: String) {
         _uiState.value = _uiState.value.copy(isLoading = false, pageReady = false, error = message)
     }
