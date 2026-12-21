@@ -5,6 +5,25 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import app.shufang.reader.domain.model.AnnotationTags
 
 object DatabaseMigrations {
+    /** M2 网页收藏：新增 web_bookmarks 表（不改动任何既有表与阅读进度）。 */
+    val MIGRATION_34_35 = object : Migration(34, 35) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS web_bookmarks (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, url TEXT NOT NULL, title TEXT NOT NULL, " +
+                    "description TEXT, imageUrl TEXT, siteName TEXT, faviconUrl TEXT, domain TEXT NOT NULL, " +
+                    "readState TEXT NOT NULL, createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, " +
+                    "lastOpenedAt INTEGER, fetchError TEXT)"
+            )
+            db.execSQL(
+                "CREATE UNIQUE INDEX IF NOT EXISTS index_web_bookmarks_url ON web_bookmarks (url)"
+            )
+            db.execSQL(
+                "CREATE INDEX IF NOT EXISTS index_web_bookmarks_createdAt ON web_bookmarks (createdAt)"
+            )
+        }
+    }
+
     /** LUMI Space was removed; drop the two tables older versions created for it. */
     val MIGRATION_33_34 = object : Migration(33, 34) {
         override fun migrate(db: SupportSQLiteDatabase) {

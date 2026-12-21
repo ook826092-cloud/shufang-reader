@@ -99,6 +99,10 @@ import app.shufang.reader.util.AuthorizedStorageManager
 import app.shufang.reader.util.BookFileAccess
 import app.shufang.reader.util.LaunchThemeController
 import app.shufang.reader.util.UpdateChecker
+import app.shufang.reader.util.AppBrowser
+import app.shufang.reader.shufang.feature.webbookmark.SharedIntentUrlReader
+import app.shufang.reader.shufang.feature.webbookmark.WebBookmarkRepository
+import app.shufang.reader.shufang.feature.webbookmark.WebBookmarkShareUiState
 import app.shufang.reader.util.parser.BookParserFactory
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -200,6 +204,8 @@ class MainActivity : ComponentActivity() {
     private var requestedOpenBookDirect by mutableStateOf(false)
     private var requestedOpenBookshelf by mutableStateOf(false)
     private var requestedOpenStatistics by mutableStateOf(false)
+    /** 跨 Activity 外链请求：由 AppBrowser 发出，MainNavGraph 弹出内置 MochiBrowserSheet 后清除。 */
+    private var pendingBrowserUrl by mutableStateOf<String?>(null)
     private var requestedOpenFolderId by mutableStateOf<String?>(null)
     private var requestedOpenHiddenLibrary by mutableStateOf(false)
     private val authorizedStorageManager = AuthorizedStorageManager()
@@ -219,6 +225,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var bookImportPipeline: BookImportPipeline
+
+    @Inject
+    lateinit var webBookmarkRepository: WebBookmarkRepository
 
     @Inject
     lateinit var ttsController: dagger.Lazy<TtsController>
@@ -282,6 +291,42 @@ class MainActivity : ComponentActivity() {
         setIntent(intent)
         handleNavigationIntent(intent)
         handleImportIntent(intent)
+        handleBrowserIntent(intent)
+        handleWebBookmarkShareIntent(intent)
+    }
+
+    /** 内置浏览器外链路由：AppBrowser.open → ACTION_OPEN_IN_APP_BROWSER → MochiBrowserSheet。 */
+    private fun handleBrowserIntent(intent: Intent?) {
+        val url = AppBrowser.extractBrowserUrl(intent) ?: return
+        pendingBrowserUrl = url
+        intent?.removeExtra(AppBrowser.EXTRA_BROWSER_URL)
+    }
+
+    /** 系统分享纯文本链接（无文件 URI）→ 抓取 OG 卡片存入「收藏」Tab。 */
+    private fun handleWebBookmarkShareIntent(intent: Intent?) {
+        if (intent == null || intent.action != Intent.ACTION_SEND) return
+        if (intent.extractImportUris().isNotEmpty()) return
+        val url = SharedIntentUrlReader.extractSharedUrl(intent) ?: return
+        // 消费分享文本，避免 Activity 重建时重复抓取。
+        intent.removeExtra(Intent.EXTRA_TEXT)
+        intent.clipData = null
+        lifecycleScope.launch {
+            when (val result = webBookmarkRepository.ingestUrl(url)) {
+                is WebBookmarkShareUiState.Ready ->
+                    Toast.makeText(
+                        this@MainActivity,
+                        "已收藏：${result.bookmark.title}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                is WebBookmarkShareUiState.Failed ->
+                    Toast.makeText(
+                        this@MainActivity,
+                        "收藏失败：${result.message}",
+                        Toast.LENGTH_LONG
+                    ).show()
+                else -> Unit
+            }
+        }
     }
 
     private fun handleNavigationIntent(intent: Intent?) {
@@ -826,6 +871,8 @@ class MainActivity : ComponentActivity() {
         // 处理外部文件打开（冷启动）
         handleNavigationIntent(intent)
         handleImportIntent(intent)
+        handleBrowserIntent(intent)
+        handleWebBookmarkShareIntent(intent)
 
         // 启动时自动检查更新（静默执行，有变更时弹窗）
         performStartupUpdateCheck()
@@ -883,7 +930,10 @@ class MainActivity : ComponentActivity() {
                 else -> systemDarkMode
             }
             val liquidGlassCapability = rememberLiquidGlassCapability(eInkModeEnabled, LocalView.current)
-            val effectiveAppTheme = effectiveAppTheme(appTheme, liquidGlassCapability)
+            val storedAppTheme = effectiveAppTheme(appTheme, liquidGlassCapability)
+            // M2-A：旧四主题中的 lumi_chan / liquid_glass 统一归一为随身书房冷灰白扁平主题，
+            // 仅保留 Material You 可选；彻底关闭页面级实时折射玻璃。
+            val effectiveAppTheme = if (storedAppTheme == "material3") "material3" else "lumi"
             val isLiquidGlass = !eInkModeEnabled && effectiveAppTheme == "liquid_glass"
             val mainBackdrop = rememberLayerBackdrop()
 
@@ -968,7 +1018,7 @@ class MainActivity : ComponentActivity() {
             val shufangMode = when {
                 eInkModeEnabled -> ShufangThemeMode.MORNING_WHITE
                 isDark -> ShufangThemeMode.OLED_BLACK
-                else -> ShufangThemeMode.MORNING_WHITE
+                else -> ShufangThemeMode.COOL_GRAY
             }
             ShufangTheme(mode = shufangMode) {
             EBookReaderTheme(
@@ -979,7 +1029,7 @@ class MainActivity : ComponentActivity() {
                 menuAnimationStyle = app.shufang.reader.domain.model.MenuAnimationStyle.fromStoredValue(menuAnimationStyleValue),
                 darkTheme = isDark,
                 dynamicColor = effectiveAppTheme == "material3",
-                appTheme = appTheme,
+                appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(effectiveAppTheme),
                 appUiIconStyle = AppUiIconStyle.fromStoredValue(appUiIconStyle),
                 appAccentColor = appAccentColor,
                 liquidGlassTransparency = liquidGlassTransparency,
@@ -1103,7 +1153,9 @@ class MainActivity : ComponentActivity() {
                                     onOpenBookshelfRequestConsumed = {
                                         requestedOpenBookshelf = false
                                         requestedOpenFolderId = null
-                                    }
+                                    },
+                                    requestedBrowserUrl = pendingBrowserUrl,
+                                    onBrowserRequestConsumed = { pendingBrowserUrl = null }
                                 )
                             }
                         }

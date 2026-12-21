@@ -171,8 +171,10 @@ import app.shufang.reader.domain.model.BookFormat
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.shufang.ui.ShufangBottomDock
+import app.shufang.reader.shufang.ui.ShufangBrowserHost
 import app.shufang.reader.shufang.ui.ShufangDockAccessory
 import app.shufang.reader.shufang.ui.ShufangDockTab
+import app.shufang.reader.shufang.feature.webbookmark.WebBookmarksScreen
 import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalAppAccentHex
 import app.shufang.reader.ui.theme.LocalEInkMode
@@ -198,6 +200,7 @@ import dev.chrisbanes.haze.haze
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import ui.feice.mochi.basic.rememberMochiBrowserState
 import ui.feice.mochi.effect.glass.mochiBackdropSource
 import ui.feice.mochi.effect.glass.rememberMochiBackdrop
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -394,7 +397,7 @@ private fun ReaderRouter(
     EBookReaderTheme(
         darkTheme = isAppDarkTheme,
         dynamicColor = useMaterial3Theme,
-        appTheme = appTheme,
+        appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
         appAccentColor = appAccentColor,
         liquidGlassTransparency = liquidGlassTransparency,
         liquidGlassHdrHighlightEnabled = liquidGlassHdrHighlightEnabled && !eInkMode,
@@ -475,8 +478,19 @@ fun MainNavGraph(
     homeViewModel: HomeViewModel = hiltViewModel(),
     reduceTabSamplingInMotion: Boolean = false,
     showReaderStatusBar: Boolean = false,
+    requestedBrowserUrl: String? = null,
+    onBrowserRequestConsumed: () -> Unit = {},
 ) {
     val statisticsViewModel: StatisticsViewModel = hiltViewModel()
+    // 全 App 共享的内置浏览器（MochiBrowserSheet）：跨 Activity 请求由 MainActivity 回传到此处打开。
+    val appBrowserState = rememberMochiBrowserState()
+    LaunchedEffect(requestedBrowserUrl) {
+        val url = requestedBrowserUrl
+        if (!url.isNullOrBlank()) {
+            appBrowserState.open(url)
+            onBrowserRequestConsumed()
+        }
+    }
     var drawnStartupTabs by remember { mutableStateOf(emptySet<Int>()) }
     val startupTabsDrawn = drawnStartupTabs.size == mainTabRoutes.size
     val latestStartupContentDrawn by rememberUpdatedState(onStartupContentDrawn)
@@ -495,8 +509,8 @@ fun MainNavGraph(
     }
     val mainPagerState = rememberPagerState(
         initialPage = when {
-            requestedOpenBookshelf -> 1
-            requestedOpenStatistics -> 2
+            requestedOpenBookshelf -> mainTabRoutes.indexOf(Screen.Bookshelf.route)
+            requestedOpenStatistics -> mainTabRoutes.indexOf(Screen.Statistics.route)
             else -> mainTabRoutes.indexOf(mainStartDestination)
         }
     ) { mainTabRoutes.size }
@@ -1771,13 +1785,7 @@ fun MainNavGraph(
                             precomposeInactivePages = shouldPrecomposeInactiveTabs,
                             startupPagesToDraw = startupTabsToDraw,
                             background = {
-                                // Modified by 随身书房 (2026-12-20): 浅色默认页不铺彩色氛围光晕。
-                                if (app.shufang.reader.ui.theme.LocalIsDarkTheme.current) {
-                                    AmbientGlow(rememberCoverColors(homeLastReadBook?.coverPath), scrollOffset = {
-                                        if (homeListState.firstVisibleItemIndex > 0) Float.MAX_VALUE
-                                        else homeListState.firstVisibleItemScrollOffset.toFloat()
-                                    })
-                                }
+                                // M2-A：全 Tab 统一冷灰白 / OLED 纯黑实底，不再铺任何彩色氛围光晕。
                             },
                             userScrollEnabled = !prepareStartupTabs && !showTransition &&
                                 bookReaderTransition.phase == BookReaderTransitionPhase.Library &&
@@ -1817,7 +1825,7 @@ fun MainNavGraph(
                                                 onNavigateToReader = { book, sourceBounds ->
                                                     requestOpenBook(book, sourceBounds)
                                                 },
-                                                onNavigateToStatistics = { selectTab(2) },
+                                                onNavigateToStatistics = { selectTab(mainTabRoutes.indexOf(Screen.Statistics.route)) },
                                                 onNavigateToBookshelf = { selectTab(1) },
                                                 onImportClick = {
                                                     importRequestFolderId = null
@@ -1898,11 +1906,17 @@ fun MainNavGraph(
                                             )
                                         }
                                         else -> {
-                                            StatisticsScreen(
-                                                viewModel = statisticsViewModel,
-                                                onStartupContentDrawn = startupDraw,
-                                                onMessage = { transientMessage = it }
-                                            )
+                                            if (page == 2) {
+                                                WebBookmarksScreen(
+                                                    modifier = Modifier.fillMaxSize()
+                                                )
+                                            } else {
+                                                StatisticsScreen(
+                                                    viewModel = statisticsViewModel,
+                                                    onStartupContentDrawn = startupDraw,
+                                                    onMessage = { transientMessage = it }
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -2104,8 +2118,15 @@ fun MainNavGraph(
                         )
                     }
                 } else {
-                    // M1 底栏换装：官方 MochiTabBar 搜索布局（左胶囊 主页/书架/统计 + 右独立放大镜圆钮 + TTS 附件条）。
-                    val dockTabs = remember { listOf(ShufangDockTab.HOME, ShufangDockTab.BOOKSHELF, ShufangDockTab.STATISTICS) }
+                    // M2 顶部骨架：4 Tab 官方 MochiTabBar 搜索布局（主页 / 书架 / 收藏 / 统计 + 右侧独立放大镜圆钮）。
+                    val dockTabs = remember {
+                        listOf(
+                            ShufangDockTab.HOME,
+                            ShufangDockTab.BOOKSHELF,
+                            ShufangDockTab.FAVORITES,
+                            ShufangDockTab.STATISTICS
+                        )
+                    }
                     val dockPlayer = listeningPlayer
                     val dockAccessory: (@Composable (Boolean) -> Unit)? = if (dockPlayer != null) {
                         { inline ->
@@ -2124,15 +2145,11 @@ fun MainNavGraph(
                         selected = when (selectedTab) {
                             0 -> ShufangDockTab.HOME
                             1 -> ShufangDockTab.BOOKSHELF
+                            2 -> ShufangDockTab.FAVORITES
                             else -> ShufangDockTab.STATISTICS
                         },
                         onSelect = { tab ->
-                            when (tab) {
-                                ShufangDockTab.HOME -> selectTab(0)
-                                ShufangDockTab.BOOKSHELF -> selectTab(1)
-                                ShufangDockTab.STATISTICS -> selectTab(2)
-                                ShufangDockTab.FAVORITES -> Unit
-                            }
+                            selectTab(tab.ordinal)
                         },
                         searchActive = dockSearchActive,
                         searchQuery = dockSearchQuery,
@@ -2446,6 +2463,12 @@ fun MainNavGraph(
                 }
             )
         }
+
+        // 全 App 唯一内置浏览器宿主：位于所有内容与底栏之上，跨 Tab / Activity 共用同一面板。
+        ShufangBrowserHost(
+            state = appBrowserState,
+            modifier = Modifier.fillMaxSize().zIndex(20f)
+        )
 
         }
     }

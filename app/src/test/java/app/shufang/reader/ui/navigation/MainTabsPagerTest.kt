@@ -82,9 +82,9 @@ class MainTabsPagerTest {
     private lateinit var state: PagerState
     private lateinit var backDispatcher: OnBackPressedDispatcher
     private val backEvents = mutableListOf<Int>()
-    private val compositions = IntArray(3)
-    private val placements = IntArray(3)
-    private val rowStates = arrayOfNulls<LazyListState>(3)
+    private val compositions = IntArray(mainTabRoutes.size)
+    private val placements = IntArray(mainTabRoutes.size)
+    private val rowStates = arrayOfNulls<LazyListState>(mainTabRoutes.size)
     private lateinit var selection: MainTabSelection
 
     @Composable
@@ -120,7 +120,7 @@ class MainTabsPagerTest {
 
     @Test
     fun startupCanDeferInactivePagesWithoutBlockingFirstSelection() {
-        val composed = BooleanArray(3)
+        val composed = BooleanArray(mainTabRoutes.size)
         var ready by mutableStateOf(false)
         compose.setContent {
             state = rememberPagerState(initialPage = 1) { mainTabRoutes.size }
@@ -137,12 +137,12 @@ class MainTabsPagerTest {
             }
         }
         compose.runOnIdle {
-            assertTrue(booleanArrayOf(false, true, false).contentEquals(composed))
+            assertTrue(BooleanArray(mainTabRoutes.size) { it == 1 }.contentEquals(composed))
         }
         compose.onNodeWithTag("statistics").performClick()
         compose.onNodeWithTag("page-2").assertExists()
         compose.runOnIdle {
-            assertTrue(booleanArrayOf(false, true, true).contentEquals(composed))
+            assertTrue(BooleanArray(mainTabRoutes.size) { it == 1 || it == 2 }.contentEquals(composed))
             ready = true
         }
         compose.runOnIdle { assertTrue(composed.all { it }) }
@@ -255,7 +255,7 @@ class MainTabsPagerTest {
 
     @Test
     fun tabClickKeepsRetainedPagesEntranceLayersAttachedThroughoutTheFade() {
-        val itemMotions = arrayOfNulls<MainTabItemMotion>(3)
+        val itemMotions = arrayOfNulls<MainTabItemMotion>(mainTabRoutes.size)
         compose.setContent {
             state = rememberPagerState { mainTabRoutes.size }
             selection = remember { MainTabSelection() }
@@ -414,7 +414,9 @@ class MainTabsPagerTest {
         compose.onNodeWithTag("pager").performTouchInput { swipeLeft() }
         compose.runOnIdle { assertEquals(2, state.settledPage) }
         compose.onNodeWithTag("pager").performTouchInput { swipeLeft() }
-        compose.runOnIdle { assertEquals(2, state.settledPage) }
+        compose.runOnIdle { assertEquals(mainTabRoutes.lastIndex, state.settledPage) }
+        compose.onNodeWithTag("pager").performTouchInput { swipeLeft() }
+        compose.runOnIdle { assertEquals(mainTabRoutes.lastIndex, state.settledPage) }
         compose.onNodeWithTag("tab-0").performClick()
         compose.runOnIdle { assertEquals(0, state.settledPage) }
         compose.onNodeWithTag("tab-2").performClick()

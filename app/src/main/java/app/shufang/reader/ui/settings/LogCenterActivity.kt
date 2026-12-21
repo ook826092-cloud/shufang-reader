@@ -62,7 +62,7 @@ class LogCenterActivity : ComponentActivity() {
                 .collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
             val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled
                 .collectAsState(initial = launchTheme.reduceTransparencyEnabled)
-            val shufangMode = if (isDark) ShufangThemeMode.OLED_BLACK else ShufangThemeMode.MORNING_WHITE
+            val shufangMode = if (isDark) ShufangThemeMode.OLED_BLACK else ShufangThemeMode.COOL_GRAY
             ShufangTheme(mode = shufangMode) {
                 EBookReaderTheme(
                     liquidGlassStyle = liquidGlassStyle,
@@ -71,7 +71,7 @@ class LogCenterActivity : ComponentActivity() {
                     menuAnimationStyle = app.shufang.reader.domain.model.MenuAnimationStyle.fromStoredValue(menuAnimationStyleValue),
                     darkTheme = isDark,
                     dynamicColor = resolved == "material3",
-                    appTheme = appTheme,
+                    appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
                     appAccentColor = accent,
                     liquidGlassTransparency = transparency,
                     appFontSize = appFontSize,

@@ -167,9 +167,9 @@ fun SettingsScreen(
                         .fillMaxWidth()
                         .padding(horizontal = AppSpace.page)
                         .padding(bottom = AppSpace.lg)
-                        .shadow(8.dp, AppRoundedCornerShape(AppRadius.lg), ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
                         .clip(AppRoundedCornerShape(AppRadius.lg))
-                        .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.lg))
+                        .background(AppColors.CardBg, AppRoundedCornerShape(AppRadius.lg))
+                        .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(AppRadius.lg))
                         .padding(horizontal = AppSpace.md, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -419,7 +419,10 @@ internal fun CategoryItem(
             .then(if (grouped) Modifier else Modifier.cardOutline(shape))
             .clip(shape).background(scheme.surfaceContainerHigh)
         grouped -> Modifier
-        else -> Modifier.clip(shape).lumiCardSurface(shape = shape)
+        else -> Modifier
+            .clip(shape)
+            .background(AppColors.CardBg, shape)
+            .border(0.5.dp, AppColors.Divider, shape)
     }
     Row(
         modifier = Modifier
@@ -481,7 +484,9 @@ private fun SettingsCategoryGroup(content: @Composable () -> Unit) {
             val shape = AppRoundedCornerShape(AppRadius.lg)
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = AppSpace.page)
-                    .clip(shape).lumiCardSurface(shape = shape, fallbackOutline = AppColors.Divider)
+                    .clip(shape)
+                    .background(AppColors.CardBg, shape)
+                    .border(0.5.dp, AppColors.Divider, shape)
             ) { content() }
         }
         else -> GroupedCard { content() }

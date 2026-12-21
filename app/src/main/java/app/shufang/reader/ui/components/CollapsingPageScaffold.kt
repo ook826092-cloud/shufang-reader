@@ -22,6 +22,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -106,7 +107,7 @@ internal fun CollapsingPageLargeTitle(title: String, progress: () -> Float, modi
         alpha = largeTitleAlpha(fraction)
         transformOrigin = TransformOrigin(0f, 0.5f)
     }, fontSize = AppType.Display, lineHeight = AppType.Display * 1.2f, fontWeight = FontWeight.Bold,
-        fontFamily = resolveAppFontFamily(KaiTi), color = AppColors.TextPrimary,
+        fontFamily = FontFamily.Default, color = AppColors.TextPrimary,
         maxLines = maxLines, overflow = TextOverflow.Ellipsis)
 }
 
@@ -118,7 +119,7 @@ internal fun CollapsingPageSmallTitle(title: String, progress: () -> Float, modi
         scaleY = scaleX
         alpha = smallTitleAlpha(fraction)
     }, fontSize = AppType.Section, fontWeight = FontWeight.Bold,
-        fontFamily = resolveAppFontFamily(KaiTi), color = AppColors.TextPrimary,
+        fontFamily = FontFamily.Default, color = AppColors.TextPrimary,
         maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 

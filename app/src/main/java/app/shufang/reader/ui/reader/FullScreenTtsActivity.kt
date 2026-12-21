@@ -59,7 +59,7 @@ class FullScreenTtsActivity : ComponentActivity() {
             }
             EBookReaderTheme(
                 liquidGlassSamplingQuality = glassSamplingQuality,
-                darkTheme = dark, appTheme = appTheme, eInkMode = eInk,
+                darkTheme = dark, appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme), eInkMode = eInk,
                 reduceTransparencyEnabled = reduce, motionPreference = MotionPreference.fromStoredValue(motion),
                 menuAnimationStyle = MenuAnimationStyle.fromStoredValue(menus)
             ) {

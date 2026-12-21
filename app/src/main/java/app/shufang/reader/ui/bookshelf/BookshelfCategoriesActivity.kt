@@ -163,7 +163,7 @@ class BookshelfCategoriesActivity : ComponentActivity() {
                 motionPreference = app.shufang.reader.ui.theme.MotionPreference.fromStoredValue(motion),
                 darkTheme = isDark,
                 dynamicColor = effectiveTheme == "material3",
-                appTheme = appTheme,
+                appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
                 lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.LIBRARY,
                 appAccentColor = appAccentColor,

@@ -198,43 +198,8 @@ fun lumiDawnGlass(): Boolean =
 @Composable
 fun LumiDawnBackground(modifier: Modifier = Modifier, accent: Color? = null, animated: Boolean = true) {
     val colors = lumiDawnColors()
-    if (accent == null && LocalLumiDawnBackdrop.current) return
-    if (LocalEInkMode.current) {
-        Box(modifier.fillMaxSize().background(colors.base))
-        return
-    }
-    val motion = animated && lumiDawnMotion()
-    // The phase is only read while drawing, so the drift never recomposes anything.
-    val phase: State<Float> = if (motion) {
-        rememberInfiniteTransition(label = "lumiDawn").animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(26_000, easing = LinearEasing), RepeatMode.Restart),
-            label = "lumiDawnPhase"
-        )
-    } else remember { mutableFloatStateOf(0.18f) }
-    Spacer(
-        modifier.fillMaxSize().drawWithCache {
-            val w = size.width
-            val h = size.height
-            val r = max(w, h)
-            // Gradients are built once per size; each frame only moves them.
-            val shifted = glowBrush(colors.glowShifted, r * 0.64f)
-            val main = glowBrush(colors.glow, r * 0.62f)
-            val counter = glowBrush(colors.glowCounter, r * 0.34f)
-            val highlight = glowBrush(colors.highlight, r * 0.30f)
-            val extra = accent?.let { glowBrush(it, r * 0.50f) }
-            onDrawBehind {
-                val a = phase.value * 2f * PI.toFloat()
-                drawRect(colors.base)
-                glowAt(shifted, w * (0.12f + 0.07f * sin(a)), h * (0.12f + 0.04f * cos(a)))
-                glowAt(main, w * (0.58f + 0.07f * cos(a + 1.3f)), h * (0.70f + 0.05f * sin(a + 1.3f)))
-                glowAt(counter, w * (1.0f + 0.03f * sin(a * 2f)), h * 0.98f)
-                glowAt(highlight, w * (0.46f + 0.04f * sin(a + 2.1f)), h * (0.40f + 0.03f * cos(a + 2.1f)))
-                extra?.let { glowAt(it, w * (0.88f + 0.04f * cos(a + 0.7f)), h * (0.10f + 0.03f * sin(a))) }
-            }
-        }
-    )
+    // M2-A：欢迎 / 启动流程统一冷灰白（或 OLED 纯黑）实底，移除多色径向光斑与暖色渐变。
+    Box(modifier.fillMaxSize().background(colors.base))
 }
 
 private class Glow(val brush: Brush, val radius: Float)

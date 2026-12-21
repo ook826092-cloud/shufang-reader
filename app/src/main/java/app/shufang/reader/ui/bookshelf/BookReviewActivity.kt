@@ -189,7 +189,7 @@ class BookReviewActivity : ComponentActivity() {
                 motionPreference = app.shufang.reader.ui.theme.MotionPreference.fromStoredValue(motion),
                 darkTheme = isDark,
                 dynamicColor = resolvedTheme == "material3",
-                appTheme = appTheme,
+                appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
                 lumiBackgroundScene = LumiBackgroundScene.HOME,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.LIBRARY,
                 appAccentColor = accent,

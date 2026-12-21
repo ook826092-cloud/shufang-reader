@@ -90,7 +90,7 @@ class SettingsActivity : ComponentActivity() {
                 eInkMode = eInkMode,
                 darkTheme = isDark,
                 dynamicColor = effectiveAppTheme == "material3",
-                appTheme = appTheme,
+                appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
                 appUiIconStyle = AppUiIconStyle.fromStoredValue(appUiIconStyle),
                 lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.SETTINGS,

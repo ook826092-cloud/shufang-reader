@@ -57,10 +57,10 @@ enum class ShufangDockTab(val label: String, internal val lucideIcon: String) {
     STATISTICS("统计", "chart-column")
 }
 
-/** Dock 默认几何：对照 UI_DESIGN_SPEC §1.4 / §2.2（58dp 高、每项 77dp、全胶囊）。 */
+/** Dock 默认几何：对照 UI_DESIGN_SPEC §1.4 / §2.2（58dp 高、4 Tab 每项 68dp、全胶囊）。 */
 object ShufangDockDefaults {
     val Height = 58.dp
-    val ItemWidth = 77.dp
+    val ItemWidth = 68.dp
 
     fun behavior(): MochiTabBarBehavior = MochiTabBarDefaults.behavior(
         height = Height,

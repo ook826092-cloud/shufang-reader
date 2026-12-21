@@ -812,7 +812,7 @@ private fun parseColor(hex: String): Color {
     return try {
         Color(android.graphics.Color.parseColor(resolveReaderHighlightColor(hex)))
     } catch (_: Exception) {
-        Color(0xFFE85D5D)
+        Color(0xFF007AFF)
     }
 }
 

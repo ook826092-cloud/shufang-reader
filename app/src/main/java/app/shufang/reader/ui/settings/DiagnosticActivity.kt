@@ -58,7 +58,7 @@ class DiagnosticActivity : ComponentActivity() {
                 liquidGlassSamplingQuality = liquidGlassSamplingQuality,
                 reduceTransparencyEnabled = reduceTransparencyEnabled,
                 menuAnimationStyle = app.shufang.reader.domain.model.MenuAnimationStyle.fromStoredValue(menuAnimationStyleValue),
-                darkTheme = isDark, dynamicColor = resolved == "material3", appTheme = appTheme,
+                darkTheme = isDark, dynamicColor = resolved == "material3", appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
                 appAccentColor = accent, liquidGlassTransparency = transparency,
                 appFontSize = appFontSize,
                 liquidGlassHdrHighlightEnabled = hdr, globalFontMode = fontMode,

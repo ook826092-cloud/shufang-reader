@@ -83,16 +83,7 @@ internal fun AppIconStyleOptions(
                 onSelect = onSelect,
                 modifier = Modifier.weight(1f)
             )
-            if (easterEggUnlocked) {
-                AppIconStyleOption(
-                    style = AppIconStyle.LUMI_CHAN,
-                    label = stringResource(R.string.icon_style_lumi_chan),
-                    imageRes = R.mipmap.ic_launcher_lumi_chan,
-                    selected = selected == AppIconStyle.LUMI_CHAN,
-                    onSelect = onSelect,
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            // M2-A：移除旧吉祥物「随身书房酱」图标入口，仅保留随身书房 2 与经典图标。
             AppIconStyleOption(
                 style = AppIconStyle.CLASSIC,
                 label = stringResource(R.string.icon_style_classic),

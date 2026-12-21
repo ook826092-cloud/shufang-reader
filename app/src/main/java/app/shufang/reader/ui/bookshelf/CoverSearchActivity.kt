@@ -192,7 +192,7 @@ class CoverSearchActivity : ComponentActivity() {
                 menuAnimationStyle = app.shufang.reader.domain.model.MenuAnimationStyle.fromStoredValue(menuAnimationStyleValue),
                 darkTheme = isDark,
                 dynamicColor = resolvedAppTheme == "material3",
-                appTheme = launchTheme.appTheme,
+                appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(launchTheme.appTheme),
                 eInkMode = launchTheme.eInkModeEnabled,
                 motionPreference = app.shufang.reader.ui.theme.MotionPreference.fromStoredValue(launchTheme.motionPreference),
                 lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY,

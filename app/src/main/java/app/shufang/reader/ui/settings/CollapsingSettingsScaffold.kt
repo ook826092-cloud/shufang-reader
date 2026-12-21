@@ -117,9 +117,10 @@ internal fun CollapsingSettingsScaffold(
 ) {
     val capability = LocalLiquidGlassCapability.current
     val eInkMode = LocalEInkMode.current
-    val glassBackdropEnabled = LocalAppTheme.current == "liquid_glass" && capability.supported && !eInkMode
-    val blurEnabled = progressiveBlurEnabled(capability.supported, eInkMode, LocalReduceTransparency.current)
-    val scrimEnabled = progressiveTopScrimEnabled(capability.supported, eInkMode, LocalReduceTransparency.current)
+    // M2-A：设置页统一冷灰白实底 + 实色折叠顶栏，不再使用实时折射玻璃与旧渐进模糊带。
+    val glassBackdropEnabled = false
+    val blurEnabled = false
+    val scrimEnabled = false
     val tint = AppColors.ChromeTint
     val tintAlpha = if (LocalIsDarkTheme.current) {
         PROGRESSIVE_BLUR_TINT_ALPHA_DARK
@@ -220,12 +221,22 @@ internal fun CollapsingSettingsScaffold(
             )
         }
 
-        // 前景层：返回、标题与操作永远清晰，且不参与模糊采样。
-        ProvideLiquidGlassBackdrop(topBlurBackdrop.takeIf { glassBackdropEnabled }) {
-            Row(
+        // 前景层：返回、标题与操作永远清晰。折叠后铺实色画布底，避免旧模糊带。
+        ProvideLiquidGlassBackdrop(null) {
+            Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .then(if (alignToolbarToContent) Modifier.widthIn(max = contentMaxWidth) else Modifier)
+                    .fillMaxWidth()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer { alpha = collapseProgress.value }
+                        .background(AppColors.ChromeTint)
+                )
+            Row(
+                modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .height(SettingsToolbarHeight)
@@ -233,13 +244,12 @@ internal fun CollapsingSettingsScaffold(
                     .padding(horizontal = if (alignToolbarToContent) AppSpace.lg else AppSpace.md),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                if (showBackButton) LiquidGlassIconButton(
-                    imageVector = directionalIcon(AppIcons.ArrowLeft, AppIcons.ArrowRight),
-                    contentDescription = stringResource(R.string.back),
-                    onClick = onBack,
-                    modifier = Modifier.pagePushToolbarItem(),
-                    settingsBackButton = !alignToolbarToContent
-                ) else Spacer(Modifier.size(48.dp))
+                if (showBackButton) {
+                    app.shufang.reader.ui.components.ShufangCircleBackButton(
+                        onClick = onBack,
+                        modifier = Modifier.pagePushToolbarItem()
+                    )
+                } else Spacer(Modifier.size(48.dp))
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -259,6 +269,7 @@ internal fun CollapsingSettingsScaffold(
                     // 与返回按钮等宽，保证标题在屏幕上真正居中。
                     Spacer(Modifier.size(48.dp))
                 }
+            }
             }
         }
     }

@@ -142,7 +142,7 @@ class FeedbackActivity : ComponentActivity() {
                 eInkMode = eInkMode,
                 darkTheme = isDark,
                 dynamicColor = resolvedAppTheme == "material3",
-                appTheme = appTheme,
+                appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
                 lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.SETTINGS,
                 appAccentColor = appAccentColor,
@@ -199,7 +199,8 @@ private fun FeedbackOverviewPage(onBack: () -> Unit) {
     }
 }
 
-private fun openFeedbackUrl(context: android.content.Context, url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.onFailure { Toast.makeText(context, R.string.network_error, Toast.LENGTH_LONG).show() }
+private fun openFeedbackUrl(context: android.content.Context, url: String) =
+    app.shufang.reader.util.AppBrowser.open(context, url)
 
 @Composable
 fun DiagnosticPage(
