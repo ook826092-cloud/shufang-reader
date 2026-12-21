@@ -1,4 +1,4 @@
-@file:Suppress("FunctionNaming", "LongMethod", "MagicNumber", "MaxLineLength", "CyclomaticComplexMethod", "TooManyFunctions", "UnusedParameter")
+@file:Suppress("FunctionNaming", "LongMethod", "MagicNumber", "MaxLineLength", "CyclomaticComplexMethod", "TooManyFunctions", "UnusedParameter", "ComplexCondition")
 package app.shufang.reader.ui.reader
 
 import app.shufang.reader.ui.components.AppToastBus
@@ -289,6 +289,11 @@ import app.shufang.reader.ui.components.ShufangTextField
 import androidx.compose.ui.text.font.FontFamily
 import app.shufang.reader.ui.components.LocalLiquidGlassContrastEnabled
 import app.shufang.reader.ui.components.LiquidGlassMenuItem
+import app.shufang.reader.shufang.feature.pageflip.PageFlip
+import app.shufang.reader.shufang.feature.pageflip.PageFlipEntry
+import app.shufang.reader.shufang.feature.pageflip.PageFlipGridScreen
+import app.shufang.reader.shufang.feature.pageflip.PageFlipPage
+import app.shufang.reader.ui.components.captureWindowGlassBackdrop
 import app.shufang.reader.ui.components.LiquidGlassMenuSpec
 import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
 import app.shufang.reader.ui.components.liquidGlassMenuAnchor
@@ -2488,6 +2493,8 @@ private fun ReaderScreenContent(
 
     // TOC 跳转：当 currentChapterIndex 变化且是 TOC 触发时，跳转 ReadView
     var showToc by remember { mutableStateOf(false) }
+    // Page Flip 章节缩略图网格总览（仅 EPUB / 流式分页书可由菜单打开）。
+    var showPageFlip by remember(bookId) { mutableStateOf(false) }
     var showThemeSheet by remember { mutableStateOf(false) }
     // One bottom sheet hosts purification, TOC and highlight rules; null when closed.
     var rulesSheetTab by remember(bookId) { mutableStateOf<ReaderRuleTab?>(null) }
@@ -2515,7 +2522,7 @@ private fun ReaderScreenContent(
     var requestCloseAdvanced by remember { mutableStateOf(false) }
 
     // 处理返回键：触发退出动画，而不是直接关闭
-    val isAnySheetOpen = excerptRequest != null || localDictionaryQuery != null || annotationTagState.editingTarget != null || showNotesList || showNoteInput || pendingBookmarkRemarkId != null || showToc || showThemeSheet || rulesSheetTab != null ||
+    val isAnySheetOpen = excerptRequest != null || localDictionaryQuery != null || annotationTagState.editingTarget != null || showNotesList || showNoteInput || pendingBookmarkRemarkId != null || showToc || showPageFlip || showThemeSheet || rulesSheetTab != null ||
         showAdvancedSheet || showSearch || showWebSearch || showTxtEncodingDialog || showReplaceInput
     val canShowListeningBrowsePrompt = readerActive && !isAnySheetOpen && !uiState.isMenuVisible
     val spokenTextVisible = if (manualListeningBrowse != null) ttsCurrentSentence?.let { sentence ->
@@ -3478,6 +3485,87 @@ private fun ReaderScreenContent(
             renderedNotes.map { it.id to it.updatedAt }, highlightRules,
             glassConfiguration.screenWidthDp, glassConfiguration.screenHeightDp)
     )
+
+    // ── Page Flip：EPUB / 流式分页书的章节缩略图网格（M3 第三枪接线） ──
+    val pageFlipAvailable = !isMarkdownNative &&
+        !uiState.epubComicReader &&
+        uiState.book?.format?.supportsTextReading == true &&
+        ((isBookLayout && !isBookLayoutContinuousScroll) ||
+            (uiState.useNewEngine && !isContinuousScrollMode && !isBookLayout))
+    val pageFlipViewportWidthPx = with(density) { viewport.width.roundToPx() }
+    val pageFlipViewportHeightPx = with(density) { viewport.height.roundToPx() }
+    val pageFlipSpec = remember(
+        uiState.fontSize, uiState.lineHeight, uiState.letterSpacing, uiState.fontType,
+        uiState.customFontPath, effectiveReaderTheme, nightDisplay,
+        pageFlipViewportWidthPx, pageFlipViewportHeightPx
+    ) {
+        readerPageFlipSpec(
+            fontSizeSp = uiState.fontSize,
+            lineHeightMultiplier = uiState.lineHeight,
+            letterSpacingSp = uiState.letterSpacing,
+            fontType = uiState.fontType,
+            customFontPath = uiState.customFontPath,
+            themeKey = effectiveReaderTheme,
+            nightDisplay = nightDisplay,
+            viewportWidthPx = pageFlipViewportWidthPx,
+            viewportHeightPx = pageFlipViewportHeightPx
+        )
+    }
+    val pageFlipKey = remember(bookId, pageFlipSpec) { readerPageFlipKey(bookId, pageFlipSpec) }
+    val pageFlipBookPages = if (isBookLayout || isMarkdownNative) rendererBookPages else nativeBookPages
+    val pageFlipGlobalIndex = readerPageFlipIndex(
+        pageFlipBookPages, uiState.currentChapterIndex, uiState.currentPageIndex, uiState.globalPageIndex
+    )
+    val pageFlipTotalPages = readerPageFlipTotalPages(pageFlipBookPages)
+    var pageFlipEntries by remember(bookId) { mutableStateOf<List<PageFlipEntry>>(emptyList()) }
+    LaunchedEffect(showPageFlip, pageFlipKey) {
+        if (showPageFlip) {
+            pageFlipEntries = withContext(Dispatchers.IO) {
+                PageFlip.repository(context).entries(pageFlipKey)
+            }
+        }
+    }
+    LaunchedEffect(
+        pageFlipAvailable, pageFlipKey, readerActive,
+        uiState.currentChapterIndex, uiState.currentPageIndex, pageFlipGlobalIndex,
+        uiState.pageReady, uiState.isLoading, uiState.isMenuVisible, isAnySheetOpen,
+        epubNavigationRequest != null, finishPageVisible, selectionState != null
+    ) {
+        val pageFlipBlocked = !pageFlipAvailable || !readerActive || !uiState.pageReady || uiState.isLoading ||
+            uiState.isMenuVisible || isAnySheetOpen || epubNavigationRequest != null ||
+            finishPageVisible || selectionState != null
+        if (pageFlipBlocked) return@LaunchedEffect
+        val chapterIndex = uiState.currentChapterIndex
+        val pageInChapter = uiState.currentPageIndex
+        val charOffset = if (isBookLayout) {
+            readerLocatorCharacter(uiState.epubLocatorJson) ?: 0
+        } else {
+            readViewRef.value?.getCurrentPageStartCharacterOffset() ?: 0
+        }
+        val page = PageFlipPage(
+            pageIndex = pageFlipGlobalIndex,
+            chapterTitle = uiState.chapterTitles.getOrNull(chapterIndex)?.trim().orEmpty(),
+            locator = readerPageFlipLocator(chapterIndex, pageInChapter),
+            charOffset = charOffset,
+            totalPages = pageFlipTotalPages.takeIf { it > 0 }
+        )
+        // 等翻页停稳后借唯一页面视图拍一帧；绝不新挂 WebView。
+        withFrameNanos { }
+        delay(160L)
+        val quality = app.shufang.reader.domain.model.LiquidGlassSamplingQuality.BALANCED
+        val frame = nativeGlassProvider?.invoke(quality) ?: captureWindowGlassBackdrop(glassView, quality)
+        val thumbnail = frame?.bitmapOrNull()
+        frame?.close()
+        if (thumbnail != null) {
+            PageFlip.repository(context).onPageSettled(
+                key = pageFlipKey,
+                page = page,
+                capture = PageFlipFixedThumbnailProvider(thumbnail)
+            )
+        } else {
+            PageFlip.repository(context).onPageSettled(pageFlipKey, page)
+        }
+    }
     LaunchedEffect(bookId, uiState.currentChapterIndex, uiState.contentRevision, uiState.renderMode,
         uiState.pageReady, readerActive, firstContentReported, backgroundPreparationEnabled) {
         if (readerActive && firstContentReported && backgroundPreparationEnabled && uiState.pageReady &&
@@ -5540,6 +5628,9 @@ private fun ReaderScreenContent(
                     add(LiquidGlassMenuItem(stringResource(R.string.reader_toc), AppIcons.ListBullets) {
                         viewModel.hideMenu(); showToc = true
                     })
+                    if (pageFlipAvailable) add(LiquidGlassMenuItem(stringResource(R.string.page_flip_title), AppIcons.SquaresFour) {
+                        viewModel.hideMenu(); showPageFlip = true
+                    })
                     add(LiquidGlassMenuItem(stringResource(R.string.reader_notes), AppIcons.Bookmark.filled) {
                         viewModel.hideMenu(); showNotesList = true
                     })
@@ -6099,6 +6190,34 @@ private fun ReaderScreenContent(
             }
 
             readerCatalogSheet()
+            if (showPageFlip && pageFlipAvailable) {
+                PageFlipGridScreen(
+                    entries = pageFlipEntries,
+                    currentPageIndex = pageFlipGlobalIndex,
+                    totalPages = pageFlipTotalPages,
+                    onSelectPage = { entry ->
+                        val target = readerPageFlipTarget(entry.locator)
+                        showPageFlip = false
+                        if (target != null) {
+                            if (isBookLayout) {
+                                epubSearchRequest = null
+                                epubLocatorRequest = null
+                                epubPageRequest = null
+                                navigateEpub(
+                                    EpubNavigationOrigin.TOC,
+                                    target.chapterIndex,
+                                    EpubNavigationDestination.Page(target.pageIndex),
+                                    true
+                                )
+                            } else {
+                                beginManualReaderNavigation()
+                                readViewRef.value?.jumpToChapter(target.chapterIndex, target.pageIndex)
+                            }
+                        }
+                    },
+                    onDismiss = { showPageFlip = false }
+                )
+            }
             readerThemeSheet()
             readerRulesSheet()
             readerSearchSheets()

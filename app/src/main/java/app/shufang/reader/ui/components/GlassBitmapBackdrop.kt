@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.layout.LayoutCoordinates
@@ -56,6 +57,9 @@ internal class GlassBitmapBackdrop(
         // the pixels; Bitmap.recycle() here can invalidate an outgoing glass animation.
         pixels = null
     }
+
+    /** Borrows the captured frame (for example a Page Flip thumbnail); null once closed. */
+    internal fun bitmapOrNull(): Bitmap? = pixels?.asAndroidBitmap()
 }
 
 internal fun glassSnapshotOffset(source: Offset, surface: Offset): IntOffset =

@@ -31,6 +31,8 @@ interface BookRepository {
     suspend fun setBooksArchived(bookIds: Collection<String>, archived: Boolean)
     /** Changes only the manual read flag; progress and locator stay untouched. */
     suspend fun setManuallyMarkedRead(bookId: String, read: Boolean)
+    /** Adds a book to the to-read list or removes it; metadata timestamp travels with sync. */
+    suspend fun setWantToRead(bookId: String, wantToRead: Boolean)
     suspend fun deleteBook(book: Book)
     suspend fun markBookCloudOnly(bookId: String)
     suspend fun markBookDownloaded(bookId: String, filePath: String)
