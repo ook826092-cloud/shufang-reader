@@ -93,6 +93,9 @@ import app.shufang.reader.util.TimeUtils
 import app.shufang.reader.util.cache.ReaderCacheStore
 import app.shufang.reader.util.performance.ReaderOpenPerformance
 import app.shufang.reader.util.performance.ReaderOpenStage
+import app.shufang.reader.shufang.feature.diagnostics.perf.PerfBookOpenTracker
+import app.shufang.reader.shufang.feature.diagnostics.perf.ShufangPerfMonitor
+import app.shufang.reader.shufang.feature.diagnostics.perf.WebViewState
 import app.shufang.reader.util.parser.BookParser
 import app.shufang.reader.util.parser.epubParserOrNull
 import app.shufang.reader.util.parser.BookParserFactory
@@ -1037,6 +1040,7 @@ class ReaderViewModel @Inject constructor(
     @Volatile
     private var largeTxtFastRanges: List<Pair<Long, Long>?> = emptyList()
     private val firstChapterDecodeTraced = AtomicBoolean(false)
+    private val perfBookOpen = PerfBookOpenTracker({ ShufangPerfMonitor.peek()?.monitor })
     private var renderSession: BookRenderSession? = null
     private val readerCacheStore = ReaderCacheStore.get(context)
     private var nativePageIndexCache: ReaderPageIndexCache? = null
@@ -4332,6 +4336,7 @@ class ReaderViewModel @Inject constructor(
         parser = null
         largeTxtFastRanges = emptyList()
         firstChapterDecodeTraced.set(false)
+        perfBookOpen.cancel()
         preloadCache.clear()
         pageLayoutEngine.invalidateAll()
     }
@@ -4417,6 +4422,7 @@ class ReaderViewModel @Inject constructor(
             largeTxtIndexJob = null
             try {
                 if (book != null) {
+                    perfBookOpen.begin(format = book.format, bookId = book.id)
                     if (book.format == BookFormat.MARKDOWN && !isCacheRecovery && book.sourceUri != null) {
                         try {
                             val changed = withContext(Dispatchers.IO) {
@@ -4440,6 +4446,8 @@ class ReaderViewModel @Inject constructor(
                             else -> "file_path"
                         }
                     }
+                    perfBookOpen.updateFileSize(fileSizeBytes ?: 0L)
+                    perfBookOpen.markDiskReadDone()
                     ReaderOpenPerformance.updateState(
                         bookId = bookId,
                         phase = "book_record_ready",
@@ -4466,6 +4474,7 @@ class ReaderViewModel @Inject constructor(
                             result = "missing"
                         )
                         ReaderOpenPerformance.cancel(bookId, "book_source_missing")
+                        perfBookOpen.cancel()
                         return
                     }
                     val activeParser = ReaderOpenPerformance.traceStage(
@@ -4484,6 +4493,7 @@ class ReaderViewModel @Inject constructor(
                     else EpubRenderMode.READER_LAYOUT
                     val opensInWebView = supportsBookLayout && renderMode == EpubRenderMode.BOOK_LAYOUT &&
                         book.format != BookFormat.MARKDOWN && !preferences.epubComicReader
+                    perfBookOpen.updateWebViewState(if (opensInWebView) WebViewState.COLD else WebViewState.NONE)
                     if (opensInWebView) EpubWebViewStartup.prepare(context)
                     val showEpubLayoutHint = ReaderFirstOpenHintPolicy.shouldShow(
                         isSupportedFormat = isEpub && renderMode == EpubRenderMode.READER_LAYOUT,
@@ -4610,6 +4620,10 @@ class ReaderViewModel @Inject constructor(
                         }
                     }
 
+                    if (perfBookOpen.isActive) {
+                        perfBookOpen.updateWordCount(content.chapters.sumOf { it.content.length.toLong() })
+                    }
+                    perfBookOpen.markParseDone()
                     // 解析出更准确的作者时，静默回填数据库并用新值更新 UI
                     val parsedAuthor = content.author.usableBookAuthor()
                     var displayBook = if (activeParser is app.shufang.reader.util.parser.MarkdownParser) {
@@ -4880,6 +4894,7 @@ class ReaderViewModel @Inject constructor(
                         }
                     }
                     observedCacheGeneration = generationAtLoadStart
+                    perfBookOpen.markHydrateDone()
                     if (isCacheRecovery) {
                         DiagnosticLoggerRegistry.logger?.log(
                             category = "reader",
@@ -4900,6 +4915,7 @@ class ReaderViewModel @Inject constructor(
                         result = "missing_record"
                     )
                     ReaderOpenPerformance.cancel(bookId, "book_not_found")
+                    perfBookOpen.cancel()
                 }
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
@@ -4927,7 +4943,13 @@ class ReaderViewModel @Inject constructor(
                     result = "failed"
                 )
                 ReaderOpenPerformance.cancel(bookId, "load_failed")
+                perfBookOpen.cancel()
             }
+    }
+
+    /** 首屏内容真正绘制后由阅读器路由回调，完成开书性能打点（首屏可见耗时）。 */
+    internal fun onReaderFirstContentDrawn() {
+        perfBookOpen.finishOnFirstVisible()
     }
 
     /**
@@ -6027,7 +6049,8 @@ class ReaderViewModel @Inject constructor(
             }
             else activeParser?.getChapterContent(index)
         } catch (_: Exception) { null }
-        val raw = if (firstChapterDecodeTraced.compareAndSet(false, true)) {
+        val firstChapterDecode = firstChapterDecodeTraced.compareAndSet(false, true)
+        val raw = if (firstChapterDecode) {
             ReaderOpenPerformance.traceStage(bookId, ReaderOpenStage.FIRST_CHAPTER_DECODE) {
                 decode()
             }
@@ -6038,6 +6061,9 @@ class ReaderViewModel @Inject constructor(
         // persistent cache because it also knows whether the current request reused source HTML.
         if (firstChapterDecodeTraced.get() && activeParser.epubParserOrNull != null) {
             activeParser.epubParserOrNull!!.consumeLastPersistedChapterCacheHit()?.let { hit ->
+                if (firstChapterDecode) {
+                    perfBookOpen.updateWebViewState(if (hit) WebViewState.HOT else WebViewState.COLD)
+                }
                 ReaderOpenPerformance.recordDiagnosticEvent(
                     bookId = bookId,
                     event = if (hit) "chapter_cache_hit" else "chapter_cache_miss",

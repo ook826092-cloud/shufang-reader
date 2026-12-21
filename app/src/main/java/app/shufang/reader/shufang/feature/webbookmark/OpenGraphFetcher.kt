@@ -42,6 +42,7 @@ import app.shufang.reader.shufang.net.SsrfBlockReason
 import app.shufang.reader.shufang.net.SsrfBlockedHostException
 import app.shufang.reader.shufang.net.SsrfGuard
 import app.shufang.reader.shufang.net.SsrfUrlSafetyResult
+import app.shufang.reader.shufang.net.ShufangUserAgent
 
 /** 限流读取到的响应体。 */
 internal data class LimitedBody(val bytes: ByteArray, val truncated: Boolean)
@@ -400,7 +401,7 @@ class OpenGraphFetcher(
             }
             val request = Request.Builder()
                 .url(currentUrl)
-                .header("User-Agent", USER_AGENT)
+                .header("User-Agent", ShufangUserAgent.current("WebBookmarkFetcher"))
                 .header("Accept", "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5")
                 .header("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.6")
                 // 不手动设置 Accept-Encoding：由 OkHttp 透明处理 gzip，128 KB 上限按解压后的字节计。
@@ -628,7 +629,6 @@ class OpenGraphFetcher(
     }
 
     private companion object {
-        const val USER_AGENT = "Mozilla/5.0 (Linux; Android 15) ShufangReader/0.1 WebBookmarkFetcher"
         val REDIRECT_STATUS_CODES = setOf(301, 302, 303, 307, 308)
     }
 }

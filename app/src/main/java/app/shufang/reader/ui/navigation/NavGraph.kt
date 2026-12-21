@@ -291,6 +291,7 @@ private fun ReaderRouter(
             if (activeReader.value) {
                 firstContentDrawn = true
                 firstContentPending = false
+                viewModel.onReaderFirstContentDrawn()
                 latestFirstContentCallback.value()
                 if (latestConsumeOpeningMenuTap.value()) viewModel.showMenu()
             } else {
@@ -302,6 +303,7 @@ private fun ReaderRouter(
         if (readerActive && firstContentPending && !firstContentDrawn) {
             firstContentDrawn = true
             firstContentPending = false
+            viewModel.onReaderFirstContentDrawn()
             latestFirstContentCallback.value()
             if (latestConsumeOpeningMenuTap.value()) viewModel.showMenu()
         }

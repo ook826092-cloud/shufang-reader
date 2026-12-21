@@ -15,6 +15,7 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import app.shufang.reader.shufang.net.ShufangUserAgent
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /** 网页剪藏模块统一上限与超时（与 plan.md 安全底线一一对应）。 */
@@ -70,9 +71,9 @@ object WebClipLimits {
     /** 单篇文章离线图片总预算：12 MB。 */
     const val MAX_TOTAL_IMAGE_BYTES: Int = 12 * 1024 * 1024
 
-    /** 抓网页 / 下载离线图片时使用的 User-Agent。 */
-    const val USER_AGENT: String =
-        "Mozilla/5.0 (Linux; Android 15) ShufangReader/0.1 WebClipper"
+    /** 抓网页 / 下载离线图片时使用的 User-Agent（Android / App 版本动态拼装）。 */
+    val USER_AGENT: String
+        get() = ShufangUserAgent.current("WebClipper")
 }
 
 /** 剪藏失败的结构化原因：界面据此显示明确文案，不出现「加载失败」这种敷衍提示。 */
