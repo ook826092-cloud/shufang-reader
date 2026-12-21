@@ -261,6 +261,8 @@ img, svg { max-width: 100%; }
   line-height: 1.42;
   letter-spacing: .015em;
   overflow-wrap: anywhere;
+  word-break: break-word;
+  word-wrap: break-word;
 }
 .sf-flow h1 {
   position: relative;
@@ -305,6 +307,8 @@ img, svg { max-width: 100%; }
   text-align: justify;
   text-justify: inter-ideograph;
   overflow-wrap: anywhere;
+  word-break: break-word;
+  word-wrap: break-word;
   hanging-punctuation: allow-end;
 }
 /* 含链接或行内公式的段落取消两端对齐，避免字间被强行拉宽。 */
@@ -314,11 +318,18 @@ img, svg { max-width: 100%; }
   text-align: left;
   text-justify: auto;
 }
+/* 含超长无空格路径 / URL 的段落（enhanceTree 标记 .sf-long-token）同样取消两端对齐，
+   避免整条长路径被推到下一行后，上一行只剩几个汉字被拉成巨宽间距。 */
+.sf-flow p.sf-long-token,
+.sf-flow li.sf-long-token {
+  text-align: left;
+  text-justify: auto;
+}
 .sf-flow ul, .sf-flow ol {
   margin: .55em 0 1.15em;
   padding-left: 1.55em;
 }
-.sf-flow li { margin: .32em 0; text-indent: 0; overflow-wrap: anywhere; }
+.sf-flow li { margin: .32em 0; text-indent: 0; overflow-wrap: anywhere; word-break: break-word; word-wrap: break-word; }
 .sf-flow li > p { text-indent: 0; margin: .35em 0; }
 .sf-flow li::marker { color: var(--sf-muted); }
 .sf-flow strong { font-weight: 700; color: var(--sf-ink); }

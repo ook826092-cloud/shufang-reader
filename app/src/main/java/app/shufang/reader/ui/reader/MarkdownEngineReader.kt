@@ -60,6 +60,7 @@ import app.shufang.reader.shufang.net.SsrfGuard
 import app.shufang.reader.shufang.net.SsrfUrlSafetyResult
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.util.epub.BookRenderSession
+import app.shufang.reader.util.markdown.MarkdownEngineAssetPathHandler
 import app.shufang.reader.util.markdown.MarkdownEnginePolicy
 import app.shufang.reader.util.markdown.MarkdownSnapshotStore
 import app.shufang.reader.util.markdown.MarkdownTaskStateStore
@@ -240,7 +241,7 @@ internal fun buildMarkdownEngineAssetLoader(
 ): WebViewAssetLoader = WebViewAssetLoader.Builder()
     .setDomain(BookRenderSession.ASSET_DOMAIN)
     .addPathHandler("/assets/md_engine/assets/", SnapshotAssetsPathHandler(assetsDirectory))
-    .addPathHandler("/assets/md_engine/", WebViewAssetLoader.AssetsPathHandler(context))
+    .addPathHandler("/assets/md_engine/", MarkdownEngineAssetPathHandler(context))
     .addPathHandler("/md-document/", MarkdownDocumentPathHandler(documentFile))
     .build()
 
@@ -491,7 +492,8 @@ window.ShufangBridge = {
   onCopyText: function (p) { window.MarkdownNativeBridge.emit('onCopyText', JSON.stringify(p || {})); },
   onTaskToggle: function (p) { window.MarkdownNativeBridge.emit('onTaskToggle', JSON.stringify(p || {})); },
   onRequestExternalImages: function (p) { window.MarkdownNativeBridge.emit('onRequestExternalImages', JSON.stringify(p || {})); },
-  onExternalSvgRequest: function (p) { window.MarkdownNativeBridge.emit('onExternalSvgRequest', JSON.stringify(p || {})); }
+  onExternalSvgRequest: function (p) { window.MarkdownNativeBridge.emit('onExternalSvgRequest', JSON.stringify(p || {})); },
+  onError: function (p) { window.MarkdownNativeBridge.emit('onError', JSON.stringify(p || {})); }
 };
 true;
 """.trimIndent()
@@ -633,6 +635,16 @@ internal fun MarkdownEngineReader(
                                     }
                                 }
                             }
+                            "onError" -> {
+                                val detail = payload.optString("message").ifBlank { "md-engine 渲染失败" }
+                                val stage = payload.optString("stage")
+                                val message = if (stage.isBlank()) {
+                                    "md-engine 失败：$detail"
+                                } else {
+                                    "md-engine 失败（$stage）：$detail"
+                                }
+                                callbacksState.value.onError(message)
+                            }
                         }
                     }
                 },
@@ -664,7 +676,17 @@ internal fun MarkdownEngineReader(
                     pageFinished = true
                     view.evaluateJavascript(BRIDGE_SHIM_JS, null)
                     controller.markPageLoaded()
-                    controller.openDocument(openPayload())
+                    // 延迟脚本（marked / purify / katex / md-engine）若有任一 404，__shufangMd 不会挂载；
+                    // 主动探一次并把具体原因交给 onError → LogCenter，而不是静默白屏或莫名回退。
+                    view.evaluateJavascript(
+                        "(typeof window.__shufangMd === 'object' && typeof window.ShufangMd === 'object') ? 'ok' : 'missing'"
+                    ) { result ->
+                        if (result != null && !result.contains("ok")) {
+                            callbacksState.value.onError("md-engine 脚本未就绪：离线内核或 vendor 资源加载失败")
+                        } else {
+                            controller.openDocument(openPayload())
+                        }
+                    }
                 }
 
                 override fun onReceivedError(
@@ -673,12 +695,28 @@ internal fun MarkdownEngineReader(
                     error: android.webkit.WebResourceError
                 ) {
                     if (request.isForMainFrame) {
-                        callbacksState.value.onError(error.description?.toString() ?: "WebView 加载失败")
+                        val description = error.description?.toString().orEmpty().ifBlank { "未知错误" }
+                        callbacksState.value.onError(
+                            "主框架加载失败（${error.errorCode}）：$description @ ${request.url}"
+                        )
+                    }
+                }
+
+                override fun onReceivedHttpError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    errorResponse: WebResourceResponse
+                ) {
+                    if (request.isForMainFrame) {
+                        val reason = errorResponse.reasonPhrase.orEmpty().ifBlank { "HTTP 错误" }
+                        callbacksState.value.onError(
+                            "主框架 HTTP ${errorResponse.statusCode}：$reason @ ${request.url}"
+                        )
                     }
                 }
 
                 override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
-                    callbacksState.value.onError("WebView 渲染进程已退出")
+                    callbacksState.value.onError("WebView 渲染进程已退出（didCrash=${detail.didCrash()}）")
                     return true
                 }
             }

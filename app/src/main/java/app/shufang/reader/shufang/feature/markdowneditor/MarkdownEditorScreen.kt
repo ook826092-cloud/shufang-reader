@@ -686,7 +686,8 @@ private fun EditorBody(
                     color = AppColors.TextSecondary,
                     fontSize = 17.sp,
                     lineHeight = 28.sp,
-                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp)
+                    // 与下方 BasicTextField 的 vertical = 8.dp 完全一致，光标与提示字/首行基线严丝合缝。
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp)
                 )
             }
             BasicTextField(

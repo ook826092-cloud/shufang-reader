@@ -1430,6 +1430,13 @@
         if (p.parentNode) p.parentNode.removeChild(p);
       }
     });
+
+    // 10) 超长无空格路径 / URL → 取消两端对齐，避免前一行只剩几个汉字被拉成巨宽间距
+    var longToken = /[^\s\u3000-\u303F\u4E00-\u9FFF\uFF00-\uFFEF]{24,}/;
+    toArray(root.querySelectorAll('p, li')).forEach(function (el) {
+      if (el.closest('.sf-code, .sf-diagram, .sf-math-block, .sf-callout, .sf-table-wrap, pre')) return;
+      if (longToken.test(el.textContent || '')) el.classList.add('sf-long-token');
+    });
   }
 
   function parseMarkdownToRoot(md, opts) {
@@ -2790,8 +2797,18 @@
     } catch (e) { payload = {}; }
     switch (method) {
       case 'open':
-        if (payload.url && !payload.markdown && !payload.text) return openUrl(payload.url, payload);
-        return open(payload.markdown != null ? payload.markdown : (payload.text != null ? payload.text : ''), payload);
+        try {
+          if (payload.url && !payload.markdown && !payload.text) {
+            return openUrl(payload.url, payload).catch(function (e) {
+              bridgeEmit('onError', { stage: 'open', message: String(e && e.message ? e.message : e) });
+              return null;
+            });
+          }
+          return open(payload.markdown != null ? payload.markdown : (payload.text != null ? payload.text : ''), payload);
+        } catch (e) {
+          bridgeEmit('onError', { stage: 'open', message: String(e && e.message ? e.message : e) });
+          return null;
+        }
       case 'applyStyle': return applyStyle(payload);
       case 'setTheme': return setTheme(payload.theme || payload);
       case 'goTo': return goTo(payload.locator || payload);
