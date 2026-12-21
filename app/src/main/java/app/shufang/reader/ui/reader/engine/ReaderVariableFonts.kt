@@ -1,5 +1,6 @@
 package app.shufang.reader.ui.reader.engine
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Typeface
 import android.graphics.fonts.Font
@@ -69,6 +70,7 @@ internal fun readerVariableWeightRange(context: Context, fontType: String,
     val file = customFontPath?.let(::File)
     val key = "$fontType:${file?.absolutePath}:${file?.length()}:${file?.lastModified()}"
     synchronized(axisCache) { axisCache.get(key)?.let { return it.range } }
+    @SuppressLint("ResourceType") // res/font TTF 需要用 openRawResource 读取原始字节解析可变字重轴
     val range = runCatching {
     when {
         fontType == "serif" -> context.resources.openRawResource(R.font.source_serif4_regular).use {

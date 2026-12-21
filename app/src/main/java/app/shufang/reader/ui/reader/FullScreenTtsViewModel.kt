@@ -137,6 +137,5 @@ class FullScreenTtsViewModel @Inject constructor(
     }
     override fun onCleared() {
         controller.setFullscreenVisible(sessionId, false)
-        super.onCleared()
     }
 }

@@ -212,7 +212,8 @@ fun DictionarySourceDialog(descriptors: List<DictionaryDescriptor>, repository: 
     backdrop: Backdrop? = null, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val dialogHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).dp.coerceAtMost(420.dp)
-    val available = repository.state.value.items.map { it.descriptor }
+    val repositoryState by repository.state.collectAsState()
+    val available = repositoryState.items.map { it.descriptor }
     val listed = (if (descriptors.isEmpty()) available else descriptors).distinctBy { it.id }
     var licenses by remember(listed.map { it.id }) { mutableStateOf<Map<String, String>>(emptyMap()) }
     LaunchedEffect(listed.map { it.id }) {

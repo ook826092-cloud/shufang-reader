@@ -289,7 +289,7 @@ class DictionaryRepository @Inject constructor(
             if (index >= 0 && target in ordered.indices) {
                 val old = installed.toMap()
                 java.util.Collections.swap(ordered, index, target)
-                ordered.forEachIndexed { i, it -> installed[it.descriptor.id] = it.copy(order = i) }
+                ordered.forEachIndexed { order, entry -> installed[entry.descriptor.id] = entry.copy(order = order) }
                 try { persist() } catch (error: Exception) { installed.clear(); installed.putAll(old); throw error }
                 publish()
             }

@@ -84,22 +84,12 @@
 真机运行**不需要**加 `androidx.benchmark.suppressErrors=EMULATOR`；该参数只在模拟器上使用。
 结果报告位于 `benchmark/build/reports/androidTests/connected/` 与 `benchmark/build/outputs/connected_android_test_additional_output/`。
 
-### 4.2 GitHub Actions 模拟器基准（`.github/workflows/macrobenchmark.yml`）
+### 4.2 GitHub Actions 云端模拟器基准（已取消并删除）
 
-- **仅手动触发**：`workflow_dispatch`，绝不挂 `pull_request` / `push`，不拖慢日常 PR；合入默认分支后
-  在 GitHub Actions 页面（或 `gh workflow run macrobenchmark.yml -f api_level=35`）触发。
-- **输入参数**：
-  - `api_level`：模拟器 API 级别（`34` / `35` / `36`，默认 `35`）；
-  - `test_class`：要跑的测试类/方法，默认 `app.shufang.reader.benchmark.ReaderMacrobenchmark`，留空跑全部。
-- **实现**：KVM 硬件加速 + `reactivecircus/android-emulator-runner@v2`（`pixel_6` / `x86_64` / `google_apis` /
-  4 GB RAM / 关闭动画），脚本内执行 `:benchmark:connectedBenchmarkAndroidTest`，并显式传入
-  `androidx.benchmark.suppressErrors=EMULATOR`（模拟器数据只用于回归趋势参考，**不代表真机**）；结果与报告作为
-  artifact `macrobenchmark-results-api<API>` 上传。
+- 原 `.github/workflows/macrobenchmark.yml` 云端模拟器配置已随 M2.5 清理删除，基准只在小米真机上按 4.1 执行。
 
-### 4.3 `benchmark/` 模块现状备注（本 PR 未改动）
+### 4.3 `benchmark/` 模块现状备注
 
-- 模块为 `com.android.test`（`targetProjectPath = ":app"`、self-instrumenting、`baselineProfile { useConnectedDevices = true }`），
-  依赖 `benchmark-macro-junit4:1.4.1` + `uiautomator:2.3.0`。
-- 静态审阅发现两处待后续清理（不影响本 PR 门禁，避免与并行 PR #20 冲突故未改）：
-  - `BaselineProfileGenerator.kt` 仍用 `By.textStartsWith("Lumi ")` 查找内置引导书，`BenchmarkBooks.kt` 的 fixture 名仍带 `lumi_*` / `Lumi EPUB` 旧品牌残留，且该选择器在改名后可能匹配不到；
-  - 真机 / 模拟器实际可跑性尚未在本 PR 验证（本机无 Android 设备），需在真机上首次执行上面的命令确认。
+- 模块为 `com.android.test`（`targetProjectPath = ":app"`、self-instrumenting、`baselineProfile { useConnectedDevices = true }`），依赖 `benchmark-macro-junit4:1.5.0` + `uiautomator:2.4.1`。
+- `BaselineProfileGenerator.kt` 与 `BenchmarkBooks.kt` 已全部改为 `Shufang` 命名（旧 `Lumi` fixture 已清零），留待 M5 在小米真机上重刷 Baseline Profile。
+- 云端模拟器配置已删除；真机实际可跑性仍以小米真机首次执行结果为准。

@@ -1,8 +1,6 @@
 package app.shufang.reader.ui.components
 
 import android.graphics.RuntimeShader
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -228,7 +226,6 @@ private fun edgePatches(outline: Outline, color: Color, alpha: (Float, Float) ->
     return patches
 }
 
-@RequiresApi(33)
 private fun createControlEdgeShader(
     rect: RoundRect,
     palette: ControlEdgePalette,

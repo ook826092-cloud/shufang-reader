@@ -148,7 +148,9 @@ internal fun applyReaderPageBottomAlignment(
     var best: Map<Int, Int>? = null
     var bestGap = slack
     val tried = HashSet<Int>()
-    for (attempt in 0 until 5) {
+    var attempts = 0
+    while (attempts < 5) {
+        attempts++
         if (budget <= 0 || !tried.add(budget)) break
         val extras = distribute(budget)
         val span = ReaderPageBottomAlignSpan(extras)

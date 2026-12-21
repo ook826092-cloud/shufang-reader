@@ -45,7 +45,6 @@ class TtsForegroundService : Service() {
         const val ACTION_STOP = "app.shufang.reader.tts.STOP"
         const val ACTION_UNLOCK_FLOATING = "app.shufang.reader.tts.UNLOCK_FLOATING"
         private const val EXTRA_BOOK_TITLE = "book_title"
-        private const val TAG = "TtsForegroundService"
 
         fun startIntent(context: Context, bookTitle: String): Intent {
             return Intent(context, TtsForegroundService::class.java)

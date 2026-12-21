@@ -80,8 +80,4 @@ internal object EpubTextSearch {
         return output.toByteArray()
     }
 
-    private data class NormalizedText(
-        val text: String,
-        val sourceOffsets: IntArray
-    )
 }

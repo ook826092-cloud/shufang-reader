@@ -14,10 +14,8 @@ import org.json.JSONObject
 import java.io.File
 import java.io.FileInputStream
 import java.io.FileOutputStream
-import java.io.InputStreamReader
 import java.io.RandomAccessFile
 import java.nio.CharBuffer
-import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
 import java.nio.charset.CodingErrorAction
 import java.nio.file.Files
@@ -2115,49 +2113,6 @@ class TxtParser(private val context: Context? = null) : BookParser {
         return ByteArray(encoded.remaining()).also(encoded::get)
     }
 
-    private fun replaceDocumentRangeInPlace(
-        file: File,
-        entry: TxtChapterEntry,
-        replacement: ByteArray,
-        buffer: ByteArray
-    ) {
-        RandomAccessFile(file, "rw").use { raf ->
-            val originalLength = raf.length()
-            val oldLength = entry.endByte - entry.startByte
-            val delta = replacement.size.toLong() - oldLength
-
-            if (delta > 0L) {
-                raf.setLength(originalLength + delta)
-                var readEnd = originalLength
-                while (readEnd > entry.endByte) {
-                    val count = minOf(buffer.size.toLong(), readEnd - entry.endByte).toInt()
-                    val readStart = readEnd - count
-                    raf.seek(readStart)
-                    raf.readFully(buffer, 0, count)
-                    raf.seek(readStart + delta)
-                    raf.write(buffer, 0, count)
-                    readEnd = readStart
-                }
-            } else if (delta < 0L) {
-                var readPosition = entry.endByte
-                var writePosition = entry.startByte + replacement.size
-                while (readPosition < originalLength) {
-                    val count = minOf(buffer.size.toLong(), originalLength - readPosition).toInt()
-                    raf.seek(readPosition)
-                    raf.readFully(buffer, 0, count)
-                    raf.seek(writePosition)
-                    raf.write(buffer, 0, count)
-                    readPosition += count
-                    writePosition += count
-                }
-                raf.setLength(originalLength + delta)
-            }
-
-            raf.seek(entry.startByte)
-            raf.write(replacement)
-            raf.fd.sync()
-        }
-    }
 
     override fun close() {
         synchronized(parserStateLock) {

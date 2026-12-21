@@ -70,10 +70,8 @@ import app.shufang.reader.ui.components.progressiveTopScrimEnabled
 import app.shufang.reader.ui.components.quantizeBlurStrength
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
-import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.Backdrop
@@ -115,8 +113,6 @@ internal fun CollapsingSettingsScaffold(
     contentMaxWidth: Dp = 840.dp,
     content: @Composable () -> Unit = {}
 ) {
-    val capability = LocalLiquidGlassCapability.current
-    val eInkMode = LocalEInkMode.current
     // M2-A：设置页统一冷灰白实底 + 实色折叠顶栏，不再使用实时折射玻璃与旧渐进模糊带。
     val glassBackdropEnabled = false
     val blurEnabled = false

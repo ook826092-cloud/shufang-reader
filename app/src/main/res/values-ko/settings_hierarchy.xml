@@ -11,7 +11,6 @@
     <string name="settings_section_startup_bookshelf">시작 및 책장</string>
     <string name="settings_section_display_adaptation">화면 설정</string>
     <string name="settings_section_more_visual">시각 효과</string>
-    <string name="settings_section_glass">Liquid Glass</string>
     <string name="settings_section_visual_accessibility">보기 편의</string>
     <string name="settings_section_motion">모션 및 전환</string>
     <string name="settings_section_services_reading">읽기 도구</string>
@@ -20,5 +19,4 @@
     <string name="settings_find_reader_layout">기본 읽기 테마와 두 쪽 보기</string>
     <string name="settings_find_listening_preferences">듣기 시작, 재개 및 종료 설정</string>
     <string name="settings_find_visual_motion">시각 효과와 모션 설정</string>
-    <string name="settings_find_visual_glass">Liquid Glass와 모션 설정</string>
 </resources>

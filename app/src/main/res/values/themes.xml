@@ -38,18 +38,20 @@
 
     <style name="Theme.EBookReader.Page" parent="Theme.EBookReader" />
 
-    <!-- Retained for the custom transition while navigation uses the system theme. -->
+    <!-- Keep navigation windows translucent: changing opacity at runtime starts another
+         system window transition on recent Android versions. The Compose page itself
+         is opaque; its host owns motion, clipping and the stationary toolbar plane. -->
     <style name="Theme.EBookReader.Page.Push" parent="Theme.EBookReader.Page">
         <item name="shufangPagePush">true</item>
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:colorBackgroundCacheHint">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+        <item name="android:windowAnimationStyle">@style/Animation.Shufang.Push.None</item>
     </style>
 
     <style name="Theme.EBookReader.Page.NoPreview" parent="Theme.EBookReader.Page">
         <item name="android:windowDisablePreview">true</item>
-    </style>
-
-    <style name="Theme.EBookReader.Launch" parent="Theme.EBookReader">
-        <item name="android:windowBackground">@drawable/splash_background_dawn</item>
-        <item name="android:forceDarkAllowed">false</item>
     </style>
 
     <style name="Theme.EBookReader.NoPreview" parent="Theme.EBookReader">

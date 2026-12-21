@@ -32,9 +32,13 @@ internal class ReaderTileImageView(context: Context) : SubsamplingScaleImageView
     var imageAdjustments = ReaderImageAdjustments()
         set(value) { if (field != value) { field = value; filterPaint.colorFilter = value.colorFilter(); invalidate() } }
     private val filterPaint = android.graphics.Paint()
+    private val clipBounds = android.graphics.Rect()
+    private val layerBounds = android.graphics.RectF()
     override fun onDraw(canvas: android.graphics.Canvas) {
         if (filterPaint.colorFilter == null) { super.onDraw(canvas); return }
-        val save = canvas.saveLayer(android.graphics.RectF(canvas.clipBounds), filterPaint)
+        canvas.getClipBounds(clipBounds)
+        layerBounds.set(clipBounds)
+        val save = canvas.saveLayer(layerBounds, filterPaint)
         super.onDraw(canvas)
         canvas.restoreToCount(save)
     }

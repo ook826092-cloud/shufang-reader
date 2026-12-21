@@ -4,9 +4,7 @@ import android.app.KeyguardManager
 import android.content.Context
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
-import android.os.Build
 import android.os.CancellationSignal
-import androidx.annotation.RequiresApi
 
 /**
  * Thin wrapper over the platform BiometricPrompt. The app activities are not
@@ -29,7 +27,6 @@ object HiddenLibraryBiometrics {
      * Shows the system biometric sheet. [onFallback] runs once when the user cancels, taps
      * "use passcode" or the sensor is locked out; [lockoutMessage] is set only in the last case.
      */
-    @RequiresApi(Build.VERSION_CODES.Q)
     fun authenticate(
         context: Context,
         title: String,
@@ -65,7 +62,6 @@ object HiddenLibraryBiometrics {
     }
 
     /** Confirms the device owner with the system lock screen (API 30+). */
-    @RequiresApi(Build.VERSION_CODES.R)
     fun confirmDeviceCredential(
         context: Context,
         title: String,

@@ -206,7 +206,6 @@ shufang-reader/
     └── workflows/
         ├── ci.yml                    # 静态检查门禁（static-checks + detekt + unit-tests）
         ├── codeql.yml                # CodeQL 安全扫描（java-kotlin + javascript-typescript）
-        ├── macrobenchmark.yml        # Macrobenchmark 手动基准（仅 workflow_dispatch）
         └── release.yml               # 仅手动 / v* tag；通过门禁后只编 release APK
 ```
 
@@ -218,11 +217,11 @@ shufang-reader/
 
 - `.github/workflows/ci.yml` 在每次 `push`（`main`）与 `pull_request` 自动运行（同时作为 `workflow_call` 可复用工作流供 `release.yml` 调用），含三个并行 job（Draft PR 跳过重型检查）：
   - **`static-checks`（静态检查与合规基线）**：`bash .github/scripts/check-baseline.sh` 校验 `LICENSE`、`NOTICE`、`NOTICE.txt`、`UPSTREAM.md`、`SHUFANG_MODIFICATIONS.md`、`README.md`、`docs/` 等存在且非空，校验上游许可标识、XML 语法、品牌残留与密钥泄露；随后配置 JDK 21（Robolectric SDK 36 沙箱要求，字节码目标仍为 17）+ Gradle 缓存，运行 `./gradlew :app:compileReleaseKotlin :app:lintRelease --build-cache`（`app/lint-baseline.xml` 冻结存量，`abortOnError = true; warningsAsErrors = true`，**Slack compose-lints 1.6.1** 随 `lintRelease` 生效，基线之外的增量 Error / Warning 一律阻断）。
-  - **`detekt`（Detekt 静态质量门禁）**：运行 `./gradlew :app:detekt --build-cache`（**Detekt 1.23.8**，`config/detekt/detekt-baseline.xml` 冻结存量 8,906 条，`maxIssues = 0` 新增即阻断），上传 SARIF / HTML / TXT / XML 报告（artifact `detekt-reports`）。
+  - **`detekt`（Detekt 静态质量门禁）**：运行 `./gradlew :app:detekt --build-cache`（**Detekt 1.23.8**，`config/detekt/detekt-baseline.xml` 冻结存量 8,849 条，`maxIssues = 0` 新增即阻断），上传 SARIF / HTML / TXT / XML 报告（artifact `detekt-reports`）。
   - **`unit-tests`（JVM 单元测试，4 分片并行）**：matrix `shard: [0, 1, 2, 3]` 4 台 runner 并发运行 `./gradlew :app:testDebugUnitTest --tests <本分片测试类> ... --build-cache`（3,400+ 用例，跑 debug 单元测试变体、不产出任何 APK）。分片由 `.github/scripts/shard-unit-tests.py` 确定性扫描 `app/src/test` + `app/src/oss/test` 全部测试类后按权重均衡划分，零重复零遗漏；`fail-fast: false`，4 分片全部通过才算门禁通过。
   - **CI 缓存与提速（零放松，门禁不变）**：依赖缓存全 job 共用只读 key `gradle-deps-*`（仅 `static-checks` 写入）；本地 Build Cache（`--build-cache`，`~/.gradle/caches/build-cache-1`）按构建输入内容哈希 + job 类别独立存取（`bcache-*`，每类单一写入者：static-checks / detekt / unit-tests shard 0），任何源码或配置改动都会使对应任务缓存失效并重新执行；单次 Gradle 调用合并预热，仅在配置 / 依赖解析阶段瞬时失败时重试（进入任务执行后失败立即阻断、绝不重试）。
 - **`CodeQL`（`.github/workflows/codeql.yml`）**：覆盖 `java-kotlin` 与 `javascript-typescript`（`security-extended` 规则集），每周一 UTC 02:30 定时全量扫。
-- **`Macrobenchmark`（`.github/workflows/macrobenchmark.yml`）**：仅 `workflow_dispatch` 手动触发（KVM 模拟器，API 34/35/36 可选），**骨架阶段**——尚未在真机/模拟器实跑验证，真机基准按 [`docs/ci/TOP_TIER_STATIC_CHECKS.md`](docs/ci/TOP_TIER_STATIC_CHECKS.md) 连接小米真机执行。
+- **`Macrobenchmark`**：已取消 GitHub Actions 云端模拟器方案（原 `.github/workflows/macrobenchmark.yml` 已删除），基准统一按 [`docs/ci/TOP_TIER_STATIC_CHECKS.md`](docs/ci/TOP_TIER_STATIC_CHECKS.md) 连接小米真机执行。
 - **当前实测状态**：`main` @ `4826a9d` 的 `CI · 静态检查门禁`（run `50752827057`）与 `CodeQL`（`50752827075`）双绿；此前 `ef5a2de` 上 2 条 `ContinuousScrollReaderTest` 失败记录见 B 审 B-03 与返工清单。
 - **任何 APK 编译 job 必须通过 `needs:` 强依赖静态检查 / 单元测试 job（全部通过才能触发编译）。** `release.yml` 中 `build-release` job 已写死 `needs: static-checks`，且 `static-checks` 通过 `uses: ./.github/workflows/ci.yml` 复用同一门禁，禁止绕过或缩窄分支保护。
 - **纯文档提交零打扰 CI**：`docs/**`、`README.md`、`UPSTREAM.md`、`SHUFANG_MODIFICATIONS.md`、`CHANGELOG.md` 命中 `ci.yml` / `codeql.yml` 的 `paths-ignore`。

@@ -3,9 +3,7 @@ package app.shufang.reader.ui.components
 import app.shufang.reader.ui.theme.LocalReduceTransparency
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
-import android.os.Build
 import android.util.Log
-import androidx.annotation.RequiresApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -203,7 +201,6 @@ internal fun rememberMenuOptics(): LiquidMenuOptics? {
     }
 }
 
-@RequiresApi(33)
 internal class LiquidMenuOptics {
     private val shader = RuntimeShader(MenuLensShader)
 

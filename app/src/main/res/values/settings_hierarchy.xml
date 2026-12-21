@@ -11,7 +11,6 @@
     <string name="settings_section_startup_bookshelf">启动与书架</string>
     <string name="settings_section_display_adaptation">显示适配</string>
     <string name="settings_section_more_visual">视觉效果</string>
-    <string name="settings_section_glass">液态玻璃</string>
     <string name="settings_section_visual_accessibility">视觉舒适度</string>
     <string name="settings_section_motion">动效与过渡</string>
     <string name="settings_section_services_reading">阅读工具</string>
@@ -20,5 +19,4 @@
     <string name="settings_find_reader_layout">默认阅读主题、双页阅读</string>
     <string name="settings_find_listening_preferences">听书开始、阅读恢复与退出设置</string>
     <string name="settings_find_visual_motion">视觉效果与动效设置</string>
-    <string name="settings_find_visual_glass">液态玻璃与视觉动效设置</string>
 </resources>

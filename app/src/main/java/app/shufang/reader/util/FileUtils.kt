@@ -58,7 +58,7 @@ object FileUtils {
             file
         } catch (e: Exception) {
             destination?.let { partialFile -> runCatching { partialFile.delete() } }
-            e.printStackTrace()
+            android.util.Log.w("FileUtils", "file operation failed", e)
             null
         }
     }
@@ -88,7 +88,7 @@ object FileUtils {
             target
         } catch (error: Exception) {
             runCatching { target.delete() }
-            error.printStackTrace()
+            android.util.Log.w("FileUtils", "move file failed", error)
             null
         }
     }
@@ -161,7 +161,7 @@ object FileUtils {
             destinationFile.absolutePath
         } catch (error: Exception) {
             destination?.let { partialFile -> runCatching { partialFile.delete() } }
-            error.printStackTrace()
+            android.util.Log.w("FileUtils", "move file failed", error)
             null
         }
     }
@@ -183,7 +183,7 @@ object FileUtils {
             destinationFile.absolutePath
         } catch (error: Exception) {
             destination?.let { partialFile -> runCatching { partialFile.delete() } }
-            error.printStackTrace()
+            android.util.Log.w("FileUtils", "move file failed", error)
             null
         }
     }
@@ -249,7 +249,7 @@ object FileUtils {
                 true
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("FileUtils", "file operation failed", e)
             false
         }
     }

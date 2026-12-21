@@ -6,9 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RuntimeShader
 import android.graphics.Shader
-import androidx.annotation.RequiresApi
 
-@RequiresApi(33)
 internal class WavePageRevealShader(bitmap: Bitmap) {
     private val input = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
     private val shader = RuntimeShader(SOURCE).apply { setInputShader("page", input) }

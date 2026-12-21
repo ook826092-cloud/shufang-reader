@@ -778,7 +778,7 @@ class SystemTtsEngineTest {
         val initialization = async { if (restart) engine.reinitialize() else engine.initialize(Locale.CHINESE) }
         // Package discovery uses Dispatchers.Default; wait for construction without advancing
         // the coroutine scheduler past the real engine's initialization timeout.
-        for (attempt in 0 until 1_000) {
+        repeat(1_000) {
             runCurrent()
             val tts = ShadowTextToSpeech.getLastTextToSpeechInstance()
             if (tts != null && tts !== previousInstance) {

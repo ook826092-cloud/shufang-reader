@@ -3824,7 +3824,6 @@ internal class EpubPageTurnHost(
         hardwareCapture = null
     }
 
-    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)
     private fun hardwareSnapshot(
         view: View,
         reusable: Bitmap?,

@@ -9,10 +9,4 @@
     <string name="annotation_feed_rule_hide">Hide</string>
     <string name="annotation_feed_today">Today</string>
     <string name="annotation_feed_yesterday">Yesterday</string>
-    <string name="statistics_annotations_title">Highlights &amp; Notes</string>
-    <string name="statistics_annotations_view_all">View all</string>
-    <string name="statistics_streak_current">Current</string>
-    <string name="statistics_streak_longest">Longest</string>
-    <string name="statistics_streak_goal_hint">Days with %d+ minutes of reading count</string>
-    <string name="statistics_streak_any_hint">Any day with reading counts</string>
 </resources>

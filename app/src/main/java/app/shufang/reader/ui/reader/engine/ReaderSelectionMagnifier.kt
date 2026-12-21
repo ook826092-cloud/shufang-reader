@@ -1,11 +1,9 @@
 package app.shufang.reader.ui.reader.engine
 
-import android.os.Build
 import app.shufang.reader.ui.reader.readerActivity
 import android.view.View
 import android.view.ViewTreeObserver
 import android.widget.Magnifier
-import androidx.annotation.RequiresApi
 
 /** Selection geometry and rendering are independently testable. */
 internal interface ReaderMagnifierSink {
@@ -177,7 +175,6 @@ private fun fallbackSink(view: View): ReaderMagnifierSink? =
  * [READER_MAGNIFIER_CORNER_RADIUS_DP]), because the platform default (2dp on a 100x48dp
  * window) reads as a square next to the reader's capsule-styled menus.
  */
-@RequiresApi(Build.VERSION_CODES.Q)
 private class PlatformReaderMagnifierSink(view: View) : ReaderMagnifierSink {
     private val magnifier: Magnifier = Magnifier.Builder(view)
         .setCornerRadius(

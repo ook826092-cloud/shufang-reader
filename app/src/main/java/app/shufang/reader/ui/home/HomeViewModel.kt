@@ -1699,11 +1699,6 @@ class HomeViewModel @Inject constructor(
         )
     }
 
-    private data class PendingAuthorizedDirectory(
-        val documentId: String,
-        val relativeDirectory: String?
-    )
-
     private data class BookDiscoveryResult(
         val documents: List<BookDocument> = emptyList(),
         val inaccessibleDirectories: Int = 0,
