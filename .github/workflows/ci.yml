@@ -5,7 +5,11 @@
 #      SHUFANG_MODIFICATIONS.md / README.md / docs/）、CI/CD 门禁结构、密钥泄露扫描与签名文件禁令；
 #      再配置 JDK 21 + Gradle 缓存，对唯一发布变体 release 运行真实静态检查：
 #        ./gradlew :app:compileReleaseKotlin :app:lintRelease
-#   2) unit-tests：与 static-checks 并行，配置 JDK 21 + Gradle 缓存后运行上游 3,500+ JVM 单元测试：
+#   2) detekt：与 static-checks 并行，配置 JDK 21 + Gradle 缓存后运行 Detekt 1.23.8 静态质量门禁：
+#        ./gradlew :app:detekt
+#      存量冻结在 config/detekt/detekt-baseline.xml，baseline 之外新增问题 0 容忍阻断；
+#      上传 SARIF / HTML / TXT / XML 报告（artifact: detekt-reports）。
+#   3) unit-tests：与 static-checks 并行，配置 JDK 21 + Gradle 缓存后运行上游 3,500+ JVM 单元测试：
 #        ./gradlew :app:testDebugUnitTest
 #      上游 Compose UI 测试依赖 debugImplementation 的 ui-test-manifest（ComponentActivity 声明）、
 #      翻页追踪断言依赖 BuildConfig.DEBUG，故 JVM 单元测试跑 debug 单元测试变体；
@@ -129,6 +133,91 @@ jobs:
           retention-days: 7
 
       - name: 保存 Gradle 缓存（静态检查，成败均保存）
+        if: always() && steps.gradle-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
+
+  detekt:
+    name: Detekt 静态质量门禁
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 配置 JDK 21（Detekt 1.23.8 最高支持 JDK 21）
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: 还原 Gradle 缓存（Detekt）
+        id: gradle-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-detekt-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties', 'config/detekt/**') }}
+          restore-keys: |
+            gradle-detekt-${{ runner.os }}-
+            gradle-lint-${{ runner.os }}-
+            gradle-${{ runner.os }}-
+
+      - name: 预热 Gradle 配置与插件解析（瞬时网络抖动最多重试 3 次）
+        run: |
+          set -uo pipefail
+          chmod +x ./gradlew
+          ok=0
+          for attempt in 1 2 3; do
+            echo "gradle warm-up attempt ${attempt}/3"
+            if ./gradlew --no-daemon -q help; then ok=1; break; fi
+            sleep $((attempt * 15))
+          done
+          if [ "$ok" -ne 1 ]; then
+            echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
+            exit 1
+          fi
+
+      - name: Detekt 静态质量门禁（:app:detekt，baseline 之外新增问题 0 容忍阻断）
+        run: |
+          set -euo pipefail
+          chmod +x ./gradlew
+          ./gradlew :app:detekt --no-daemon --stacktrace
+
+      - name: 诊断 · 汇总 Detekt 新增问题
+        if: always()
+        run: |
+          set -uo pipefail
+          REPORT="$(find app/build -name 'detekt.txt' 2>/dev/null | head -n 1 || true)"
+          if [ -n "$REPORT" ] && [ -s "$REPORT" ]; then
+            echo "报告路径：$REPORT"
+            head -80 "$REPORT" || true
+          else
+            echo "未发现新增 Detekt 问题（或报告尚未生成）"
+          fi
+
+      - name: 上传 Detekt 报告（SARIF / HTML / TXT / XML）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: detekt-reports
+          path: |
+            app/build/**/reports/detekt/detekt.sarif
+            app/build/**/reports/detekt/detekt.html
+            app/build/**/reports/detekt/detekt.txt
+            app/build/**/reports/detekt/detekt.xml
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: 保存 Gradle 缓存（Detekt，成败均保存）
         if: always() && steps.gradle-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:

@@ -81,6 +81,9 @@ if [ -s .github/workflows/release.yml ]; then
   grep -q "lintRelease" .github/workflows/ci.yml \
     && ok "ci.yml 运行 :app:lintRelease 静态检查" \
     || err "ci.yml 缺少 :app:lintRelease 静态检查"
+  grep -q ":app:detekt" .github/workflows/ci.yml \
+    && ok "ci.yml 运行 :app:detekt 静态质量门禁" \
+    || err "ci.yml 缺少 :app:detekt 静态质量门禁"
   if grep -qE "(assemble|bundle|package|install|connected)Debug([A-Za-z]*Test)?" .github/workflows/*.yml; then
     err "工作流中出现 debug APK 构建/安装任务（违反只编译 release APK 规则）"
   else
@@ -225,6 +228,10 @@ grep -q 'applicationId = "app.shufang.reader"' app/build.gradle.kts \
 grep -q 'namespace = "app.shufang.reader"' app/build.gradle.kts \
   && ok "namespace = app.shufang.reader" \
   || err "app/build.gradle.kts 缺少 namespace = app.shufang.reader"
+
+grep -q 'com.slack.lint.compose:compose-lint-checks' app/build.gradle.kts \
+  && ok "app/build.gradle.kts 已接入 Slack compose-lints" \
+  || err "app/build.gradle.kts 缺少 Slack compose-lints lintChecks"
 
 if grep -rqE 'com\.huangder\.lumibooks|com_huangder_lumibooks' app/src/main app/src/test app/src/androidTest app/src/debug app/src/nonDebug app/src/oss app/src/benchmark benchmark app/build.gradle.kts app/proguard-rules.pro 2>/dev/null; then
   err "检测到旧源码包名残留（app.shufang.reader 之前的内部包）"
