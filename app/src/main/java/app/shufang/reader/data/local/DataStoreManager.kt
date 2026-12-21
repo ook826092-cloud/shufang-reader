@@ -635,9 +635,6 @@ class DataStoreManager @Inject constructor(
         private val WEBDAV_SYNC_LIBRARY_ORGANIZATION = booleanPreferencesKey("webdav_sync_library_organization")
         private val WEBDAV_SYNC_READING_DATA = booleanPreferencesKey("webdav_sync_reading_data")
         private val WEBDAV_SYNC_READING_PROGRESS_ONLY = booleanPreferencesKey("webdav_sync_reading_progress_only")
-        // 应用语言
-        private val APP_LANGUAGE = stringPreferencesKey("app_language")
-
         // 个人信息
         private val AVATAR_URI = stringPreferencesKey("avatar_uri")
         private val AUTHORIZED_BOOK_DIRECTORIES = stringPreferencesKey("authorized_book_directories")
@@ -1628,11 +1625,6 @@ class DataStoreManager @Inject constructor(
     }
 
     private fun bookPositionUseKey(bookId: String) = stringPreferencesKey("local_book_position_use_$bookId")
-
-    // 应用语言
-    val appLanguage: Flow<String> = context.dataStore.data.map { preferences ->
-        preferences[APP_LANGUAGE] ?: "system"
-    }
 
     // 个人信息
     val avatarUri: Flow<String?> = context.dataStore.data.map { preferences ->
@@ -3516,14 +3508,6 @@ class DataStoreManager @Inject constructor(
                 pcmFrameOffset = parts["frame"]?.toLongOrNull()?.coerceAtLeast(0L) ?: 0L
             )
         } catch (_: Exception) { null }
-    }
-
-    suspend fun saveAppLanguage(language: String) {
-        // 同步写入 SharedPreferences（供 attachBaseContext 同步读取）
-        app.shufang.reader.util.LocaleHelper.saveLanguage(context, language)
-        context.dataStore.edit { preferences ->
-            preferences[APP_LANGUAGE] = language
-        }
     }
 
     suspend fun saveAvatarUri(uri: String) {

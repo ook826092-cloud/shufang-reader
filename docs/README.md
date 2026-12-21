@@ -22,7 +22,8 @@
 - 文档中 `✅` = 一期 MVP 必须交付；`🔶` = 可选 / 二期；`⛔` = 明确不做或禁止。
 - 主文档内引用的 `/workspace/...` 路径属于立项时工作区原始资料位置（截图、Web 版样张等），未随仓库分发；对应结论与规格已写入文档正文。
 - 上游开发文档（`devdocs/design-spec.md`、`devdocs/reader-fluidity-validation.md`、`devdocs/original-layout-spreads.md`、`devdocs/STARTUP-DIAGNOSTIC.md`、`devdocs/technical-spec.md`、`devdocs/atomic-onboarding.md`）保留在仓库根目录 `devdocs/`，M0 必读。
-- 上游多语言说明（`README.dev.*.md`、`README.*.md`）与上游官网静态资源已清理移除；上游 `devdocs/` 技术文档仍保留作 M0 重构参考。本项目当前状态与口径以根目录 [`README.md`](../README.md)、[`UPSTREAM.md`](../UPSTREAM.md) 与 [`SHUFANG_MODIFICATIONS.md`](../SHUFANG_MODIFICATIONS.md) 为准。
+- 上游多语言说明（`README.dev.*.md`、`README.*.md`）与上游官网静态资源已清理移除；上游 `devdocs/` 技术文档仍保留作 M0 重构参考。
+- **资源语言口径（2026-12-21 起）**：全仓为纯简体中文单语，唯一权威字符串文件是 `app/src/main/res/values/strings.xml`；全部外语 `values-*` 目录（en / ja / ko / zh-rCN / zh-rHK / zh-rMO / zh-rTW）、多语言 README 与设置页语言切换入口均已删除，不再新增任何多语言资源。本项目当前状态与口径以根目录 [`README.md`](../README.md)、[`UPSTREAM.md`](../UPSTREAM.md) 与 [`SHUFANG_MODIFICATIONS.md`](../SHUFANG_MODIFICATIONS.md) 为准。
 
 ## CI/CD 门禁说明（摘要，2026-12-21 起）
 

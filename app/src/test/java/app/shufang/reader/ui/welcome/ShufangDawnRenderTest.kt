@@ -82,15 +82,14 @@ class ShufangDawnRenderTest {
         show(dark, theme = theme) {
             WelcomeScreen(
                 isNewInstallation = newInstall,
-                shouldShowLanguageSetup = false,
-                initialLanguage = "zh-CN",
+                shouldShowDisplaySetup = false,
                 initialEInkMode = false,
                 isEInkMode = false,
                 isDark = dark,
                 isLiquidGlass = theme == "liquid_glass",
                 onFinished = {},
                 onOpenSponsor = {},
-                onLanguageSetupComplete = { _, _ -> },
+                onDisplaySetupComplete = { },
                 startOnIntroduction = true
             )
         }

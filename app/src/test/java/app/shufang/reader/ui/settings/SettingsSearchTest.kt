@@ -88,7 +88,7 @@ class SettingsSearchTest {
         compose.onNodeWithTag("settings-search-input").performTextInput("zzzzz")
         compose.onNodeWithText(context.getString(R.string.search_no_results)).assertIsDisplayed()
         compose.onNodeWithContentDescription(context.getString(R.string.clear)).performClick()
-        compose.onNodeWithTag("settings-search-input").performTextInput("Font size")
+        compose.onNodeWithTag("settings-search-input").performTextInput("ziti")
         val title = context.getString(R.string.label_app_font_size)
         compose.onNodeWithText(title).performClick()
         assertEquals("display", intent.getStringExtra("category"))

@@ -57,7 +57,8 @@ internal fun MainTabTitle(text: String, modifier: Modifier = Modifier, color: an
         fontWeight = if (expressive) FontWeight.ExtraBold else FontWeight.Bold,
         // M2-A：主标题统一系统无衬线，不再用楷体。
         fontFamily = SansSerif,
-        letterSpacing = (-0.4).sp,
+        // 中文大标题不做负字距挤压（Apple HIG：CJK 字距归零）。
+        letterSpacing = 0.sp,
         color = color,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis

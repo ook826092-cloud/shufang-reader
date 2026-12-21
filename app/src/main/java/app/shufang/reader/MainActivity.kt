@@ -784,8 +784,8 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        val debugPreviewLanguage = intent.getBooleanExtra(
-            WelcomeActivity.EXTRA_DEBUG_PREVIEW_LANGUAGE_SETUP,
+        val debugPreviewDisplay = intent.getBooleanExtra(
+            WelcomeActivity.EXTRA_DEBUG_PREVIEW_DISPLAY_SETUP,
             false
         )
         val debugPreviewPolicy = intent.getBooleanExtra(
@@ -796,10 +796,11 @@ class MainActivity : ComponentActivity() {
             WelcomeActivity.EXTRA_DEBUG_PREVIEW_SUPPORT_WELCOME,
             false
         )
-        if (BuildConfig.DEBUG && (debugPreviewLanguage || debugPreviewPolicy || debugPreviewSupport)) {
+        val isDebugPreviewRequest = debugPreviewDisplay || debugPreviewPolicy || debugPreviewSupport
+        if (BuildConfig.DEBUG && isDebugPreviewRequest) {
             startActivity(
                 Intent(this, WelcomeActivity::class.java)
-                    .putExtra(WelcomeActivity.EXTRA_DEBUG_PREVIEW_LANGUAGE_SETUP, debugPreviewLanguage)
+                    .putExtra(WelcomeActivity.EXTRA_DEBUG_PREVIEW_DISPLAY_SETUP, debugPreviewDisplay)
                     .putExtra(WelcomeActivity.EXTRA_DEBUG_PREVIEW_POLICY_DOCUMENT, debugPreviewPolicy)
                     .putExtra(WelcomeActivity.EXTRA_DEBUG_PREVIEW_SUPPORT_WELCOME, debugPreviewSupport)
             )

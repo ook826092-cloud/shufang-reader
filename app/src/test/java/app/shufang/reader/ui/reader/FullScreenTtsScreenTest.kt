@@ -63,6 +63,7 @@ class FullScreenTtsScreenTest {
     private lateinit var dispatcher: OnBackPressedDispatcher
     private lateinit var menus: LiquidGlassMenuHostState
     private fun control(id: Int) = compose.onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(id))
+    private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
     private fun show(animated: Boolean = false, entered: Boolean = true, ended: State<Boolean>? = null) {
         compose.setContent {
             EBookReaderTheme(darkTheme = darkTheme.value) {
@@ -173,12 +174,12 @@ class FullScreenTtsScreenTest {
         control(R.string.tts_full_subtitles).assertIsDisplayed()
         control(R.string.tts_page_settings_title).assertDoesNotExist()
         control(R.string.tts_listening_more).performClick()
-        compose.onNodeWithText("Engine").assertIsDisplayed()
-        compose.onNodeWithText("Pause duration").performClick()
-        compose.onNodeWithText("Very short").performClick()
+        compose.onNodeWithText(text(R.string.tts_full_engine)).assertIsDisplayed()
+        compose.onNodeWithText(text(R.string.tts_pause_duration)).performClick()
+        compose.onNodeWithText(text(R.string.tts_pause_very_short)).performClick()
         compose.runOnIdle { assertEquals(TtsPauseDuration.VERY_SHORT, state.value.pauseDuration) }
         control(R.string.tts_listening_more).performClick()
-        compose.onNodeWithText("Listening page settings").performClick()
+        compose.onNodeWithText(text(R.string.tts_page_settings_title)).performClick()
         compose.runOnIdle {
             assertEquals(1, settingsOpened)
             assertFalse(state.value.subtitles)
@@ -285,8 +286,9 @@ class FullScreenTtsScreenTest {
         show()
         advance(4100)
         control(R.string.tts_pause).assertIsEnabled()
-        compose.onNodeWithText("Speed 1x").assertExists()
-        compose.onNodeWithText("Pitch 1x").assertExists()
+        val app = RuntimeEnvironment.getApplication()
+        compose.onNodeWithText(app.getString(R.string.tts_full_rate_value, "1")).assertExists()
+        compose.onNodeWithText(app.getString(R.string.tts_full_pitch_value, "1")).assertExists()
         compose.onNodeWithTag("listening-cover").performTouchInput { click() }
         advance(32)
         control(R.string.tts_full_cover).assertExists()

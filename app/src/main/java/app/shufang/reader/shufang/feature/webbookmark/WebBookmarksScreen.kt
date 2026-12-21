@@ -192,7 +192,7 @@ private fun SegmentedRow(segment: Int, onSelect: (Int) -> Unit) {
             stringResource(R.string.wb_segment_favorite),
             stringResource(R.string.wb_segment_recent)
         ),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).fillMaxWidth()
     )
 }
 
@@ -205,7 +205,7 @@ private fun SearchSection(
     onClear: () -> Unit
 ) {
     val colors = ShufangTheme.colors
-    Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+    Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp)) {
         MochiSearchBar(
             query = query,
             onQueryChange = onQueryChange,
@@ -320,7 +320,7 @@ private fun EmptyCard() {
     val colors = ShufangTheme.colors
     Column(
         modifier = Modifier
-            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .padding(horizontal = 24.dp, vertical = 12.dp)
             .fillMaxWidth()
             .clip(CardShape)
             .background(colors.card)
@@ -360,7 +360,7 @@ private fun BookmarkGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottomContentPadding),
+        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 4.dp, bottom = bottomContentPadding),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

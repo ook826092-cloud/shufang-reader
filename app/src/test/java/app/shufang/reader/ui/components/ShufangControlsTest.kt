@@ -9,6 +9,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import app.shufang.reader.R
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.MotionPreference
@@ -18,12 +19,14 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "en-w393dp-h852dp-mdpi")
 class ShufangControlsTest {
     @get:Rule val compose = createComposeRule()
+    private fun str(id: Int) = RuntimeEnvironment.getApplication().getString(id)
 
     @Test fun navigationRowShowsTrailingValueAndClicks() {
         var clicks = 0
@@ -88,8 +91,8 @@ class ShufangControlsTest {
         }
         compose.onNodeWithText("3 books").assertExists()
         compose.onNodeWithText("Move").assertDoesNotExist()
-        compose.onNodeWithText("Edit").performClick()
-        compose.onNodeWithText("Select all").assertExists()
+        compose.onNodeWithText(str(R.string.edit)).performClick()
+        compose.onNodeWithText(str(R.string.select_all)).assertExists()
         compose.onNodeWithText("Move").performClick()
         compose.runOnIdle { assertEquals(1, moved) }
     }

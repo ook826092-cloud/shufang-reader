@@ -84,6 +84,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.font.FontWeight
@@ -115,6 +116,8 @@ import app.shufang.reader.ui.components.DeferredLoadingIndicator
 import app.shufang.reader.ui.components.LazyGridReorderState
 import app.shufang.reader.ui.components.LazyListReorderState
 import app.shufang.reader.ui.components.LocalMainNavigationInsets
+import app.shufang.reader.ui.components.MainTabHeader
+import app.shufang.reader.ui.components.MainTabTitle
 import app.shufang.reader.ui.components.rememberLazyGridReorderState
 import app.shufang.reader.ui.components.rememberLazyListReorderState
 import app.shufang.reader.ui.components.reorderableItemMotion
@@ -124,6 +127,7 @@ import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.layout.currentAdaptiveWindowInfo
 import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import kotlinx.collections.immutable.persistentListOf
@@ -1346,7 +1350,6 @@ private fun BookshelfHeader(
     onAddBook: (() -> Unit)?,
     syncBanner: @Composable () -> Unit
 ) {
-    val statusTop = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     var moreOpen by remember { mutableStateOf(false) }
     var filterOpen by remember { mutableStateOf(false) }
     var editMoreOpen by remember { mutableStateOf(false) }
@@ -1404,29 +1407,13 @@ private fun BookshelfHeader(
     }
 
     Column(Modifier.fillMaxWidth().background(AppColors.PageBg)) {
-        Spacer(Modifier.height(statusTop + 10.dp))
-        Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
-            if (folderPath.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.bookshelf_library_summary, libraryBookCount, libraryFinishedBookCount),
-                    color = AppColors.TextSecondary,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    letterSpacing = 0.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(4.dp))
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                BookshelfTitleRow(
-                    path = folderPath,
-                    onNavigateToFolder = onNavigateToFolder,
-                    modifier = Modifier.weight(1f)
-                )
+        // M2.3：书架头统一走 MainTabHeader —— 与主页 / 统计同一 24dp 页边、同一标题基线、零负字距。
+        MainTabHeader(
+            eyebrow = if (folderPath.isEmpty()) {
+                stringResource(R.string.bookshelf_library_summary, libraryBookCount, libraryFinishedBookCount)
+            } else null,
+            horizontalPadding = 24.dp,
+            trailing = {
                 if (onAddBook != null && !isEditing) {
                     ShelfCircleButton(
                         icon = AppIcons.Plus,
@@ -1463,6 +1450,14 @@ private fun BookshelfHeader(
                     }
                 }
             }
+        ) {
+            BookshelfTitleRow(
+                path = folderPath,
+                onNavigateToFolder = onNavigateToFolder,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
             Spacer(Modifier.height(10.dp))
             if (isEditing) {
                 Row(
@@ -1581,32 +1576,32 @@ private fun BookshelfTitleRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (path.isEmpty()) {
-            Text(
-                text = stringResource(R.string.bookshelf_title),
-                color = AppColors.TextPrimary,
-                fontSize = 30.sp,
-                lineHeight = 34.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.sp,
-                maxLines = 1
-            )
+            MainTabTitle(stringResource(R.string.bookshelf_title))
         } else {
             val rootInteraction = remember { MutableInteractionSource() }
-            Text(
-                text = stringResource(R.string.bookshelf_title),
-                color = AppColors.Accent,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.sp,
-                maxLines = 1,
+            Box(
                 modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .shelfPress(rootInteraction, label = "bookshelfBreadcrumb")
+                    .clip(AppRoundedCornerShape(8.dp))
                     .combinedClickable(
                         interactionSource = rootInteraction,
                         indication = null,
+                        role = Role.Button,
                         onClick = { onNavigateToFolder(null) }
                     )
-                    .padding(vertical = 6.dp)
-            )
+                    .padding(horizontal = 6.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    text = stringResource(R.string.bookshelf_title),
+                    color = AppColors.Accent,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.sp,
+                    maxLines = 1
+                )
+            }
             path.forEachIndexed { index, folder ->
                 ControlIcon(
                     imageVector = AppIcons.CaretRight,
@@ -1616,24 +1611,32 @@ private fun BookshelfTitleRow(
                 )
                 val last = index == path.lastIndex
                 val folderInteraction = remember(folder.id) { MutableInteractionSource() }
-                Text(
-                    text = folder.name,
-                    color = if (last) AppColors.TextPrimary else AppColors.Accent,
-                    fontSize = if (last) 26.sp else 20.sp,
-                    lineHeight = if (last) 31.sp else 24.sp,
-                    fontWeight = if (last) FontWeight.Bold else FontWeight.SemiBold,
-                    letterSpacing = 0.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Box(
                     modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .then(if (last) Modifier else Modifier.shelfPress(folderInteraction, label = "bookshelfBreadcrumb"))
+                        .clip(AppRoundedCornerShape(8.dp))
                         .combinedClickable(
                             enabled = !last,
                             interactionSource = folderInteraction,
                             indication = null,
+                            role = Role.Button,
                             onClick = { onNavigateToFolder(folder.id) }
                         )
-                        .padding(vertical = 6.dp)
-                )
+                        .padding(horizontal = 6.dp),
+                    contentAlignment = Alignment.CenterStart
+                ) {
+                    Text(
+                        text = folder.name,
+                        color = if (last) AppColors.TextPrimary else AppColors.Accent,
+                        fontSize = if (last) 26.sp else 20.sp,
+                        lineHeight = if (last) 31.sp else 24.sp,
+                        fontWeight = if (last) FontWeight.Bold else FontWeight.SemiBold,
+                        letterSpacing = 0.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }

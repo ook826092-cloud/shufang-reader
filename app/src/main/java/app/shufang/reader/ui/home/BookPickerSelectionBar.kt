@@ -9,8 +9,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -22,7 +20,6 @@ import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.LocalAppTheme
 
 /** The selected count belongs to the primary action; select-all sits beside it. */
 @Composable
@@ -42,18 +39,9 @@ internal fun BookPickerSelectionBar(
         LiquidGlassButton(
             onClick = onConfirm,
             enabled = confirmEnabled,
-            modifier = Modifier.weight(1f).heightIn(min = 58.dp).then(
-                if (confirmEnabled && LocalAppTheme.current != "liquid_glass") {
-                    Modifier.shadow(
-                        elevation = 28.dp, shape = shape, clip = false,
-                        ambientColor = Color.Black.copy(alpha = 0.10f),
-                        spotColor = Color.Black.copy(alpha = 0.08f)
-                    )
-                } else Modifier
-            ),
+            modifier = Modifier.weight(1f).heightIn(min = 58.dp),
             shape = shape,
             tintedColor = if (confirmEnabled) AppColors.Accent else AppColors.BgGray,
-            prominentShadow = confirmEnabled,
             contentColor = if (confirmEnabled) AppColors.OnAccent else AppColors.TextSecondary
         ) {
             Text(confirmText, fontSize = AppType.Body, fontWeight = FontWeight.SemiBold,

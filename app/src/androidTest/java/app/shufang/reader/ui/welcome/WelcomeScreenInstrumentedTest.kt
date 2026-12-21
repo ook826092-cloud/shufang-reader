@@ -86,15 +86,14 @@ class WelcomeScreenInstrumentedTest {
             ) {
                 WelcomeScreen(
                     isNewInstallation = isNewInstallation,
-                    shouldShowLanguageSetup = false,
-                    initialLanguage = "zh-CN",
+                    shouldShowDisplaySetup = false,
                     initialEInkMode = false,
                     isEInkMode = false,
                     isDark = false,
                     isLiquidGlass = false,
                     onFinished = {},
                     onOpenSponsor = {},
-                    onLanguageSetupComplete = { _, _ -> },
+                    onDisplaySetupComplete = { },
                     startOnIntroduction = startOnIntroduction,
                     startOnSupport = startOnSupport
                 )

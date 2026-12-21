@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="dictionary_imported_info">Imported locally · %1$s</string>
-    <string name="dictionary_imported_source">Local file · %1$s</string>
-</resources>

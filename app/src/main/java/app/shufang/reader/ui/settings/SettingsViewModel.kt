@@ -3,7 +3,6 @@ package app.shufang.reader.ui.settings
 import app.shufang.reader.ui.components.AppToastBus
 
 import android.content.Context
-import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil3.imageLoader
@@ -21,7 +20,6 @@ import app.shufang.reader.domain.model.LiquidGlassStyle
 import app.shufang.reader.domain.model.LiquidGlassSamplingQuality
 import app.shufang.reader.util.BookFileAccess
 import app.shufang.reader.util.FileUtils
-import app.shufang.reader.util.UpdateChecker
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -472,11 +470,6 @@ class SettingsViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(
                     updateCheck = _uiState.value.updateCheck.copy(channel = channel)
                 )
-            }
-        }
-        viewModelScope.launch {
-            dataStoreManager.appLanguage.collectLatest { language ->
-                _uiState.value = _uiState.value.copy(appLanguage = language)
             }
         }
         viewModelScope.launch {
@@ -1063,15 +1056,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    // ─── 语言 ───
-
-    fun saveAppLanguage(language: String) {
-        viewModelScope.launch {
-            dataStoreManager.saveAppLanguage(language)
-            _uiState.value = _uiState.value.copy(appLanguage = language)
-        }
-    }
-
     // ─── 阅读目标 ───
 
     fun saveDailyGoal(minutes: Int) {
@@ -1308,82 +1292,7 @@ class SettingsViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(backupStatus = "", backupFailed = false)
     }
 
-    // ─── 检查更新 ──────────────────────────────────────────
-
-    /**
-     * 执行完整的更新检查（App版本 + 用户协议 + 隐私政策）。
-     * @param isAutoCheck true = 启动时自动检查（静默模式），false = 手动触发
-     */
-    fun checkUpdate(isAutoCheck: Boolean = false) {
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                updateCheck = _uiState.value.updateCheck.copy(isChecking = true, isNetworkError = false)
-            )
-
-            val fetched = UpdateChecker.fetchConfigResult()
-            if (fetched !is UpdateChecker.ConfigFetchResult.Success) {
-                val isNetworkError = fetched is UpdateChecker.ConfigFetchResult.NetworkError
-                _uiState.value = _uiState.value.copy(
-                    updateCheck = _uiState.value.updateCheck.copy(
-                        isChecking = false,
-                        isNetworkError = isNetworkError
-                    )
-                )
-                if (!isAutoCheck) {
-                    val messageRes = if (isNetworkError) R.string.network_error else R.string.update_config_unavailable
-                    AppToastBus.show(context.getString(messageRes))
-                }
-                return@launch
-            }
-            val config = fetched.config
-
-            val packageInfo = try {
-                context.packageManager.getPackageInfo(context.packageName, 0)
-            } catch (_: Exception) { null }
-            val currentVersion = packageInfo?.versionName ?: "1.0"
-            val currentVersionCode = packageInfo?.let { PackageInfoCompat.getLongVersionCode(it) } ?: 0L
-
-            val state = _uiState.value.updateCheck
-            val result = UpdateChecker.evaluate(
-                config = config,
-                currentVersion = currentVersion,
-                currentVersionCode = currentVersionCode,
-                acceptedTerms = state.acceptedTermsVersion,
-                acceptedPrivacy = state.acceptedPrivacyVersion,
-                channel = state.channel
-            )
-
-            // 决定弹出哪个 Dialog（条款/政策优先于App更新）
-            val hasPolicyUpdate = result.hasTermsUpdate || result.hasPrivacyUpdate
-            val showAppDialog = result.hasAppUpdate && !hasPolicyUpdate
-
-            _uiState.value = _uiState.value.copy(
-                updateCheck = state.copy(
-                    hasAppUpdate = result.hasAppUpdate,
-                    isForceUpdate = result.isForceUpdate,
-                    appVersion = result.appVersion,
-                    latestVersionCode = result.latestVersionCode,
-                    releaseUrl = result.releaseUrl,
-                    updateTitle = result.updateTitle,
-                    updateMessage = result.updateMessage,
-                    changelog = result.changelog,
-                    isBeta = result.isBeta,
-                    hasTermsUpdate = result.hasTermsUpdate,
-                    termsVersion = result.termsVersion,
-                    hasPrivacyUpdate = result.hasPrivacyUpdate,
-                    privacyVersion = result.privacyVersion,
-                    isChecking = false,
-                    // 自动检查时静默弹窗，手动检查时弹窗
-                    showPolicyUpdateDialog = hasPolicyUpdate,
-                    showAppUpdateDialog = showAppDialog && !isAutoCheck
-                )
-            )
-
-            if (!isAutoCheck && !result.hasAppUpdate && !hasPolicyUpdate) {
-                AppToastBus.show(context.getString(R.string.update_already_latest))
-            }
-        }
-    }
+    // ─── 更新检查已随单一简体中文版移除（不再向用户弹「已是最新版本」或 App 更新弹窗）───
 
     /** 用户同意更新后的条款 */
     fun acceptTermsUpdate(version: Int) {
@@ -1401,15 +1310,6 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
-    /** Switch between stable-only and stable + beta update pushes. */
-    fun setAppUpdateChannel(channel: UpdateChecker.Channel) {
-        if (channel == _uiState.value.updateCheck.channel) return
-        _uiState.value = _uiState.value.copy(
-            updateCheck = _uiState.value.updateCheck.copy(channel = channel)
-        )
-        viewModelScope.launch { dataStoreManager.saveAppUpdateChannel(channel) }
-    }
-
     /** 关闭条款/政策更新 Dialog */
     fun dismissPolicyUpdateDialog() {
         _uiState.value = _uiState.value.copy(
@@ -1417,23 +1317,7 @@ class SettingsViewModel @Inject constructor(
         )
     }
 
-    /** 关闭 App 更新 Dialog */
-    fun dismissAppUpdateDialog() {
-        _uiState.value = _uiState.value.copy(
-            updateCheck = _uiState.value.updateCheck.copy(showAppUpdateDialog = false)
-        )
-    }
-
     // ─── WebDAV 同步 ──────────────────────────────────────────────────
-
-    /** Ignore the current update version; the same versionCode will not auto-pop on startup. */
-    fun ignoreCurrentAppUpdate() {
-        val versionCode = _uiState.value.updateCheck.latestVersionCode
-        viewModelScope.launch {
-            dataStoreManager.ignoreAppUpdate(versionCode)
-            dismissAppUpdateDialog()
-        }
-    }
 
     fun enableWebdav(config: app.shufang.reader.domain.model.WebdavConfig, password: String) {
         viewModelScope.launch {

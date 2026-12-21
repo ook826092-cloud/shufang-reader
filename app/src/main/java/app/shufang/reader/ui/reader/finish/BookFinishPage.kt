@@ -557,7 +557,7 @@ private fun FinishHeader(state: BookFinishUiState, colors: BookFinishColors, onR
             Spacer(Modifier.height(4.dp))
             Text(
                 text = book.author,
-                color = colors.ink.copy(alpha = 0.55f),
+                color = colors.ink.copy(alpha = 0.72f),
                 fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -569,7 +569,7 @@ private fun FinishHeader(state: BookFinishUiState, colors: BookFinishColors, onR
 @Composable
 private fun FinishStats(state: BookFinishUiState, colors: BookFinishColors) {
     val span = remember(state.firstDate, state.lastDate) { formatSpan(state.firstDate, state.lastDate) }
-    val unitColor = colors.ink.copy(alpha = 0.55f)
+    val unitColor = colors.ink.copy(alpha = 0.72f)
     val cells = listOf(
         stringResource(R.string.book_detail_reading_time) to compactReadingDuration(state.totalDurationMs, unitColor),
         stringResource(R.string.book_detail_active_days) to AnnotatedString(state.activeDays.toString()),
@@ -590,7 +590,7 @@ private fun FinishStats(state: BookFinishUiState, colors: BookFinishColors) {
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(value, color = colors.ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                     Spacer(Modifier.height(2.dp))
-                    Text(label, color = colors.ink.copy(alpha = 0.55f), fontSize = 11.sp, maxLines = 1,
+                    Text(label, color = colors.ink.copy(alpha = 0.72f), fontSize = 11.sp, maxLines = 1,
                         overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -606,7 +606,7 @@ private fun FinishStats(state: BookFinishUiState, colors: BookFinishColors) {
                 text = stringResource(R.string.book_finish_span) + "  " +
                     if (span.second == null) span.first
                     else stringResource(R.string.book_finish_span_value, span.first, span.second!!),
-                color = colors.ink.copy(alpha = 0.6f),
+                color = colors.ink.copy(alpha = 0.72f),
                 fontSize = 12.sp
             )
         }
@@ -620,7 +620,7 @@ private fun FinishRating(state: BookFinishUiState, colors: BookFinishColors, onR
     val label = reviewRatingLabel(state.rating)
     Text(
         text = label?.let { "${formatReviewScore(state.rating)} · $it" } ?: " ",
-        color = colors.ink.copy(alpha = 0.6f),
+        color = colors.ink.copy(alpha = 0.72f),
         fontSize = 12.sp
     )
 }

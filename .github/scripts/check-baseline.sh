@@ -242,6 +242,21 @@ grep -q '随身书房' app/src/main/res/values/strings.xml \
   && ok "默认 strings.xml 使用「随身书房」品牌" \
   || err "默认 strings.xml 未使用「随身书房」品牌"
 
+echo "== 9. 单语简体中文资源校验（全仓唯一权威 strings.xml） =="
+EXTRA_LOCALES="$(find app/src -type d -name 'values-*' ! -name 'values-night' -print 2>/dev/null || true)"
+if [ -n "$EXTRA_LOCALES" ]; then
+  while IFS= read -r d; do
+    [ -n "$d" ] && err "禁止外语资源目录（全仓仅保留默认 values/ 简体中文）：$d"
+  done <<< "$EXTRA_LOCALES"
+else
+  ok "仅保留默认 values/ 简体中文资源（无任何外语 values-* 目录）"
+fi
+if grep -q 'resourceConfigurations\|resConfigs\|locales_config\|android:localeConfig' app/build.gradle.kts app/src/main/AndroidManifest.xml 2>/dev/null; then
+  err "检测到多语言 localeConfig / resourceConfigurations 残留"
+else
+  ok "未声明多语言 localeConfig / resourceConfigurations（纯默认简体中文回退）"
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "基线检查失败。" >&2
   exit 1

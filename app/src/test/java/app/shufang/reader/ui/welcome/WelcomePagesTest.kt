@@ -6,10 +6,10 @@ import org.junit.Test
 
 class WelcomePagesTest {
     @Test
-    fun `new installation chooses an appearance before finishing`() {
+    fun `new installation chooses display mode before finishing`() {
         assertEquals(
-            listOf(WelcomePage.LANGUAGE_SETUP, WelcomePage.INTRODUCTION, WelcomePage.FEATURES),
-            welcomePages(shouldShowLanguageSetup = true, isNewInstallation = true, isEInkMode = false)
+            listOf(WelcomePage.DISPLAY_SETUP, WelcomePage.INTRODUCTION, WelcomePage.FEATURES),
+            welcomePages(shouldShowDisplaySetup = true, isNewInstallation = true, isEInkMode = false)
         )
     }
 
@@ -18,7 +18,7 @@ class WelcomePagesTest {
         for ((fresh, ink) in listOf(false to false, false to true, true to true)) {
             assertEquals(
                 listOf(WelcomePage.INTRODUCTION),
-                welcomePages(shouldShowLanguageSetup = false, isNewInstallation = fresh, isEInkMode = ink)
+                welcomePages(shouldShowDisplaySetup = false, isNewInstallation = fresh, isEInkMode = ink)
             )
         }
     }
@@ -27,20 +27,20 @@ class WelcomePagesTest {
     fun `no theme options skips the appearance step`() {
         assertEquals(
             listOf(WelcomePage.INTRODUCTION),
-            welcomePages(shouldShowLanguageSetup = false, isNewInstallation = true, isEInkMode = false, hasThemeOptions = false)
+            welcomePages(shouldShowDisplaySetup = false, isNewInstallation = true, isEInkMode = false, hasThemeOptions = false)
         )
     }
 
     @Test
     fun `page order matches enum order so transitions slide the right way`() {
-        for (language in listOf(true, false)) for (fresh in listOf(true, false)) for (ink in listOf(true, false)) {
-            val pages = welcomePages(language, fresh, ink)
+        for (display in listOf(true, false)) for (fresh in listOf(true, false)) for (ink in listOf(true, false)) {
+            val pages = welcomePages(display, fresh, ink)
             assertTrue(pages.isSortedBy { it.ordinal })
         }
     }
 
     @Test
-    fun `finishing language setup does not change the remaining page order`() {
+    fun `finishing display setup does not change the remaining page order`() {
         for (fresh in listOf(true, false)) {
             for (ink in listOf(true, false)) {
                 assertEquals(welcomePages(false, fresh, ink), welcomePages(true, fresh, ink).drop(1))

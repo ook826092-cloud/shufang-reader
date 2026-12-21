@@ -64,7 +64,7 @@
 | 返工线 | 分支 / PR | 范围 | 当前状态 |
 |---|---|---|---|
 | **一线 · B+C 暗病清零** | `fix/m2-logic-and-wiring-rescue`（尚未开 PR） | B-01 md-engine 快照图片注册顺序、B-02 拦截器真挂载、B-03 抖动测试、B-05 `mapping.txt` 归档与属性、B-06 `app-config.json` 降级/补齐、C-01–C-10 全部阻断与高风险、S-01 / S-02 / S-07，并补真装配集成测试 | 🟧 本地返工中（改动尚未推送 / 开 PR） |
-| **二线 · Apple HIG 深度换血** | `feat/m2-apple-hig-deep-rewrite` · **PR #22 OPEN**（head `a60cdfb`） | A 审 B1–B13：书架无字大书封常驻、淘汰老 M3 控件换 Mochi、阅读器外层换血、收藏 Tab 2 列封面卡片、0.5dp 左缩进细线、引导尾页清理、对比度 / 热区 / 多语言资源化、横屏 Dock 等 | 🟧 CI 运行中 / 待复审 |
+| **二线 · Apple HIG 深度换血** | `feat/m2-apple-hig-deep-rewrite` · **PR #22 OPEN**（head `a60cdfb`） | A 审 B1–B13：书架无字大书封常驻、淘汰老 M3 控件换 Mochi、阅读器外层换血、收藏 Tab 2 列封面卡片、0.5dp 左缩进细线、引导尾页清理、对比度 / 热区 / 简体中文文案资源化、横屏 Dock 等 | 🟧 CI 运行中 / 待复审 |
 | **备用 · 第三引擎** | `feat/foliate-js-fallback` · **PR #13（Draft OPEN）** | `foliate-js` 第三引擎备用接入包 | 🟨 Draft，暂不合并 |
 
 ### 0.4 已拍板铁律与流程（任何提交不得违反）
@@ -72,7 +72,7 @@
 1. **UI 框架优先级铁律**：① 首选 **`mochi-compose`**（随稳定版跟进升级）→ ② 次选 **Google Material 3 Expressive（M3E）** → ③ 最后兜底 **`miuix`**。
 2. **架构铁律**：先逐屏定死全 App UI 骨架，再统一接功能；常用入口（双日志、网页收藏、导入、外观、关于应用）最多 **1–2 点直达**，绝不塞进三层菜单。
 3. **目标系统与打包策略**：**Android 14+（`minSdk = 34`）** 与 **仅 `arm64-v8a` 单包** 已在 `main` 正式生效（PR #12）；`16 KB` 页对齐 4/4 `.so`。
-4. **合入前即审核**：每个 PR 点 Merge 前必须逐项对账 **真接线 / 跨模块契约 / 配套（备份·删除·多语言·集成测试）/ Apple HIG 与 0.5dp 细线** 四项硬查——见 [`docs/process/PRE_MERGE_CHECKLIST.md`](docs/process/PRE_MERGE_CHECKLIST.md)；分工与完整流转见 [`docs/process/TEAM_PLAYBOOK.md`](docs/process/TEAM_PLAYBOOK.md)。
+4. **合入前即审核**：每个 PR 点 Merge 前必须逐项对账 **真接线 / 跨模块契约 / 配套（备份·删除·简体中文文案·集成测试）/ Apple HIG 与 0.5dp 细线** 四项硬查——见 [`docs/process/PRE_MERGE_CHECKLIST.md`](docs/process/PRE_MERGE_CHECKLIST.md)；分工与完整流转见 [`docs/process/TEAM_PLAYBOOK.md`](docs/process/TEAM_PLAYBOOK.md)。
 
 完整规范见 [`docs/UI_GUIDELINES.md`](docs/UI_GUIDELINES.md)、[`docs/status/HANDOFF.md`](docs/status/HANDOFF.md)（3 分钟接手总手册）、[`docs/status/PARALLEL_BOARD.md`](docs/status/PARALLEL_BOARD.md)（多线并行总看板）与 [`docs/audit/README.md`](docs/audit/README.md)（三审归档索引）。
 

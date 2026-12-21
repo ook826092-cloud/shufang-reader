@@ -2,7 +2,6 @@ package app.shufang.reader.widget
 
 import android.content.Context
 import app.shufang.reader.edition.EditionWidgetRefresh
-import app.shufang.reader.data.local.DataStoreManager
 import app.shufang.reader.data.local.dao.BookDao
 import app.shufang.reader.data.local.dao.NoteDao
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -15,7 +14,6 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 @Singleton
@@ -23,7 +21,6 @@ class WidgetRefreshCoordinator @Inject constructor(
     @ApplicationContext private val context: Context,
     private val bookDao: BookDao,
     private val noteDao: NoteDao,
-    private val dataStoreManager: DataStoreManager,
     private val editionWidgetRefresh: dagger.Lazy<EditionWidgetRefresh>
 ) {
     private val started = AtomicBoolean(false)
@@ -45,16 +42,6 @@ class WidgetRefreshCoordinator @Inject constructor(
                 .distinctUntilChanged()
                 .debounce(REFRESH_DEBOUNCE_MILLIS)
                 .collect { QuoteWidgetProvider.requestUpdate(context) }
-        }
-        scope.launch {
-            dataStoreManager.appLanguage
-                .distinctUntilChanged()
-                .drop(1)
-                .debounce(REFRESH_DEBOUNCE_MILLIS)
-                .collect {
-                    ContinueReadingWidgetProvider.requestUpdate(context)
-                    QuoteWidgetProvider.requestUpdate(context)
-                }
         }
     }
 

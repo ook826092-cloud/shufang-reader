@@ -47,8 +47,7 @@ class WelcomePreviewActivity : ComponentActivity() {
                 ) {
                     WelcomeScreen(
                         isNewInstallation = intent.getBooleanExtra("fresh", true),
-                        shouldShowLanguageSetup = false,
-                        initialLanguage = "zh-CN",
+                        shouldShowDisplaySetup = false,
                         initialEInkMode = ink,
                         isEInkMode = ink,
                         isDark = dark,
@@ -58,7 +57,7 @@ class WelcomePreviewActivity : ComponentActivity() {
                             finish()
                         },
                         onOpenSponsor = {},
-                        onLanguageSetupComplete = { _, _ -> },
+                        onDisplaySetupComplete = { },
                         startOnIntroduction = intent.getBooleanExtra("preview_welcome_intro", false),
                         startOnFeatures = intent.getBooleanExtra("preview_welcome_features", false),
                         startOnSupport = intent.getBooleanExtra("preview_welcome_benefits", false)

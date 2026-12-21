@@ -27,6 +27,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -42,9 +43,6 @@ import androidx.compose.foundation.rememberScrollState
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,12 +54,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -72,7 +68,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import app.shufang.reader.R
 import app.shufang.reader.data.local.DataStoreManager
-import app.shufang.reader.domain.model.DEFAULT_APP_ACCENT_HEX
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppSpace
@@ -83,6 +78,9 @@ import app.shufang.reader.ui.theme.effectiveAppTheme
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import app.shufang.reader.ui.components.LiquidGlassButton
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
 import app.shufang.reader.ui.components.LiquidGlassAlertDialog
 import app.shufang.reader.util.diagnostics.DiagnosticBundleRequest
 import app.shufang.reader.util.diagnostics.DiagnosticIssueType
@@ -181,7 +179,15 @@ private fun FeedbackOverviewPage(onBack: () -> Unit) {
             onClick = { context.startActivity(Intent(context, LogCenterActivity::class.java)) }
         )
         Spacer(Modifier.height(AppSpace.lg))
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.lg).shadow(12.dp, AppRoundedCornerShape(AppRadius.lg), ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow).clip(AppRoundedCornerShape(AppRadius.lg)).shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).padding(AppSpace.lg), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = AppSpace.lg)
+                .clip(AppRoundedCornerShape(AppRadius.lg))
+                .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.lg))
+                .padding(AppSpace.lg),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
             Text(stringResource(R.string.feedback_thanks), fontSize = AppType.Body, fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(AppSpace.lg))
@@ -308,8 +314,15 @@ fun DiagnosticPage(
                 fontSize = AppType.BodySmall,
                 color = AppColors.TextSecondary
             )
-            TextButton(onClick = { generateStartup() }, enabled = !isGenerating) {
-                Text(stringResource(R.string.startup_diagnostic_export), color = AppColors.Accent)
+            MochiButton(
+                onClick = { generateStartup() },
+                enabled = !isGenerating,
+                style = MochiButtonStyle.Text,
+                colors = MochiButtonDefaults.colors(MochiButtonStyle.Text).copy(content = AppColors.Accent),
+                minHeight = 44.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp)
+            ) {
+                Text(stringResource(R.string.startup_diagnostic_export), color = AppColors.Accent, fontSize = AppType.BodySmall)
             }
         }
         DiagnosticComposer(
@@ -732,7 +745,6 @@ private fun FeedbackLinkSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .shadow(6.dp, AppRoundedCornerShape(AppRadius.md), ambientColor = Color(0x04000000), spotColor = Color(0x04000000))
                 .clip(AppRoundedCornerShape(AppRadius.md))
                 .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
                 .clickable(onClick = onClick)
@@ -760,7 +772,6 @@ private fun FeedbackLinksCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpace.lg)
-            .shadow(6.dp, AppRoundedCornerShape(AppRadius.md), ambientColor = Color(0x04000000), spotColor = Color(0x04000000))
             .clip(AppRoundedCornerShape(AppRadius.md))
             .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
     ) {

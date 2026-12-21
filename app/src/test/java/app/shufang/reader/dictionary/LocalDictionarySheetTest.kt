@@ -35,6 +35,7 @@ import app.shufang.reader.translation.TranslationError
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class LocalDictionarySheetTest {
     @get:Rule val compose = createComposeRule()
+    private fun str(id: Int) = RuntimeEnvironment.getApplication().getString(id)
     private lateinit var view: View
     private var closed = false
     private var sourceBackdropProvided = false
@@ -78,21 +79,21 @@ class LocalDictionarySheetTest {
         compose.onNodeWithText(dictionary.name).assertIsDisplayed().performClick()
         compose.onNodeWithText("The schedule offers flexibility.").assertIsDisplayed()
         save("details-light")
-        compose.onNodeWithContentDescription("Back to dictionary results").performClick()
+        compose.onNodeWithContentDescription(str(R.string.dictionary_back_results)).performClick()
         compose.onNodeWithText(dictionary.name).assertIsDisplayed()
         assertFalse(closed)
         save("results-light")
     }
     @Test fun allFilteredHasDistinctExplanationAndFeedbackAtLargeFont() {
         mount(DictionaryLookupResult(filtered = true, enabledCount = 1), dark = true, fontScale = 1.6f)
-        compose.onNodeWithText("No definitions can be shown under the current content rules.").assertIsDisplayed()
-        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText("Suggest a dictionary / Report an issue"))
-        compose.onNodeWithText("Suggest a dictionary / Report an issue").assertIsDisplayed()
+        compose.onNodeWithText(str(R.string.dictionary_all_filtered)).assertIsDisplayed()
+        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText(str(R.string.dictionary_feedback)))
+        compose.onNodeWithText(str(R.string.dictionary_feedback)).assertIsDisplayed()
         save("filtered-dark-large")
     }
     @Test fun sourcesUseTheSheetBackdropInGlassTheme() {
         mount(DictionaryLookupResult(listOf(DictionaryResult(dictionary, listOf(entry))), enabledCount = 1), glass = true)
-        compose.onNodeWithText("Sources and licenses").performClick()
+        compose.onNodeWithText(str(R.string.dictionary_sources)).performClick()
         compose.runOnIdle { assertTrue(sourceBackdropProvided) }
     }
     @Test @Config(qualifiers = "en-rUS-w960dp-h600dp-xhdpi")
@@ -106,29 +107,29 @@ class LocalDictionarySheetTest {
         mount(DictionaryLookupResult(listOf(DictionaryResult(dictionary, listOf(entry))), enabledCount = 1),
             translation = TranslationState.Success("灵活性；适应变化的能力。"))
         compose.onNodeWithText(dictionary.name).performClick()
-        compose.onNodeWithText("AI translation").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Back to dictionary results").performClick()
-        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText("AI translation"))
+        compose.onNodeWithText(str(R.string.translation_title)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(str(R.string.dictionary_back_results)).performClick()
+        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText(str(R.string.translation_title)))
         compose.onNodeWithText("灵活性；适应变化的能力。").assertExists()
         save("translation-after-dictionary")
-        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText("Sources and licenses"))
-        compose.onNodeWithText("Sources and licenses").assertIsDisplayed()
+        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText(str(R.string.dictionary_sources)))
+        compose.onNodeWithText(str(R.string.dictionary_sources)).assertIsDisplayed()
     }
 
     @Test fun translationWorksWithoutInstalledDictionariesInDarkLargeText() {
         mount(DictionaryLookupResult(enabledCount = 0), dark = true, fontScale = 1.6f,
             translation = TranslationState.Success("这是一段句子的译文，即使没有安装词典也可以显示。"))
-        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText("AI translation"))
-        compose.onNodeWithText("AI translation").assertIsDisplayed()
+        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText(str(R.string.translation_title)))
+        compose.onNodeWithText(str(R.string.translation_title)).assertIsDisplayed()
         compose.onNodeWithText("这是一段句子的译文，即使没有安装词典也可以显示。").assertExists()
         save("translation-dark-large")
     }
 
     @Test fun translationLoadingIsIndependentOfLocalLookup() {
         mount(null, translation = TranslationState.Loading)
-        compose.onNodeWithContentDescription("Translating…").assertIsDisplayed()
-        val title = compose.onNodeWithText("AI translation").fetchSemanticsNode().boundsInRoot
-        val spinner = compose.onNodeWithContentDescription("Translating…").fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithContentDescription(str(R.string.translation_loading)).assertIsDisplayed()
+        val title = compose.onNodeWithText(str(R.string.translation_title)).fetchSemanticsNode().boundsInRoot
+        val spinner = compose.onNodeWithContentDescription(str(R.string.translation_loading)).fetchSemanticsNode().boundsInRoot
         assertTrue(spinner.left > title.right)
         assertTrue(spinner.height < title.height)
         save("translation-loading")
@@ -138,8 +139,8 @@ class LocalDictionarySheetTest {
         var retries = 0
         mount(DictionaryLookupResult(enabledCount = 1), eink = true, glass = true,
             translation = TranslationState.Failure(TranslationError.NETWORK), onRetry = { retries++ })
-        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText("Retry translation"))
-        compose.onNodeWithText("Retry translation").performClick()
+        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText(str(R.string.translation_retry)))
+        compose.onNodeWithText(str(R.string.translation_retry)).performClick()
         assertEquals(1, retries)
         save("translation-eink-failure")
     }
@@ -148,10 +149,10 @@ class LocalDictionarySheetTest {
         val longText = (1..25).joinToString("\n") { "第 $it 句译文，保留完整内容。" }
         mount(DictionaryLookupResult(enabledCount = 1), glass = true, translation = TranslationState.Success(longText))
         compose.onNodeWithText(longText).assertExists()
-        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText("Copy translation"))
-        compose.onNodeWithText("Copy translation").assertIsDisplayed()
-        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText("Translation settings"))
-        compose.onNodeWithText("Translation settings").assertIsDisplayed()
+        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText(str(R.string.translation_copy)))
+        compose.onNodeWithText(str(R.string.translation_copy)).assertIsDisplayed()
+        compose.onNodeWithTag("dictionary-results").performScrollToNode(hasText(str(R.string.translation_settings)))
+        compose.onNodeWithText(str(R.string.translation_settings)).assertIsDisplayed()
         save("translation-long-glass")
     }
 
@@ -177,8 +178,8 @@ class LocalDictionarySheetTest {
 
     @Test fun translationActionsShareOneRow() {
         mount(DictionaryLookupResult(), translation = TranslationState.Success("译文"))
-        val copy = compose.onNodeWithText("Copy translation").fetchSemanticsNode().boundsInRoot
-        val settings = compose.onNodeWithText("Translation settings").fetchSemanticsNode().boundsInRoot
+        val copy = compose.onNodeWithText(str(R.string.translation_copy)).fetchSemanticsNode().boundsInRoot
+        val settings = compose.onNodeWithText(str(R.string.translation_settings)).fetchSemanticsNode().boundsInRoot
         assertEquals(copy.center.y, settings.center.y, 1f)
         assertTrue(copy.right <= settings.left)
     }
@@ -186,10 +187,10 @@ class LocalDictionarySheetTest {
     @Test fun manualTranslationEntryRemainsWhenAutomaticTranslationIsOff() {
         var clicks = 0
         mount(DictionaryLookupResult(), translation = TranslationState.Manual, onRetry = { clicks++ })
-        compose.onNodeWithText("AI translation").assertIsDisplayed()
-        compose.onNodeWithText("Translate").performClick()
+        compose.onNodeWithText(str(R.string.translation_title)).assertIsDisplayed()
+        compose.onNodeWithText(str(R.string.translation_translate)).performClick()
         assertEquals(1, clicks)
-        compose.onNodeWithContentDescription("Translating…").assertDoesNotExist()
+        compose.onNodeWithContentDescription(str(R.string.translation_loading)).assertDoesNotExist()
         save("translation-manual")
     }
 

@@ -18,7 +18,7 @@ import app.shufang.reader.ui.reader.ReaderCustomization
 
 internal val suggestedSettings = listOf(
     R.string.title_reading_settings, R.string.category_display,
-    R.string.category_language, R.string.category_backup
+    R.string.category_backup
 )
 
 internal fun settingsSearchRowKey(context: Context, @StringRes title: Int): String =
@@ -154,7 +154,6 @@ internal fun settingsSearchCatalog(
     visual.row(R.string.menu_animation_style_label, "cai dan dong hua")
     visual.row(R.string.book_open_transition_label, "da kai shu ji guo du | kai shu guo du")
 
-    page(R.string.category_language, "language", Icon.Language, Tile.Gray, "yu yan", aliases = listOf("简体中文", "繁體中文", "Language"))
     val privacy = page(R.string.category_privacy, "privacy", Icon.Privacy, Tile.Indigo, "yin si")
     privacy.row(R.string.hidden_library_title, "yin cang shu ku")
     privacy.action(R.string.archived_books_title, "yi gui dang shu ji | gui dang") { openArchivedBooks(context) }

@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="liquid_glass_sampling_quality">ガラスのサンプリング品質</string>
-    <string name="liquid_glass_sampling_original">オリジナル</string>
-    <string name="liquid_glass_sampling_clear">鮮明</string>
-    <string name="liquid_glass_sampling_balanced">バランス</string>
-    <string name="liquid_glass_sampling_performance">パフォーマンス</string>
-</resources>
