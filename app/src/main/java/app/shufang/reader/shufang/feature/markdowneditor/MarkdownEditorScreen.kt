@@ -102,12 +102,6 @@ import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.basic.MochiSegmentedControl
 
 private const val DRAFT_DEBOUNCE_MILLIS = 800L
-private val OPEN_DOCUMENT_MIME_TYPES = arrayOf(
-    "text/markdown",
-    "text/x-markdown",
-    "text/plain",
-    "application/octet-stream"
-)
 
 private enum class SaveKind { SAVE, EXPORT }
 private enum class PendingConfirm { EXIT, NEW_DOCUMENT, OPEN_DOCUMENT }
@@ -322,7 +316,7 @@ internal fun MarkdownEditorScreen(
     fun performDocumentAction(kind: PendingConfirm) {
         when (kind) {
             PendingConfirm.NEW_DOCUMENT -> startNewDocument()
-            PendingConfirm.OPEN_DOCUMENT -> openDocumentLauncher.launch(OPEN_DOCUMENT_MIME_TYPES)
+            PendingConfirm.OPEN_DOCUMENT -> openDocumentLauncher.launch(MarkdownEditorLauncher.OPEN_DOCUMENT_MIME_TYPES)
             PendingConfirm.EXIT -> finishNow()
         }
     }

@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,12 +56,19 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.Book
+import app.shufang.reader.domain.model.BookFormat
+import app.shufang.reader.shufang.feature.markdowneditor.MarkdownEditEntry
+import app.shufang.reader.shufang.feature.markdowneditor.MarkdownEditEntryPolicy
 import app.shufang.reader.shufang.ui.HardcoverBookCover
+import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.ui.components.ConfigurableBackHandler
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** 上下文菜单操作类型（保留给键盘 / 辅助功能路径使用）。 */
 sealed class ContextMenuAction {
@@ -78,6 +87,7 @@ sealed class ContextMenuAction {
     data object ToggleHidden : ContextMenuAction()
     data object Archive : ContextMenuAction()
     data object ToggleWantToRead : ContextMenuAction()
+    data object EditMarkdown : ContextMenuAction()
 }
 
 private val ContextMenuPanelShape = MochiRoundedRectangle(16.dp)
@@ -108,6 +118,22 @@ fun BookContextMenuOverlay(
 ) {
     if (state.phase == ContextMenuPhase.Idle) return
     val book = state.selectedBook ?: return
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val markdownOpenFailedMessage = stringResource(R.string.md_editor_open_failed)
+    fun openMarkdownEditor(target: Book) {
+        scope.launch {
+            val plan = withContext(Dispatchers.IO) {
+                MarkdownEditEntry.buildPlan(context, target.title, target.sourceUri, target.filePath)
+            }
+            val intent = plan.intent
+            if (intent != null) {
+                context.startActivity(intent)
+            } else {
+                AppToastBus.show(markdownOpenFailedMessage)
+            }
+        }
+    }
     ConfigurableBackHandler(enabled = state.phase != ContextMenuPhase.Pressing) {
         state.dismiss()
     }
@@ -142,6 +168,7 @@ fun BookContextMenuOverlay(
                 canArchive = onArchive != null && !hiddenLibrary,
                 canToggleWantToRead = onToggleWantToRead != null && !hiddenLibrary,
                 canExport = onExportBook != null,
+                canEditMarkdown = MarkdownEditEntryPolicy.canEdit(book.format.name, book.isCloudOnly),
                 onEditInfo = {
                     state.dismiss()
                     onEditInfo(book)
@@ -164,6 +191,7 @@ fun BookContextMenuOverlay(
                         is ContextMenuAction.ToggleHidden -> onToggleHidden?.invoke(book)
                         is ContextMenuAction.Archive -> onArchive?.invoke(book)
                         is ContextMenuAction.ToggleWantToRead -> onToggleWantToRead?.invoke(book)
+                        is ContextMenuAction.EditMarkdown -> openMarkdownEditor(book)
                     }
                 }
             )
@@ -216,6 +244,7 @@ private fun ContextMenuLayout(
     canArchive: Boolean,
     canToggleWantToRead: Boolean,
     canExport: Boolean,
+    canEditMarkdown: Boolean,
     onEditInfo: () -> Unit
 ) {
     val density = LocalDensity.current
@@ -289,6 +318,7 @@ private fun ContextMenuLayout(
                 canArchive = canArchive,
                 canToggleWantToRead = canToggleWantToRead,
                 canExport = canExport,
+                canEditMarkdown = canEditMarkdown,
                 isWantToRead = book.isWantToRead,
                 onAction = onAction
             )
@@ -377,8 +407,10 @@ private data class ContextMenuEntry(
 
 @Composable
 private fun MenuActionsPanel(
-    modifier: Modifier = Modifier,
     actionsAlpha: Float,
+    canExport: Boolean,
+    onAction: (ContextMenuAction) -> Unit,
+    modifier: Modifier = Modifier,
     compact: Boolean = false,
     isFavorite: Boolean = false,
     isPinned: Boolean = false,
@@ -388,9 +420,8 @@ private fun MenuActionsPanel(
     canToggleHidden: Boolean = false,
     canArchive: Boolean = false,
     canToggleWantToRead: Boolean = false,
-    canExport: Boolean,
-    isWantToRead: Boolean = false,
-    onAction: (ContextMenuAction) -> Unit
+    canEditMarkdown: Boolean = false,
+    isWantToRead: Boolean = false
 ) {
     val progress = actionsAlpha.coerceIn(-0.08f, 1.08f)
     val favoriteIcon = AppIcons.Heart.resolve(isFavorite)
@@ -399,6 +430,9 @@ private fun MenuActionsPanel(
     val readStatusLabel = if (isReadingFinished) stringResource(R.string.book_unmark_read) else stringResource(R.string.book_mark_read)
     val menuItems = buildList {
         add(ContextMenuEntry(stringResource(R.string.book_details), AppIcons.Info, ContextMenuAction.BookDetails))
+        if (canEditMarkdown) {
+            add(ContextMenuEntry(stringResource(R.string.md_editor_entry_edit), AppIcons.PencilSimple, ContextMenuAction.EditMarkdown))
+        }
         add(ContextMenuEntry(readStatusLabel, AppIcons.BookOpen, ContextMenuAction.ToggleReadStatus))
         if (canToggleWantToRead) {
             add(
