@@ -97,3 +97,12 @@
 - [ ] 所有可点项热区 `≥ 44dp` 且自带克制按压反馈（`0.97f` spring 缩微）
 - [ ] 新增持久化字段已同步备份、WebDAV 墓碑、ID 重映射与删书级联
 - [ ] 本机只跑 `git diff --check` + `check-baseline.sh`，一次打包修清再 push 给云端 runner
+
+## §10 启动屏死锁 & 上游代号漏网（2026-12-22 真机 P0 血泪教训）
+
+- **真实事故**：M2 将 `mainTabRoutes` 改为 4 个 Tab 后，新增的第 3 Tab `WebBookmarksScreen` 漏接 `onStartupContentDrawn`，导致 `drawnStartupTabs.size` 永远停在 `3 != 4`；叠加 `BrandedSplashTiming.kt` 里 `contentReady.first { it }` 无超时，**100% 用户冷启动/覆盖安装/引导结束均永久死卡启动屏**。同时 `ShufangWordmark.kt:29` 漏网残留上游代号 `"Solstice"`。
+- **硬规矩（以后每次必查）**：
+  1. **增减顶层 Tab / 启动页**：必须同步核对 `mainTabRoutes.size` 与每个 Tab 是否都调用了 `onStartupContentDrawn`；
+  2. **所有启动等待门禁**：禁止裸写 `flow.first { it }` 无限死等，一律包 `withTimeoutOrNull(...)` 兜底；
+  3. **品牌改名后必全仓 `git grep`**：`Solstice` / `Lumi` / `LumiBooks` / `lumi_chan` / `lumi_reader` 等词不得出现在任何用户可见 UI 文本或开机屏；
+  4. **预览 APK**：`release.yml` 已支持手动 `workflow_dispatch` 传 `skip_ci: true` 跳过重复 CI 直编 APK；正式 `v*` tag 发版仍强制全量门禁。
