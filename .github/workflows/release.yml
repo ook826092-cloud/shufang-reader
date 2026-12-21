@@ -48,6 +48,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -57,6 +58,8 @@ jobs:
   static-checks:
     name: 静态检查门禁（复用 ci.yml）
     uses: ./.github/workflows/ci.yml
+    with:
+      force_full: true
 
   build-release:
     name: 编译 release APK（严格只编 release）
