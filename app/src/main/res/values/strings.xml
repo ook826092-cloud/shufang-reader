@@ -385,6 +385,8 @@
 
     <!-- 书架 -->
     <string name="bookshelf_title">书库</string>
+    <string name="bookshelf_new_markdown_note">新建 Markdown 笔记</string>
+    <string name="bookshelf_batch_select">多选</string>
     <string name="bookshelf_library_summary">共%1$d本，已读完%2$d本</string>
     <string name="bookshelf_book_counts_summary">%1$d 本  已读%2$d本</string>
     <string name="filter_all">全部</string>
