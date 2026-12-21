@@ -1,4 +1,4 @@
-@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "CyclomaticComplexMethod")
 
 package app.shufang.reader.ui.settings
 
@@ -7,12 +7,11 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.annotation.StringRes
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -22,11 +21,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,13 +32,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -50,15 +44,19 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.shufang.reader.R
 import app.shufang.reader.edition.editionSettingsSearchEntries
+import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.shufang.feature.toolbox.ToolboxLauncher
-import app.shufang.reader.ui.animation.shufangPressable
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixArrow
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixCard
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixDivider
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixSmallTitle
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme
 import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.ui.components.DisclosureChevron
 import app.shufang.reader.ui.components.ShufangTextField
-import app.shufang.reader.ui.components.SettingsTileColors
 import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.icons.AppIcons
-import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
@@ -67,8 +65,19 @@ import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ui.feice.mochi.basic.MochiAvatarButton
 
-/** Settings home: cool-gray canvas, pure-white grouped cards, 0.5dp text-aligned hairlines. */
+private val SettingsMiuixPageMargin = 16.dp
+private val SettingsGlyphBadgeSize = 28.dp
+private val SettingsGlyphBadgeRadius = 8.dp
+private val SettingsBadgeGlyphSize = 16.dp
+private val SettingsSectionTitleMargin = PaddingValues(start = 32.dp, end = 32.dp, top = 18.dp, bottom = 8.dp)
+private val SettingsRowDividerInset = 52.dp
+
+/**
+ * Settings home：MIUI X 兜底白卡 + 紧凑单行设置项（miuix 0.9.4），
+ * 顶部返回圆钮与搜索栏使用 mochi-compose 招牌件；纯冷灰 / OLED 纯黑背景 + 左缩进细线。
+ */
 @Composable
 fun SettingsScreen(
     onNavigateBack: () -> Unit,
@@ -152,88 +161,360 @@ fun SettingsScreen(
         context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", category))
     }
 
-    AdaptiveSettingsOverview(
-        onBack = onNavigateBack,
-        modifier = modifier,
-        searchEntries = searchEntries,
-        overview = {
-            Spacer(Modifier.height(AppSpace.sm))
-            ProfileCard(
-                uiState = uiState,
-                onSelectAvatar = selectAvatar,
-                onEditNickname = {
-                    nicknameDraft = uiState.nickname
-                    showNicknameDialog = true
+    ShufangMiuixTheme {
+        AdaptiveSettingsOverview(
+            onBack = onNavigateBack,
+            modifier = modifier,
+            searchEntries = searchEntries,
+            overview = {
+                Spacer(Modifier.height(AppSpace.sm))
+                ShufangMiuixCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SettingsMiuixPageMargin)
+                ) {
+                    ProfileRow(
+                        uiState = uiState,
+                        onSelectAvatar = selectAvatar,
+                        onEditNickname = {
+                            nicknameDraft = uiState.nickname
+                            showNicknameDialog = true
+                        }
+                    )
                 }
+                app.shufang.reader.edition.EditionMembershipEntry()
+                SettingsHomeSectionTitle(R.string.settings_home_section_tools)
+                ShufangMiuixCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SettingsMiuixPageMargin)
+                ) {
+                    SettingsLinkRow(
+                        icon = AppIcons.FolderOpen,
+                        label = stringResource(R.string.authorized_folders_title)
+                    ) {
+                        context.startActivity(Intent(context, AuthorizedFoldersActivity::class.java))
+                    }
+                    ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
+                    SettingsLinkRow(
+                        icon = AppIcons.FileText,
+                        label = stringResource(R.string.toolbox_entry_title)
+                    ) {
+                        context.startActivity(ToolboxLauncher.createIntent(context))
+                    }
+                }
+                Spacer(Modifier.height(AppSpace.md))
+            },
+            preferences = {
+                app.shufang.reader.edition.EditionTagManagementSettingsEntry()
+                SettingsHomeSectionTitle(R.string.settings_home_section_reading)
+                ShufangMiuixCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SettingsMiuixPageMargin)
+                ) {
+                    SettingsLinkRow(
+                        icon = AppIcons.BookOpen,
+                        label = stringResource(R.string.title_reading_settings),
+                        showRuleBadge = true
+                    ) { openCategory("reading") }
+                    ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
+                    SettingsLinkRow(
+                        icon = AppIcons.Sun,
+                        label = stringResource(R.string.category_display)
+                    ) { openCategory("display") }
+                }
+                SettingsHomeSectionTitle(R.string.settings_home_section_data)
+                ShufangMiuixCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SettingsMiuixPageMargin)
+                ) {
+                    SettingsLinkRow(
+                        icon = AppIcons.Shield,
+                        label = stringResource(R.string.category_privacy)
+                    ) { openCategory("privacy") }
+                    ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
+                    SettingsLinkRow(
+                        icon = AppIcons.Archive,
+                        label = stringResource(R.string.category_storage)
+                    ) { openCategory("storage") }
+                    ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
+                    SettingsLinkRow(
+                        icon = AppIcons.ArrowCounterClockwise,
+                        label = stringResource(R.string.category_backup)
+                    ) { openCategory("backup") }
+                }
+                SettingsHomeSectionTitle(R.string.settings_home_section_services)
+                ShufangMiuixCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SettingsMiuixPageMargin)
+                ) {
+                    SettingsLinkRow(
+                        icon = AppIcons.Lightning,
+                        label = stringResource(R.string.category_third_party_services)
+                    ) { openCategory("third_party_services") }
+                    ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
+                    SettingsLinkRow(
+                        icon = AppIcons.Globe,
+                        label = stringResource(R.string.remote_library_opds_title)
+                    ) {
+                        context.startActivity(
+                            app.shufang.reader.ui.home.remote.RemoteLibraryActivity.createIntent(
+                                context, app.shufang.reader.data.remote.RemoteSourceType.OPDS, null
+                            )
+                        )
+                    }
+                    ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
+                    SettingsLinkRow(
+                        icon = AppIcons.Cloud,
+                        label = stringResource(R.string.remote_library_webdav_title)
+                    ) {
+                        context.startActivity(
+                            app.shufang.reader.ui.home.remote.RemoteLibraryActivity.createIntent(
+                                context, app.shufang.reader.data.remote.RemoteSourceType.WEBDAV, null
+                            )
+                        )
+                    }
+                }
+                SettingsHomeSectionTitle(R.string.settings_home_section_about)
+                ShufangMiuixCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SettingsMiuixPageMargin)
+                ) {
+                    SettingsLinkRow(
+                        icon = AppIcons.Pulse,
+                        label = stringResource(R.string.log_center_title),
+                        emphasized = false
+                    ) {
+                        context.startActivity(Intent(context, LogCenterActivity::class.java))
+                    }
+                    ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
+                    SettingsLinkRow(
+                        icon = AppIcons.Info,
+                        label = stringResource(R.string.category_about),
+                        emphasized = false
+                    ) { openCategory("about") }
+                    ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
+                    SettingsLinkRow(
+                        icon = AppIcons.Heart.regular,
+                        label = stringResource(R.string.category_sponsor),
+                        emphasized = false
+                    ) {
+                        context.startActivity(Intent(context, SponsorActivity::class.java))
+                    }
+                }
+                Spacer(Modifier.height(AppSpace.lg))
+            }
+        )
+
+        if (showNicknameDialog) {
+            SettingsAlertDialog(
+                visible = true,
+                title = stringResource(R.string.edit_nickname),
+                onDismissRequest = { showNicknameDialog = false },
+                confirmLabel = stringResource(R.string.confirm),
+                confirmEnabled = nicknameDraft.isNotBlank(),
+                onConfirm = {
+                    viewModel.saveNickname(nicknameDraft)
+                    showNicknameDialog = false
+                },
+                dismissLabel = stringResource(R.string.cancel)
+            ) {
+                ShufangTextField(
+                    value = nicknameDraft,
+                    onValueChange = { nicknameDraft = it },
+                    label = { Text(stringResource(R.string.nickname_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsHomeSectionTitle(@StringRes title: Int) {
+    ShufangMiuixSmallTitle(
+        text = stringResource(title),
+        insideMargin = SettingsSectionTitleMargin
+    )
+}
+
+/** 统一克制的小圆角图标徽章：主功能用强调色，系统信息类退到次级灰，不再花花绿绿。 */
+@Composable
+private fun SettingsGlyphBadge(icon: ImageVector, emphasized: Boolean) {
+    val colors = ShufangTheme.colors
+    val shape = AppRoundedCornerShape(SettingsGlyphBadgeRadius)
+    val container = if (emphasized) {
+        colors.accent.copy(alpha = 0.12f)
+    } else {
+        colors.textSecondary.copy(alpha = 0.10f)
+    }
+    val tint = if (emphasized) colors.accent else colors.textSecondary
+    Box(
+        modifier = Modifier
+            .size(SettingsGlyphBadgeSize)
+            .clip(shape)
+            .background(container, shape),
+        contentAlignment = Alignment.Center
+    ) {
+        ControlIcon(
+            imageVector = icon,
+            contentDescription = null,
+            modifier = Modifier.size(SettingsBadgeGlyphSize),
+            tint = tint
+        )
+    }
+}
+
+@Composable
+private fun ProfileRow(
+    uiState: SettingsUiState,
+    onSelectAvatar: () -> Boolean,
+    onEditNickname: () -> Unit
+) {
+    val colors = ShufangTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 76.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        MochiAvatarButton(
+            onClick = { onSelectAvatar() },
+            size = 56.dp
+        ) {
+            val avatarUri = uiState.avatarUri
+            if (avatarUri != null) {
+                AsyncImage(
+                    model = File(avatarUri),
+                    contentDescription = stringResource(R.string.avatar),
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            } else {
+                ControlIcon(
+                    imageVector = AppIcons.UserCircle,
+                    contentDescription = stringResource(R.string.default_avatar),
+                    modifier = Modifier.size(30.dp),
+                    tint = colors.textSecondary
+                )
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .clip(AppRoundedCornerShape(10.dp))
+                .lumiRowClickable(onClick = onEditNickname)
+                .padding(vertical = 8.dp)
+        ) {
+            Text(
+                text = uiState.nickname,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-            app.shufang.reader.edition.EditionMembershipEntry()
-            DetailCard(modifier = Modifier.padding(top = AppSpace.lg)) {
-                CategoryItem(
-                    icon = AppIcons.Tile.Folders,
-                    label = stringResource(R.string.authorized_folders_title),
-                    tileColor = SettingsTileColors.Blue
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = stringResource(R.string.tap_to_change_nickname),
+                fontSize = AppType.Footnote,
+                color = colors.textSecondary
+            )
+        }
+        DisclosureChevron()
+    }
+}
+
+@Composable
+fun ThirdPartyServicesDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
+    val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+
+    ShufangMiuixTheme {
+        Column(modifier.fillMaxWidth()) {
+            ShufangMiuixSmallTitle(
+                text = stringResource(R.string.settings_section_services_reading),
+                insideMargin = SettingsSectionTitleMargin
+            )
+            ShufangMiuixCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = SettingsMiuixPageMargin)
+            ) {
+                SettingsLinkRow(
+                    icon = AppIcons.Book,
+                    label = stringResource(R.string.dictionary_title)
                 ) {
-                    context.startActivity(Intent(context, AuthorizedFoldersActivity::class.java))
+                    app.shufang.reader.dictionary.openDictionarySettings(context)
                 }
-                SettingsDivider(inset = SettingsDividerInset.Tile)
-                CategoryItem(
-                    icon = AppIcons.FileText,
-                    label = stringResource(R.string.toolbox_entry_title),
-                    supportingText = stringResource(R.string.toolbox_entry_summary),
-                    tileColor = SettingsTileColors.Indigo
+                ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
+                SettingsLinkRow(
+                    icon = AppIcons.Translate,
+                    label = stringResource(R.string.translation_title)
                 ) {
-                    context.startActivity(ToolboxLauncher.createIntent(context))
+                    app.shufang.reader.translation.openTranslationSettings(context)
                 }
             }
-            Spacer(Modifier.height(AppSpace.lg))
-        },
-        preferences = {
-            app.shufang.reader.edition.EditionTagManagementSettingsEntry()
-            DetailCard {
-                CategoryItem(
-                    icon = AppIcons.Tile.Reading,
-                    label = stringResource(R.string.title_reading_settings),
-                    showRuleBadge = true,
-                    tileColor = SettingsTileColors.Orange
-                ) { openCategory("reading") }
-                SettingsDivider(inset = SettingsDividerInset.Tile)
-                CategoryItem(
-                    icon = AppIcons.Tile.Display,
-                    label = stringResource(R.string.category_display),
-                    tileColor = SettingsTileColors.Blue
-                ) { openCategory("display") }
-                SettingsDivider(inset = SettingsDividerInset.Tile)
-                CategoryItem(
-                    icon = AppIcons.Tile.Privacy,
-                    label = stringResource(R.string.category_privacy),
-                    tileColor = SettingsTileColors.Indigo
-                ) { openCategory("privacy") }
-                SettingsDivider(inset = SettingsDividerInset.Tile)
-                CategoryItem(
-                    icon = AppIcons.Tile.Storage,
-                    label = stringResource(R.string.category_storage),
-                    tileColor = SettingsTileColors.Green
-                ) { openCategory("storage") }
-                SettingsDivider(inset = SettingsDividerInset.Tile)
-                CategoryItem(
-                    icon = AppIcons.Tile.Backup,
-                    label = stringResource(R.string.category_backup),
-                    tileColor = SettingsTileColors.Teal
-                ) { openCategory("backup") }
+
+            ShufangMiuixSmallTitle(
+                text = stringResource(R.string.settings_section_services_listening),
+                insideMargin = SettingsSectionTitleMargin
+            )
+            ShufangMiuixCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = SettingsMiuixPageMargin)
+            ) {
+                SettingsLinkRow(
+                    icon = AppIcons.SpeakerHigh,
+                    label = stringResource(R.string.category_external_tts),
+                    summary = when {
+                        uiState.externalTtsSettings.enabled &&
+                            uiState.ttsProviderSelection == app.shufang.reader.tts.TtsProviderSelection.AiModel ->
+                            stringResource(R.string.external_tts_selected_status)
+                        uiState.externalTtsSettings.enabled ->
+                            stringResource(R.string.external_tts_configured_status)
+                        else -> stringResource(R.string.external_tts_not_configured)
+                    }
+                ) {
+                    context.startActivity(
+                        Intent(context, DetailActivity::class.java).putExtra("category", "external_tts")
+                    )
+                }
             }
-            Spacer(Modifier.height(AppSpace.lg))
-            DetailCard {
-                CategoryItem(
-                    icon = AppIcons.Tile.Services,
-                    label = stringResource(R.string.category_third_party_services),
-                    tileColor = SettingsTileColors.Cyan
-                ) { openCategory("third_party_services") }
-                SettingsDivider(inset = SettingsDividerInset.Tile)
-                CategoryItem(
+
+            ShufangMiuixSmallTitle(
+                text = stringResource(R.string.settings_section_services_sync),
+                insideMargin = SettingsSectionTitleMargin
+            )
+            ShufangMiuixCard(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = SettingsMiuixPageMargin)
+            ) {
+                SettingsLinkRow(
+                    icon = AppIcons.ArrowsClockwise,
+                    label = stringResource(R.string.category_webdav),
+                    summary = when {
+                        uiState.webdavConfig.enabled -> stringResource(R.string.webdav_enabled_status)
+                        else -> stringResource(R.string.webdav_not_configured)
+                    }
+                ) {
+                    context.startActivity(
+                        Intent(context, DetailActivity::class.java).putExtra("category", "webdav")
+                    )
+                }
+                ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
+                SettingsLinkRow(
                     icon = AppIcons.Globe,
-                    label = stringResource(R.string.remote_library_opds_title),
-                    supportingText = stringResource(R.string.remote_library_settings_opds_summary),
-                    tileColor = SettingsTileColors.Cyan
+                    label = stringResource(R.string.remote_library_opds_title)
                 ) {
                     context.startActivity(
                         app.shufang.reader.ui.home.remote.RemoteLibraryActivity.createIntent(
@@ -241,12 +522,10 @@ fun SettingsScreen(
                         )
                     )
                 }
-                SettingsDivider(inset = SettingsDividerInset.Tile)
-                CategoryItem(
+                ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
+                SettingsLinkRow(
                     icon = AppIcons.Cloud,
-                    label = stringResource(R.string.remote_library_webdav_title),
-                    supportingText = stringResource(R.string.remote_library_settings_webdav_summary),
-                    tileColor = SettingsTileColors.Cyan
+                    label = stringResource(R.string.remote_library_webdav_title)
                 ) {
                     context.startActivity(
                         app.shufang.reader.ui.home.remote.RemoteLibraryActivity.createIntent(
@@ -256,237 +535,21 @@ fun SettingsScreen(
                 }
             }
             Spacer(Modifier.height(AppSpace.lg))
-            DetailCard {
-                CategoryItem(
-                    icon = AppIcons.Pulse,
-                    label = stringResource(R.string.log_center_title),
-                    supportingText = stringResource(R.string.log_center_entry_desc),
-                    tileColor = SettingsTileColors.Gray
-                ) {
-                    context.startActivity(Intent(context, LogCenterActivity::class.java))
-                }
-                SettingsDivider(inset = SettingsDividerInset.Tile)
-                CategoryItem(
-                    icon = AppIcons.Tile.About,
-                    label = stringResource(R.string.category_about),
-                    tileColor = SettingsTileColors.Gray
-                ) { openCategory("about") }
-                SettingsDivider(inset = SettingsDividerInset.Tile)
-                CategoryItem(
-                    icon = AppIcons.Tile.Sponsor,
-                    label = stringResource(R.string.category_sponsor),
-                    tileColor = SettingsTileColors.Gray
-                ) {
-                    context.startActivity(Intent(context, SponsorActivity::class.java))
-                }
-                SettingsDivider(inset = SettingsDividerInset.Tile)
-                CategoryItem(
-                    icon = AppIcons.Tile.Feedback,
-                    label = stringResource(R.string.category_feedback),
-                    tileColor = SettingsTileColors.Gray
-                ) {
-                    context.startActivity(Intent(context, FeedbackActivity::class.java))
-                }
-            }
-            Spacer(Modifier.height(AppSpace.lg))
-        }
-    )
-
-    if (showNicknameDialog) {
-        SettingsAlertDialog(
-            visible = true,
-            title = stringResource(R.string.edit_nickname),
-            onDismissRequest = { showNicknameDialog = false },
-            confirmLabel = stringResource(R.string.confirm),
-            confirmEnabled = nicknameDraft.isNotBlank(),
-            onConfirm = {
-                viewModel.saveNickname(nicknameDraft)
-                showNicknameDialog = false
-            },
-            dismissLabel = stringResource(R.string.cancel)
-        ) {
-            ShufangTextField(
-                value = nicknameDraft,
-                onValueChange = { nicknameDraft = it },
-                label = { Text(stringResource(R.string.nickname_label)) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
 }
 
 @Composable
-private fun ProfileCard(
-    uiState: SettingsUiState,
-    onSelectAvatar: () -> Boolean,
-    onEditNickname: () -> Unit
-) {
-    DetailCard {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 76.dp)
-                .padding(horizontal = SettingsRowHorizontalPadding, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val avatarInteraction = remember { MutableInteractionSource() }
-            Box(
-                modifier = Modifier
-                    .size(56.dp)
-                    .shufangPressable(avatarInteraction, pressedScale = 0.94f)
-                    .clip(CircleShape)
-                    .background(AppColors.BgGray)
-                    .border(0.5.dp, AppColors.Divider, CircleShape)
-                    .clickable(
-                        interactionSource = avatarInteraction,
-                        indication = null,
-                        role = Role.Button,
-                        onClick = { onSelectAvatar() }
-                    ),
-                contentAlignment = Alignment.Center
-            ) {
-                val avatarUri = uiState.avatarUri
-                if (avatarUri != null) {
-                    AsyncImage(
-                        model = File(avatarUri),
-                        contentDescription = stringResource(R.string.avatar),
-                        modifier = Modifier.fillMaxSize().clip(CircleShape),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    Icon(
-                        AppIcons.UserCircle,
-                        stringResource(R.string.default_avatar),
-                        tint = AppColors.TextSecondary,
-                        modifier = Modifier.size(42.dp)
-                    )
-                }
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(AppRoundedCornerShape(10.dp))
-                    .lumiRowClickable(onClick = onEditNickname)
-                    .padding(vertical = 8.dp)
-            ) {
-                Text(
-                    text = uiState.nickname,
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppColors.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = stringResource(R.string.tap_to_change_nickname),
-                    fontSize = AppType.Footnote,
-                    color = AppColors.TextSecondary
-                )
-            }
-            DisclosureChevron()
-        }
-    }
-}
-
-@Composable
-fun ThirdPartyServicesDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
-    val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
-
-    Column(modifier.fillMaxWidth()) {
-        SettingsSectionTitle(stringResource(R.string.settings_section_services_reading), "services_reading")
-        DetailCard {
-            CategoryItem(
-                label = stringResource(R.string.dictionary_title),
-                supportingText = stringResource(R.string.dictionary_management_intro)
-            ) {
-                app.shufang.reader.dictionary.openDictionarySettings(context)
-            }
-            SettingsDivider()
-            CategoryItem(
-                label = stringResource(R.string.translation_title),
-                supportingText = stringResource(R.string.translation_description)
-            ) {
-                app.shufang.reader.translation.openTranslationSettings(context)
-            }
-        }
-
-        SettingsSectionTitle(stringResource(R.string.settings_section_services_listening), "services_listening")
-        DetailCard {
-            CategoryItem(
-                label = stringResource(R.string.category_external_tts),
-                supportingText = when {
-                    uiState.externalTtsSettings.enabled &&
-                        uiState.ttsProviderSelection == app.shufang.reader.tts.TtsProviderSelection.AiModel ->
-                        stringResource(R.string.external_tts_selected_status)
-                    uiState.externalTtsSettings.enabled ->
-                        stringResource(R.string.external_tts_configured_status)
-                    else -> stringResource(R.string.external_tts_not_configured)
-                }
-            ) {
-                context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "external_tts"))
-            }
-        }
-
-        SettingsSectionTitle(stringResource(R.string.settings_section_services_sync), "services_sync")
-        DetailCard {
-            CategoryItem(
-                label = stringResource(R.string.category_webdav),
-                supportingText = when {
-                    uiState.webdavConfig.enabled -> stringResource(R.string.webdav_enabled_status)
-                    else -> stringResource(R.string.webdav_not_configured)
-                }
-            ) {
-                context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "webdav"))
-            }
-            SettingsDivider(inset = SettingsDividerInset.Tile)
-            CategoryItem(
-                icon = AppIcons.Globe,
-                label = stringResource(R.string.remote_library_opds_title),
-                supportingText = stringResource(R.string.remote_library_settings_opds_summary),
-                tileColor = SettingsTileColors.Cyan
-            ) {
-                context.startActivity(
-                    app.shufang.reader.ui.home.remote.RemoteLibraryActivity.createIntent(
-                        context, app.shufang.reader.data.remote.RemoteSourceType.OPDS, null
-                    )
-                )
-            }
-            SettingsDivider(inset = SettingsDividerInset.Tile)
-            CategoryItem(
-                icon = AppIcons.Cloud,
-                label = stringResource(R.string.remote_library_webdav_title),
-                supportingText = stringResource(R.string.remote_library_settings_webdav_summary),
-                tileColor = SettingsTileColors.Cyan
-            ) {
-                context.startActivity(
-                    app.shufang.reader.ui.home.remote.RemoteLibraryActivity.createIntent(
-                        context, app.shufang.reader.data.remote.RemoteSourceType.WEBDAV, null
-                    )
-                )
-            }
-        }
-        Spacer(Modifier.height(AppSpace.lg))
-    }
-}
-
-/** One settings row: colored icon tile (or plain glyph), title, optional subtitle, value and chevron. */
-@NonRestartableComposable
-@Composable
-internal fun CategoryItem(
+private fun SettingsLinkRow(
+    icon: ImageVector,
     label: String,
     modifier: Modifier = Modifier,
-    icon: ImageVector? = null,
-    supportingText: String? = null,
-    tileColor: Color? = null,
-    value: String? = null,
+    emphasized: Boolean = true,
+    summary: String? = null,
     showRuleBadge: Boolean = false,
     onClick: () -> Unit
 ) {
-    val badge: (@Composable () -> Unit)? = if (showRuleBadge) {
+    val badge: @Composable () -> Unit = if (showRuleBadge) {
         {
             val model = app.shufang.reader.ui.discovery()
             if (model.unread("cleanup") || model.unread("toc")) {
@@ -494,17 +557,14 @@ internal fun CategoryItem(
             }
         }
     } else {
-        null
+        {}
     }
-    SettingsRow(
+    ShufangMiuixArrow(
         title = label,
         modifier = modifier,
-        subtitle = supportingText,
-        icon = icon,
-        iconTileColor = if (icon != null) tileColor else null,
-        value = value,
-        showChevron = true,
-        badge = badge,
-        onClick = onClick
+        summary = summary,
+        onClick = onClick,
+        startAction = { SettingsGlyphBadge(icon = icon, emphasized = emphasized) },
+        endContent = { badge() }
     )
 }

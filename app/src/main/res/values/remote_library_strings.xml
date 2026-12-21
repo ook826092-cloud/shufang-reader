@@ -17,8 +17,6 @@
     <string name="remote_library_legal_confirm">我已阅读并确认</string>
     <string name="remote_library_feedback">问题反馈与举报</string>
     <string name="remote_library_feedback_hint">遇到问题或发现非法书库？点击右下角反馈。</string>
-    <string name="remote_library_settings_opds_summary">浏览和管理 OPDS 远程书库</string>
-    <string name="remote_library_settings_webdav_summary">浏览和管理 WebDAV 远程书库</string>
     <string name="remote_library_add">添加书库</string>
     <string name="remote_library_edit">编辑书库</string>
     <string name="remote_library_delete">删除书库</string>

@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
@@ -36,6 +37,8 @@ import app.shufang.reader.domain.model.LiquidGlassStyle
 import app.shufang.reader.domain.model.LiquidGlassSamplingQuality
 import app.shufang.reader.ui.icons.LocalAppUiIconStyle
 import app.shufang.reader.ui.animation.VisualMotion
+import app.shufang.reader.shufang.feature.themepalette.createThemePaletteRepository
+import app.shufang.reader.shufang.feature.themepalette.resolveThemeColors
 import app.shufang.reader.util.LaunchThemeController
 
 private val LightColorScheme = lightColorScheme(
@@ -179,11 +182,17 @@ fun EBookReaderTheme(
         view = view
     )
     val effectiveHdrHighlightEnabled = liquidGlassHdrHighlightEnabled && !eInkMode
+    val appContext = LocalContext.current.applicationContext
+    val paletteRepository = remember(appContext) { createThemePaletteRepository(appContext) }
+    val paletteState by paletteRepository.state.collectAsState()
+    val resolvedCustomPalette = remember(paletteState, eInkMode) {
+        if (eInkMode) null else paletteState.activePalette?.resolveThemeColors()
+    }
     val normalizedAccentHex = normalizeAppAccentHex(appAccentColor)
     val lightAccentArgb = remember(normalizedAccentHex) { parseAppAccentArgb(normalizedAccentHex) }
     val darkAccentArgb = remember(lightAccentArgb) { deriveDarkAppAccentArgb(lightAccentArgb) }
 
-    val colorScheme = when {
+    val baseColorScheme = when {
         eInkMode -> EInkColorScheme
         effectiveDynamicColor -> {
             val context = LocalContext.current
@@ -193,14 +202,33 @@ fun EBookReaderTheme(
         else -> lightAppColorScheme(lightAccentArgb, darkAccentArgb,
             if (appTheme == "lumi") ShufangLightWindowBackground else LightColorScheme.background)
     }
+    // Issue #45：自定义主题调色器「应用」后，主题层实时消费 activePalette。
+    val colorScheme = resolvedCustomPalette?.let { palette ->
+        baseColorScheme.copy(
+            primary = palette.accent,
+            onPrimary = palette.onAccent,
+            primaryContainer = palette.card,
+            onPrimaryContainer = palette.textPrimary,
+            background = palette.background,
+            onBackground = palette.textPrimary,
+            surface = palette.card,
+            onSurface = palette.textPrimary,
+            surfaceVariant = palette.subtleFill,
+            onSurfaceVariant = palette.textSecondary,
+            outline = palette.outline,
+            outlineVariant = palette.separator
+        )
+    } ?: baseColorScheme
     val effectiveAccentColor = when {
         eInkMode -> Color.Black
+        resolvedCustomPalette != null -> resolvedCustomPalette.accent
         effectiveDynamicColor -> colorScheme.primary
         effectiveDarkTheme -> Color(darkAccentArgb)
         else -> Color(lightAccentArgb)
     }
     val effectiveOnAccentColor = when {
         eInkMode -> Color.White
+        resolvedCustomPalette != null -> resolvedCustomPalette.onAccent
         effectiveDynamicColor -> colorScheme.onPrimary
         else -> Color(appAccentContentArgb(effectiveAccentColor.toArgb()))
     }
@@ -259,7 +287,8 @@ fun EBookReaderTheme(
         LocalLiquidGlassTransparency provides liquidGlassTransparency.coerceIn(0f, 1f),
         LocalLiquidGlassHdrHighlightEnabled provides hdrHighlightActive,
         LocalCardOutlinesEnabled provides (cardOutlinesEnabled ?: rememberedCardOutlinesEnabled()),
-        LocalCoverReadingProgressEnabled provides coverReadingProgressEnabled
+        LocalCoverReadingProgressEnabled provides coverReadingProgressEnabled,
+        LocalResolvedCustomPalette provides resolvedCustomPalette
     ) {
         // M2 主题归一：所有使用 EBookReaderTheme 的 Activity / 阅读器路由同时进入随身书房
         // （ShufangTheme + MochiTheme）令牌子树：冷灰白 #F2F2F7 / 纯白卡片 / OLED 纯黑。

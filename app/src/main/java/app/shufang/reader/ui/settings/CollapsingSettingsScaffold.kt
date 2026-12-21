@@ -48,17 +48,25 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.shufang.reader.R
 import app.shufang.reader.ui.animation.pagePushToolbarItem
 import app.shufang.reader.ui.components.CollapsingPageLargeTitle
 import app.shufang.reader.ui.components.CollapsingPageSmallTitle
-import app.shufang.reader.ui.components.ShufangCircleBackButton
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
+import app.shufang.reader.ui.icons.directionalIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppSpace
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiIconButton
 
 private val SettingsToolbarHeight = 56.dp
 
@@ -77,6 +85,7 @@ internal fun CollapsingSettingsScaffold(
     alignToolbarToContent: Boolean = false,
     showBackButton: Boolean = true,
     contentMaxWidth: Dp = 840.dp,
+    searchBar: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit = {}
 ) {
     val scrollState = rememberScrollState()
@@ -134,6 +143,16 @@ internal fun CollapsingSettingsScaffold(
                         .padding(horizontal = SettingsPageMargin, vertical = AppSpace.sm)
                         .onSizeChanged { size -> largeTitleHeight = size.height.toFloat() }
                 )
+                val topSearchBar = searchBar
+                if (topSearchBar != null) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = SettingsPageMargin, end = SettingsPageMargin, bottom = AppSpace.sm)
+                    ) {
+                        topSearchBar()
+                    }
+                }
             }
             if (lazyListState != null && lazyContent != null) {
                 LazyColumn(modifier = contentModifier, state = lazyListState) {
@@ -177,10 +196,22 @@ internal fun CollapsingSettingsScaffold(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (showBackButton) {
-                    ShufangCircleBackButton(
+                    val backLabel = stringResource(R.string.back)
+                    MochiIconButton(
                         onClick = onBack,
-                        modifier = Modifier.pagePushToolbarItem()
-                    )
+                        modifier = Modifier
+                            .pagePushToolbarItem()
+                            .semantics { contentDescription = backLabel },
+                        colors = MochiButtonDefaults.barColors(),
+                        size = 48.dp
+                    ) {
+                        ControlIcon(
+                            imageVector = directionalIcon(AppIcons.ArrowLeft, AppIcons.ArrowRight),
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp),
+                            tint = AppColors.TextPrimary
+                        )
+                    }
                 } else {
                     Spacer(Modifier.size(48.dp))
                 }

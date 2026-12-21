@@ -28,8 +28,8 @@ internal fun AdaptiveSettingsOverview(
     if (searchEntries == null) {
         SettingsOverviewContent(onBack, overview, preferences, actions, modifier)
     } else {
-        SettingsSearchLayout(searchEntries, modifier = modifier) {
-            SettingsOverviewContent(onBack, overview, preferences, actions)
+        SettingsSearchLayout(searchEntries, modifier = modifier) { searchBar ->
+            SettingsOverviewContent(onBack, overview, preferences, actions, searchBar = searchBar)
         }
     }
 }
@@ -40,7 +40,8 @@ private fun SettingsOverviewContent(
     overview: @Composable () -> Unit,
     preferences: @Composable () -> Unit,
     actions: (@Composable RowScope.() -> Unit)?,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    searchBar: (@Composable () -> Unit)? = null
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val twoColumns = maxWidth >= 960.dp && maxHeight >= 480.dp && maxWidth > maxHeight
@@ -49,7 +50,8 @@ private fun SettingsOverviewContent(
             onBack = onBack,
             actions = actions,
             alignToolbarToContent = twoColumns,
-            contentMaxWidth = if (twoColumns) 1200.dp else 840.dp
+            contentMaxWidth = if (twoColumns) 1200.dp else 840.dp,
+            searchBar = searchBar
         ) {
             if (twoColumns) {
                 Row(Modifier.fillMaxWidth().testTag("settings-two-columns")) {
