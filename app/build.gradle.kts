@@ -282,10 +282,22 @@ dependencies {
     implementation("androidx.graphics:graphics-shapes:1.1.0")
     // 开源许可清单核心数据模型（Apache-2.0；仅 core，不引其默认 MD3 UI）。
     implementation("com.mikepenz:aboutlibraries-core:15.3.0")
-    // UI 主力：mochi-compose 0.6.6（Apache-2.0）—— MochiTheme / iOS 外观 / Lucide 图标
+    // UI 主力：mochi-compose 0.6.6（Apache-2.0）—— MochiTheme / iOS 26+ Liquid Glass 招牌件 / Lucide 图标
     implementation("io.github.feice11:mochi-compose:0.6.6")
     implementation("io.github.feice11:mochi-icons:0.6.6")
     implementation("io.github.feice11:mochi-ios:0.6.6")
+    // 双引擎底座：MIUI X（Apache-2.0，零传染）—— 全 App 日常基础件的统一兜底组件层。
+    // 锁定 0.9.4 正式版（Kotlin 2.4.20 发布，兼容项目 Kotlin 2.4.21 + Compose BOM 2026.12.00）：
+    //  · 0.9.5-beta03 的 AAR metadata 要求 compileSdk 37.2，项目/AGP 9.5.3 基线为 android-37.1，实测冲突已回退；
+    //  · 0.9.5-rc* 要求 Kotlin 2.5.0，政策明令绝不拉升 Kotlin；
+    //  · 不引 miuix-blur（要求 minSdk 33 且与 mochi-ios 玻璃管线重叠）。
+    // 0.9.5 系为预发布版，Lint NewerVersionAvailable 的升级提示按政策显式抑制。
+    //noinspection NewerVersionAvailable
+    implementation("top.yukonga.miuix.kmp:miuix-ui-android:0.9.4")
+    //noinspection NewerVersionAvailable
+    implementation("top.yukonga.miuix.kmp:miuix-preference-android:0.9.4")
+    //noinspection NewerVersionAvailable
+    implementation("top.yukonga.miuix.kmp:miuix-squircle-android:0.9.4")
     implementation("org.jetbrains.kotlinx:kotlinx-collections-immutable:0.5.2")
     // Vendored subset of Fluent UI System Icons containing only vectors used by AppIcons.
     implementation(files("libs/fluentui-system-icons-used.jar"))
