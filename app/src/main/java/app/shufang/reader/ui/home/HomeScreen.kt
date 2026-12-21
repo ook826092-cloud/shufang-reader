@@ -3,44 +3,42 @@
 
 package app.shufang.reader.ui.home
 
-import app.shufang.reader.ui.animation.pagePushToolbarItem
-import app.shufang.reader.ui.icons.ControlIcon
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.ui.draw.drawWithContent
+// Rewritten by 随身书房 (2026-12-21): M2.2 主页 Apple Books / iOS HIG 全量重塑 ——
+// 冷灰白画布 + 纯白分组卡 + 0.5dp 细线；大标题滚动收起为紧凑顶栏；
+// 在读大书封「继续阅读」1 击进书、最近读过水平书架、阅读目标环（设目标独立入口）。
+// 删除旧吸色 Hero 卡、手绘半圆仪表与 backdrop 卡片壳，文案全部走 8 语 strings。
 
-import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
-import app.shufang.reader.ui.icons.AppIcons
-
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import app.shufang.reader.ui.components.lumiRowClickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,50 +47,49 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import app.shufang.reader.R
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.util.Calendar
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import coil3.request.crossfade
+import app.shufang.reader.R
 import app.shufang.reader.domain.model.Book
+import app.shufang.reader.shufang.design.ShufangTheme
+import app.shufang.reader.shufang.ui.rememberDockContentBottomPadding
 import app.shufang.reader.ui.animation.OverscrollBounce
 import app.shufang.reader.ui.animation.OverscrollBounceState
-import app.shufang.reader.ui.theme.AppColors
-import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonStyle
-import app.shufang.reader.ui.theme.AppRadius
-import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.SansSerif
 import app.shufang.reader.ui.animation.mainTabEntrance
-import app.shufang.reader.ui.animation.bookCoverMemoryCacheKey
-import app.shufang.reader.ui.layout.currentAdaptiveWindowInfo
+import app.shufang.reader.ui.animation.pagePushToolbarItem
 import app.shufang.reader.ui.components.MainTabHeader
-import app.shufang.reader.shufang.design.ShufangTheme
-import app.shufang.reader.shufang.ui.ShufangUiTokens
-import app.shufang.reader.shufang.ui.rememberDockContentBottomPadding
-import ui.feice.mochi.theme.MochiTheme
 import app.shufang.reader.ui.components.MainTabTitle
-import app.shufang.reader.ui.components.rememberCoverColors
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.statistics.insightsDate
-import app.shufang.reader.shufang.ui.ContinueReadingHeroCard
-import app.shufang.reader.shufang.ui.RecentlyReadCompactCard
-import app.shufang.reader.shufang.ui.ReadingGoalGaugeCard
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
+import ui.feice.mochi.theme.MochiTheme
+import java.io.File
+import java.time.LocalDate
+
+private val HomePageMargin = 24.dp
+private val HomeSectionGap = 28.dp
+private val HomeBlockGap = 12.dp
+private val HomeHairlineLight = androidx.compose.ui.graphics.Color(0xFFE5E5EA)
+private val HomeHairlineDark = androidx.compose.ui.graphics.Color(0xFF38383A)
+private const val HOME_SCREEN_TAG = "home_screen"
+private const val HOME_COMPACT_TOP_BAR_TAG = "home_compact_top_bar"
 
 @Composable
 fun HomeScreen(
@@ -114,7 +111,7 @@ fun HomeScreen(
     val screenState by viewModel.homeScreenState.collectAsStateWithLifecycle()
     val (uiState, readingOverview) = screenState
     val colors = ShufangTheme.colors
-    val useWideLayout = currentAdaptiveWindowInfo().isMediumWidthOrLarger
+    val useWideLayout = app.shufang.reader.ui.layout.currentAdaptiveWindowInfo().isMediumWidthOrLarger
     val statusBarTopPadding = WindowInsets.statusBarsIgnoringVisibility
         .asPaddingValues()
         .calculateTopPadding()
@@ -133,13 +130,14 @@ fun HomeScreen(
     }
     val lastReadBook = readingOverview.lastRead
     // The most recent book already headlines the Continue-reading card; don't repeat it here.
-    val recentBooks = readingOverview.recent
-    val recentCompactBooks = remember(recentBooks) {
-        recentBooks.filter { it.lastReadTime > 0L }.take(2)
-    }
+    val recentBooks = remember(readingOverview.recent) { homeRecentBooks(readingOverview.recent) }
     val toReadCount = readingOverview.toReadCount
-    val heroPaletteColor = rememberCoverColors(lastReadBook?.coverPath).firstOrNull()
     val openToRead = app.shufang.reader.edition.rememberToReadHomeAction()
+    val avatarClick: () -> Unit = {
+        context.startActivity(
+            android.content.Intent(context, app.shufang.reader.ui.settings.SettingsActivity::class.java)
+        )
+    }
 
     // 顶部下拉「松手继续阅读」：只读取下拉位移，判定与回弹都由 OverscrollBounce 维持原样。
     val bounceState = remember { OverscrollBounceState() }
@@ -156,13 +154,26 @@ fun HomeScreen(
         }
     }
 
-    val today = remember { java.time.LocalDate.now() }
+    // 大标题滚出首屏后收起为紧凑顶栏（状态仅在布尔翻转时触发重组）。
+    val collapseThresholdPx = with(LocalDensity.current) { HOME_TOP_BAR_COLLAPSE_DP.dp.toPx() }
+    val topBarCollapsed by remember(listState, collapseThresholdPx) {
+        derivedStateOf {
+            shouldCollapseHomeTopBar(
+                firstVisibleItemIndex = listState.firstVisibleItemIndex,
+                firstVisibleItemScrollOffset = listState.firstVisibleItemScrollOffset,
+                thresholdPx = collapseThresholdPx
+            )
+        }
+    }
+
+    val today = remember { LocalDate.now() }
     val reportStartupDraw = if (onStartupContentDrawn != null && !uiState.isLoading) {
         Modifier.drawWithContent {
             drawContent()
             onStartupContentDrawn()
         }
     } else Modifier
+
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
@@ -171,12 +182,11 @@ fun HomeScreen(
             .testTag(HOME_SCREEN_TAG)
     ) {
         Box(Modifier.matchParentSize().background(colors.canvas))
-        // Inset individual cards, not the scrolling viewport: the book row must reach under
-        // the floating dock all the way to the window edge while keeping its initial alignment.
         val availableWidth = maxWidth
         val contentWidth = if (useWideLayout) minOf(availableWidth, 840.dp) else availableWidth
         val centeredMargin = (availableWidth - contentWidth) / 2
         val contentInsets = Modifier.padding(horizontal = centeredMargin)
+
         OverscrollBounce(
             modifier = Modifier.fillMaxSize(),
             state = bounceState,
@@ -193,103 +203,72 @@ fun HomeScreen(
                             avatarUri = uiState.avatarUri,
                             toReadCount = toReadCount,
                             onToReadClick = openToRead,
-                            onAvatarClick = {
-                                context.startActivity(
-                                    android.content.Intent(context, app.shufang.reader.ui.settings.SettingsActivity::class.java)
-                                )
-                            }
+                            onAvatarClick = avatarClick
                         )
                     }
-                    Spacer(Modifier.height(AppSpace.lg + AppSpace.sm))
+                    Spacer(Modifier.height(HomePageMargin))
                 }
 
                 if (uiState.books.isEmpty()) {
                     item(key = "empty_library") {
-                        Box(contentInsets.mainTabEntrance()) {
-                            ImportHint(onImportClick = onImportClick)
+                        Box(contentInsets.then(Modifier.padding(horizontal = HomePageMargin)).mainTabEntrance()) {
+                            HomeEmptyLibraryCard(onImportClick = onImportClick)
                         }
-                        Spacer(Modifier.height(AppSpace.lg))
+                        Spacer(Modifier.height(HomeSectionGap))
                     }
                 }
 
                 if (lastReadBook != null) {
                     item(key = "continue_reading") {
-                        Box(contentInsets.mainTabEntrance()) {
-                            val heroCoverModel = remember(lastReadBook.id, lastReadBook.coverPath) {
-                                lastReadBook.coverPath?.let { coverPath ->
-                                    ImageRequest.Builder(context)
-                                        .data(coverPath)
-                                        .memoryCacheKey(bookCoverMemoryCacheKey(lastReadBook.id, coverPath))
-                                        .crossfade(false)
-                                        .build()
-                                }
-                            }
-                            ContinueReadingHeroCard(
-                                title = lastReadBook.title,
-                                chapterTitle = stringResource(R.string.home_read_percent, (lastReadBook.readingProgress * 100).toInt().coerceIn(0, 100)),
-                                progress = lastReadBook.readingProgress,
-                                coverModel = heroCoverModel,
-                                paletteColor = heroPaletteColor,
-                                onClick = { onNavigateToReader(lastReadBook, null) },
-                                modifier = Modifier.padding(horizontal = AppSpace.lg)
+                        Box(contentInsets.then(Modifier.padding(horizontal = HomePageMargin)).mainTabEntrance()) {
+                            HomeContinueCard(
+                                book = lastReadBook,
+                                onClick = { onNavigateToReader(lastReadBook, null) }
                             )
                         }
-                        Spacer(Modifier.height(AppSpace.lg))
+                        Spacer(Modifier.height(HomeSectionGap))
                     }
                 }
 
-                if (recentCompactBooks.isNotEmpty()) {
+                if (recentBooks.isNotEmpty()) {
                     item(key = "recently_read") {
                         Column(Modifier.mainTabEntrance()) {
-                            Box(contentInsets) {
-                                SectionHeader(stringResource(R.string.section_recently_read))
-                            }
-                            Spacer(Modifier.height(AppSpace.md))
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = AppSpace.lg),
-                                horizontalArrangement = Arrangement.spacedBy(AppSpace.md)
+                            HomeSectionTitle(
+                                text = stringResource(R.string.section_recently_read),
+                                modifier = contentInsets.then(Modifier.padding(horizontal = HomePageMargin))
+                            )
+                            Spacer(Modifier.height(HomeBlockGap))
+                            RecentBooksRow(
+                                itemWidth = 92.dp,
+                                contentPadding = PaddingValues(horizontal = centeredMargin + HomePageMargin)
                             ) {
-                                recentCompactBooks.forEach { book ->
-                                    val recentCoverModel = remember(book.id, book.coverPath) {
-                                        book.coverPath?.let { coverPath ->
-                                            ImageRequest.Builder(context)
-                                                .data(coverPath)
-                                                .memoryCacheKey(bookCoverMemoryCacheKey(book.id, coverPath))
-                                                .crossfade(false)
-                                                .build()
-                                        }
-                                    }
-                                    RecentlyReadCompactCard(
-                                        title = book.title,
+                                items(recentBooks, key = { it.id }) { book ->
+                                    HomeRecentBookItem(
+                                        book = book,
                                         subtitle = recentBookSubtitle(book, context),
-                                        coverModel = recentCoverModel,
-                                        onClick = { onNavigateToReader(book, null) },
-                                        modifier = Modifier.weight(1f)
+                                        onClick = { onNavigateToReader(book, null) }
                                     )
                                 }
                             }
                         }
-                        Spacer(Modifier.height(AppSpace.lg))
+                        Spacer(Modifier.height(HomeSectionGap))
                     }
                 }
 
                 item(key = "reading_goal") {
-                    HomeReadingGoalSection(
-                        todayReadingTime = uiState.todayReadingTime,
-                        dailyGoal = uiState.dailyGoal,
-                        streakDays = uiState.streakDays,
-                        weeklyData = uiState.weeklyData,
-                        onContinueReading = {
-                            val book = lastReadBook
-                            if (book != null) onNavigateToReader(book, null) else setShowGoalSheet(true)
-                        },
-                        onSetGoal = { setShowGoalSheet(true) },
-                        onNavigateToStatistics = onNavigateToStatistics,
-                        modifier = contentInsets.mainTabEntrance()
-                    )
-                    Spacer(Modifier.height(AppSpace.lg))
+                    Column(contentInsets.then(Modifier.padding(horizontal = HomePageMargin)).mainTabEntrance()) {
+                        HomeSectionTitle(text = stringResource(R.string.title_reading_goal))
+                        Spacer(Modifier.height(HomeBlockGap))
+                        HomeReadingGoalCard(
+                            todayReadingTime = uiState.todayReadingTime,
+                            dailyGoal = uiState.dailyGoal,
+                            streakDays = uiState.streakDays,
+                            weeklyData = uiState.weeklyData,
+                            onSetGoal = { setShowGoalSheet(true) },
+                            onOpenStatistics = onNavigateToStatistics
+                        )
+                    }
+                    Spacer(Modifier.height(HomeSectionGap))
                 }
 
                 item(key = "bottom_spacing") {
@@ -297,6 +276,23 @@ fun HomeScreen(
                 }
             }
         } // OverscrollBounce 结束
+
+        // 滚动后收起的紧凑顶栏：画布实底 + 底部 0.5dp 细线，盖住从下方滚过的内容。
+        AnimatedVisibility(
+            visible = topBarCollapsed,
+            modifier = Modifier.align(Alignment.TopCenter),
+            enter = fadeIn(tween(180)),
+            exit = fadeOut(tween(140))
+        ) {
+            HomeCompactTopBar(
+                title = stringResource(R.string.home_page),
+                avatarUri = uiState.avatarUri,
+                toReadCount = toReadCount,
+                onToReadClick = openToRead,
+                onAvatarClick = avatarClick,
+                centeredMargin = centeredMargin
+            )
+        }
 
         // 提示绘制在滚动内容之上；无书时整个手势都不可用。
         if (lastReadBook != null) {
@@ -318,7 +314,6 @@ fun HomeScreen(
                 onSaveGoal = { minutes -> viewModel.saveDailyGoal(minutes) }
             )
         }
-
     } // 外层 Box 结束
 }
 
@@ -334,271 +329,157 @@ private fun HomeHeader(
     onAvatarClick: () -> Unit = {}
 ) {
     val colors = ShufangTheme.colors
-    MainTabHeader(eyebrow = eyebrow, title = { MainTabTitle(stringResource(R.string.home_page)) }, trailing = {
-        if (onToReadClick != null) {
-            Box(Modifier.pagePushToolbarItem()) {
-                app.shufang.reader.ui.components.ShufangCircleIconButton(
-                    imageVector = AppIcons.ListBullets,
-                    contentDescription = stringResource(R.string.section_to_read),
-                    onClick = onToReadClick,
-                    size = 44.dp
-                )
-                if (toReadCount > 0) {
-                    Box(
-                        Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp)
-                            .defaultMinSize(minWidth = 17.dp, minHeight = 17.dp)
-                            .clip(CircleShape).background(colors.pillButton).padding(horizontal = 4.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            if (toReadCount > 99) "99+" else toReadCount.toString(),
-                            color = colors.onPillButton, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1
-                        )
-                    }
-                }
-            }
-            Spacer(Modifier.width(10.dp))
+    MainTabHeader(
+        eyebrow = eyebrow,
+        horizontalPadding = HomePageMargin,
+        trailing = {
+            HomeHeaderActions(
+                avatarUri = avatarUri,
+                toReadCount = toReadCount,
+                onToReadClick = onToReadClick,
+                onAvatarClick = onAvatarClick
+            )
         }
-        // 头像（点击进入设置页）：白底细线圆钮，无玻璃折射。
-        Box(
-            modifier = Modifier
-                .pagePushToolbarItem()
-                .size(44.dp)
-                .clip(CircleShape)
-                .background(colors.card)
-                .border(0.5.dp, colors.separator, CircleShape)
-                .lumiRowClickable(onClick = onAvatarClick),
-            contentAlignment = Alignment.Center
-        ) {
-            if (avatarUri != null) {
-                AsyncImage(
-                    model = java.io.File(avatarUri),
-                    contentDescription = stringResource(R.string.avatar),
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape),
-                    contentScale = ContentScale.Crop
-                )
-            } else {
-                ControlIcon(
-                    imageVector = AppIcons.UserCircle,
-                    contentDescription = stringResource(R.string.settings),
-                    tint = colors.textSecondary,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-    })
+    ) {
+        MainTabTitle(stringResource(R.string.home_page), color = colors.textPrimary)
+    }
 }
 
-// ─── 阅读目标 ──────────────────────────────────────────────────
-
 @Composable
-private fun HomeReadingGoalSection(
-    todayReadingTime: Long,
-    dailyGoal: Int,
-    streakDays: Int,
-    weeklyData: List<DailyReading>,
-    onContinueReading: () -> Unit,
-    onSetGoal: () -> Unit,
-    onNavigateToStatistics: () -> Unit,
-    modifier: Modifier = Modifier
+private fun HomeCompactTopBar(
+    title: String,
+    avatarUri: String?,
+    toReadCount: Int,
+    onToReadClick: (() -> Unit)?,
+    onAvatarClick: () -> Unit,
+    centeredMargin: androidx.compose.ui.unit.Dp
 ) {
     val colors = ShufangTheme.colors
     val textStyles = MochiTheme.textStyles
-    Column(modifier) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpace.lg),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(R.string.title_reading_goal),
-                style = textStyles.titleLarge,
-                color = colors.textPrimary,
-                modifier = Modifier.weight(1f)
-            )
-            if (streakDays > 0) {
-                Text(
-                    text = stringResource(R.string.home_streak_days, streakDays),
-                    style = textStyles.footnote,
-                    color = colors.textSecondary
-                )
-            }
-        }
-        Spacer(Modifier.height(AppSpace.sm))
-        ReadingGoalGaugeCard(
-            todayMinutes = (todayReadingTime / 60_000L).toInt().coerceAtLeast(0),
-            goalMinutes = dailyGoal,
-            elapsedSeconds = (todayReadingTime / 1_000L).toInt().coerceAtLeast(0),
-            onContinueReading = onContinueReading,
-            modifier = Modifier.padding(horizontal = AppSpace.lg)
-        )
-        Spacer(Modifier.height(AppSpace.md))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpace.lg),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            MochiButton(
-                onClick = onSetGoal,
-                style = MochiButtonStyle.Text,
-                minHeight = 44.dp
-            ) {
-                Text(
-                    text = stringResource(R.string.set_daily_goal),
-                    style = textStyles.labelLarge,
-                    color = ShufangUiTokens.AccentBlue
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            MochiButton(
-                onClick = onNavigateToStatistics,
-                style = MochiButtonStyle.Text,
-                minHeight = 44.dp
-            ) {
-                Text(
-                    text = stringResource(R.string.statistics_title),
-                    style = textStyles.labelLarge,
-                    color = ShufangUiTokens.AccentBlue
-                )
-                ControlIcon(
-                    imageVector = AppIcons.CaretRight,
-                    contentDescription = null,
-                    modifier = Modifier.size(12.dp),
-                    tint = ShufangUiTokens.AccentBlue
-                )
-            }
-        }
-        Spacer(Modifier.height(AppSpace.sm))
-        WeeklyCheckIn(
-            weeklyData = weeklyData,
-            dailyGoal = dailyGoal,
-            modifier = Modifier.padding(horizontal = AppSpace.lg)
-        )
-    }
-}
-
-// ─── 空书库 ────────────────────────────────────────────────────
-
-@Composable
-private fun ImportHint(onImportClick: () -> Unit) {
-    val shape = AppRoundedCornerShape(20.dp)
+    val hairline = if (colors.isDark) HomeHairlineDark else HomeHairlineLight
+    val statusTop = WindowInsets.statusBarsIgnoringVisibility.asPaddingValues().calculateTopPadding()
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSpace.lg)
-            .clip(shape)
-            .background(AppColors.CardBg)
-            .border(0.5.dp, AppColors.Divider, shape)
-            .padding(horizontal = AppSpace.lg, vertical = AppSpace.xl),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .background(colors.canvas)
+            .testTag(HOME_COMPACT_TOP_BAR_TAG)
     ) {
-        Box(
+        Spacer(Modifier.height(statusTop))
+        Row(
             modifier = Modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(AppColors.Accent.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                AppIcons.Book,
-                contentDescription = null,
-                tint = AppColors.Accent,
-                modifier = Modifier.size(26.dp)
-            )
-        }
-        Spacer(Modifier.height(AppSpace.md))
-        Text(
-            text = stringResource(R.string.home_manage_hint),
-            fontSize = AppType.BodySmall,
-            color = AppColors.TextSecondary,
-            fontFamily = SansSerif,
-            textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(AppSpace.md))
-        // M2 UI 尾巴：空态导入按钮统一走 mochi-compose MochiButton（黑色胶囊 + 按压反馈）。
-        MochiButton(
-            onClick = onImportClick,
-            style = MochiButtonStyle.Filled,
-            minHeight = 44.dp,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 22.dp)
+                .fillMaxWidth()
+                .padding(horizontal = centeredMargin + HomePageMargin)
+                .height(48.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = stringResource(R.string.import_books),
-                fontSize = AppType.Body,
-                fontWeight = FontWeight.SemiBold,
-                color = ShufangTheme.colors.onPillButton
+                text = title,
+                style = textStyles.navTitle,
+                color = colors.textPrimary,
+                modifier = Modifier.weight(1f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            HomeHeaderActions(
+                avatarUri = avatarUri,
+                toReadCount = toReadCount,
+                onToReadClick = onToReadClick,
+                onAvatarClick = onAvatarClick
+            )
+        }
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(hairline))
+    }
+}
+
+/** 顶栏右侧 44dp 圆钮：在读清单（带数量角标）+ 头像（进设置）。 */
+@Composable
+private fun HomeHeaderActions(
+    avatarUri: String?,
+    toReadCount: Int,
+    onToReadClick: (() -> Unit)?,
+    onAvatarClick: () -> Unit
+) {
+    val colors = ShufangTheme.colors
+    val toReadLabel = stringResource(R.string.section_to_read)
+    val settingsLabel = stringResource(R.string.settings)
+    if (onToReadClick != null) {
+        Box(Modifier.pagePushToolbarItem()) {
+            MochiIconButton(
+                onClick = onToReadClick,
+                style = MochiButtonStyle.Tonal,
+                size = 44.dp,
+                modifier = Modifier.semantics { contentDescription = toReadLabel }
+            ) {
+                ControlIcon(
+                    imageVector = AppIcons.ListBullets,
+                    contentDescription = null,
+                    tint = colors.textPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+            if (toReadCount > 0) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 3.dp, y = (-3).dp)
+                        .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
+                        .clip(CircleShape)
+                        .background(colors.pillButton)
+                        .padding(horizontal = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (toReadCount > 99) "99+" else toReadCount.toString(),
+                        color = colors.onPillButton,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+    }
+    MochiIconButton(
+        onClick = onAvatarClick,
+        style = MochiButtonStyle.Tonal,
+        size = 44.dp,
+        modifier = Modifier.pagePushToolbarItem().semantics { contentDescription = settingsLabel }
+    ) {
+        if (avatarUri != null) {
+            AsyncImage(
+                model = File(avatarUri),
+                contentDescription = null,
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            ControlIcon(
+                imageVector = AppIcons.UserCircle,
+                contentDescription = null,
+                tint = colors.textPrimary,
+                modifier = Modifier.size(22.dp)
             )
         }
     }
 }
-
-// ─── 继续阅读卡片 ──────────────────────────────────────────────
 
 // ─── 区块标题 ──────────────────────────────────────────────────
 
 @Composable
-private fun SectionHeader(title: String) {
+private fun HomeSectionTitle(text: String, modifier: Modifier = Modifier) {
+    val colors = ShufangTheme.colors
     Text(
-        text = title,
+        text = text,
         style = MochiTheme.textStyles.titleLarge,
-        color = ShufangTheme.colors.textPrimary,
-        modifier = Modifier.padding(horizontal = AppSpace.lg)
+        color = colors.textPrimary,
+        modifier = modifier
     )
 }
 
-// ─── 阅读目标卡片 ──────────────────────────────────────────────
-
-// ─── 半圆弧进度条 ──────────────────────────────────────────────
-
-// ─── 星期打卡 ──────────────────────────────────────────────────
-
-@Composable
-private fun WeeklyCheckIn(weeklyData: List<DailyReading> = emptyList(), dailyGoal: Int = 30, modifier: Modifier = Modifier) {
-    // weeklyData 是固定日历周 [日, 一, 二, 三, 四, 五, 六]
-    val todayIndex = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1  // 0=周日
-    val hasGoal = dailyGoal > 0
-    val goalMs = dailyGoal * 60 * 1000L
-    val colors = ShufangTheme.colors
-    // M2 UI 尾巴：打卡圆点改用 mochi-compose MochiButton（Filled 达标/今天，Tonal 未达标），
-    // 去掉上游手绘 Canvas 空心圆；每个圆点带完整按钮语义，TalkBack 可读。
-    Row(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        weeklyData.forEachIndexed { index, data ->
-            val isPast = index < todayIndex
-            val isToday = index == todayIndex
-            val goalMet = if (hasGoal) data.duration >= goalMs else data.duration > 0L
-            val active = goalMet || (hasGoal && isToday)
-
-            MochiButton(
-                onClick = {},
-                style = if (active) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
-                cornerRadius = 17.dp,
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                minHeight = 34.dp,
-                modifier = Modifier.size(34.dp)
-            ) {
-                Text(
-                    text = data.dayLabel,
-                    fontSize = AppType.Caption2,
-                    color = if (active) colors.onPillButton else colors.textSecondary,
-                    fontWeight = if (active || (isPast && goalMet)) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
-// ─── 最近读过的图书 ────────────────────────────────────────────
-
-private const val HOME_SCREEN_TAG = "home_screen"
+// ─── 最近读过副标题 ────────────────────────────────────────────
 
 private fun recentBookSubtitle(book: Book, context: android.content.Context): String {
     val status = if (book.isReadingFinished) {
