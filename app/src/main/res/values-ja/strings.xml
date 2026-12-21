@@ -1448,4 +1448,9 @@
     <string name="shelf_search_bing_hint">アプリ内ブラウザで検索結果を開く</string>
     <string name="shelf_segment_epub">EPUB</string>
     <string name="shelf_more_filters">絞り込み</string>
+    <!-- 阅读器 HUD（M2.2 Apple Books 极简浮层） -->
+    <string name="reader_page_chapter_label">%1$d / %2$d · 第%3$d章 %4$d</string>
+    <string name="reader_markdown_engine_fallback">オフラインエンジンが使用できないため、ネイティブ描画に切り替えました</string>
+    <string name="pdf_convert_short">文字化</string>
+    <string name="tts_timer_minutes_option">%1$d 分</string>
 </resources>

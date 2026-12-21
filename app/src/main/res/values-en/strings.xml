@@ -1683,4 +1683,9 @@
     <string name="shelf_search_bing_hint">Open Bing results in the in-app browser</string>
     <string name="shelf_segment_epub">EPUB</string>
     <string name="shelf_more_filters">More filters</string>
+    <!-- 阅读器 HUD（M2.2 Apple Books 极简浮层） -->
+    <string name="reader_page_chapter_label">%1$d / %2$d · Ch. %3$d, p. %4$d</string>
+    <string name="reader_markdown_engine_fallback">Offline engine unavailable. Switched to native rendering.</string>
+    <string name="pdf_convert_short">To text</string>
+    <string name="tts_timer_minutes_option">%1$d min</string>
 </resources>

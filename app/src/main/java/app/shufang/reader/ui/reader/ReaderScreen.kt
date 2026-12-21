@@ -140,7 +140,6 @@ import app.shufang.reader.ui.animation.VisualMotion
 import app.shufang.reader.ui.theme.drawAppShape
 import androidx.compose.ui.draw.blur
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -153,7 +152,6 @@ import app.shufang.reader.ui.components.AnnotationListFilters
 import app.shufang.reader.ui.bookshelf.ReadingMarkFilter
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.lifecycle.Lifecycle
@@ -450,6 +448,7 @@ private enum class BookmarkPullSettleMode {
     REMOVE_CANCEL
 }
 
+@Composable
 private fun formatReaderPageLabel(
     currentPage: Int,
     rightPageIndex: Int?,
@@ -462,7 +461,13 @@ private fun formatReaderPageLabel(
         if (rightChapterIndex != null && currentChapterIndex != null &&
             rightChapterIndex >= 0 && rightChapterIndex != currentChapterIndex
         ) {
-            "$currentPage / $total · 第${rightChapterIndex + 1}章 ${rightPageIndex + 1}"
+            stringResource(
+                R.string.reader_page_chapter_label,
+                currentPage,
+                total,
+                rightChapterIndex + 1,
+                rightPageIndex + 1
+            )
         } else {
             "$currentPage–${rightPageIndex + 1} / $total"
         }
@@ -3250,14 +3255,20 @@ private fun ReaderScreenContent(
                 )
                 Spacer(Modifier.height(16.dp))
                 if (uiState.book?.isArchived == true) {
-                    TextButton(onClick = {
-                        app.shufang.reader.ui.privacy.openArchivedBooks(context)
-                        exitReader()
-                    }) { Text(stringResource(R.string.archived_books_title), color = AppColors.Accent) }
+                    ReaderChromeTextButton(
+                        text = stringResource(R.string.archived_books_title),
+                        onClick = {
+                            app.shufang.reader.ui.privacy.openArchivedBooks(context)
+                            exitReader()
+                        },
+                        color = AppColors.Accent
+                    )
                 }
-                TextButton(onClick = exitReader) {
-                    Text(stringResource(R.string.back), color = AppColors.Accent)
-                }
+                ReaderChromeTextButton(
+                    text = stringResource(R.string.back),
+                    onClick = exitReader,
+                    color = AppColors.Accent
+                )
             }
         }
         return
@@ -3614,7 +3625,7 @@ private fun ReaderScreenContent(
                     onError = { message ->
                         mdEngineFallback = true
                         Log.w("MarkdownEngine", "md-engine failed, falling back to native renderer: $message")
-                        AppToastBus.show("离线内核暂不可用，已切回原生渲染")
+                        AppToastBus.show(context.getString(R.string.reader_markdown_engine_fallback))
                     },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -5736,7 +5747,7 @@ private fun ReaderScreenContent(
                             )
                             .align(Alignment.BottomCenter)
                             .graphicsLayer { alpha = menuAlpha.value }
-                            .background(menuBgColor.copy(alpha = if (eInkMode) 1f else 0.94f))
+                            .background(menuBgColor.copy(alpha = if (eInkMode) 1f else ReaderChromeTokens.FillAlpha))
                     )
                 }
 
@@ -5950,30 +5961,42 @@ private fun ReaderScreenContent(
             if (autoReadingAtChapterEnd && isBookLayout && !isAnySheetOpen &&
                 uiState.currentChapterIndex < uiState.chapterCount - 1
             ) {
-                LiquidGlassSurface(
-                    role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
-                    controlEdge = true,
-                    shape = AppRoundedCornerShape(24.dp),
-                    fallbackColor = menuBgColor,
+                ReaderChromeCapsule(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .navigationBarsPadding()
+                        .padding(end = 20.dp, bottom = 18.dp)
+                        .heightIn(min = ReaderChromeTokens.TouchTarget),
+                    container = readerChromeFill(
+                        paper = menuBgColor,
+                        scrim = readerGlassContentScrim,
+                        forceSolid = forceNativeGlassFallback
+                    ),
+                    contentColor = menuContentColor,
                     onClick = {
                         autoReadingAtChapterEnd = false
                         autoReadingPaused = false
                         viewModel.nextChapter()
-                    },
-                    forceFallback = forceNativeGlassFallback,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .navigationBarsPadding()
-                        .padding(end = 20.dp, bottom = 18.dp),
-                        frostedOverlay = true,
+                    }
                 ) {
-                    Text(
-                        text = stringResource(R.string.auto_reading_next_chapter),
-                        color = menuContentColor,
-                        fontSize = AppType.BodySmall,
-                        fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp)
-                    )
+                    Row(
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.auto_reading_next_chapter),
+                            color = menuContentColor,
+                            fontSize = AppType.BodySmall,
+                            fontWeight = FontWeight.Medium
+                        )
+                        ControlIcon(
+                            imageVector = AppIcons.CaretRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp),
+                            tint = menuContentColor
+                        )
+                    }
                 }
             }
 
@@ -7400,13 +7423,18 @@ private fun ReaderFirstOpenHintDialog(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { doNotShowAgain = !doNotShowAgain },
+                        .heightIn(min = ReaderChromeTokens.TouchTarget)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Checkbox
+                        ) { doNotShowAgain = !doNotShowAgain },
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Checkbox(
+                    ReaderChromeCheckDot(
                         checked = doNotShowAgain,
-                        onCheckedChange = null
+                        contentColor = AppColors.TextPrimary
                     )
                     Text(
                         text = stringResource(R.string.reader_first_open_hint_do_not_show_again),
@@ -7610,11 +7638,14 @@ internal fun ReaderTopBar(
     onEncodingClick: () -> Unit = {},
     onTocRuleClick: () -> Unit = {}
 ) {
-    // Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— iOS 27 Books 风格顶栏：
-    // 左上 44dp 独立圆形返回 `<`，右上 44dp 独立一键书签圆钮；其余工具（目录/笔记/搜索/Aa/听书/规则）
-    // 全部收进右下 `…` 菜单（见 FloatingReaderMenu）。
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
-    val controlBackground = if (contentColor == Color.White) Color(0xF01C1C1E) else Color(0xEBFFFFFF)
+    // Modified by 随身书房 (2026-12-21): M2.2 —— iOS 27 Apple Books 四角极简 HUD：
+    // 顶部只留 44dp 返回圆钮、居中书名胶囊与 44dp 书签圆钮；其余工具收进底部 `…` 菜单。
+    val eInk = LocalEInkMode.current
+    val controlBackground = readerChromeFill(
+        paper = bgColor,
+        scrim = glassContentScrimColor,
+        forceSolid = forceSolidButtons
+    )
     if (customLayout != null && customBottomLayout != null && controlBinding != null) {
         ReaderCustomTopBar(
             title = title,
@@ -7630,21 +7661,14 @@ internal fun ReaderTopBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (sideRailItemSize != null) 88.dp else 92.dp)
+            .height(if (sideRailItemSize != null) 88.dp else 96.dp)
+            .background(if (eInk) bgColor else bgColor.copy(alpha = ReaderChromeTokens.FillAlpha))
     ) {
-        if (!isLiquidGlass) {
-            // M2：纯净实底（92%）防透字，不用渐变。
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(bgColor.copy(alpha = 0.92f))
-            )
-        }
         Row(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ReaderTopBarButton(
@@ -7656,17 +7680,19 @@ internal fun ReaderTopBar(
                 forceSolid = forceSolidButtons,
                 onClick = onBack
             )
-            Text(
-                text = title,
-                color = contentColor,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+            Box(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(horizontal = 12.dp)
-            )
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                ReaderChromeTitlePill(
+                    title = title,
+                    container = controlBackground,
+                    contentColor = contentColor,
+                    maxWidth = 260.dp
+                )
+            }
             ReaderTopBarButton(
                 icon = AppIcons.Bookmark.resolve(isBookmarked),
                 contentDescription = stringResource(R.string.reader_bookmark),
@@ -7692,24 +7718,33 @@ internal fun ReaderTopBarButton(
     modifier: Modifier = Modifier,
     sideRailItemSize: DpSize? = null
 ) {
-    LiquidGlassSurface(
-        role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
-        controlEdge = true,
-        shape = CircleShape,
-        fallbackColor = backgroundColor,
-        contentScrimColor = contentScrimColor,
-        forceFallback = forceSolid,
-        modifier = modifier
-            .requiredSize(sideRailItemSize ?: DpSize(44.dp, 44.dp)),
-        onClick = onClick,
-        contentAlignment = Alignment.Center,
-        frostedOverlay = true,
-    ) {
-        ControlIcon(
-            imageVector = icon,
+    val container = readerChromeFill(
+        paper = backgroundColor,
+        scrim = contentScrimColor,
+        forceSolid = forceSolid
+    )
+    if (sideRailItemSize != null) {
+        Box(
+            modifier = modifier.requiredSize(sideRailItemSize),
+            contentAlignment = Alignment.Center
+        ) {
+            ReaderChromeCircleButton(
+                icon = icon,
+                contentDescription = contentDescription,
+                onClick = onClick,
+                container = container,
+                contentColor = tint,
+                size = minOf(sideRailItemSize.width, sideRailItemSize.height)
+            )
+        }
+    } else {
+        ReaderChromeCircleButton(
+            icon = icon,
             contentDescription = contentDescription,
-            tint = tint,
-            modifier = Modifier.size(18.dp)
+            onClick = onClick,
+            container = container,
+            contentColor = tint,
+            modifier = modifier
         )
     }
 }
@@ -7777,15 +7812,11 @@ private fun ReaderLineGuideControl(
     )
     val showAllFeaturesLabel = stringResource(R.string.line_guide_show_all_features)
     val closeLabel = stringResource(R.string.line_guide_close)
+    val container = readerChromeFill(paper = backgroundColor)
     Box(modifier = modifier) {
-        LiquidGlassSurface(
-            role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
-            controlEdge = true,
-            shape = CircleShape,
-            fallbackColor = backgroundColor,
-            modifier = Modifier.size(44.dp)
-                .liquidGlassMenuAnchor(menuId)
-                .onGloballyPositioned { anchorBounds = it.boundsInWindow() },
+        ReaderChromeCircleButton(
+            icon = AppIcons.Rows,
+            contentDescription = stringResource(R.string.line_guide),
             onClick = {
                 if (anchorBounds != Rect.Zero) {
                     menuHost?.toggle(LiquidGlassMenuSpec(
@@ -7805,17 +7836,19 @@ private fun ReaderLineGuideControl(
                                 dividerBefore = true, onClick = onShowAllFeatures),
                             LiquidGlassMenuItem(closeLabel, AppIcons.X, onClick = onClose)
                         ),
-                        surfaceColor = backgroundColor,
-                        contentColor = contentColor
+                        surfaceColor = container,
+                        contentColor = contentColor,
+                        forceSolid = true
                     ))
                 }
             },
-            contentAlignment = Alignment.Center,
-            frostedOverlay = true,
-        ) {
-            ControlIcon(AppIcons.Rows, contentDescription = stringResource(R.string.line_guide),
-                tint = contentColor, modifier = Modifier.size(21.dp))
-        }
+            container = container,
+            contentColor = contentColor,
+            modifier = Modifier
+                .liquidGlassMenuAnchor(menuId)
+                .onGloballyPositioned { anchorBounds = it.boundsInWindow() },
+            iconSize = ReaderChromeTokens.LargeIcon
+        )
     }
 }
 
@@ -7838,16 +7871,11 @@ private fun AutoReadingControl(
     val speedLabel = stringResource(R.string.auto_reading_speed)
     val pauseLabel = stringResource(if (paused) R.string.auto_reading_resume else R.string.auto_reading_pause)
     val closeLabel = stringResource(R.string.auto_reading_close)
+    val container = readerChromeFill(paper = backgroundColor, forceSolid = forceSolid)
     Box(modifier = modifier) {
-        LiquidGlassSurface(
-            role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
-            controlEdge = true,
-            shape = CircleShape,
-            fallbackColor = backgroundColor,
-            forceFallback = forceSolid,
-            modifier = Modifier.size(44.dp)
-                .liquidGlassMenuAnchor(menuId)
-                .onGloballyPositioned { anchorBounds = it.boundsInWindow() },
+        ReaderChromeCircleButton(
+            icon = AppIcons.Speedometer,
+            contentDescription = stringResource(R.string.auto_reading),
             onClick = {
                 if (anchorBounds != Rect.Zero) {
                     val menuItems = listOf(
@@ -7863,7 +7891,7 @@ private fun AutoReadingControl(
                         preferAbove = true,
                         anchorCornerRadius = 22.dp,
                         items = menuItems,
-                        surfaceColor = backgroundColor,
+                        surfaceColor = container,
                         contentColor = contentColor,
                         forceSolid = forceSolid,
                         content = { enabled, select ->
@@ -7887,10 +7915,17 @@ private fun AutoReadingControl(
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                                 )
                                 menuItems.forEach { item ->
+                                    val rowInteraction = remember { MutableInteractionSource() }
                                     Row(
                                         modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
                                             .clip(AppRoundedCornerShape(10.dp))
-                                            .clickable(enabled = enabled) { select(item.onClick) }
+                                            .readerPress(rowInteraction, enabled = enabled, pressedScale = ReaderChromeTokens.RowPressedScale)
+                                            .clickable(
+                                                enabled = enabled,
+                                                interactionSource = rowInteraction,
+                                                indication = null,
+                                                role = Role.Button
+                                            ) { select(item.onClick) }
                                             .padding(horizontal = 8.dp, vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
@@ -7904,12 +7939,13 @@ private fun AutoReadingControl(
                     ))
                 }
             },
-            contentAlignment = Alignment.Center,
-            frostedOverlay = true,
-        ) {
-            ControlIcon(AppIcons.Speedometer, contentDescription = stringResource(R.string.auto_reading),
-                tint = contentColor, modifier = Modifier.size(21.dp))
-        }
+            container = container,
+            contentColor = contentColor,
+            modifier = Modifier
+                .liquidGlassMenuAnchor(menuId)
+                .onGloballyPositioned { anchorBounds = it.boundsInWindow() },
+            iconSize = ReaderChromeTokens.LargeIcon
+        )
     }
 }
 
@@ -8051,8 +8087,8 @@ internal fun FloatingReaderMenu(
         )
         return
     }
-    // Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 阅读器底栏 HUD 重做为 iOS 27 Books 风格：
-    // 一条干净细进度条 + 章节/进度摘要 + 右下 44dp `…` 圆钮（收拢目录 / 笔记 / 搜索 / Aa / 听书 / 规则）。
+    // Modified by 随身书房 (2026-12-21): M2.2 —— iOS 27 Apple Books 底栏 HUD：
+    // 细进度条 + 94% 实底章节胶囊（点击开目录）+ 44dp `…` 圆钮（收拢全部工具）。
     val eInkMode = LocalEInkMode.current
     val menuHost = LocalLiquidGlassMenuHost.current
     val moreMenuId = remember { Any() }
@@ -8074,22 +8110,27 @@ internal fun FloatingReaderMenu(
         }
     }
     val moreLabel = stringResource(R.string.more_options)
+    val tocLabel = stringResource(R.string.reader_toc)
     val progressFraction = (catalogProgressPercent / 100f).coerceIn(0f, 1f)
+    val container = readerChromeFill(
+        paper = capsuleBgColor,
+        scrim = glassContentScrimColor,
+        forceSolid = forceSolidCapsules
+    )
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp)
-            .padding(bottom = if (sideRailItemSize != null) 12.dp else 22.dp)
+            .padding(horizontal = 16.dp)
+            .padding(bottom = if (sideRailItemSize != null) 12.dp else 20.dp)
             .onGloballyPositioned { onCatalogBoundsChanged?.invoke(it.boundsInWindow(clipBounds = false)) },
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // 干净细进度条：3dp 胶囊轨道 + 章节/全书进度填充。
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(3.dp)
                 .clip(CircleShape)
-                .background(capsuleContentColor.copy(alpha = 0.18f))
+                .background(capsuleContentColor.copy(alpha = 0.16f))
         ) {
             Box(
                 modifier = Modifier
@@ -8109,70 +8150,67 @@ internal fun FloatingReaderMenu(
                 },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(
+            ReaderChromeCapsule(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable(enabled = visible, onClickLabel = stringResource(R.string.reader_toc), onClick = onCatalogClick)
-                    .padding(vertical = 4.dp)
+                    .heightIn(min = ReaderChromeTokens.ActionHeight + 4.dp),
+                container = container,
+                contentColor = capsuleContentColor,
+                enabled = visible,
+                onClick = onCatalogClick,
+                contentDescription = tocLabel
             ) {
-                Text(
-                    text = chapterTitle,
-                    color = capsuleContentColor,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = formatReadingProgressPercent(bookProgressPercent) + " · " + globalPageLabel,
-                    color = capsuleContentColor.copy(alpha = 0.62f),
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Column(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+                ) {
+                    Text(
+                        text = chapterTitle,
+                        color = capsuleContentColor,
+                        fontSize = AppType.Subhead,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = formatReadingProgressPercent(bookProgressPercent) + " · " + globalPageLabel,
+                        color = capsuleContentColor.copy(alpha = ReaderChromeTokens.SecondaryAlpha),
+                        fontSize = AppType.Caption,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
-            Spacer(Modifier.width(10.dp))
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(CircleShape)
-                    .background(capsuleBgColor)
-                    .border(0.5.dp, capsuleContentColor.copy(alpha = 0.14f), CircleShape)
-                    .liquidGlassMenuAnchor(moreMenuId)
-                    .onGloballyPositioned { moreAnchorBounds = it.boundsInWindow() }
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = mochiPressIndication(),
-                        enabled = visible,
-                        role = Role.Button,
-                        onClickLabel = moreLabel
-                    ) {
-                        if (menuHost != null && moreAnchorBounds != Rect.Zero && overflowItems.isNotEmpty()) {
-                            menuHost.toggle(
-                                LiquidGlassMenuSpec(
-                                    anchorBounds = moreAnchorBounds,
-                                    sourceId = moreMenuId,
-                                    width = 224.dp,
-                                    items = overflowItems,
-                                    anchorCornerRadius = 22.dp,
-                                    surfaceColor = capsuleBgColor,
-                                    contentColor = capsuleContentColor,
-                                    forceSolid = forceSolidCapsules
-                                )
+            Spacer(Modifier.width(8.dp))
+            ReaderChromeCircleButton(
+                icon = AppIcons.DotsThreeVertical,
+                contentDescription = moreLabel,
+                onClick = {
+                    if (menuHost != null && moreAnchorBounds != Rect.Zero && overflowItems.isNotEmpty()) {
+                        menuHost.toggle(
+                            LiquidGlassMenuSpec(
+                                anchorBounds = moreAnchorBounds,
+                                sourceId = moreMenuId,
+                                width = 224.dp,
+                                items = overflowItems,
+                                anchorCornerRadius = 22.dp,
+                                surfaceColor = container,
+                                contentColor = capsuleContentColor,
+                                forceSolid = forceSolidCapsules
                             )
-                        }
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                ControlIcon(
-                    imageVector = AppIcons.DotsThreeVertical,
-                    contentDescription = moreLabel,
-                    tint = if (isMoreExpanded) catalogProgressColor else capsuleContentColor,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
+                        )
+                    }
+                },
+                container = container,
+                contentColor = capsuleContentColor,
+                enabled = visible,
+                active = isMoreExpanded,
+                accent = catalogProgressColor,
+                modifier = Modifier
+                    .liquidGlassMenuAnchor(moreMenuId)
+                    .onGloballyPositioned { moreAnchorBounds = it.boundsInWindow() },
+                iconSize = ReaderChromeTokens.LargeIcon
+            )
         }
     }
 }
@@ -8194,18 +8232,11 @@ internal fun ReaderMenuStatus(
     height: Dp = 36.dp,
     modifier: Modifier = Modifier.fillMaxWidth()
 ) {
-    LiquidGlassSurface(
-        role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
-        controlEdge = true,
-        shape = AppRoundedCornerShape(height / 2),
-        fallbackColor = backgroundColor,
-        contentScrimColor = glassContentScrimColor,
-        forceFallback = forceSolid,
-        interactive = false,
-        modifier = modifier
-            .height(height),
-        contentAlignment = Alignment.Center,
-        frostedOverlay = true,
+    ReaderChromeCapsule(
+        modifier = modifier.height(height),
+        container = readerChromeFill(paper = backgroundColor, scrim = glassContentScrimColor, forceSolid = forceSolid),
+        contentColor = contentColor,
+        contentAlignment = Alignment.Center
     ) {
         Row(
             modifier = Modifier
@@ -8264,15 +8295,18 @@ internal fun CatalogCapsule(
     onProgressDragCancel: (() -> Unit)? = null,
     chapterIndex: Int? = null
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current && !forceSolid
     val density = androidx.compose.ui.platform.LocalDensity.current
-
     var dragProgress by remember { mutableFloatStateOf(progress) }
     var isDragging by remember { mutableStateOf(false) }
     var isPressed by remember { mutableStateOf(false) }
+    val motion = LocalMotionEnabled.current
     val capsuleScale by animateFloatAsState(
-        targetValue = if (LocalMotionEnabled.current && isPressed) 0.96f else 1f,
-        animationSpec = if (LocalMotionEnabled.current) tween(durationMillis = 90) else snap(),
+        targetValue = if (motion && isPressed) ReaderChromeTokens.PressedScale else 1f,
+        animationSpec = if (motion) {
+            spring(dampingRatio = ReaderChromeTokens.PressDamping, stiffness = ReaderChromeTokens.PressStiffness)
+        } else {
+            snap()
+        },
         label = "catalogCapsulePressScale"
     )
     val dragSession = remember { CatalogProgressDragSession() }
@@ -8280,8 +8314,7 @@ internal fun CatalogCapsule(
 
     val displayProgress = if (isDragging) dragProgress else progress
 
-    // 关闭 LiquidGlassSurface 内部手势（interactive=false），
-    // 统一在外层用 awaitEachGesture 处理：短按→onClick，横向滑动→改进度
+    // 关闭底板内部手势，统一在外层用 awaitEachGesture 处理：短按→onClick，横向滑动→改进度
     val latestOnClick by rememberUpdatedState(onClick)
     val latestOnDragStart by rememberUpdatedState(onProgressDragStart)
     val latestOnDragEnd by rememberUpdatedState(onProgressDragEnd)
@@ -8301,6 +8334,9 @@ internal fun CatalogCapsule(
         .orEmpty()
         .ifBlank { previewFallbackTitle }
 
+    val container = readerChromeFill(paper = bgColor, scrim = glassContentScrimColor, forceSolid = forceSolid)
+    val edgeColor = contentColor.copy(alpha = ReaderChromeTokens.HairlineAlpha)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -8308,25 +8344,19 @@ internal fun CatalogCapsule(
     ) {
         AnimatedVisibility(
             visible = isDragging,
-            enter = if (LocalMotionEnabled.current) fadeIn(tween(120)) else EnterTransition.None,
-            exit = if (LocalMotionEnabled.current) fadeOut(tween(100)) else ExitTransition.None,
+            enter = if (motion) fadeIn(tween(120)) else EnterTransition.None,
+            exit = if (motion) fadeOut(tween(100)) else ExitTransition.None,
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .offset(y = (-44).dp)
+                .offset(y = (-46).dp)
                 .widthIn(max = 300.dp)
         ) {
-            LiquidGlassSurface(
-                role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
-                controlEdge = true,
-                shape = AppRoundedCornerShape(18.dp),
-                fallbackColor = bgColor,
-                contentScrimColor = glassContentScrimColor,
-                forceFallback = !isLiquidGlass,
+            ReaderChromeCapsule(
                 modifier = Modifier.height(36.dp),
-                onClick = null,
-                interactive = false,
-                contentAlignment = Alignment.Center,
-                frostedOverlay = true,
+                container = container,
+                contentColor = contentColor,
+                hairlineColor = edgeColor,
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = previewChapterTitle,
@@ -8340,82 +8370,46 @@ internal fun CatalogCapsule(
             }
         }
 
-        LiquidGlassSurface(
-            role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
-            controlEdge = true,
-            shape = AppRoundedCornerShape(24.dp),
-            fallbackColor = bgColor,
-            contentScrimColor = glassContentScrimColor,
-            forceFallback = forceSolid,
+        ReaderChromeCapsule(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     scaleX = capsuleScale
                     scaleY = capsuleScale
                 },
-            onClick = null,
-            interactive = false,
-            contentAlignment = Alignment.TopStart,
-            frostedOverlay = true,
+            container = container,
+            contentColor = contentColor,
+            hairlineColor = edgeColor,
+            contentAlignment = Alignment.TopStart
         ) {
-            if (isLiquidGlass) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 6.dp)
+                    .height(3.dp)
+                    .clip(CircleShape)
+                    .background(contentColor.copy(alpha = 0.12f))
+            ) {
                 Box(
                     modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .padding(horizontal = 48.dp, vertical = 5.dp)
-                        .height(3.dp)
+                        .fillMaxHeight()
+                        .fillMaxWidth((displayProgress / 100f).coerceIn(0f, 1f))
                         .clip(CircleShape)
-                        .background(contentColor.copy(alpha = 0.10f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth((displayProgress / 100f).coerceIn(0f, 1f))
-                            .clip(CircleShape)
-                            .background(AppColors.Accent.copy(alpha = 0.82f))
-                    )
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clip(AppRoundedCornerShape(24.dp))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth((displayProgress / 100f).coerceIn(0f, 1f))
-                            .clip(AppRoundedCornerShape(24.dp))
-                            .background(progressColor)
-                    )
-                }
-            }
-            val leftColor = if (isLiquidGlass) {
-                contentColor
-            } else if (displayProgress > 5f) {
-                Color.White
-            } else {
-                contentColor
-            }
-            val rightColor = if (isLiquidGlass) {
-                contentColor.copy(alpha = 0.62f)
-            } else if (displayProgress > 70f) {
-                Color.White.copy(alpha = 0.9f)
-            } else {
-                contentColor.copy(alpha = 0.5f)
+                        .background(progressColor)
+                )
             }
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 64.dp),
+                    .padding(horizontal = 56.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ControlIcon(AppIcons.List, contentDescription = null, tint = leftColor, modifier = Modifier.size(18.dp))
+                ControlIcon(AppIcons.List, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.reader_toc), fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold, color = leftColor)
+                Text(stringResource(R.string.reader_toc), fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold, color = contentColor)
                 Spacer(Modifier.weight(1f))
-                DragPercent(displayProgress, isDragging, rightColor)
+                DragPercent(displayProgress, isDragging, contentColor.copy(alpha = ReaderChromeTokens.SecondaryAlpha))
             }
         }
 
@@ -8485,13 +8479,14 @@ internal fun CatalogCapsule(
                 )
         )
 
+
         CatalogChapterButton(
             icon = AppIcons.CaretLeft,
             contentDescription = stringResource(R.string.reader_previous_chapter),
-            contentColor = if (isLiquidGlass || displayProgress <= 5f) contentColor else Color.White,
-            fallbackColor = contentColor.copy(alpha = 0.14f),
+            contentColor = contentColor,
+            fallbackColor = contentColor.copy(alpha = ReaderChromeTokens.TintAlpha),
             glassContentScrimColor = glassContentScrimColor,
-            forceSolid = !isLiquidGlass,
+            forceSolid = forceSolid,
             enabled = enabled && canGoToPreviousChapter,
             modifier = Modifier.align(Alignment.CenterStart),
             onClick = onPreviousChapterClick,
@@ -8500,10 +8495,10 @@ internal fun CatalogCapsule(
         CatalogChapterButton(
             icon = AppIcons.CaretRight,
             contentDescription = stringResource(R.string.reader_next_chapter),
-            contentColor = if (isLiquidGlass || displayProgress <= 95f) contentColor else Color.White,
-            fallbackColor = contentColor.copy(alpha = 0.14f),
+            contentColor = contentColor,
+            fallbackColor = contentColor.copy(alpha = ReaderChromeTokens.TintAlpha),
             glassContentScrimColor = glassContentScrimColor,
-            forceSolid = !isLiquidGlass,
+            forceSolid = forceSolid,
             enabled = enabled && canGoToNextChapter,
             modifier = Modifier.align(Alignment.CenterEnd),
             onClick = onNextChapterClick,
@@ -8526,28 +8521,41 @@ private fun CatalogChapterButton(
     // 菜单隐藏时不挂 clickable（disabled 的 clickable 仍参与命中测试，会挡住正文触摸）
     detachWhenDisabled: Boolean = false
 ) {
+    val container = readerChromeFill(
+        paper = AppColors.WindowBg,
+        scrim = glassContentScrimColor,
+        forceSolid = forceSolid
+    )
     Box(
         modifier = modifier.size(48.dp),
         contentAlignment = Alignment.Center
     ) {
-        LiquidGlassSurface(
-            role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
-            controlEdge = true,
-            shape = CircleShape,
-            fallbackColor = fallbackColor,
-            contentScrimColor = glassContentScrimColor,
-            forceFallback = forceSolid,
-            onClick = if (enabled || !detachWhenDisabled) onClick else null,
-            enabled = enabled,
-            modifier = Modifier.size(36.dp),
-            frostedOverlay = true,
-        ) {
-            ControlIcon(
-                imageVector = icon,
+        if (enabled || !detachWhenDisabled) {
+            ReaderChromeCircleButton(
+                icon = icon,
                 contentDescription = contentDescription,
-                tint = contentColor.copy(alpha = if (enabled) 1f else 0.3f),
-                modifier = Modifier.size(22.dp)
+                onClick = onClick,
+                container = container,
+                contentColor = contentColor,
+                enabled = enabled,
+                hairlineColor = fallbackColor,
+                iconSize = ReaderChromeTokens.LargeIcon
             )
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(fallbackColor, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                ControlIcon(
+                    imageVector = icon,
+                    contentDescription = contentDescription,
+                    tint = contentColor.copy(alpha = 0.3f),
+                    modifier = Modifier.size(ReaderChromeTokens.LargeIcon)
+                )
+            }
         }
     }
 }
@@ -8566,43 +8574,22 @@ internal fun ActionCapsule(
     /** Icon above label regardless of width, so the side rail's items all read the same way. */
     stacked: Boolean = false
 ) {
-    val density = LocalDensity.current
-    val textMeasurer = rememberTextMeasurer()
-    val labelWidth = with(density) {
-        textMeasurer.measure(label, LocalTextStyle.current.copy(fontSize = AppType.Footnote), softWrap = false).size.width.toDp()
-    }
-    LiquidGlassSurface(
-        role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
-        controlEdge = true,
-        shape = if (stacked) CircleShape else MochiRoundedRectangle(22.dp),
-        fallbackColor = bgColor,
-        contentScrimColor = glassContentScrimColor,
-        forceFallback = forceSolid,
-        modifier = modifier
-            .heightIn(min = 44.dp),
-        // 菜单隐藏时父级仅用 graphicsLayer alpha=0 淡出，节点仍在命中测试中；
-        // 必须卸载 clickable 才能让触摸穿透回正文
-        onClick = if (enabled) onClick else null,
-        frostedOverlay = true,
-    ) {
-        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
-            if (stacked || labelWidth + 24.dp > maxWidth) {
-                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ControlIcon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
-                    Text(label, fontSize = AppType.Footnote, color = contentColor, maxLines = 1,
-                        softWrap = false, overflow = TextOverflow.Ellipsis)
-                }
-            } else {
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center) {
-                    ControlIcon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(label, fontSize = AppType.Footnote, color = contentColor, maxLines = 1, softWrap = false)
-                }
-            }
-        }
-    }
+    ReaderChromeActionCapsule(
+        icon = icon,
+        label = label,
+        container = readerChromeFill(
+            paper = bgColor,
+            scrim = glassContentScrimColor,
+            forceSolid = forceSolid
+        ),
+        contentColor = contentColor,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        minHeight = ReaderChromeTokens.ActionHeight,
+        stacked = stacked,
+        fontSize = AppType.Footnote
+    )
 }
 
 /** 连续滚动列表里章节之间的固定间距（dp）。占位高度要按它换算成正文字高。 */
@@ -10736,16 +10723,15 @@ internal fun TocReturnToCurrentButton(
             ExitTransition.None
         }
     ) {
-        LiquidGlassIconButton(
-            imageVector = AppIcons.ArrowClockwise,
+        ReaderChromeCircleButton(
+            icon = AppIcons.ArrowClockwise,
             contentDescription = stringResource(R.string.reader_toc_return_to_current),
             onClick = onClick,
-            size = 48.dp,
-            iconSize = 22.dp,
+            container = AppColors.Accent,
             contentColor = AppColors.OnAccent,
-            normalContainerColor = AppColors.Accent,
-            liquidContainerColor = AppColors.Accent,
-            liquidScrimColor = AppColors.Accent.copy(alpha = 0.82f)
+            size = 48.dp,
+            iconSize = ReaderChromeTokens.LargeIcon,
+            hairlineColor = AppColors.OnAccent.copy(alpha = 0.2f)
         )
     }
 
@@ -11255,9 +11241,13 @@ private fun DraggableScrollbar(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = 10.dp)
-                    .shadow(4.dp, AppRoundedCornerShape(20.dp))
                     .clip(AppRoundedCornerShape(20.dp))
-                    .background(AppColors.CardBg.copy(alpha = 0.96f))
+                    .background(AppColors.CardBg.copy(alpha = ReaderChromeTokens.FillAlpha))
+                    .border(
+                        ReaderChromeTokens.Hairline,
+                        AppColors.TextPrimary.copy(alpha = ReaderChromeTokens.HairlineAlpha),
+                        AppRoundedCornerShape(20.dp)
+                    )
                     .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {
                 Text(
