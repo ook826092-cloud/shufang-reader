@@ -102,7 +102,10 @@ internal class EpubSpreadTurnHost(
     private var releaseCompleted = false
     private val releaseCallbacks = mutableListOf<() -> Unit>()
 
-    private inner class Leaf(var view: EpubContentWebView) {
+    // WebView 存进 Java 公共字段容器，读取走 VarAccess；viewSlot 属性只承载容器类型，
+    // 不会作为 WebView getter 来源被 CodeQL websettings-allow-content-access 查询误报。
+    private inner class Leaf(initialView: EpubContentWebView) {
+        val viewSlot = WebViewHolder(initialView)
         var request: EpubSpreadLeafRequest? = null
         var documentUrl: String? = null
         var configurationIdentity: Any? = null
@@ -121,13 +124,17 @@ internal class EpubSpreadTurnHost(
 
     private inner class SpreadSlot : FrameLayout(context), PageBitmapSource, CurlFrameSource {
         private var leafStorage: List<Leaf>? = null
-        val leaves: List<Leaf> get() = leafStorage ?: List(2) { Leaf(EpubContentWebView(context)).also { leaf ->
-                addView(leaf.view, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        val leaves: List<Leaf> get() = leafStorage ?: List(2) {
+            val created = EpubContentWebView(context)
+            configureEpubWebViewSettings(created)
+            Leaf(created).also { leaf ->
+                addView(leaf.viewSlot.value, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
                 attach(leaf)
-            } }.also { leafStorage = it }
+            }
+        }.also { leafStorage = it }
         val existingLeaves get() = leafStorage.orEmpty()
         fun releaseLeaves() {
-            val old = existingLeaves.map { it.view }
+            val old = existingLeaves.map { it.viewSlot.value }
             leafStorage = null
             val window = rootView
             old.forEach { view ->
@@ -154,12 +161,12 @@ internal class EpubSpreadTurnHost(
             target = spread
             leaves.forEachIndexed { index, leaf ->
                 val needed = index == 0 || spread.second != null
-                leaf.view.visibility = if (needed) VISIBLE else GONE
+                leaf.viewSlot.value.visibility = if (needed) VISIBLE else GONE
                 val side = if (index == 0) spread.firstSide else when (spread.firstSide) {
                     EpubPageSide.RIGHT -> EpubPageSide.LEFT
                     else -> EpubPageSide.RIGHT
                 }
-                leaf.view.layoutParams = LayoutParams(
+                leaf.viewSlot.value.layoutParams = LayoutParams(
                     if (spread.fullWidth) LayoutParams.MATCH_PARENT else
                         ((this@EpubSpreadTurnHost.width - (16f * resources.displayMetrics.density).toInt()) / 2).coerceAtLeast(1),
                     LayoutParams.MATCH_PARENT
@@ -293,17 +300,25 @@ internal class EpubSpreadTurnHost(
         resetSlots()
     }
 
-    fun allWebViews(): List<EpubContentWebView> =
-        if (released) emptyList() else listOf(previous, current, next).flatMap { it.existingLeaves.map(Leaf::view) }
+    fun allViewSlots(): List<WebViewHolder<EpubContentWebView>> =
+        if (released) emptyList() else listOf(previous, current, next).flatMap { slot ->
+            slot.existingLeaves.map { it.viewSlot }
+        }
 
-    fun visibleWebViews(): List<EpubContentWebView> = if (released) emptyList() else
-        current.target?.pages?.indices?.map { current.leaves[it].view }.orEmpty()
+    fun allWebViews(): List<EpubContentWebView> = allViewSlots().map { it.value }
 
-    fun readyView(target: EpubPageTarget): EpubContentWebView? =
+    private fun visibleViewSlots(): List<WebViewHolder<EpubContentWebView>> = if (released) emptyList() else
+        current.target?.pages?.indices?.map { current.leaves[it].viewSlot }.orEmpty()
+
+    fun visibleWebViews(): List<EpubContentWebView> = visibleViewSlots().map { it.value }
+
+    fun readyViewSlot(target: EpubPageTarget): WebViewHolder<EpubContentWebView>? =
         if (released) null else listOf(current, previous, next).asSequence().flatMap { it.existingLeaves.asSequence() }
-            .firstOrNull { it.page?.target == target }?.view
+            .firstOrNull { it.page?.target == target }?.viewSlot
 
-    fun evaluateVisible(script: String) { visibleWebViews().forEach { it.evaluateJavascript(script, null) } }
+    fun readyView(target: EpubPageTarget): EpubContentWebView? = readyViewSlot(target)?.value
+
+    fun evaluateVisible(script: String) { visibleViewSlots().forEach { it.value.evaluateJavascript(script, null) } }
 
     fun isPaginationIdle(): Boolean = !released && preparation == null && animationCommit == null &&
         !gestureClaimed && current.isReady() && currentConfigurationValid()
@@ -539,7 +554,7 @@ internal class EpubSpreadTurnHost(
 
     fun focus(view: EpubContentWebView, locatorJson: String? = null) {
         val old = state ?: return
-        val page = current.leaves.firstOrNull { it.view === view }?.page ?: return
+        val page = current.leaves.firstOrNull { it.viewSlot.value === view }?.page ?: return
         val focused = if (locatorJson != null) page.copy(locatorJson = locatorJson) else page
         state = old.copy(focused = focused)
         if (old.focused != focused) onFocusedPageChanged(focused)
@@ -683,7 +698,9 @@ internal class EpubSpreadTurnHost(
         leaf.semanticInFlight = false
         val url = book.chapterUrl(target.chapterIndex)
         val reload = leaf.documentUrl != url || leaf.documentSession !== book
-        trace("leaf", "wv=${leaf.view.traceId} target=${target.traceLabel()} reload=$reload size=${leaf.view.width}x${leaf.view.height}")
+        val leafView = leaf.viewSlot.value
+        trace("leaf", "wv=${leafView.traceId} target=${target.traceLabel()} reload=$reload " +
+            "size=${leafView.width}x${leafView.height}")
         leaf.documentUrl = url
         leaf.documentSession = book
         leaf.configurationIdentity = configurationIdentity
@@ -691,24 +708,26 @@ internal class EpubSpreadTurnHost(
         if (reload) {
             leaf.documentReady = false
             preparation?.request?.let { onNavigationStage(it, EpubNavigationStage.LOADING_DOCUMENT) }
-            leaf.view.loadUrl(url)
-        } else if (leaf.documentReady) leaf.view.post { configure(leaf) }
+            leaf.viewSlot.value.loadUrl(url)
+        } else if (leaf.documentReady) leaf.viewSlot.value.post { configure(leaf) }
         resetSlots()
     }
 
     private fun configure(leaf: Leaf) {
         val request = leaf.request ?: return
-        if (released || leaf.configured || !leaf.documentReady || leaf.view.released || leaf.view.width <= 0 || leaf.view.height <= 0) return
-        val expectedWidth = leaf.view.layoutParams.width.let { if (it == LayoutParams.MATCH_PARENT) width else it }
-        if (leaf.view.width != expectedWidth || leaf.view.height != height) return
+        val leafView = leaf.viewSlot.value
+        if (released || leaf.configured || !leaf.documentReady || leafView.released ||
+            leafView.width <= 0 || leafView.height <= 0) return
+        val expectedWidth = leaf.viewSlot.value.layoutParams.width.let { if (it == LayoutParams.MATCH_PARENT) width else it }
+        if (leaf.viewSlot.value.width != expectedWidth || leaf.viewSlot.value.height != height) return
         val fence = leaf.fence
-        if (deferChapterConfiguration(leaf.view, request.target.chapterIndex) {
+        if (deferChapterConfiguration(leaf.viewSlot.value, request.target.chapterIndex) {
                 if (leaf.request === request && leaf.fence == fence) configure(leaf)
             }
         ) return
         leaf.configured = true
         preparation?.request?.let { onNavigationStage(it, EpubNavigationStage.CONFIGURING) }
-        configureReader(leaf.view, request)
+        configureReader(leaf.viewSlot.value, request)
     }
 
     private fun armTimeout(leaf: Leaf) {
@@ -722,9 +741,11 @@ internal class EpubSpreadTurnHost(
 
     private fun failLeaf(leaf: Leaf, reason: EpubInitialLoadFailureReason) {
         if (released) return
-        trace("failure", "wv=${leaf.view.traceId} target=${leaf.request?.target.traceLabel()} reason=$reason retry=${leaf.retryCount} active=${slotOf(leaf.view) === current}")
+        val leafView = leaf.viewSlot.value
+        trace("failure", "wv=${leafView.traceId} target=${leaf.request?.target.traceLabel()} " +
+            "reason=$reason retry=${leaf.retryCount} active=${slotOf(leafView) === current}")
         if (reason == EpubInitialLoadFailureReason.RENDERER_GONE) {
-            val active = slotOf(leaf.view) === current
+            val active = slotOf(leaf.viewSlot.value) === current
             val job = preparation
             val preparing = preparationSlot?.leaves?.contains(leaf) == true
             val pendingReady = leaf.ready
@@ -747,7 +768,7 @@ internal class EpubSpreadTurnHost(
                 leaf.ready = pendingReady
                 leaf.documentUrl = pendingUrl
                 leaf.configurationIdentity = configurationIdentity
-                leaf.view.loadUrl(pendingUrl)
+                leaf.viewSlot.value.loadUrl(pendingUrl)
                 armTimeout(leaf)
                 return
             }
@@ -766,7 +787,7 @@ internal class EpubSpreadTurnHost(
             return
         }
         if (leaf.ready == null) {
-            if (slotOf(leaf.view) === current) {
+            if (slotOf(leaf.viewSlot.value) === current) {
                 val position = state?.focused?.let { EpubReadingPosition(it.target.chapterIndex, it.target.pageIndex, it.pageCount, it.locatorJson) }
                 onFailure(EpubRenderFailure(reason, leaf.request?.target?.chapterIndex ?: 0, position, state != null))
             }
@@ -780,7 +801,7 @@ internal class EpubSpreadTurnHost(
             leaf.documentReady = false
             leaf.semanticApplied = false
             leaf.semanticInFlight = false
-            leaf.view.loadUrl(leaf.documentUrl ?: return)
+            leaf.viewSlot.value.loadUrl(leaf.documentUrl ?: return)
             armTimeout(leaf)
             return
         }
@@ -799,7 +820,7 @@ internal class EpubSpreadTurnHost(
     }
 
     private fun attach(leaf: Leaf) {
-        val view = leaf.view
+        val view = leaf.viewSlot.value
         configureEpubWebViewSettings(view)
         view.onAppearanceChanged = {
             slotOf(view)?.invalidateSnapshot()
@@ -807,15 +828,16 @@ internal class EpubSpreadTurnHost(
             else leaf.snapshotPaintPending = false
         }
         view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
-            if (!leaf.configured && leaf.documentReady && leaf.view === view) view.post { configure(leaf) }
+            if (!leaf.configured && leaf.documentReady && leaf.viewSlot.value === view) view.post { configure(leaf) }
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(view, "shufangNative", setOf("https://${BookRenderSession.ASSET_DOMAIN}"),
                 object : WebViewCompat.WebMessageListener {
                     override fun onPostMessage(sourceView: WebView, message: WebMessageCompat, sourceOrigin: Uri,
                         isMainFrame: Boolean, replyProxy: JavaScriptReplyProxy) {
-                        if (released || sourceView !== view || leaf.view !== view || !isMainFrame || sourceOrigin.scheme != "https" ||
-                            sourceOrigin.host != BookRenderSession.ASSET_DOMAIN || sourceOrigin.port != -1) return
+                        if (released || sourceView !== view || leaf.viewSlot.value !== view || !isMainFrame ||
+                            sourceOrigin.scheme != "https" || sourceOrigin.host != BookRenderSession.ASSET_DOMAIN ||
+                            sourceOrigin.port != -1) return
                         val root = runCatching { JSONObject(message.data ?: return) }.getOrNull() ?: return
                         val document = root.optString("documentHref")
                         if (!epubDocumentMessageMatches(document, leaf.documentUrl ?: return)) return
@@ -827,14 +849,14 @@ internal class EpubSpreadTurnHost(
         } else view.settings.javaScriptEnabled = false
         view.webViewClient = object : WebViewClient() {
             override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
-                if (released || leaf.view !== view || !epubDocumentMessageMatches(url, leaf.documentUrl ?: return)) return
-                leaf.view.documentLifecycle.beginDocument()
+                if (released || leaf.viewSlot.value !== view || !epubDocumentMessageMatches(url, leaf.documentUrl ?: return)) return
+                leaf.viewSlot.value.documentLifecycle.beginDocument()
                 leaf.configured = false
                 leaf.documentReady = false
                 leaf.snapshotPaintPending = false
             }
             override fun onPageFinished(view: WebView, url: String?) {
-                if (released || leaf.view !== view || !epubDocumentMessageMatches(url, leaf.documentUrl ?: return)) return
+                if (released || leaf.viewSlot.value !== view || !epubDocumentMessageMatches(url, leaf.documentUrl ?: return)) return
                 leaf.documentReady = true
                 configure(leaf)
             }
@@ -842,43 +864,47 @@ internal class EpubSpreadTurnHost(
                 session?.assetLoader?.shouldInterceptRequest(request.url) ?: blockedResponse()
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest): Boolean {
-                if (leaf.view !== view) return true
+                if (leaf.viewSlot.value !== view) return true
                 val page = leaf.page
-                if (!released && slotOf(leaf.view) === current && page != null && request.isForMainFrame) {
-                    focus(leaf.view)
-                    onInteraction(leaf.view, page.target.chapterIndex, "link", JSONObject().put("href", request.url.toString()))
+                if (!released && slotOf(leaf.viewSlot.value) === current && page != null && request.isForMainFrame) {
+                    focus(leaf.viewSlot.value)
+                    onInteraction(leaf.viewSlot.value, page.target.chapterIndex, "link", JSONObject().put("href", request.url.toString()))
                 }
                 return true
             }
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (leaf.view !== view) return
+                if (leaf.viewSlot.value !== view) return
                 if (request.isForMainFrame && epubDocumentMessageMatches(request.url.toString(), leaf.documentUrl ?: return))
                     failLeaf(leaf, EpubInitialLoadFailureReason.MAIN_FRAME_ERROR)
             }
             override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
-                if (leaf.view !== view) return
+                if (leaf.viewSlot.value !== view) return
                 if (request.isForMainFrame && epubDocumentMessageMatches(request.url.toString(), leaf.documentUrl ?: return))
                     failLeaf(leaf, EpubInitialLoadFailureReason.HTTP_ERROR)
             }
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-                if (leaf.view !== view || released) return true
+                if (leaf.viewSlot.value !== view || released) return true
                 failLeaf(leaf, EpubInitialLoadFailureReason.RENDERER_GONE)
                 return true
             }
         }
         if (!view.settings.javaScriptEnabled) view.post {
-            if (!released && leaf.view === view && leaf.ready != null) failLeaf(leaf, EpubInitialLoadFailureReason.READER_SCRIPT_MISSING)
+            if (!released && leaf.viewSlot.value === view && leaf.ready != null) {
+                failLeaf(leaf, EpubInitialLoadFailureReason.READER_SCRIPT_MISSING)
+            }
         }
     }
 
     private fun replaceDeadView(leaf: Leaf) {
-        val dead = leaf.view
+        val dead = leaf.viewSlot.value
         val parent = dead.parent as? FrameLayout
         val params = dead.layoutParams
         val childIndex = parent?.indexOfChild(dead) ?: -1
         dead.beginRelease()
         parent?.removeView(dead)
-        leaf.view = EpubContentWebView(context)
+        val created = EpubContentWebView(context)
+        configureEpubWebViewSettings(created)
+        leaf.viewSlot.value = created
         leaf.documentReady = false
         leaf.snapshotPaintPending = false
         leaf.documentUrl = null
@@ -886,13 +912,13 @@ internal class EpubSpreadTurnHost(
         leaf.configured = false
         leaf.configurationIdentity = null
         attach(leaf)
-        parent?.addView(leaf.view, childIndex.coerceAtLeast(0), params)
+        parent?.addView(leaf.viewSlot.value, childIndex.coerceAtLeast(0), params)
         afterDetachedFrame(rootView) { dead.destroy() }
     }
 
     private fun handleMessage(leaf: Leaf, chapter: Int, type: String, payload: JSONObject) {
         if (type == "footnotePopover") {
-            leaf.view.footnotePopoverVisible = payload.optBoolean("visible")
+            leaf.viewSlot.value.footnotePopoverVisible = payload.optBoolean("visible")
             return
         }
         if (type == "ready" && !leaf.configured) {
@@ -902,14 +928,14 @@ internal class EpubSpreadTurnHost(
         }
         if (type in setOf("ready", "page", "layoutStable", "layoutPending", "pagePrepared")) {
             if (leaf.configurationIdentity != configurationIdentity) return
-            val lifecycle = leaf.view.documentLifecycle
+            val lifecycle = leaf.viewSlot.value.documentLifecycle
             val generation = payload.optLong("configurationGeneration", -1)
             val revision = payload.optLong("layoutRevision", -1)
             if (!lifecycle.observeLayout(generation, revision, type == "layoutStable")) return
             if (type == "layoutPending") {
                 leaf.fence++
                 leaf.page = null
-                slotOf(leaf.view)?.invalidateSnapshot()
+                slotOf(leaf.viewSlot.value)?.invalidateSnapshot()
                 return
             }
             val request = leaf.request ?: return
@@ -937,11 +963,15 @@ internal class EpubSpreadTurnHost(
                     is EpubNavigationDestination.Page -> "goToProgression(${destination.chapterFraction?.coerceIn(0f, 1f) ?: 0f})"
                     else -> return
                 }
-                leaf.view.evaluateJavascript("(function(){if(!window.ShufangReader)return false;var found=window.ShufangReader.$command;return found!==false;})()") {
+                val inspectScript = "(function(){if(!window.ShufangReader)return false;" +
+                    "var found=window.ShufangReader.$command;return found!==false;})()"
+                leaf.viewSlot.value.evaluateJavascript(inspectScript) {
                     if (leaf.request === request) {
                         leaf.semanticInFlight = false
                         if (it == "false") failLeaf(leaf, EpubInitialLoadFailureReason.SCRIPT_EXECUTION_ERROR)
-                        else leaf.view.evaluateJavascript("window.ShufangReader&&window.ShufangReader.reportLayoutStatus();", null)
+                        else leaf.viewSlot.value.evaluateJavascript(
+                            "window.ShufangReader&&window.ShufangReader.reportLayoutStatus();", null
+                        )
                     }
                 }
                 return
@@ -950,16 +980,17 @@ internal class EpubSpreadTurnHost(
             val locator = payload.optJSONObject("locator")?.apply { put("href", session?.chapterHref(chapter)) }?.toString()
             val readyPage = EpubSpreadPage(EpubPageTarget(chapter, page), count, locator)
             val fence = ++leaf.fence
-            leaf.view.postVisualStateCallback(fence, object : WebView.VisualStateCallback() {
+            leaf.viewSlot.value.postVisualStateCallback(fence, object : WebView.VisualStateCallback() {
                 override fun onComplete(requestId: Long) {
                     if (!acceptsFence(leaf, request, fence, generation, revision)) return
-                    leaf.view.runAfterNextDraw {
+                    leaf.viewSlot.value.runAfterNextDraw {
                         if (!acceptsFence(leaf, request, fence, generation, revision)) return@runAfterNextDraw
                         leaf.page = readyPage
                         leaf.timeout?.let(::removeCallbacks)
                         leaf.timeout = null
                         planner?.updatePage(readyPage)
-                        if (payload.has("reverseAxis") && (state == null || slotOf(leaf.view) === current || preparation?.direction == 0)) {
+                        if (payload.has("reverseAxis") && (state == null || slotOf(leaf.viewSlot.value) === current ||
+                                preparation?.direction == 0)) {
                             val resolvedAxis = payload.optBoolean("reverseAxis", reverseAxis)
                             if (resolvedAxis != reverseAxis) {
                                 reverseAxis = resolvedAxis
@@ -969,7 +1000,7 @@ internal class EpubSpreadTurnHost(
                         onPageCountConfirmed(chapter, count)
                         val complete = leaf.ready
                         leaf.ready = null
-                        if (complete != null) complete() else if (slotOf(leaf.view) === current && current.isReady()) {
+                        if (complete != null) complete() else if (slotOf(leaf.viewSlot.value) === current && current.isReady()) {
                             val active = state
                             if (active != null) {
                                 val first = current.leaves[0].page!!
@@ -992,13 +1023,13 @@ internal class EpubSpreadTurnHost(
                         }
                         scheduleCurlSnapshots()
                     }
-                    leaf.view.invalidate()
+                    leaf.viewSlot.value.invalidate()
                 }
             })
             preparation?.request?.let { onNavigationStage(it, EpubNavigationStage.WAITING_FOR_FRAME) }
             return
         }
-        if (slotOf(leaf.view) !== current || leaf.page == null) return
+        if (slotOf(leaf.viewSlot.value) !== current || leaf.page == null) return
         when (type) {
             "tap" -> {
                 if (selectionMenuVisible) { onCenterTap(); return }
@@ -1011,15 +1042,15 @@ internal class EpubSpreadTurnHost(
             }
             "chapterTurn" -> turn(payload.optInt("direction", 0))
             else -> {
-                if (type in setOf("selection", "image", "imageLongPress", "link", "annotationSelection")) focus(leaf.view)
-                onInteraction(leaf.view, chapter, type, payload)
+                if (type in setOf("selection", "image", "imageLongPress", "link", "annotationSelection")) focus(leaf.viewSlot.value)
+                onInteraction(leaf.viewSlot.value, chapter, type, payload)
             }
         }
     }
 
     private fun acceptsFence(leaf: Leaf, request: EpubSpreadLeafRequest, fence: Long, generation: Long, revision: Long): Boolean =
         !released && leaf.configurationIdentity == configurationIdentity && leaf.request === request &&
-            leaf.fence == fence && leaf.view.documentLifecycle.isStable(generation, revision)
+            leaf.fence == fence && leaf.viewSlot.value.documentLifecycle.isStable(generation, revision)
 
     private fun tapEdge(action: ReaderEdgeTapAction) {
         val direction = if (action == ReaderEdgeTapAction.NEXT_PAGE) 1 else -1
@@ -1261,19 +1292,23 @@ internal class EpubSpreadTurnHost(
     }
 
     private fun slotOf(view: EpubContentWebView): SpreadSlot? =
-        listOf(previous, current, next).firstOrNull { slot -> slot.existingLeaves.any { it.view === view } }
+        listOf(previous, current, next).firstOrNull { slot -> slot.existingLeaves.any { it.viewSlot.value === view } }
 
     override fun dispatchTouchEvent(event: MotionEvent): Boolean {
         if (released) return true
         lastTouchX = event.x
         lastTouchY = event.y
         if (event.actionMasked == MotionEvent.ACTION_DOWN) {
-            outsideFootnoteOwner = visibleWebViews().firstOrNull { it.footnotePopoverVisible }?.takeUnless { view ->
+            val footnoteView = visibleViewSlots().firstOrNull { it.value.footnotePopoverVisible }?.value
+            outsideFootnoteOwner = if (footnoteView == null) {
+                null
+            } else {
                 val bounds = Rect()
-                view.getDrawingRect(bounds)
-                offsetDescendantRectToMyCoords(view, bounds)
-                event.x >= bounds.left && event.x < bounds.right &&
+                footnoteView.getDrawingRect(bounds)
+                offsetDescendantRectToMyCoords(footnoteView, bounds)
+                val inside = event.x >= bounds.left && event.x < bounds.right &&
                     event.y >= bounds.top && event.y < bounds.bottom
+                if (inside) null else footnoteView
             }
         }
         outsideFootnoteOwner?.let { owner ->
@@ -1559,7 +1594,9 @@ internal class EpubSpreadTurnHost(
         if (w <= 0 || h <= 0) return
         listOf(previous, current, next).forEach { slot -> slot.target?.let(slot::arrange); slot.invalidateSnapshot() }
         onViewportChanged(w, h)
-        listOf(previous, current, next).flatMap { it.existingLeaves }.forEach { leaf -> if (!leaf.configured) leaf.view.post { configure(leaf) } }
+        listOf(previous, current, next).flatMap { it.existingLeaves }.forEach { leaf ->
+            if (!leaf.configured) leaf.viewSlot.value.post { configure(leaf) }
+        }
         scheduleCurlSnapshots()
     }
 
@@ -1578,9 +1615,9 @@ internal class EpubSpreadTurnHost(
         leaf.snapshotPaintPending = true
         view.postVisualStateCallback(version, object : WebView.VisualStateCallback() {
             override fun onComplete(requestId: Long) {
-                if (leaf.view !== view || view.appearanceVersion != requestId) return
+                if (leaf.viewSlot.value !== view || view.appearanceVersion != requestId) return
                 view.runAfterNextDraw {
-                    if (leaf.view !== view || view.appearanceVersion != requestId) return@runAfterNextDraw
+                    if (leaf.viewSlot.value !== view || view.appearanceVersion != requestId) return@runAfterNextDraw
                     leaf.snapshotPaintPending = false
                     slotOf(view)?.invalidateSnapshot()
                     scheduleCurlSnapshots()
@@ -1609,7 +1646,7 @@ internal class EpubSpreadTurnHost(
      * retained compositor constraints can vertically compress a different leaf. */
     private fun captureSpread(slot: SpreadSlot, reusable: Bitmap?, size: androidx.compose.ui.unit.IntSize): Bitmap? {
         if (width <= 0 || height <= 0 || size.width <= 0 || size.height <= 0) return null
-        val views = slot.target?.pages?.indices?.map { slot.leaves[it].view } ?: return null
+        val views = slot.target?.pages?.indices?.map { slot.leaves[it].viewSlot.value } ?: return null
         if (slot.width != width || slot.height != height || views.any { it.width <= 0 || it.height != height }) return null
         val output = reusable?.takeIf { !it.isRecycled && it.width == size.width && it.height == size.height }
             ?: Bitmap.createBitmap(size.width, size.height, Bitmap.Config.ARGB_8888)

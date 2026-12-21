@@ -84,7 +84,7 @@ class EpubSpreadLifecycleTest {
 
     @Test fun hidingAnOrientationReleasesAdjacentLeavesAndRetainsTheCurrentPair() {
         listOf("previous", "current", "next").forEach { leaves(slot(it)) }
-        val activePair = leaves(slot("current")).map { get(it, "view") as EpubContentWebView }
+        val activePair = leaves(slot("current")).map(::leafView)
         val discarded = host.allWebViews().filter { it !in activePair }
         host.backgroundPreparationEnabled = false
         assertEquals(activePair, host.allWebViews())
@@ -175,7 +175,7 @@ class EpubSpreadLifecycleTest {
 
         val destination = slot("next")
         prepare(destination, spread(2))
-        val destinationViews = leaves(destination).map { get(it, "view") as EpubContentWebView }
+        val destinationViews = leaves(destination).map(::leafView)
         var notified: EpubSpreadState? = null
         host.onSpreadChanged = { notified = it }
         commit(destination, 1)
@@ -214,7 +214,7 @@ class EpubSpreadLifecycleTest {
 
     @Test fun stalePositioningCommandAndOldLayoutFenceCannotBecomeReady() {
         val leaf = leaves(slot("next"))[0]
-        val view = get(leaf, "view") as EpubContentWebView
+        val view = leafView(leaf)
         val request = EpubSpreadLeafRequest(EpubPageTarget(0, 0), EpubNavigationDestination.Page(0), 1)
         set(leaf, "request", request)
         set(leaf, "fence", 8L)
@@ -284,10 +284,10 @@ class EpubSpreadLifecycleTest {
         listOf("previous", "current", "next").forEach { leaves(slot(it)) }
         val original = host.allWebViews().toSet()
         val background = leaves(slot("next"))[0]
-        val dead = get(background, "view") as EpubContentWebView
+        val dead = leafView(background)
         host.javaClass.declaredMethods.single { it.name == "failLeaf" }.apply { isAccessible = true }
             .invoke(host, background, EpubInitialLoadFailureReason.RENDERER_GONE)
-        val replacement = get(background, "view") as EpubContentWebView
+        val replacement = leafView(background)
         assertTrue(dead.released)
         assertNull(dead.parent)
         assertFalse(replacement.released)
@@ -298,11 +298,11 @@ class EpubSpreadLifecycleTest {
 
     @Test fun oldRendererCallbacksCannotInvalidateTheReplacementDocument() {
         val background = leaves(slot("next"))[0]
-        val dead = get(background, "view") as EpubContentWebView
+        val dead = leafView(background)
         val oldClient = dead.webViewClient
         host.javaClass.declaredMethods.single { it.name == "failLeaf" }.apply { isAccessible = true }
             .invoke(host, background, EpubInitialLoadFailureReason.RENDERER_GONE)
-        val replacement = get(background, "view") as EpubContentWebView
+        val replacement = leafView(background)
         val url = "https://appassets.androidplatform.net/book/chapter.xhtml"
         set(background, "documentUrl", url)
         set(background, "documentReady", false)
@@ -536,6 +536,9 @@ class EpubSpreadLifecycleTest {
     private fun accepts(leaf: Any, request: EpubSpreadLeafRequest, fence: Long, generation: Long, revision: Long): Boolean =
         host.javaClass.declaredMethods.single { it.name == "acceptsFence" }.apply { isAccessible = true }
             .invoke(host, leaf, request, fence, generation, revision) as Boolean
+
+    private fun leafView(leaf: Any): EpubContentWebView =
+        (get(leaf, "viewSlot") as WebViewHolder<*>).value as EpubContentWebView
 
     private fun get(owner: Any, name: String): Any? = owner.javaClass.getDeclaredField(name)
         .apply { isAccessible = true }.get(owner)

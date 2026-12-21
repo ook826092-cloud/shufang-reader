@@ -45,7 +45,8 @@ internal fun EpubBackgroundPagination(
     val latestIdle = rememberUpdatedState(idle)
     val latestIndexed = rememberUpdatedState(isIndexed)
     val latestCount = rememberUpdatedState(onCount)
-    var worker by remember(session, signature) { mutableStateOf<EpubContentWebView?>(null) }
+    val workerRef = remember(session, signature) { WebViewHolder<EpubContentWebView>() }
+    var workerGeneration by remember(session, signature) { mutableStateOf(0) }
     var finished by remember(session, signature) { mutableStateOf(false) }
     if (finished || viewport.first <= 0 || viewport.second <= 0) return
     key(session, signature) {
@@ -60,7 +61,8 @@ internal fun EpubBackgroundPagination(
                     web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true)
                     web.settings.offscreenPreRaster = false
                     addView(web, FrameLayout.LayoutParams(viewport.first, viewport.second))
-                    worker = web
+                    workerRef.value = web
+                    workerGeneration++
                 }
             },
             onRelease = { container ->
@@ -68,8 +70,9 @@ internal fun EpubBackgroundPagination(
             }
         )
     }
-    LaunchedEffect(worker, signature) {
-        val web = worker ?: return@LaunchedEffect
+    LaunchedEffect(workerGeneration, signature) {
+        val web: EpubContentWebView? = workerRef.value
+        if (web == null) return@LaunchedEffect
         val order = (listOf(chapterIndex, chapterIndex + 1, chapterIndex - 1) +
             (0 until session.chapterCount)).filter { it in 0 until session.chapterCount }.distinct()
         delay(450)

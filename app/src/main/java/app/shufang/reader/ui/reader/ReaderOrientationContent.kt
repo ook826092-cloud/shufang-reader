@@ -16,19 +16,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
 import kotlinx.coroutines.delay
 
-/** Two measured renderer subtrees survive rotation, including single/spread branch changes. */
+/** Two measured renderer subtrees survive rotation, including single/spread branch changes.
+ * 预览/测试（LocalInspectionMode）下只渲染当前方向，避免隐藏方向与前台共享解码锁/门闩和宽度探针。 */
 @Composable
 internal fun ReaderOrientationContent(owner: Any, modifier: Modifier = Modifier,
     content: @Composable (viewport: ReaderViewport, active: Boolean, events: ReaderOrientationEvents) -> Unit) {
     val context = LocalContext.current
-    val view = LocalView.current
-    val density = LocalDensity.current
+    val view = LocalView.current; val density = LocalDensity.current
+    val preview = LocalInspectionMode.current
     val predictor = remember(owner) { ReaderViewportPredictor() }
     val trace = remember(owner) { ReaderRotationTrace(owner.javaClass.simpleName) }
     var prepare by remember(owner) { mutableStateOf(false) }
@@ -57,10 +59,10 @@ internal fun ReaderOrientationContent(owner: Any, modifier: Modifier = Modifier,
         // gates to their actual state, rather than temporarily disabling every child.
         eventBuckets.forEach { (landscape, events) -> events.active = landscape == current.landscape }
         val other = remember(current, owner) { predictor.observe(view, current.width, current.height) }
-        LaunchedEffect(owner, contentReady) { if (contentReady) { delay(350); prepare = true } }
+        LaunchedEffect(owner, contentReady) { if (contentReady && !preview) { delay(350); prepare = true } }
         val slots = buildList {
             add(current.landscape to current)
-            if (prepare && !suppressed && other != null) add(other.landscape to other)
+            other?.takeIf { prepare && !preview && !suppressed }?.let { add(it.landscape to it) }
         }.sortedBy { it.first }
         Box(Modifier.fillMaxSize()) {
             for ((landscape, viewport) in slots) key(owner, landscape) {
