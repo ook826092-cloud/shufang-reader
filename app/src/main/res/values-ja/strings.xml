@@ -509,11 +509,6 @@
     <string name="day_sunday">日</string>
     <string name="label_splash_screen">起動画面</string>
     <string name="splash_setting_next_launch">次回の起動時に適用されます</string>
-    <string name="icon_style_title">アイコンスタイル</string>
-    <string name="icon_style_shufang2">Shufang 2</string>
-    <string name="icon_style_classic">クラシック</string>
-    <string name="icon_style_appearance_auto">自動</string>
-    <string name="icon_style_appearance_auto_hint">自動は Android のライト/ダーク用リソースを使用します。ホーム画面アイコンの自動更新はシステムとホームアプリの対応状況によって異なります。</string>
     <string name="icon_style_change_failed">ホーム画面のアイコンを変更できませんでした。しばらくしてからもう一度お試しください。</string>
     <string name="category_third_party_services">サービス</string>
     <string name="title_third_party_services">サービス</string>
@@ -1134,7 +1129,6 @@
     <string name="policy_update_decline">同意せず終了</string>
     <string name="policy_update_view_content">更新内容を表示</string>
     <string name="latest_label">最新</string>
-    <string name="font_monospace">等幅</string>
     <string name="cache_cleared">キャッシュを削除しました</string>
     <string name="all_data_cleared">すべてのデータを削除しました</string>
     <string name="tts_timer_decimal_hours">%1$.1f 時間</string>

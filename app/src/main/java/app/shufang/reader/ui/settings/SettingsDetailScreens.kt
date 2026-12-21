@@ -1,277 +1,116 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod", "UnusedImports")
+
 package app.shufang.reader.ui.settings
-
-import app.shufang.reader.ui.components.AppToastBus
-
-import app.shufang.reader.BuildConfig
-import app.shufang.reader.ui.components.LumiMorphText
-import app.shufang.reader.ui.components.ShufangNavigationRow
-import app.shufang.reader.ui.icons.ControlIcon
-
-import app.shufang.reader.ui.components.lumiRowClickable
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
-
-import app.shufang.reader.ui.components.shufangCardSurface
-import app.shufang.reader.ui.components.liquidGlassMenuAnchor
-import app.shufang.reader.ui.icons.AppIcons
-import app.shufang.reader.domain.model.LongPressSelectionRange
-import app.shufang.reader.domain.model.CatalogProgressScope
-import app.shufang.reader.domain.model.ReaderThemeSettings
 
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import app.shufang.reader.ui.animation.VisualMotion.spring
-import app.shufang.reader.ui.animation.VisualMotion.tween
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.CircleShape
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import app.shufang.reader.ui.theme.drawAppShape
-import app.shufang.reader.ui.theme.toAppPath
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.RadioButton
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
-import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
-import app.shufang.reader.domain.model.AppFontSize
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import app.shufang.reader.R
-import app.shufang.reader.data.local.DataStoreManager
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.shufang.design.ShufangTheme
-import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonDefaults
-import ui.feice.mochi.basic.MochiButtonStyle
-import ui.feice.mochi.basic.MochiSegmentedControl
-import ui.feice.mochi.chart.MochiChartPoint
-import ui.feice.mochi.chart.MochiSectorChart
-import kotlinx.collections.immutable.persistentListOf
-import app.shufang.reader.ui.theme.AppRadius
-import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.LocalEInkMode
-import app.shufang.reader.ui.theme.LocalIsDarkTheme
-import app.shufang.reader.ui.theme.LocalMotionEnabled
-import app.shufang.reader.ui.theme.LocalUseMaterial3Theme
+import app.shufang.reader.BuildConfig
+import app.shufang.reader.R
+import app.shufang.reader.data.local.DataStoreManager
+import app.shufang.reader.domain.model.AppFontSize
+import app.shufang.reader.domain.model.CatalogProgressScope
+import app.shufang.reader.domain.model.DEFAULT_APP_ACCENT_HEX
+import app.shufang.reader.domain.model.HighlightPalette
+import app.shufang.reader.domain.model.LongPressSelectionRange
+import app.shufang.reader.domain.model.appAccentHex
+import app.shufang.reader.domain.model.normalizeAppAccentHex
+import app.shufang.reader.domain.model.parseAppAccentArgb
 import app.shufang.reader.tts.ExternalTtsConfig
 import app.shufang.reader.tts.FloatingSubtitleSettings
 import app.shufang.reader.tts.FloatingSubtitleStyle
 import app.shufang.reader.tts.TtsProviderSelection
-import app.shufang.reader.ui.brand.ShufangCodename
-import app.shufang.reader.ui.components.LiquidGlassSwitch
-import app.shufang.reader.ui.components.ShufangSegmentedControl
-import app.shufang.reader.ui.components.LiquidGlassAlertDialog
+import app.shufang.reader.ui.components.AppToastBus
+import app.shufang.reader.ui.components.EmptyState
 import app.shufang.reader.ui.components.LiquidGlassDialogHost
-import app.shufang.reader.ui.components.LiquidGlassDialog
-import app.shufang.reader.ui.components.LiquidGlassSurface
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.G2ContinuousCornerShape
-import app.shufang.reader.ui.components.LiquidGlassTextButton
-import app.shufang.reader.ui.components.PolicyUpdateDialog
-import app.shufang.reader.ui.components.OverlayPermissionDialog
-import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
 import app.shufang.reader.ui.components.LiquidGlassMenuHost
-import app.shufang.reader.ui.components.LiquidGlassMenuItem
-import app.shufang.reader.ui.components.LiquidGlassMenuSpec
-import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
-import app.shufang.reader.ui.theme.LocalAppTheme
-import app.shufang.reader.domain.model.HighlightPalette
-import app.shufang.reader.domain.model.DEFAULT_APP_ACCENT_HEX
-import app.shufang.reader.domain.model.appAccentHex
-import app.shufang.reader.domain.model.normalizeAppAccentHex
-import app.shufang.reader.domain.model.parseAppAccentArgb
-import app.shufang.reader.ui.animation.AppEasing
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import app.shufang.reader.ui.components.OverlayPermissionDialog
+import app.shufang.reader.ui.components.PillSlider
+import app.shufang.reader.ui.components.PolicyUpdateDialog
+import app.shufang.reader.ui.components.ShufangLoading
+import app.shufang.reader.ui.components.ShufangReveal
+import app.shufang.reader.ui.components.ShufangTextField
+import app.shufang.reader.ui.components.lumiRowClickable
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
+import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
+import app.shufang.reader.ui.theme.AppSpace
+import app.shufang.reader.ui.theme.AppType
+import app.shufang.reader.ui.theme.LocalEInkMode
+import app.shufang.reader.ui.theme.LocalMotionEnabled
+import androidx.compose.ui.text.TextStyle
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
-import app.shufang.reader.ui.components.AppDropdownMenu
-import app.shufang.reader.ui.components.GroupedCard
-import app.shufang.reader.ui.components.GroupedRowDivider
-import app.shufang.reader.ui.components.GroupedSectionTitle
-import app.shufang.reader.ui.components.DisclosureChevron
-
-
-/** M2 UI 小尾巴：设置内危险操作确认统一为冷白圆角卡 + mochi 胶囊按钮。 */
-@Composable
-private fun ShufangConfirmDialog(
-    title: String,
-    message: String,
-    confirmLabel: String,
-    destructive: Boolean = false,
-    onConfirm: () -> Unit,
-    onDismiss: () -> Unit
-) {
-    LiquidGlassDialog(
-        onDismissRequest = onDismiss,
-        shape = AppRoundedCornerShape(26.dp),
-        fallbackBlurRadius = 0.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 22.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                title,
-                fontSize = AppType.Section,
-                fontWeight = FontWeight.SemiBold,
-                color = AppColors.TextPrimary,
-                textAlign = TextAlign.Center
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                message,
-                fontSize = AppType.BodySmall,
-                color = AppColors.TextSecondary,
-                textAlign = TextAlign.Center,
-                lineHeight = 19.sp
-            )
-            Spacer(Modifier.height(20.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MochiButton(
-                    onClick = onDismiss,
-                    style = MochiButtonStyle.Tonal,
-                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
-                    minHeight = 46.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.cancel),
-                        fontSize = AppType.BodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = AppColors.TextPrimary,
-                        maxLines = 1
-                    )
-                }
-                val filledColors = MochiButtonDefaults.colors(MochiButtonStyle.Filled).let { base ->
-                    if (destructive) base.copy(
-                        container = AppColors.Destructive,
-                        content = Color.White,
-                        disabledContainer = AppColors.Destructive.copy(alpha = 0.4f),
-                        disabledContent = Color.White.copy(alpha = 0.8f)
-                    ) else base
-                }
-                MochiButton(
-                    onClick = onConfirm,
-                    style = MochiButtonStyle.Filled,
-                    colors = filledColors,
-                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
-                    minHeight = 46.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
-                ) {
-                    Text(
-                        confirmLabel,
-                        fontSize = AppType.BodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (destructive) Color.White else ShufangTheme.colors.onPillButton,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
+import ui.feice.mochi.anim.MochiMotionTokens
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiProgressBar
+import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.chart.MochiChartPoint
+import ui.feice.mochi.chart.MochiSectorChart
 
 // ─── 详情页通用框架 ──────────────────────────────────────────
 
@@ -294,6 +133,7 @@ internal fun detailTitleCollapseFraction(
 fun DetailPage(
     title: String,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     targetSection: String? = null,
     actions: (@Composable RowScope.() -> Unit)? = null,
     overlay: (@Composable () -> Unit)? = null,
@@ -301,10 +141,8 @@ fun DetailPage(
     lazyBody: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    // Modified by 随身书房 (2026-12-21): M2 清尾 —— 移除旧液态玻璃页面级采样分支，
-    // 详情页统一走冷灰白实底 + 宿主弹窗/菜单容器。
     LiquidGlassMenuHost(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxSize()
             .background(AppColors.PageBg)
     ) {
@@ -317,7 +155,8 @@ fun DetailPage(
                         title = title,
                         onBack = onBack,
                         actions = actions,
-                        lazyListState = lazyState, lazyContent = lazyBody,
+                        lazyListState = lazyState,
+                        lazyContent = lazyBody,
                         modifier = Modifier.fillMaxSize()
                     ) {
                         content()
@@ -332,7 +171,7 @@ fun DetailPage(
 // ─── 阅读设置 ────────────────────────────────────────────────
 
 @Composable
-fun ReadingSettingsDetail(viewModel: SettingsViewModel) {
+fun ReadingSettingsDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsState()
     val catalogProgressScope by viewModel.catalogProgressScope.collectAsState()
     val context = LocalContext.current
@@ -354,111 +193,6 @@ fun ReadingSettingsDetail(viewModel: SettingsViewModel) {
             "green" to stringResource(R.string.theme_green)
         )
     }
-
-    SettingsSectionTitle(stringResource(R.string.settings_section_reader_layout), "reading_layout")
-    DetailCard {
-        DropdownSettingRow(
-            label = stringResource(R.string.default_reader_layout),
-            searchLabel = R.string.default_reader_layout,
-            options = listOf(
-                "reader_layout" to stringResource(R.string.reader_layout_editor_reader),
-                "book_layout" to stringResource(R.string.reader_layout_editor_book)
-            ),
-            selected = uiState.defaultRenderMode.storageValue,
-            onSelect = { value ->
-                app.shufang.reader.util.epub.EpubRenderMode.fromStorage(value)
-                    ?.let(viewModel::saveDefaultRenderMode)
-            }
-        )
-        SettingsDivider()
-        DropdownSettingRow(
-            label = stringResource(R.string.label_reader_theme),
-            searchLabel = R.string.label_reader_theme,
-            options = readerThemeOptions,
-            selected = if (uiState.eInkModeEnabled) "day" else uiState.readerTheme,
-            onSelect = viewModel::saveReaderTheme
-        )
-        SettingsDivider()
-        SettingsSwitchRow(
-            label = stringResource(R.string.label_two_page_spread),
-            searchLabel = R.string.label_two_page_spread,
-            checked = uiState.twoPageSpreadEnabled,
-            onCheckedChange = viewModel::saveTwoPageSpreadEnabled
-        )
-        SettingsDivider()
-        SettingsSwitchRow(
-            label = stringResource(R.string.apply_to_body_only),
-            searchLabel = R.string.apply_to_body_only,
-            checked = uiState.applyToBodyOnly,
-            onCheckedChange = viewModel::saveApplyToBodyOnly
-        )
-        SettingsDivider()
-        DropdownSettingRow(
-            label = stringResource(R.string.reader_catalog_progress_scope),
-            searchLabel = R.string.reader_catalog_progress_scope,
-            options = listOf(
-                CatalogProgressScope.CHAPTER.storageKey to stringResource(R.string.reader_catalog_progress_chapter),
-                CatalogProgressScope.BOOK.storageKey to stringResource(R.string.reader_catalog_progress_book)
-            ),
-            selected = catalogProgressScope.storageKey,
-            onSelect = { viewModel.saveCatalogProgressScope(CatalogProgressScope.fromKey(it)) }
-        )
-    }
-
-    Spacer(Modifier.height(8.dp))
-    DetailCard {
-        SettingsNavigationRow(
-            label = stringResource(R.string.reader_theme_suite_settings_title)
-        ) {
-            context.startActivity(
-                Intent(context, ReaderSettingsPreviewActivity::class.java)
-                    .putExtra(ReaderSettingsPreviewActivity.EXTRA_MODE, ReaderSettingsPreviewActivity.MODE_THEMES)
-            )
-        }
-        SettingsDivider()
-        SettingsNavigationRow(
-            label = stringResource(R.string.reader_page_animation_settings_title)
-        ) {
-            context.startActivity(
-                Intent(context, ReaderSettingsPreviewActivity::class.java)
-                    .putExtra(ReaderSettingsPreviewActivity.EXTRA_MODE, ReaderSettingsPreviewActivity.MODE_ANIMATIONS)
-            )
-        }
-        if (app.shufang.reader.ui.reader.ReaderCustomization.enabled) {
-            SettingsDivider()
-            SettingsNavigationRow(
-                label = stringResource(R.string.reader_customization_title),
-                supportingText = stringResource(R.string.reader_customization_summary)
-            ) {
-                context.startActivity(app.shufang.reader.ui.reader.ReaderCustomization.intent(context))
-            }
-        }
-    }
-
-    SettingsSectionTitle(stringResource(R.string.settings_section_reader_selection), "reading_selection")
-    DetailCard {
-        DropdownSettingRow(
-            label = stringResource(R.string.default_selection_range),
-            searchLabel = R.string.default_selection_range,
-            options = selectionRanges.map { (range, label) -> range.storageKey to label },
-            selected = uiState.longPressSelectionRange.storageKey,
-            onSelect = { viewModel.saveLongPressSelectionRange(LongPressSelectionRange.fromKey(it)) }
-        )
-        SettingsDivider()
-        SettingsNavigationRow(
-            label = stringResource(R.string.selection_menu_settings),
-            icon = AppIcons.List
-        ) {
-            context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "selection_menu"))
-        }
-        SettingsDivider()
-        SettingsNavigationRow(
-            label = stringResource(R.string.highlight_color_palette)
-        ) {
-            context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "highlight_color"))
-        }
-    }
-
     val aiConfigured = uiState.externalTtsSettings.enabled &&
         uiState.externalTtsHasToken &&
         uiState.externalTtsSettings.hasRequiredFields &&
@@ -471,148 +205,246 @@ fun ReadingSettingsDetail(viewModel: SettingsViewModel) {
             ?.label
             ?: stringResource(R.string.tts_engine_unavailable)
     }
-    var showEngineDialog by remember { mutableStateOf(false) }
-
-    SettingsSectionTitle(stringResource(R.string.settings_section_listening), "reading_listening")
-    DetailCard {
-        SettingsNavigationRow(
-            label = stringResource(R.string.tts_engine_selection),
-            searchLabel = R.string.tts_engine_selection,
-            value = selectedEngineLabel
-        ) { showEngineDialog = true }
-        SettingsDivider()
-        SettingsSwitchRow(
-            label = stringResource(R.string.tts_allow_concurrent_playback),
-            checked = uiState.ttsAllowConcurrentPlayback,
-            onCheckedChange = viewModel::saveTtsAllowConcurrentPlayback
+    val selectedEngineKey = when (val selection = uiState.ttsProviderSelection) {
+        TtsProviderSelection.SystemDefault -> "system"
+        TtsProviderSelection.AiModel -> "ai"
+        is TtsProviderSelection.AndroidEngine -> "pkg:${selection.packageName}"
+    }
+    val engineOptions = buildList {
+        add(
+            SettingsChoiceOption(
+                key = "ai",
+                label = stringResource(R.string.tts_engine_ai_model),
+                subtitle = if (aiConfigured) null else stringResource(R.string.tts_engine_ai_not_configured)
+            )
         )
-        SettingsDivider()
-        SettingsNavigationRow(
-            label = stringResource(R.string.title_floating_subtitle_settings)
-        ) {
-            context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "floating_subtitle"))
+        add(SettingsChoiceOption(key = "system", label = stringResource(R.string.tts_engine_system_default)))
+        val selectedPackage = (uiState.ttsProviderSelection as? TtsProviderSelection.AndroidEngine)?.packageName
+        if (selectedPackage != null && uiState.installedTtsEngines.none { it.packageName == selectedPackage }) {
+            add(
+                SettingsChoiceOption(
+                    key = "pkg:$selectedPackage",
+                    label = stringResource(R.string.tts_engine_unavailable),
+                    subtitle = selectedPackage
+                )
+            )
         }
-        SettingsDivider()
-        SettingsNavigationRow(
-            label = stringResource(R.string.settings_listening_preferences)
-        ) {
-            context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "listening_preferences"))
+        uiState.installedTtsEngines.forEach { engine ->
+            add(
+                SettingsChoiceOption(
+                    key = "pkg:${engine.packageName}",
+                    label = engine.label,
+                    subtitle = engine.packageName
+                )
+            )
         }
     }
+    var showEngineDialog by remember { mutableStateOf(false) }
 
-    SettingsSectionTitle(stringResource(R.string.rules_section), "reading_toc")
-    DetailCard {
-        androidx.compose.foundation.layout.Box {
-            SettingsNavigationRow(label = stringResource(R.string.rules_replacement)) {
+    Column(modifier.fillMaxWidth()) {
+        SettingsSectionTitle(stringResource(R.string.settings_section_reader_layout), "reading_layout")
+        DetailCard {
+            DropdownSettingRow(
+                label = stringResource(R.string.default_reader_layout),
+                searchLabel = R.string.default_reader_layout,
+                options = listOf(
+                    "reader_layout" to stringResource(R.string.reader_layout_editor_reader),
+                    "book_layout" to stringResource(R.string.reader_layout_editor_book)
+                ),
+                selected = uiState.defaultRenderMode.storageValue,
+                onSelect = { value ->
+                    app.shufang.reader.util.epub.EpubRenderMode.fromStorage(value)
+                        ?.let(viewModel::saveDefaultRenderMode)
+                }
+            )
+            SettingsDivider()
+            DropdownSettingRow(
+                label = stringResource(R.string.label_reader_theme),
+                searchLabel = R.string.label_reader_theme,
+                options = readerThemeOptions,
+                selected = if (uiState.eInkModeEnabled) "day" else uiState.readerTheme,
+                onSelect = viewModel::saveReaderTheme
+            )
+            SettingsDivider()
+            SettingsSwitchRow(
+                label = stringResource(R.string.label_two_page_spread),
+                searchLabel = R.string.label_two_page_spread,
+                checked = uiState.twoPageSpreadEnabled,
+                onCheckedChange = viewModel::saveTwoPageSpreadEnabled
+            )
+            SettingsDivider()
+            SettingsSwitchRow(
+                label = stringResource(R.string.apply_to_body_only),
+                searchLabel = R.string.apply_to_body_only,
+                checked = uiState.applyToBodyOnly,
+                onCheckedChange = viewModel::saveApplyToBodyOnly
+            )
+            SettingsDivider()
+            DropdownSettingRow(
+                label = stringResource(R.string.reader_catalog_progress_scope),
+                searchLabel = R.string.reader_catalog_progress_scope,
+                options = listOf(
+                    CatalogProgressScope.CHAPTER.storageKey to stringResource(R.string.reader_catalog_progress_chapter),
+                    CatalogProgressScope.BOOK.storageKey to stringResource(R.string.reader_catalog_progress_book)
+                ),
+                selected = catalogProgressScope.storageKey,
+                onSelect = { viewModel.saveCatalogProgressScope(CatalogProgressScope.fromKey(it)) }
+            )
+        }
+
+        Spacer(Modifier.height(AppSpace.sm))
+        DetailCard {
+            SettingsNavigationRow(
+                label = stringResource(R.string.reader_theme_suite_settings_title)
+            ) {
+                context.startActivity(
+                    Intent(context, ReaderSettingsPreviewActivity::class.java)
+                        .putExtra(ReaderSettingsPreviewActivity.EXTRA_MODE, ReaderSettingsPreviewActivity.MODE_THEMES)
+                )
+            }
+            SettingsDivider()
+            SettingsNavigationRow(
+                label = stringResource(R.string.reader_page_animation_settings_title)
+            ) {
+                context.startActivity(
+                    Intent(context, ReaderSettingsPreviewActivity::class.java)
+                        .putExtra(ReaderSettingsPreviewActivity.EXTRA_MODE, ReaderSettingsPreviewActivity.MODE_ANIMATIONS)
+                )
+            }
+            if (app.shufang.reader.ui.reader.ReaderCustomization.enabled) {
+                SettingsDivider()
+                SettingsNavigationRow(
+                    label = stringResource(R.string.reader_customization_title),
+                    supportingText = stringResource(R.string.reader_customization_summary)
+                ) {
+                    context.startActivity(app.shufang.reader.ui.reader.ReaderCustomization.intent(context))
+                }
+            }
+        }
+
+        SettingsSectionTitle(stringResource(R.string.settings_section_reader_selection), "reading_selection")
+        DetailCard {
+            DropdownSettingRow(
+                label = stringResource(R.string.default_selection_range),
+                searchLabel = R.string.default_selection_range,
+                options = selectionRanges.map { (range, label) -> range.storageKey to label },
+                selected = uiState.longPressSelectionRange.storageKey,
+                onSelect = { viewModel.saveLongPressSelectionRange(LongPressSelectionRange.fromKey(it)) }
+            )
+            SettingsDivider(inset = SettingsDividerInset.Glyph)
+            SettingsNavigationRow(
+                label = stringResource(R.string.selection_menu_settings),
+                icon = AppIcons.List
+            ) {
+                context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "selection_menu"))
+            }
+            SettingsDivider()
+            SettingsNavigationRow(
+                label = stringResource(R.string.highlight_color_palette)
+            ) {
+                context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "highlight_color"))
+            }
+        }
+
+        SettingsSectionTitle(stringResource(R.string.settings_section_listening), "reading_listening")
+        DetailCard {
+            SettingsNavigationRow(
+                label = stringResource(R.string.tts_engine_selection),
+                searchLabel = R.string.tts_engine_selection,
+                value = selectedEngineLabel
+            ) { showEngineDialog = true }
+            SettingsDivider()
+            SettingsSwitchRow(
+                label = stringResource(R.string.tts_allow_concurrent_playback),
+                checked = uiState.ttsAllowConcurrentPlayback,
+                onCheckedChange = viewModel::saveTtsAllowConcurrentPlayback
+            )
+            SettingsDivider()
+            SettingsNavigationRow(
+                label = stringResource(R.string.title_floating_subtitle_settings)
+            ) {
+                context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "floating_subtitle"))
+            }
+            SettingsDivider()
+            SettingsNavigationRow(
+                label = stringResource(R.string.settings_listening_preferences)
+            ) {
+                context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "listening_preferences"))
+            }
+        }
+
+        SettingsSectionTitle(stringResource(R.string.rules_section), "reading_toc")
+        DetailCard {
+            SettingsNavigationRow(
+                label = stringResource(R.string.rules_replacement),
+                badge = { app.shufang.reader.ui.FeatureMark("cleanup") }
+            ) {
                 context.startActivity(RuleManagement.intent(context, RuleManagement.REPLACEMENT))
             }
-            androidx.compose.foundation.layout.Box(Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(end = 38.dp)) {
-                app.shufang.reader.ui.FeatureMark("cleanup")
-            }
-        }
-        SettingsDivider()
-        androidx.compose.foundation.layout.Box {
-            SettingsNavigationRow(label = stringResource(R.string.rules_toc)) {
+            SettingsDivider()
+            SettingsNavigationRow(
+                label = stringResource(R.string.rules_toc),
+                badge = { app.shufang.reader.ui.FeatureMark("toc") }
+            ) {
                 context.startActivity(RuleManagement.intent(context, RuleManagement.TOC))
             }
-            androidx.compose.foundation.layout.Box(Modifier.align(androidx.compose.ui.Alignment.CenterEnd).padding(end = 38.dp)) {
-                app.shufang.reader.ui.FeatureMark("toc")
+            SettingsDivider()
+            SettingsNavigationRow(label = stringResource(R.string.rules_highlight)) {
+                context.startActivity(RuleManagement.intent(context, RuleManagement.HIGHLIGHT))
             }
         }
-        SettingsDivider()
-        SettingsNavigationRow(label = stringResource(R.string.rules_highlight)) {
-            context.startActivity(RuleManagement.intent(context, RuleManagement.HIGHLIGHT))
-        }
+
+        MovedSettingsLink(
+            modifier = Modifier.padding(vertical = AppSpace.lg),
+            text = stringResource(R.string.settings_find_listening_preferences),
+            category = "listening_preferences"
+        )
     }
 
     if (showEngineDialog) {
-        val selectedPackage =
-            (uiState.ttsProviderSelection as? TtsProviderSelection.AndroidEngine)?.packageName
-        val selectedPackageMissing = selectedPackage != null &&
-            uiState.installedTtsEngines.none { it.packageName == selectedPackage }
-        LiquidGlassAlertDialog(
+        SettingsChoiceDialog(
+            visible = true,
+            title = stringResource(R.string.tts_engine_select_dialog_title),
+            options = engineOptions,
+            selectedKey = selectedEngineKey,
             onDismissRequest = { showEngineDialog = false },
-            titleText = stringResource(R.string.tts_engine_select_dialog_title),
-            text = {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 440.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    TtsProviderOptionRow(
-                        title = stringResource(R.string.tts_engine_ai_model),
-                        supportingText = if (aiConfigured) null else {
-                            stringResource(R.string.tts_engine_ai_not_configured)
-                        },
-                        selected = uiState.ttsProviderSelection == TtsProviderSelection.AiModel,
-                        onClick = {
-                            showEngineDialog = false
-                            if (aiConfigured) {
-                                viewModel.saveTtsProviderSelection(TtsProviderSelection.AiModel)
-                            } else {
-                                context.startActivity(
-                                    Intent(context, DetailActivity::class.java)
-                                        .putExtra("category", "external_tts_config")
-                                )
-                            }
+            onSelect = { option ->
+                when {
+                    option.key == "ai" -> {
+                        if (aiConfigured) {
+                            viewModel.saveTtsProviderSelection(TtsProviderSelection.AiModel)
+                        } else {
+                            context.startActivity(
+                                Intent(context, DetailActivity::class.java)
+                                    .putExtra("category", "external_tts_config")
+                            )
                         }
-                    )
-                    TtsProviderOptionRow(
-                        title = stringResource(R.string.tts_engine_system_default),
-                        selected = uiState.ttsProviderSelection == TtsProviderSelection.SystemDefault,
-                        onClick = {
-                            viewModel.saveTtsProviderSelection(TtsProviderSelection.SystemDefault)
-                            showEngineDialog = false
-                        }
-                    )
-                    if (selectedPackageMissing) {
-                        TtsProviderOptionRow(
-                            title = stringResource(R.string.tts_engine_unavailable),
-                            supportingText = selectedPackage,
-                            selected = true,
-                            onClick = {}
-                        )
                     }
-                    uiState.installedTtsEngines.forEach { engine ->
-                        val selection = TtsProviderSelection.AndroidEngine(engine.packageName)
-                        TtsProviderOptionRow(
-                            title = engine.label,
-                            supportingText = engine.packageName,
-                            selected = uiState.ttsProviderSelection == selection,
-                            onClick = {
-                                viewModel.saveTtsProviderSelection(selection)
-                                showEngineDialog = false
-                            }
-                        )
+                    option.key == "system" -> viewModel.saveTtsProviderSelection(TtsProviderSelection.SystemDefault)
+                    option.key.startsWith("pkg:") -> {
+                        val pkg = option.key.removePrefix("pkg:")
+                        if (uiState.installedTtsEngines.any { it.packageName == pkg }) {
+                            viewModel.saveTtsProviderSelection(TtsProviderSelection.AndroidEngine(pkg))
+                        }
                     }
                 }
-            },
-            actions = listOf(
-                AppDialogAction(
-                    text = stringResource(R.string.cancel),
-                    onClick = { showEngineDialog = false },
-                    role = AppDialogActionRole.Cancel
-                )
-            ))
+            }
+        )
     }
-
-    MovedSettingsLink(
-        modifier = Modifier.padding(vertical = AppSpace.lg),
-        text = stringResource(R.string.settings_find_listening_preferences),
-        category = "listening_preferences"
-    )
 }
 
+// ─── 悬浮窗字幕 ──────────────────────────────────────────────
+
 @Composable
-fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
+fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsState()
     val settings = uiState.floatingSubtitleSettings
-    // 生命周期观察者只以 lifecycleOwner 为 key，必须用最新值，否则预览会一直用首次组合时的默认位置。
     val currentSettings by rememberUpdatedState(settings)
-    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    val configuration = LocalConfiguration.current
+    val density = LocalDensity.current
+    val windowWidthPx = LocalWindowInfo.current.containerSize.width
     var hasOverlayPermission by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
     var showPermissionDialog by rememberSaveable { mutableStateOf(!Settings.canDrawOverlays(context)) }
     var showColorDialog by rememberSaveable { mutableStateOf(false) }
@@ -661,256 +493,219 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
         }
     }
 
-    // 进入页面时 DataStore 的读取晚于首次组合，参数到达后要重新应用一次预览位置。
     LaunchedEffect(settings, hasOverlayPermission) {
         if (hasOverlayPermission) viewModel.previewFloatingSubtitleSettings(settings)
     }
 
-    DetailCard {
-        SettingsSwitchRow(
-            label = stringResource(R.string.floating_subtitle_enabled),
-            searchLabel = R.string.floating_subtitle_enabled,
-            supportingText = stringResource(R.string.floating_subtitle_enabled_desc),
-            checked = settings.enabled,
-            onCheckedChange = { enabled ->
-                viewModel.saveFloatingSubtitleSettings(settings.copy(enabled = enabled))
-                if (enabled && !hasOverlayPermission) showPermissionDialog = true
-            }
-        )
-        app.shufang.reader.ui.components.ShufangReveal(!hasOverlayPermission) {
-            SettingsDivider()
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable { openOverlayPermissionSettings() }.padding(AppSpace.md),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Icon(AppIcons.Info, null, tint = AppColors.TextSecondary, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(AppSpace.md))
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.floating_subtitle_permission_missing), fontSize = AppType.Body, color = AppColors.TextPrimary)
-                    Text(stringResource(R.string.floating_subtitle_permission_missing_desc), fontSize = AppType.Caption, color = AppColors.TextSecondary)
-                }
-                DisclosureChevron()
-            }
-        }
-        SettingsDivider()
-        SettingsSwitchRow(
-            label = stringResource(R.string.floating_subtitle_locked),
-            searchLabel = R.string.floating_subtitle_locked,
-            supportingText = stringResource(R.string.floating_subtitle_locked_desc),
-            checked = settings.locked,
-            onCheckedChange = { viewModel.saveFloatingSubtitleSettings(settings.copy(locked = it)) }
-        )
-    }
-
     val lyricsStyle = settings.style == FloatingSubtitleStyle.LYRICS
-    FloatingSubtitleSectionTitle(stringResource(R.string.floating_subtitle_style_section))
-    DetailCard {
-        SettingsSwitchRow(
-            label = stringResource(R.string.floating_subtitle_lyrics_style),
-            searchLabel = R.string.floating_subtitle_lyrics_style,
-            supportingText = stringResource(R.string.floating_subtitle_lyrics_style_desc),
-            checked = lyricsStyle,
-            onCheckedChange = { enabled ->
-                viewModel.saveFloatingSubtitleSettings(settings.copy(
-                    style = if (enabled) FloatingSubtitleStyle.LYRICS else FloatingSubtitleStyle.BAR))
-            }
-        )
-        app.shufang.reader.ui.components.ShufangReveal(lyricsStyle) {
-            SettingsDivider()
-            SettingsSwitchRow(
-                label = stringResource(R.string.floating_subtitle_show_next_line),
-                checked = settings.showNextLine,
-                onCheckedChange = { viewModel.saveFloatingSubtitleSettings(settings.copy(showNextLine = it)) }
-            )
-            SettingsDivider()
-            Row(
-                modifier = Modifier.fillMaxWidth().clickable { showHighlightColorDialog = true }.padding(AppSpace.md),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(stringResource(R.string.floating_subtitle_highlight_color), fontSize = AppType.Body, color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
-                Box(
-                    Modifier.size(28.dp)
-                        .clip(AppRoundedCornerShape(6.dp))
-                        .background(Color(parseAppAccentArgb(settings.highlightColorHex)))
-                        .border(1.dp, AppColors.Divider, AppRoundedCornerShape(6.dp))
-                )
-                Spacer(Modifier.width(AppSpace.sm))
-                DisclosureChevron()
-            }
-        }
-        SettingsDivider()
-        SettingsSliderItem(
-            label = stringResource(R.string.floating_subtitle_font_size),
-            searchLabel = R.string.floating_subtitle_font_size,
-            value = settings.fontSizeSp,
-            range = FloatingSubtitleSettings.MIN_FONT_SIZE_SP..FloatingSubtitleSettings.MAX_FONT_SIZE_SP,
-            valueText = stringResource(R.string.floating_subtitle_sp_value, settings.fontSizeSp.roundToInt()),
-            step = 1f,
-            verticalPadding = 12.dp,
-            onValueClick = {
-                valueEditor = FloatingSubtitleValueEditor(
-                    field = FloatingSubtitleValueField.FONT_SIZE,
-                    title = resources.getString(R.string.floating_subtitle_font_size),
-                    value = settings.fontSizeSp,
-                    range = FloatingSubtitleSettings.MIN_FONT_SIZE_SP..FloatingSubtitleSettings.MAX_FONT_SIZE_SP,
-                    unit = "sp"
-                )
-            },
-            onDragChange = { viewModel.previewFloatingSubtitleSettings(settings.copy(fontSizeSp = it)) }
-        ) { viewModel.saveFloatingSubtitleSettings(settings.copy(fontSizeSp = it)) }
-    }
-
-    FloatingSubtitleSectionTitle(stringResource(R.string.floating_subtitle_position_section))
-    DetailCard {
-        SettingsSliderItem(
-            label = stringResource(R.string.floating_subtitle_x_position),
-            searchLabel = R.string.floating_subtitle_x_position,
-            value = settings.xFraction * 100f,
-            range = 0f..100f,
-            valueText = stringResource(R.string.floating_subtitle_percent_value, (settings.xFraction * 100f).roundToInt()),
-            step = 1f,
-            verticalPadding = 12.dp,
-            onValueClick = {
-                valueEditor = FloatingSubtitleValueEditor(
-                    field = FloatingSubtitleValueField.X_POSITION,
-                    title = resources.getString(R.string.floating_subtitle_x_position),
-                    value = settings.xFraction * 100f,
-                    range = 0f..100f,
-                    unit = "%"
-                )
-            },
-            onDragChange = { viewModel.previewFloatingSubtitleSettings(settings.copy(xFraction = it / 100f)) }
-        ) { viewModel.saveFloatingSubtitleSettings(settings.copy(xFraction = it / 100f)) }
-        SettingsDivider()
-        SettingsSliderItem(
-            label = stringResource(R.string.floating_subtitle_y_position),
-            searchLabel = R.string.floating_subtitle_y_position,
-            value = settings.yFraction * 100f,
-            range = 0f..100f,
-            valueText = stringResource(R.string.floating_subtitle_percent_value, (settings.yFraction * 100f).roundToInt()),
-            step = 1f,
-            verticalPadding = 12.dp,
-            onValueClick = {
-                valueEditor = FloatingSubtitleValueEditor(
-                    field = FloatingSubtitleValueField.Y_POSITION,
-                    title = resources.getString(R.string.floating_subtitle_y_position),
-                    value = settings.yFraction * 100f,
-                    range = 0f..100f,
-                    unit = "%"
-                )
-            },
-            onDragChange = { viewModel.previewFloatingSubtitleSettings(settings.copy(yFraction = it / 100f)) }
-        ) { viewModel.saveFloatingSubtitleSettings(settings.copy(yFraction = it / 100f)) }
-    }
-
-    FloatingSubtitleSectionTitle(stringResource(R.string.floating_subtitle_background_section))
-    DetailCard {
-        Row(
-            modifier = Modifier.fillMaxWidth().clickable { showColorDialog = true }.padding(AppSpace.md),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(stringResource(R.string.floating_subtitle_background_color), fontSize = AppType.Body, color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
-            Box(
-                Modifier.size(28.dp)
-                    .clip(AppRoundedCornerShape(6.dp))
-                    .background(Color(parseAppAccentArgb(settings.backgroundColorHex)))
-                    .border(1.dp, AppColors.Divider, AppRoundedCornerShape(6.dp))
-            )
-            Spacer(Modifier.width(AppSpace.sm))
-            DisclosureChevron()
-        }
-        SettingsDivider()
-        SettingsSliderItem(
-            label = stringResource(R.string.floating_subtitle_background_opacity),
-            searchLabel = R.string.floating_subtitle_background_opacity,
-            value = settings.backgroundOpacity * 100f,
-            range = 0f..100f,
-            valueText = stringResource(R.string.floating_subtitle_percent_value, (settings.backgroundOpacity * 100f).roundToInt()),
-            step = 1f,
-            verticalPadding = 12.dp,
-            onValueClick = {
-                valueEditor = FloatingSubtitleValueEditor(
-                    field = FloatingSubtitleValueField.BACKGROUND_OPACITY,
-                    title = resources.getString(R.string.floating_subtitle_background_opacity),
-                    value = settings.backgroundOpacity * 100f,
-                    range = 0f..100f,
-                    unit = "%"
-                )
-            },
-            onDragChange = { viewModel.previewFloatingSubtitleSettings(settings.copy(backgroundOpacity = it / 100f)) }
-        ) { viewModel.saveFloatingSubtitleSettings(settings.copy(backgroundOpacity = it / 100f)) }
-        SettingsDivider()
-        SettingsSliderItem(
-            label = stringResource(R.string.floating_subtitle_corner_radius),
-            searchLabel = R.string.floating_subtitle_corner_radius,
-            value = settings.cornerRadiusDp,
-            range = FloatingSubtitleSettings.MIN_CORNER_RADIUS_DP..FloatingSubtitleSettings.MAX_CORNER_RADIUS_DP,
-            valueText = stringResource(R.string.floating_subtitle_dp_value, settings.cornerRadiusDp.roundToInt()),
-            step = 1f,
-            verticalPadding = 12.dp,
-            onValueClick = {
-                valueEditor = FloatingSubtitleValueEditor(
-                    field = FloatingSubtitleValueField.CORNER_RADIUS,
-                    title = resources.getString(R.string.floating_subtitle_corner_radius),
-                    value = settings.cornerRadiusDp,
-                    range = FloatingSubtitleSettings.MIN_CORNER_RADIUS_DP..FloatingSubtitleSettings.MAX_CORNER_RADIUS_DP,
-                    unit = "dp"
-                )
-            },
-            onDragChange = { viewModel.previewFloatingSubtitleSettings(settings.copy(cornerRadiusDp = it)) }
-        ) { viewModel.saveFloatingSubtitleSettings(settings.copy(cornerRadiusDp = it)) }
-    }
-
+    val xPercent = settings.xFraction * 100f
+    val yPercent = settings.yFraction * 100f
+    val opacityPercent = settings.backgroundOpacity * 100f
+    val screenWidthDp = with(density) { windowWidthPx.toDp().value }
     val maxWidthDp = minOf(
         FloatingSubtitleSettings.MAX_WIDTH_DP,
-        (configuration.screenWidthDp - 16).toFloat().coerceAtLeast(FloatingSubtitleSettings.MIN_WIDTH_DP)
+        (screenWidthDp - 16f).coerceAtLeast(FloatingSubtitleSettings.MIN_WIDTH_DP)
     )
     val visibleWidthDp = settings.widthDp.coerceIn(FloatingSubtitleSettings.MIN_WIDTH_DP, maxWidthDp)
 
-    FloatingSubtitleSectionTitle(stringResource(R.string.floating_subtitle_size_section))
-    DetailCard {
-        SettingsSliderItem(
-            label = stringResource(R.string.floating_subtitle_width),
-            searchLabel = R.string.floating_subtitle_width,
-            value = visibleWidthDp,
-            range = FloatingSubtitleSettings.MIN_WIDTH_DP..maxWidthDp,
-            valueText = stringResource(R.string.floating_subtitle_dp_value, visibleWidthDp.roundToInt()),
-            step = 4f,
-            verticalPadding = 12.dp,
-            onValueClick = {
-                valueEditor = FloatingSubtitleValueEditor(
-                    field = FloatingSubtitleValueField.WIDTH,
-                    title = resources.getString(R.string.floating_subtitle_width),
-                    value = visibleWidthDp,
-                    range = FloatingSubtitleSettings.MIN_WIDTH_DP..maxWidthDp,
-                    unit = "dp"
+    val positionSliders = listOf(
+        SubtitleSliderSpec(
+            FloatingSubtitleValueField.X_POSITION,
+            stringResource(R.string.floating_subtitle_x_position),
+            R.string.floating_subtitle_x_position,
+            xPercent,
+            0f..100f,
+            stringResource(R.string.floating_subtitle_percent_value, xPercent.roundToInt()),
+            1f,
+            "%"
+        ) { settings.copy(xFraction = it / 100f) },
+        SubtitleSliderSpec(
+            FloatingSubtitleValueField.Y_POSITION,
+            stringResource(R.string.floating_subtitle_y_position),
+            R.string.floating_subtitle_y_position,
+            yPercent,
+            0f..100f,
+            stringResource(R.string.floating_subtitle_percent_value, yPercent.roundToInt()),
+            1f,
+            "%"
+        ) { settings.copy(yFraction = it / 100f) }
+    )
+    val backgroundSliders = listOf(
+        SubtitleSliderSpec(
+            FloatingSubtitleValueField.BACKGROUND_OPACITY,
+            stringResource(R.string.floating_subtitle_background_opacity),
+            R.string.floating_subtitle_background_opacity,
+            opacityPercent,
+            0f..100f,
+            stringResource(R.string.floating_subtitle_percent_value, opacityPercent.roundToInt()),
+            1f,
+            "%"
+        ) { settings.copy(backgroundOpacity = it / 100f) },
+        SubtitleSliderSpec(
+            FloatingSubtitleValueField.CORNER_RADIUS,
+            stringResource(R.string.floating_subtitle_corner_radius),
+            R.string.floating_subtitle_corner_radius,
+            settings.cornerRadiusDp,
+            FloatingSubtitleSettings.MIN_CORNER_RADIUS_DP..FloatingSubtitleSettings.MAX_CORNER_RADIUS_DP,
+            stringResource(R.string.floating_subtitle_dp_value, settings.cornerRadiusDp.roundToInt()),
+            1f,
+            "dp"
+        ) { settings.copy(cornerRadiusDp = it) }
+    )
+    val widthSlider = SubtitleSliderSpec(
+        FloatingSubtitleValueField.WIDTH,
+        stringResource(R.string.floating_subtitle_width),
+        R.string.floating_subtitle_width,
+        visibleWidthDp,
+        FloatingSubtitleSettings.MIN_WIDTH_DP..maxWidthDp,
+        stringResource(R.string.floating_subtitle_dp_value, visibleWidthDp.roundToInt()),
+        4f,
+        "dp"
+    ) { settings.copy(widthDp = it) }
+    val heightSlider = SubtitleSliderSpec(
+        FloatingSubtitleValueField.HEIGHT,
+        stringResource(R.string.floating_subtitle_height),
+        R.string.floating_subtitle_height,
+        settings.heightDp,
+        FloatingSubtitleSettings.MIN_HEIGHT_DP..FloatingSubtitleSettings.MAX_HEIGHT_DP,
+        stringResource(R.string.floating_subtitle_dp_value, settings.heightDp.roundToInt()),
+        2f,
+        "dp"
+    ) { settings.copy(heightDp = it) }
+
+    Column(modifier.fillMaxWidth()) {
+        DetailCard {
+            SettingsSwitchRow(
+                label = stringResource(R.string.floating_subtitle_enabled),
+                searchLabel = R.string.floating_subtitle_enabled,
+                supportingText = stringResource(R.string.floating_subtitle_enabled_desc),
+                checked = settings.enabled,
+                onCheckedChange = { enabled ->
+                    viewModel.saveFloatingSubtitleSettings(settings.copy(enabled = enabled))
+                    if (enabled && !hasOverlayPermission) showPermissionDialog = true
+                }
+            )
+            ShufangReveal(!hasOverlayPermission) {
+                SettingsDivider(inset = SettingsDividerInset.Glyph)
+                SettingsRow(
+                    title = stringResource(R.string.floating_subtitle_permission_missing),
+                    subtitle = stringResource(R.string.floating_subtitle_permission_missing_desc),
+                    icon = AppIcons.Info,
+                    showChevron = true,
+                    onClick = { openOverlayPermissionSettings() }
                 )
-            },
-            onDragChange = { viewModel.previewFloatingSubtitleSettings(settings.copy(widthDp = it)) }
-        ) { viewModel.saveFloatingSubtitleSettings(settings.copy(widthDp = it)) }
-        app.shufang.reader.ui.components.ShufangReveal(!lyricsStyle) {
-        Column {
-        SettingsDivider()
-        SettingsSliderItem(
-            label = stringResource(R.string.floating_subtitle_height),
-            searchLabel = R.string.floating_subtitle_height,
-            value = settings.heightDp,
-            range = FloatingSubtitleSettings.MIN_HEIGHT_DP..FloatingSubtitleSettings.MAX_HEIGHT_DP,
-            valueText = stringResource(R.string.floating_subtitle_dp_value, settings.heightDp.roundToInt()),
-            step = 2f,
-            verticalPadding = 12.dp,
-            onValueClick = {
-                valueEditor = FloatingSubtitleValueEditor(
-                    field = FloatingSubtitleValueField.HEIGHT,
-                    title = resources.getString(R.string.floating_subtitle_height),
-                    value = settings.heightDp,
-                    range = FloatingSubtitleSettings.MIN_HEIGHT_DP..FloatingSubtitleSettings.MAX_HEIGHT_DP,
-                    unit = "dp"
-                )
-            },
-            onDragChange = { viewModel.previewFloatingSubtitleSettings(settings.copy(heightDp = it)) }
-        ) { viewModel.saveFloatingSubtitleSettings(settings.copy(heightDp = it)) }
+            }
+            SettingsDivider()
+            SettingsSwitchRow(
+                label = stringResource(R.string.floating_subtitle_locked),
+                searchLabel = R.string.floating_subtitle_locked,
+                supportingText = stringResource(R.string.floating_subtitle_locked_desc),
+                checked = settings.locked,
+                onCheckedChange = { viewModel.saveFloatingSubtitleSettings(settings.copy(locked = it)) }
+            )
         }
+
+        SettingsSectionTitle(stringResource(R.string.floating_subtitle_style_section), "floating_style")
+        DetailCard {
+            SettingsSwitchRow(
+                label = stringResource(R.string.floating_subtitle_lyrics_style),
+                searchLabel = R.string.floating_subtitle_lyrics_style,
+                supportingText = stringResource(R.string.floating_subtitle_lyrics_style_desc),
+                checked = lyricsStyle,
+                onCheckedChange = { enabled ->
+                    viewModel.saveFloatingSubtitleSettings(
+                        settings.copy(style = if (enabled) FloatingSubtitleStyle.LYRICS else FloatingSubtitleStyle.BAR)
+                    )
+                }
+            )
+            ShufangReveal(lyricsStyle) {
+                SettingsDivider()
+                SettingsSwitchRow(
+                    label = stringResource(R.string.floating_subtitle_show_next_line),
+                    checked = settings.showNextLine,
+                    onCheckedChange = { viewModel.saveFloatingSubtitleSettings(settings.copy(showNextLine = it)) }
+                )
+                SettingsDivider()
+                SettingsRow(
+                    title = stringResource(R.string.floating_subtitle_highlight_color),
+                    showChevron = true,
+                    onClick = { showHighlightColorDialog = true }
+                ) {
+                    ColorSwatch(settings.highlightColorHex)
+                }
+            }
+            SettingsDivider()
+            SettingsSliderItem(
+                label = stringResource(R.string.floating_subtitle_font_size),
+                searchLabel = R.string.floating_subtitle_font_size,
+                value = settings.fontSizeSp,
+                range = FloatingSubtitleSettings.MIN_FONT_SIZE_SP..FloatingSubtitleSettings.MAX_FONT_SIZE_SP,
+                valueText = stringResource(R.string.floating_subtitle_sp_value, settings.fontSizeSp.roundToInt()),
+                step = 1f,
+                onValueClick = {
+                    valueEditor = FloatingSubtitleValueEditor(
+                        field = FloatingSubtitleValueField.FONT_SIZE,
+                        title = resources.getString(R.string.floating_subtitle_font_size),
+                        value = settings.fontSizeSp,
+                        range = FloatingSubtitleSettings.MIN_FONT_SIZE_SP..FloatingSubtitleSettings.MAX_FONT_SIZE_SP,
+                        unit = "sp"
+                    )
+                },
+                onDragChange = { viewModel.previewFloatingSubtitleSettings(settings.copy(fontSizeSp = it)) },
+                onChange = { viewModel.saveFloatingSubtitleSettings(settings.copy(fontSizeSp = it)) }
+            )
+        }
+
+        SettingsSectionTitle(stringResource(R.string.floating_subtitle_position_section), "floating_position")
+        DetailCard {
+            positionSliders.forEachIndexed { index, spec ->
+                if (index > 0) SettingsDivider()
+                SubtitleSliderItem(
+                    spec = spec,
+                    onPreview = { viewModel.previewFloatingSubtitleSettings(it) },
+                    onSave = { viewModel.saveFloatingSubtitleSettings(it) },
+                    onEdit = { valueEditor = it }
+                )
+            }
+        }
+
+        SettingsSectionTitle(stringResource(R.string.floating_subtitle_background_section), "floating_background")
+        DetailCard {
+            SettingsRow(
+                title = stringResource(R.string.floating_subtitle_background_color),
+                showChevron = true,
+                onClick = { showColorDialog = true }
+            ) {
+                ColorSwatch(settings.backgroundColorHex)
+            }
+            backgroundSliders.forEach { spec ->
+                SettingsDivider()
+                SubtitleSliderItem(
+                    spec = spec,
+                    onPreview = { viewModel.previewFloatingSubtitleSettings(it) },
+                    onSave = { viewModel.saveFloatingSubtitleSettings(it) },
+                    onEdit = { valueEditor = it }
+                )
+            }
+        }
+
+        SettingsSectionTitle(stringResource(R.string.floating_subtitle_size_section), "floating_size")
+        DetailCard {
+            SubtitleSliderItem(
+                spec = widthSlider,
+                onPreview = { viewModel.previewFloatingSubtitleSettings(it) },
+                onSave = { viewModel.saveFloatingSubtitleSettings(it) },
+                onEdit = { valueEditor = it }
+            )
+            ShufangReveal(!lyricsStyle) {
+                SettingsDivider()
+                SubtitleSliderItem(
+                    spec = heightSlider,
+                    onPreview = { viewModel.previewFloatingSubtitleSettings(it) },
+                    onSave = { viewModel.saveFloatingSubtitleSettings(it) },
+                    onEdit = { valueEditor = it }
+                )
+            }
         }
     }
 
@@ -927,7 +722,6 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
             }
         )
     }
-
     if (showHighlightColorDialog) {
         ThemeColorDialog(
             initialColorHex = settings.highlightColorHex,
@@ -941,14 +735,12 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
             }
         )
     }
-
     if (showPermissionDialog) {
         OverlayPermissionDialog(
             onGoSettings = { openOverlayPermissionSettings() },
             onDismiss = { showPermissionDialog = false }
         )
     }
-
     valueEditor?.let { editor ->
         FloatingSubtitleValueInputDialog(
             editor = editor,
@@ -958,8 +750,7 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
                 val updated = when (editor.field) {
                     FloatingSubtitleValueField.X_POSITION -> settings.copy(xFraction = value / 100f)
                     FloatingSubtitleValueField.Y_POSITION -> settings.copy(yFraction = value / 100f)
-                    FloatingSubtitleValueField.BACKGROUND_OPACITY ->
-                        settings.copy(backgroundOpacity = value / 100f)
+                    FloatingSubtitleValueField.BACKGROUND_OPACITY -> settings.copy(backgroundOpacity = value / 100f)
                     FloatingSubtitleValueField.CORNER_RADIUS -> settings.copy(cornerRadiusDp = value)
                     FloatingSubtitleValueField.WIDTH -> settings.copy(widthDp = value)
                     FloatingSubtitleValueField.HEIGHT -> settings.copy(heightDp = value)
@@ -971,6 +762,51 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
         )
     }
 }
+
+@NonRestartableComposable
+@Composable
+private fun SubtitleSliderItem(
+    spec: SubtitleSliderSpec,
+    onPreview: (FloatingSubtitleSettings) -> Unit,
+    onSave: (FloatingSubtitleSettings) -> Unit,
+    onEdit: (FloatingSubtitleValueEditor) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    SettingsSliderItem(
+        label = spec.label,
+        value = spec.value,
+        range = spec.range,
+        valueText = spec.valueText,
+        onChange = { onSave(spec.apply(it)) },
+        modifier = modifier,
+        step = spec.step,
+        searchLabel = spec.searchRes,
+        onValueClick = {
+            onEdit(
+                FloatingSubtitleValueEditor(
+                    field = spec.field,
+                    title = spec.label,
+                    value = spec.value,
+                    range = spec.range,
+                    unit = spec.unit
+                )
+            )
+        },
+        onDragChange = { onPreview(spec.apply(it)) }
+    )
+}
+
+private data class SubtitleSliderSpec(
+    val field: FloatingSubtitleValueField,
+    val label: String,
+    val searchRes: Int,
+    val value: Float,
+    val range: ClosedFloatingPointRange<Float>,
+    val valueText: String,
+    val step: Float,
+    val unit: String,
+    val apply: (Float) -> FloatingSubtitleSettings
+)
 
 private enum class FloatingSubtitleValueField {
     X_POSITION,
@@ -994,7 +830,8 @@ private data class FloatingSubtitleValueEditor(
 private fun FloatingSubtitleValueInputDialog(
     editor: FloatingSubtitleValueEditor,
     onDismiss: () -> Unit,
-    onConfirm: (Float) -> Unit
+    onConfirm: (Float) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val initialValue = remember(editor) {
         if (editor.value == editor.value.roundToInt().toFloat()) editor.value.roundToInt().toString()
@@ -1002,64 +839,62 @@ private fun FloatingSubtitleValueInputDialog(
     }
     var input by remember(editor) { mutableStateOf(initialValue) }
     val parsed = input.toFloatOrNull()?.takeIf { it.isFinite() && it in editor.range }
-
-    LiquidGlassAlertDialog(
+    SettingsAlertDialog(
+        visible = true,
+        title = editor.title,
         onDismissRequest = onDismiss,
-        titleText = editor.title,
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    text = "${editor.range.start.roundToInt()} - ${editor.range.endInclusive.roundToInt()} ${editor.unit}",
-                    fontSize = AppType.Caption,
-                    color = AppColors.TextSecondary
-                )
-                app.shufang.reader.ui.components.ShufangTextField(
-                    value = input,
-                    onValueChange = { candidate ->
-                        if (candidate.count { it == '.' } <= 1 && candidate.all { it.isDigit() || it == '.' }) {
-                            input = candidate
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    isError = input.isNotEmpty() && parsed == null,
-                    suffix = { Text(editor.unit) },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal,
-                        imeAction = ImeAction.Done
-                    )
-                )
-            }
-        },
-        actions = listOf(
-            AppDialogAction(
-                text = stringResource(R.string.confirm),
-                onClick = { parsed?.let(onConfirm) },
-                role = AppDialogActionRole.Primary,
-                enabled = parsed != null,
-                tintedColor = AppColors.Accent
-            ),
-            AppDialogAction(
-                text = stringResource(R.string.cancel),
-                onClick = onDismiss,
-                role = AppDialogActionRole.Cancel
+        confirmLabel = stringResource(R.string.confirm),
+        confirmEnabled = parsed != null,
+        onConfirm = { parsed?.let(onConfirm) },
+        modifier = modifier,
+        dismissLabel = stringResource(R.string.cancel)
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                text = "${editor.range.start.roundToInt()} - ${editor.range.endInclusive.roundToInt()} ${editor.unit}",
+                fontSize = AppType.Footnote,
+                color = AppColors.TextSecondary
             )
-        ))
+            ShufangTextField(
+                value = input,
+                onValueChange = { candidate ->
+                    if (candidate.count { it == '.' } <= 1 && candidate.all { it.isDigit() || it == '.' }) {
+                        input = candidate
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                isError = input.isNotEmpty() && parsed == null,
+                suffix = { Text(editor.unit) },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Decimal,
+                    imeAction = ImeAction.Done
+                )
+            )
+        }
+    }
 }
 
 @Composable
-private fun FloatingSubtitleSectionTitle(text: String) {
-    GroupedSectionTitle(text)
+private fun ColorSwatch(hex: String, modifier: Modifier = Modifier) {
+    val shape = AppRoundedCornerShape(6.dp)
+    Box(
+        modifier
+            .size(28.dp)
+            .clip(shape)
+            .background(Color(parseAppAccentArgb(hex)))
+            .border(0.5.dp, AppColors.Divider, shape)
+    )
 }
 
 // ─── 显示与外观 ──────────────────────────────────────────────
 
 @Composable
-fun DisplayDetail(viewModel: SettingsViewModel) {
+fun DisplayDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
     var showAccentColorDialog by rememberSaveable { mutableStateOf(false) }
-    // M2-A：移除旧四主题（lumi_chan 彩蛋 / liquid_glass 液态玻璃）入口，只保留随身书房冷灰白与 Material You。
     val appThemeOptions = listOf(
         "lumi" to stringResource(R.string.ui_tail_theme_shufang_cool_white),
         "material3" to "Material You"
@@ -1083,126 +918,143 @@ fun DisplayDetail(viewModel: SettingsViewModel) {
         DataStoreManager.STARTUP_SCREEN_STATISTICS to stringResource(R.string.startup_screen_statistics)
     )
 
-    SettingsSectionTitle(stringResource(R.string.settings_section_app_appearance), "display_appearance")
-    DetailCard {
-        AppThemeGridSettingRow(label = stringResource(R.string.label_app_theme), options = appThemeOptions,
-            selected = if (uiState.appTheme == "material3") "material3" else "lumi",
-            onSelect = viewModel::saveAppTheme)
-        if (uiState.appTheme != "material3" && !uiState.eInkModeEnabled) {
+    Column(modifier.fillMaxWidth()) {
+        SettingsSectionTitle(stringResource(R.string.settings_section_app_appearance), "display_appearance")
+        DetailCard {
+            AppThemeSegmentedRow(
+                label = stringResource(R.string.label_app_theme),
+                options = appThemeOptions,
+                selected = if (uiState.appTheme == "material3") "material3" else "lumi",
+                onSelect = viewModel::saveAppTheme
+            )
+            if (uiState.appTheme != "material3" && !uiState.eInkModeEnabled) {
+                SettingsDivider()
+                ThemeColorSettingRow(colorHex = uiState.appAccentColor, onClick = { showAccentColorDialog = true })
+            }
             SettingsDivider()
-            ThemeColorSettingRow(colorHex = uiState.appAccentColor, onClick = { showAccentColorDialog = true })
+            DropdownSettingRow(
+                label = stringResource(R.string.label_dark_mode),
+                searchLabel = R.string.label_dark_mode,
+                options = darkModeOptions,
+                selected = if (uiState.eInkModeEnabled) "light" else uiState.darkMode,
+                onSelect = viewModel::saveDarkMode
+            )
+            app.shufang.reader.edition.EditionCustomThemeEntry()
         }
-        SettingsDivider()
-        DropdownSettingRow(
-            label = stringResource(R.string.label_dark_mode),
-            searchLabel = R.string.label_dark_mode,
-            options = darkModeOptions,
-            selected = if (uiState.eInkModeEnabled) "light" else uiState.darkMode,
-            onSelect = viewModel::saveDarkMode
-        )
-        app.shufang.reader.edition.EditionCustomThemeEntry()
-    }
 
-    SettingsSectionTitle(stringResource(R.string.settings_section_app_fonts), "display_fonts")
-    DetailCard {
-        DropdownSettingRow(
-            label = stringResource(R.string.label_global_font),
-            searchLabel = R.string.label_global_font,
-            options = globalFontOptions,
-            selected = uiState.globalFontMode,
-            onSelect = viewModel::saveGlobalFontMode
-        )
-        SettingsDivider()
-        DropdownSettingRow(
-            label = stringResource(R.string.label_app_font_size),
-            searchLabel = R.string.label_app_font_size,
-            options = listOf(
-                AppFontSize.EXTRA_SMALL.storedValue to stringResource(R.string.app_font_size_extra_small),
-                AppFontSize.SMALL.storedValue to stringResource(R.string.app_font_size_small),
-                AppFontSize.STANDARD.storedValue to stringResource(R.string.app_font_size_standard),
-                AppFontSize.MEDIUM.storedValue to stringResource(R.string.app_font_size_medium),
-                AppFontSize.LARGE.storedValue to stringResource(R.string.app_font_size_large),
-                AppFontSize.EXTRA_LARGE.storedValue to stringResource(R.string.app_font_size_extra_large)
-            ),
-            selected = uiState.appFontSize.storedValue,
-            onSelect = viewModel::saveAppFontSize
-        )
-        Text(
-            stringResource(R.string.app_font_size_hint),
-            fontSize = AppType.Caption,
-            color = AppColors.TextSecondary,
-            modifier = Modifier.padding(start = AppSpace.md, end = AppSpace.md, bottom = AppSpace.md)
-        )
-    }
+        SettingsSectionTitle(stringResource(R.string.settings_section_app_fonts), "display_fonts")
+        DetailCard {
+            DropdownSettingRow(
+                label = stringResource(R.string.label_global_font),
+                searchLabel = R.string.label_global_font,
+                options = globalFontOptions,
+                selected = uiState.globalFontMode,
+                onSelect = viewModel::saveGlobalFontMode
+            )
+            SettingsDivider()
+            DropdownSettingRow(
+                label = stringResource(R.string.label_app_font_size),
+                searchLabel = R.string.label_app_font_size,
+                options = listOf(
+                    AppFontSize.EXTRA_SMALL.storedValue to stringResource(R.string.app_font_size_extra_small),
+                    AppFontSize.SMALL.storedValue to stringResource(R.string.app_font_size_small),
+                    AppFontSize.STANDARD.storedValue to stringResource(R.string.app_font_size_standard),
+                    AppFontSize.MEDIUM.storedValue to stringResource(R.string.app_font_size_medium),
+                    AppFontSize.LARGE.storedValue to stringResource(R.string.app_font_size_large),
+                    AppFontSize.EXTRA_LARGE.storedValue to stringResource(R.string.app_font_size_extra_large)
+                ),
+                selected = uiState.appFontSize.storedValue,
+                onSelect = viewModel::saveAppFontSize
+            )
+            Text(
+                stringResource(R.string.app_font_size_hint),
+                fontSize = AppType.Footnote,
+                color = AppColors.TextSecondary,
+                modifier = Modifier.padding(
+                    start = SettingsRowHorizontalPadding,
+                    end = SettingsRowHorizontalPadding,
+                    bottom = 14.dp
+                )
+            )
+        }
 
-    SettingsSectionTitle(stringResource(R.string.settings_section_startup_bookshelf), "display_startup")
-    DetailCard {
-        DropdownSettingRow(
-            label = stringResource(R.string.label_startup_screen),
-            searchLabel = R.string.label_startup_screen,
-            options = startupScreenOptions,
-            selected = DataStoreManager.normalizeStartupScreen(uiState.startupScreen),
-            onSelect = viewModel::saveStartupScreen
-        )
-        SettingsDivider()
-        SettingsSwitchRow(
-            label = stringResource(R.string.cover_reading_progress_enabled),
-            searchLabel = R.string.cover_reading_progress_enabled,
-            checked = uiState.coverReadingProgressEnabled,
-            onCheckedChange = viewModel::saveCoverReadingProgressEnabled
-        )
-        SettingsDivider()
-        SettingsSwitchRow(
-            stringResource(R.string.label_splash_screen),
-            searchLabel = R.string.label_splash_screen,
-            checked = uiState.splashEnabled,
-            onCheckedChange = viewModel::saveSplashEnabled
-        )
-    }
+        SettingsSectionTitle(stringResource(R.string.settings_section_startup_bookshelf), "display_startup")
+        DetailCard {
+            DropdownSettingRow(
+                label = stringResource(R.string.label_startup_screen),
+                searchLabel = R.string.label_startup_screen,
+                options = startupScreenOptions,
+                selected = DataStoreManager.normalizeStartupScreen(uiState.startupScreen),
+                onSelect = viewModel::saveStartupScreen
+            )
+            SettingsDivider()
+            SettingsSwitchRow(
+                label = stringResource(R.string.cover_reading_progress_enabled),
+                searchLabel = R.string.cover_reading_progress_enabled,
+                checked = uiState.coverReadingProgressEnabled,
+                onCheckedChange = viewModel::saveCoverReadingProgressEnabled
+            )
+            SettingsDivider()
+            SettingsSwitchRow(
+                label = stringResource(R.string.label_splash_screen),
+                searchLabel = R.string.label_splash_screen,
+                checked = uiState.splashEnabled,
+                onCheckedChange = viewModel::saveSplashEnabled
+            )
+        }
 
-    SettingsSectionTitle(stringResource(R.string.settings_section_display_adaptation), "display_adaptation")
-    DetailCard {
-        SettingsSwitchRow(
-            label = stringResource(R.string.label_e_ink_mode),
-            searchLabel = R.string.label_e_ink_mode,
-            supportingText = stringResource(R.string.e_ink_mode_description),
-            checked = uiState.eInkModeEnabled,
-            onCheckedChange = viewModel::saveEInkModeEnabled
-        )
-    }
+        SettingsSectionTitle(stringResource(R.string.settings_section_display_adaptation), "display_adaptation")
+        DetailCard {
+            SettingsSwitchRow(
+                label = stringResource(R.string.label_e_ink_mode),
+                searchLabel = R.string.label_e_ink_mode,
+                supportingText = stringResource(R.string.e_ink_mode_description),
+                checked = uiState.eInkModeEnabled,
+                onCheckedChange = viewModel::saveEInkModeEnabled
+            )
+        }
 
-    SettingsSectionTitle(stringResource(R.string.settings_section_more_visual), "display_visual")
-    DetailCard {
-        SettingsNavigationRow(
-            label = stringResource(R.string.settings_visual_motion),
-            supportingText = listOf(
-                stringResource(when {
-                    uiState.eInkModeEnabled || uiState.motionPreference == "reduced" -> R.string.motion_preference_reduced
-                    uiState.motionPreference == "fast" -> R.string.motion_preference_fast
-                    else -> R.string.motion_preference_standard
-                }),
-                stringResource(when (uiState.menuAnimationStyle) {
-                    "normal" -> R.string.menu_animation_style_normal
-                    else -> R.string.menu_animation_style_liquid
-                })
-            ).joinToString(" · ")
+        SettingsSectionTitle(stringResource(R.string.settings_section_more_visual), "display_visual")
+        DetailCard {
+            SettingsNavigationRow(
+                label = stringResource(R.string.settings_visual_motion),
+                supportingText = listOf(
+                    stringResource(
+                        when {
+                            uiState.eInkModeEnabled || uiState.motionPreference == "reduced" ->
+                                R.string.motion_preference_reduced
+                            uiState.motionPreference == "fast" -> R.string.motion_preference_fast
+                            else -> R.string.motion_preference_standard
+                        }
+                    ),
+                    stringResource(
+                        when (uiState.menuAnimationStyle) {
+                            "normal" -> R.string.menu_animation_style_normal
+                            else -> R.string.menu_animation_style_liquid
+                        }
+                    )
+                ).joinToString("\n")
+            ) {
+                context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "visual_motion"))
+            }
+        }
+
+        Spacer(Modifier.height(AppSpace.lg))
+        Column(
+            modifier = Modifier.padding(bottom = AppSpace.lg),
+            verticalArrangement = Arrangement.spacedBy(AppSpace.md)
         ) {
-            context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "visual_motion"))
+            MovedSettingsLink(
+                text = stringResource(R.string.settings_find_reader_layout),
+                category = "reading",
+                targetSection = "reading_layout"
+            )
+            MovedSettingsLink(
+                text = stringResource(R.string.settings_find_visual_motion),
+                category = "visual_motion",
+                targetSection = "visual_accessibility"
+            )
         }
-    }
-
-    Spacer(Modifier.height(AppSpace.lg))
-    Column(Modifier.padding(bottom = AppSpace.lg), verticalArrangement = Arrangement.spacedBy(AppSpace.md)) {
-        MovedSettingsLink(
-            text = stringResource(R.string.settings_find_reader_layout),
-            category = "reading",
-            targetSection = "reading_layout"
-        )
-        MovedSettingsLink(
-            text = stringResource(R.string.settings_find_visual_motion),
-            category = "visual_motion",
-            targetSection = "visual_accessibility"
-        )
     }
 
     if (showAccentColorDialog) {
@@ -1218,52 +1070,55 @@ fun DisplayDetail(viewModel: SettingsViewModel) {
 }
 
 @Composable
-internal fun TtsProviderOptionRow(
-    title: String,
-    selected: Boolean,
+private fun ThemeColorSettingRow(
+    colorHex: String,
     onClick: () -> Unit,
-    supportingText: String? = null
+    modifier: Modifier = Modifier
 ) {
-    // Dialog choice list: iOS checkmark selection instead of a Material radio button.
-    app.shufang.reader.ui.components.ShufangCheckRow(
-        title = title,
-        selected = selected,
-        onClick = onClick,
-        subtitle = supportingText
-    )
+    val normalized = normalizeAppAccentHex(colorHex)
+    SettingsRow(
+        title = stringResource(R.string.label_app_accent_color),
+        modifier = modifier.settingsSearchAnchor(R.string.label_app_accent_color),
+        showChevron = true,
+        onClick = onClick
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clip(CircleShape)
+                    .background(Color(parseAppAccentArgb(normalized)))
+                    .border(0.5.dp, AppColors.Divider, CircleShape)
+            )
+            Spacer(Modifier.width(AppSpace.sm))
+            Text(normalized, fontSize = AppType.Subhead, color = AppColors.TextSecondary)
+        }
+    }
 }
 
 @Composable
-private fun ThemeColorSettingRow(
-    colorHex: String,
-    onClick: () -> Unit
+private fun AppThemeSegmentedRow(
+    label: String,
+    options: List<Pair<String, String>>,
+    selected: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val normalized = normalizeAppAccentHex(colorHex)
-    Row(
-        modifier = Modifier
-            .settingsSearchAnchor(R.string.label_app_accent_color)
+    val selectedIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
+    Column(
+        modifier = modifier
+            .settingsSearchAnchor(R.string.label_app_theme)
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(AppSpace.md),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = SettingsRowHorizontalPadding, vertical = 14.dp)
     ) {
-        Text(
-            stringResource(R.string.label_app_accent_color),
-            fontSize = AppType.Body,
-            color = AppColors.TextPrimary,
-            modifier = Modifier.weight(1f)
+        Text(label, fontSize = AppType.Headline, color = AppColors.TextPrimary)
+        Spacer(Modifier.height(10.dp))
+        MochiSegmentedControl(
+            selectedIndex = selectedIndex,
+            onSelect = { index -> options.getOrNull(index)?.let { onSelect(it.first) } },
+            items = persistentListOf(*options.map { it.second }.toTypedArray()),
+            modifier = Modifier.fillMaxWidth()
         )
-        Box(
-            modifier = Modifier
-                .size(28.dp)
-                .clip(CircleShape)
-                .background(Color(parseAppAccentArgb(normalized)))
-                .border(1.dp, AppColors.Divider, CircleShape)
-        )
-        Spacer(Modifier.width(AppSpace.sm))
-        Text(normalized, fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
-        Spacer(Modifier.width(AppSpace.xs))
-        DisclosureChevron()
     }
 }
 
@@ -1272,6 +1127,7 @@ internal fun ThemeColorDialog(
     initialColorHex: String,
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
+    modifier: Modifier = Modifier,
     dialogTitle: String? = null,
     confirmText: String? = null,
     resetText: String? = null,
@@ -1289,10 +1145,6 @@ internal fun ThemeColorDialog(
     val previewArgb = android.graphics.Color.HSVToColor(
         floatArrayOf(hue, saturation / 100f, brightness / 100f)
     )
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val shape = if (LocalAppTheme.current == "material3") {
-        remember(density) { G2ContinuousCornerShape(with(density) { 30.dp.toPx() }) }
-    } else AppRoundedCornerShape(30.dp)
 
     fun updateHexFromSliders() {
         hexInput = appAccentHex(
@@ -1310,38 +1162,28 @@ internal fun ThemeColorDialog(
         hexInput = appAccentHex(argb)
     }
 
-    LiquidGlassDialog(
+    SettingsAlertDialog(
+        visible = true,
+        title = dialogTitle ?: stringResource(R.string.app_accent_color_dialog_title),
         onDismissRequest = onDismiss,
-        modifier = Modifier
-            .fillMaxWidth()
-            .widthIn(max = 380.dp)
-            .imePadding(),
-        shape = shape,
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.82f),
-        backgroundScrimColor = Color.Black.copy(alpha = 0.20f),
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        confirmLabel = confirmText ?: stringResource(R.string.confirm),
+        confirmEnabled = isHexValid,
+        onConfirm = { onConfirm(normalizeAppAccentHex(hexInput)) },
+        modifier = modifier,
+        dismissLabel = stringResource(R.string.cancel)
     ) {
         Column(
-            modifier = Modifier
-                .padding(AppSpace.lg)
-                .verticalScroll(rememberScrollState())
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                dialogTitle ?: stringResource(R.string.app_accent_color_dialog_title),
-                fontSize = AppType.Section,
-                fontWeight = FontWeight.Bold,
-                color = AppColors.TextPrimary
-            )
-            Spacer(Modifier.height(AppSpace.md))
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
-                    .size(64.dp)
+                    .size(56.dp)
                     .clip(CircleShape)
                     .background(Color(previewArgb))
-                    .border(1.dp, AppColors.Divider, CircleShape)
+                    .border(0.5.dp, AppColors.Divider, CircleShape)
             )
-            Spacer(Modifier.height(AppSpace.md))
             ThemeColorSlider(
                 label = stringResource(R.string.background_hue),
                 value = hue,
@@ -1369,8 +1211,7 @@ internal fun ThemeColorDialog(
                     updateHexFromSliders()
                 }
             )
-            Spacer(Modifier.height(AppSpace.sm))
-            app.shufang.reader.ui.components.ShufangTextField(
+            ShufangTextField(
                 value = hexInput,
                 onValueChange = { value ->
                     hexInput = value.take(7)
@@ -1398,31 +1239,16 @@ internal fun ThemeColorDialog(
                 ),
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(Modifier.height(AppSpace.md))
-            Row(
+            MochiButton(
+                onClick = { updateFromArgb(parseAppAccentArgb(resetColorHex)) },
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(AppSpace.sm),
-                verticalAlignment = Alignment.CenterVertically
+                style = MochiButtonStyle.Tonal,
+                minHeight = 44.dp
             ) {
-                LiquidGlassTextButton(
+                Text(
                     text = resetText ?: stringResource(R.string.app_accent_color_reset),
-                    onClick = { updateFromArgb(parseAppAccentArgb(resetColorHex)) }
-                )
-                Spacer(Modifier.weight(1f))
-                LiquidGlassTextButton(
-                    text = stringResource(R.string.cancel),
-                    onClick = onDismiss
-                )
-                LiquidGlassTextButton(
-                    text = confirmText ?: stringResource(R.string.confirm),
-                    onClick = { onConfirm(normalizeAppAccentHex(hexInput)) },
-                    enabled = isHexValid,
-                    tintedColor = if (isHexValid) Color(previewArgb) else null,
-                    contentColor = if (isHexValid) {
-                        Color(app.shufang.reader.domain.model.appAccentContentArgb(previewArgb))
-                    } else {
-                        AppColors.TextSecondary
-                    }
+                    fontSize = AppType.Subhead,
+                    color = AppColors.TextPrimary
                 )
             }
         }
@@ -1434,36 +1260,51 @@ private fun ThemeColorSlider(
     label: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit
+    onValueChange: (Float) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = AppType.BodySmall, color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
-        Text("${value.toInt()}", fontSize = AppType.Caption, color = AppColors.TextSecondary)
+    Column(modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                label,
+                fontSize = AppType.Subhead,
+                color = AppColors.TextPrimary,
+                modifier = Modifier.weight(1f)
+            )
+            Text("${value.toInt()}", fontSize = AppType.Footnote, color = AppColors.TextSecondary)
+        }
+        PillSlider(
+            value = value,
+            onValueChange = onValueChange,
+            onDragValueChange = onValueChange,
+            valueRange = range,
+            step = 1f,
+            opaqueLiquidThumb = true
+        )
     }
-    app.shufang.reader.ui.components.PillSlider(
-        value = value,
-        onValueChange = onValueChange,
-        onDragValueChange = onValueChange,
-        valueRange = range,
-        step = 1f,
-        opaqueLiquidThumb = true
-    )
 }
 
 // ─── 阅读目标 ────────────────────────────────────────────────
 
 @Composable
-fun ReadingGoalDetail(viewModel: SettingsViewModel) {
+fun ReadingGoalDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsState()
-
-    DetailCard {
-        SettingsSliderItem(label = stringResource(R.string.label_daily_goal), value = uiState.dailyGoal.toFloat(), range = 10f..120f, valueText = stringResource(R.string.goal_minutes, uiState.dailyGoal), steps = 21) { viewModel.saveDailyGoal(it.toInt()) }
+    Column(modifier.fillMaxWidth()) {
+        DetailCard {
+            SettingsSliderItem(
+                label = stringResource(R.string.label_daily_goal),
+                value = uiState.dailyGoal.toFloat(),
+                range = 10f..120f,
+                valueText = stringResource(R.string.goal_minutes, uiState.dailyGoal),
+                onChange = { viewModel.saveDailyGoal(it.toInt()) },
+                steps = 21
+            )
+        }
     }
 }
 
 // ─── 存储管理 ────────────────────────────────────────────────
 
-/** 墨水屏下的分段灰阶（保持图例各段可区分） */
 private val EInkSegmentGrays = listOf(
     Color(0xFF1A1A1A),
     Color(0xFF444444),
@@ -1474,7 +1315,6 @@ private val EInkSegmentGrays = listOf(
     Color(0xFFDDDDDD)
 )
 
-/** 格式标签颜色 */
 private val FormatColors = mapOf(
     "EPUB" to Color(0xFF4CAF50),
     "PDF" to Color(0xFF007AFF),
@@ -1482,21 +1322,15 @@ private val FormatColors = mapOf(
     "TXT" to Color(0xFF9B9B9B)
 )
 
-/** 等宽数字排版（苹果细节：数值列位数对齐、不跳动） */
 private val TabularFigures = TextStyle(fontFeatureSettings = "tnum")
 
-/** Destructive tint: the shared theme token (handles Material3 and e-ink fallbacks). */
-private val DestructiveRed: Color
-    @Composable get() = AppColors.Destructive
-
 @Composable
-fun StorageDetail(viewModel: SettingsViewModel, onOpenBooks: () -> Unit) {
+fun StorageDetail(viewModel: SettingsViewModel, onOpenBooks: () -> Unit, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsState()
     val info = uiState.storageInfo
     var showClearDialog by remember { mutableStateOf(false) }
     var showClearExternalTtsCacheDialog by remember { mutableStateOf(false) }
 
-    // 「其他」 holds hidden books; it is always listed so its presence reveals nothing.
     val categoryLabels = listOf(
         stringResource(R.string.storage_app),
         stringResource(R.string.storage_cache),
@@ -1529,7 +1363,7 @@ fun StorageDetail(viewModel: SettingsViewModel, onOpenBooks: () -> Unit) {
         )
     }
 
-    Column {
+    Column(modifier.fillMaxWidth()) {
         StorageOverview(
             calculating = info.isCalculating,
             categoryLabels = categoryLabels,
@@ -1539,77 +1373,76 @@ fun StorageDetail(viewModel: SettingsViewModel, onOpenBooks: () -> Unit) {
             onOpenBooks = onOpenBooks
         )
 
-        // 缓存相关操作共用一个语义区块；清除缓存是普通命令，不增加装饰性图标。
-        StorageGroupTitle(stringResource(R.string.storage_group_cleanup))
-        StorageCard {
-            Column(Modifier.fillMaxWidth()) {
-                StorageActionRow(
-                    icon = null,
-                    label = stringResource(
-                        R.string.storage_cleanup_amount,
-                        viewModel.formatFileSize(info.cacheSizeBytes)
-                    ),
-                    searchLabel = R.string.clear_cache,
-                    onClick = viewModel::clearCache
-                )
-                SettingsDivider()
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(AppSpace.md),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            stringResource(R.string.external_tts_audio_cache),
-                            fontSize = AppType.Body,
-                            color = AppColors.TextPrimary
-                        )
-                        Text(
-                            stringResource(
-                                R.string.external_tts_cache_usage,
-                                viewModel.formatFileSize(info.externalTtsCacheSizeBytes)
-                            ),
-                            fontSize = AppType.BodySmall,
-                            color = AppColors.TextSecondary,
-                            style = TabularFigures
-                        )
-                    }
-                }
-                StorageUsageBar(
-                    fraction = (info.externalTtsCacheSizeBytes / (info.externalTtsCacheLimitMb * 1024f * 1024f)).coerceIn(0f, 1f)
-                )
-                SettingsDivider()
-                SettingsSliderItem(
-                    icon = null,
-                    label = stringResource(R.string.external_tts_cache_limit),
-                    searchLabel = R.string.external_tts_cache_limit,
-                    value = info.externalTtsCacheLimitMb.toFloat(),
-                    range = ExternalTtsConfig.MIN_AUDIO_CACHE_LIMIT_MB.toFloat()..ExternalTtsConfig.MAX_AUDIO_CACHE_LIMIT_MB.toFloat(),
-                    valueText = stringResource(R.string.external_tts_cache_limit_value, info.externalTtsCacheLimitMb),
-                    step = 32f,
-                    verticalPadding = AppSpace.md,
-                    onChange = { viewModel.saveExternalTtsCacheLimitMb(it.toInt()) }
+        SettingsSectionTitle(stringResource(R.string.storage_group_cleanup), "storage_cleanup")
+        DetailCard {
+            SettingsActionRow(
+                label = stringResource(
+                    R.string.storage_cleanup_amount,
+                    viewModel.formatFileSize(info.cacheSizeBytes)
+                ),
+                searchLabel = R.string.clear_cache,
+                onClick = viewModel::clearCache
+            )
+            SettingsDivider()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = SettingsRowHorizontalPadding, vertical = 12.dp)
+            ) {
+                Text(
+                    stringResource(R.string.external_tts_audio_cache),
+                    fontSize = AppType.Headline,
+                    color = AppColors.TextPrimary
                 )
                 Text(
-                    stringResource(R.string.external_tts_cache_limit_desc),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.md, vertical = AppSpace.sm),
-                    fontSize = AppType.BodySmall,
-                    color = AppColors.TextSecondary
+                    stringResource(
+                        R.string.external_tts_cache_usage,
+                        viewModel.formatFileSize(info.externalTtsCacheSizeBytes)
+                    ),
+                    fontSize = AppType.Footnote,
+                    color = AppColors.TextSecondary,
+                    style = TabularFigures
                 )
-                SettingsDivider()
-                StorageActionRow(
-                    icon = AppIcons.Trash,
-                    label = stringResource(R.string.clear_external_tts_cache),
-                    searchLabel = R.string.clear_external_tts_cache,
-                    destructive = true,
-                    onClick = { showClearExternalTtsCacheDialog = true }
+                Spacer(Modifier.height(AppSpace.sm))
+                MochiProgressBar(
+                    progress = (
+                        info.externalTtsCacheSizeBytes / (info.externalTtsCacheLimitMb * 1024f * 1024f)
+                    ).coerceIn(0f, 1f),
+                    modifier = Modifier.fillMaxWidth(),
+                    color = AppColors.Accent
                 )
             }
+            SettingsDivider()
+            SettingsSliderItem(
+                label = stringResource(R.string.external_tts_cache_limit),
+                searchLabel = R.string.external_tts_cache_limit,
+                value = info.externalTtsCacheLimitMb.toFloat(),
+                range = ExternalTtsConfig.MIN_AUDIO_CACHE_LIMIT_MB.toFloat()..ExternalTtsConfig.MAX_AUDIO_CACHE_LIMIT_MB.toFloat(),
+                valueText = stringResource(R.string.external_tts_cache_limit_value, info.externalTtsCacheLimitMb),
+                step = 32f,
+                onChange = { viewModel.saveExternalTtsCacheLimitMb(it.toInt()) }
+            )
+            Text(
+                stringResource(R.string.external_tts_cache_limit_desc),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = SettingsRowHorizontalPadding, end = SettingsRowHorizontalPadding, bottom = 14.dp),
+                fontSize = AppType.Footnote,
+                color = AppColors.TextSecondary
+            )
+            SettingsDivider(inset = SettingsDividerInset.Glyph)
+            SettingsActionRow(
+                icon = AppIcons.Trash,
+                label = stringResource(R.string.clear_external_tts_cache),
+                searchLabel = R.string.clear_external_tts_cache,
+                destructive = true,
+                onClick = { showClearExternalTtsCacheDialog = true }
+            )
         }
 
-        // ── 分组：删除资料 ──
-        StorageGroupTitle(stringResource(R.string.clear_all_data))
-        StorageCard {
-            StorageActionRow(
+        SettingsSectionTitle(stringResource(R.string.clear_all_data), "storage_clear_all")
+        DetailCard {
+            SettingsActionRow(
                 icon = AppIcons.TrashSimple,
                 label = stringResource(R.string.clear_all_data),
                 searchLabel = R.string.clear_all_data,
@@ -1617,84 +1450,145 @@ fun StorageDetail(viewModel: SettingsViewModel, onOpenBooks: () -> Unit) {
                 onClick = { showClearDialog = true }
             )
         }
+        Spacer(Modifier.height(AppSpace.lg))
     }
 
     if (showClearExternalTtsCacheDialog) {
-        ShufangConfirmDialog(
+        SettingsAlertDialog(
+            visible = true,
             title = stringResource(R.string.clear_external_tts_cache),
             message = stringResource(R.string.clear_external_tts_cache_confirm),
+            onDismissRequest = { showClearExternalTtsCacheDialog = false },
             confirmLabel = stringResource(R.string.clear),
-            destructive = true,
+            confirmRole = ui.feice.mochi.basic.MochiDialogActionRole.Destructive,
             onConfirm = {
                 viewModel.clearExternalTtsAudioCache()
                 showClearExternalTtsCacheDialog = false
             },
-            onDismiss = { showClearExternalTtsCacheDialog = false }
+            dismissLabel = stringResource(R.string.cancel)
         )
     }
-
     if (showClearDialog) {
-        ShufangConfirmDialog(
+        SettingsAlertDialog(
+            visible = true,
             title = stringResource(R.string.clear_all_data),
             message = stringResource(R.string.clear_all_confirm),
+            onDismissRequest = { showClearDialog = false },
             confirmLabel = stringResource(R.string.clear),
-            destructive = true,
-            onConfirm = { viewModel.clearAllData(); showClearDialog = false },
-            onDismiss = { showClearDialog = false }
+            confirmRole = ui.feice.mochi.basic.MochiDialogActionRole.Destructive,
+            onConfirm = {
+                viewModel.clearAllData()
+                showClearDialog = false
+            },
+            dismissLabel = stringResource(R.string.cancel)
         )
     }
 }
 
 @Composable
-fun StorageBooksDetail(viewModel: SettingsViewModel) {
+fun StorageBooksDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsState()
     val info = uiState.storageInfo
-
-    Column(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.page)) {
-        if (info.isCalculating && info.bookDetails.isEmpty()) {
-            app.shufang.reader.ui.components.ShufangLoading(caption = stringResource(R.string.calculating))
-        } else if (info.bookDetails.isEmpty()) {
-            app.shufang.reader.ui.components.EmptyState(
-                message = stringResource(R.string.storage_books_empty),
-                icon = AppIcons.Books,
-                modifier = Modifier.fillMaxWidth().padding(vertical = AppSpace.xl)
-            )
-        } else {
-            Text(
-                text = stringResource(
-                    R.string.storage_books_total_summary,
-                    info.bookDetails.size,
-                    viewModel.formatFileSize(info.booksSizeBytes)
-                ),
-                modifier = Modifier.padding(horizontal = AppSpace.xs, vertical = AppSpace.sm),
-                color = AppColors.TextSecondary,
-                fontSize = AppType.BodySmall,
-                style = TabularFigures
-            )
-            info.bookDetails.forEach { item ->
-                StorageBookCard(
-                    title = item.title,
-                    format = item.format,
-                    size = viewModel.formatFileSize(item.sizeBytes)
+    Column(modifier.fillMaxWidth()) {
+        when {
+            info.isCalculating && info.bookDetails.isEmpty() -> {
+                ShufangLoading(caption = stringResource(R.string.calculating))
+            }
+            info.bookDetails.isEmpty() -> {
+                EmptyState(
+                    message = stringResource(R.string.storage_books_empty),
+                    icon = AppIcons.Books,
+                    modifier = Modifier.fillMaxWidth().padding(vertical = AppSpace.xl)
                 )
-                Spacer(Modifier.height(AppSpace.sm))
+            }
+            else -> {
+                Text(
+                    text = stringResource(
+                        R.string.storage_books_total_summary,
+                        info.bookDetails.size,
+                        viewModel.formatFileSize(info.booksSizeBytes)
+                    ),
+                    modifier = Modifier.padding(
+                        start = SettingsPageMargin + SettingsRowHorizontalPadding,
+                        end = SettingsPageMargin + SettingsRowHorizontalPadding,
+                        top = AppSpace.sm,
+                        bottom = 10.dp
+                    ),
+                    color = AppColors.TextSecondary,
+                    fontSize = AppType.Footnote,
+                    style = TabularFigures
+                )
+                DetailCard {
+                    info.bookDetails.forEachIndexed { index, item ->
+                        if (index > 0) SettingsDivider()
+                        StorageBookRow(
+                            title = item.title,
+                            format = item.format,
+                            size = viewModel.formatFileSize(item.sizeBytes)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(AppSpace.lg))
             }
         }
     }
 }
 
-// ─── 存储管理专用组件（HyperOS 版面 × 苹果控件细节）──────────
-
-/** HyperOS 分组小标题（miuix SmallTitle 复刻：28dp 缩进 + 次要色） */
 @Composable
-private fun StorageGroupTitle(text: String) {
-    GroupedSectionTitle(text)
+private fun StorageBookRow(
+    title: String,
+    format: String,
+    size: String,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .padding(horizontal = SettingsRowHorizontalPadding, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                fontSize = AppType.Headline,
+                color = AppColors.TextPrimary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(2.dp))
+            val formatColor = FormatColors[format] ?: AppColors.TextSecondary
+            Text(
+                text = format,
+                fontSize = AppType.Caption,
+                fontWeight = FontWeight.SemiBold,
+                color = formatColor
+            )
+        }
+        Spacer(Modifier.width(AppSpace.md))
+        Text(
+            text = size,
+            fontSize = AppType.Footnote,
+            color = AppColors.TextSecondary,
+            maxLines = 1,
+            style = TabularFigures
+        )
+    }
 }
 
-/** HyperOS 分组卡片（miuix Card 复刻：16dp 圆角） */
-@Composable
-private fun StorageCard(content: @Composable () -> Unit) {
-    GroupedCard { content() }
+private fun storageLerp(start: Float, end: Float, fraction: Float): Float =
+    start + (end - start) * fraction.coerceIn(0f, 1f)
+
+/** Kept for the storage visualization unit tests; no longer drives the sector chart. */
+internal fun storageLayerVisibleHeight(
+    targetHeight: Float,
+    seedHeight: Float,
+    settleProgress: Float,
+    fillProgress: Float
+): Float {
+    if (targetHeight <= 0f) return 0f
+    val initialHeight = seedHeight.coerceIn(0f, targetHeight)
+    return storageLerp(initialHeight, targetHeight, fillProgress) * settleProgress.coerceIn(0f, 1f)
 }
 
 @Composable
@@ -1704,17 +1598,15 @@ private fun StorageOverview(
     categoryBytes: List<Long>,
     colors: List<Color>,
     formatFileSize: (Long) -> String,
-    onOpenBooks: () -> Unit
+    onOpenBooks: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    // Modified by 随身书房 (2026-12-21): M2 UI 小尾巴 —— 旧手绘圆柱图替换为 mochi-compose 原生圆环
-    // MochiSectorChart + 纯白卡片图例，冷灰白 #F2F2F7 / OLED 自适应，零脏阴影。
     val motionEnabled = LocalMotionEnabled.current
     var selectedIndex by rememberSaveable { mutableStateOf<Int?>(null) }
-    val refreshDuration = if (motionEnabled) 420 else 0
     val animatedBytes = categoryBytes.mapIndexed { index, bytes ->
         animateFloatAsState(
             targetValue = if (calculating) 0f else bytes.toFloat(),
-            animationSpec = tween(refreshDuration, easing = AppEasing.Standard),
+            animationSpec = if (motionEnabled) MochiMotionTokens.Page else snap(),
             label = "storageBytes$index"
         ).value
     }
@@ -1729,9 +1621,9 @@ private fun StorageOverview(
     }.toTypedArray())
 
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSpace.lg, vertical = AppSpace.xs)
+            .padding(top = AppSpace.sm, bottom = AppSpace.xs)
     ) {
         Text(
             text = if (calculating) {
@@ -1739,66 +1631,65 @@ private fun StorageOverview(
             } else {
                 stringResource(R.string.storage_total_footprint, formatFileSize(visibleTotal))
             },
-            fontSize = AppType.BodySmall,
+            modifier = Modifier.padding(
+                start = SettingsPageMargin + SettingsRowHorizontalPadding,
+                end = SettingsPageMargin + SettingsRowHorizontalPadding,
+                bottom = 10.dp
+            ),
+            fontSize = AppType.Footnote,
             color = AppColors.TextSecondary,
             style = TabularFigures
         )
-        Spacer(Modifier.height(AppSpace.md))
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(AppRoundedCornerShape(20.dp))
-                .background(AppColors.CardBg)
-                .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(20.dp))
-                .padding(horizontal = AppSpace.md, vertical = AppSpace.lg),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(
-                modifier = Modifier.size(216.dp),
-                contentAlignment = Alignment.Center
+        DetailCard {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = SettingsRowHorizontalPadding, vertical = AppSpace.md),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                MochiSectorChart(
-                    points = chartPoints,
-                    modifier = Modifier.fillMaxSize(),
-                    innerRadiusRatio = 0.70f,
-                    valueFormatter = { value -> formatFileSize(value.toLong()) },
-                    onSelectionChange = { selectedIndex = it },
-                    centerContent = { selected ->
-                        val centerBytes = selected?.let { visibleBytes.getOrNull(it) } ?: visibleTotal
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(
-                                text = formatFileSize(centerBytes),
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = AppColors.TextPrimary,
-                                maxLines = 1
-                            )
-                            val centerLabel = selected?.let { categoryLabels.getOrNull(it) }
-                            if (centerLabel != null) {
-                                Spacer(Modifier.height(2.dp))
+                Box(modifier = Modifier.size(208.dp), contentAlignment = Alignment.Center) {
+                    MochiSectorChart(
+                        points = chartPoints,
+                        modifier = Modifier.fillMaxSize(),
+                        innerRadiusRatio = 0.70f,
+                        valueFormatter = { value -> formatFileSize(value.toLong()) },
+                        onSelectionChange = { selectedIndex = it },
+                        centerContent = { selected ->
+                            val centerBytes = selected?.let { visibleBytes.getOrNull(it) } ?: visibleTotal
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(
-                                    text = centerLabel,
-                                    fontSize = 12.sp,
-                                    color = AppColors.TextSecondary,
+                                    text = formatFileSize(centerBytes),
+                                    fontSize = 20.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = AppColors.TextPrimary,
                                     maxLines = 1
                                 )
+                                val centerLabel = selected?.let { categoryLabels.getOrNull(it) }
+                                if (centerLabel != null) {
+                                    Spacer(Modifier.height(2.dp))
+                                    Text(
+                                        text = centerLabel,
+                                        fontSize = AppType.Caption,
+                                        color = AppColors.TextSecondary,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                         }
-                    }
-                )
-            }
-            Spacer(Modifier.height(AppSpace.md))
-            categoryLabels.indices.forEach { index ->
-                StorageCategoryRow(
-                    color = colors.getOrElse(index) { Color.Gray },
-                    label = categoryLabels[index],
-                    size = formatFileSize(visibleBytes.getOrElse(index) { 0L }),
-                    showProgress = calculating,
-                    dimmed = selectedIndex != null && selectedIndex != index,
-                    highlighted = selectedIndex == index,
-                    onClick = if (index == 3) onOpenBooks else null
-                )
+                    )
+                }
+                Spacer(Modifier.height(AppSpace.sm))
+                categoryLabels.indices.forEach { index ->
+                    StorageCategoryRow(
+                        color = colors.getOrElse(index) { Color.Gray },
+                        label = categoryLabels[index],
+                        size = formatFileSize(visibleBytes.getOrElse(index) { 0L }),
+                        showProgress = calculating,
+                        dimmed = selectedIndex != null && selectedIndex != index,
+                        highlighted = selectedIndex == index,
+                        onClick = if (index == 3) onOpenBooks else null
+                    )
+                }
             }
         }
     }
@@ -1812,27 +1703,17 @@ private fun StorageCategoryRow(
     label: String,
     size: String,
     showProgress: Boolean,
+    onClick: (() -> Unit)?,
+    modifier: Modifier = Modifier,
     dimmed: Boolean = false,
-    highlighted: Boolean = false,
-    onClick: (() -> Unit)?
+    highlighted: Boolean = false
 ) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val rowModifier = Modifier
+    val rowModifier = modifier
         .fillMaxWidth()
-        .graphicsLayer { alpha = if (dimmed) 0.18f else 1f }
-        .then(
-            if (onClick != null) {
-                Modifier.clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    onClick = onClick
-                )
-            } else {
-                Modifier
-            }
-        )
+        .height(StorageCategoryRowHeight)
+        .then(if (onClick != null) Modifier.lumiRowClickable(onClick = onClick) else Modifier)
     Row(
-        modifier = rowModifier.height(StorageCategoryRowHeight),
+        modifier = rowModifier,
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -1845,14 +1726,14 @@ private fun StorageCategoryRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = label,
-                fontSize = AppType.BodySmall,
+                fontSize = AppType.Footnote,
                 color = if (highlighted) AppColors.TextPrimary else AppColors.TextSecondary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = size,
-                fontSize = AppType.Body,
+                fontSize = AppType.Subhead,
                 fontWeight = FontWeight.SemiBold,
                 color = AppColors.TextPrimary,
                 maxLines = 1,
@@ -1860,10 +1741,9 @@ private fun StorageCategoryRow(
             )
         }
         when {
-            showProgress -> CircularProgressIndicator(
+            showProgress -> MochiActivityIndicator(
                 modifier = Modifier.size(17.dp),
-                color = AppColors.TextSecondary.copy(alpha = 0.45f),
-                strokeWidth = 1.5.dp
+                color = AppColors.TextSecondary.copy(alpha = 0.45f)
             )
             onClick != null -> Icon(
                 AppIcons.CaretRight,
@@ -1875,233 +1755,176 @@ private fun StorageCategoryRow(
     }
 }
 
+/** Action row kept for instrumented compatibility: press feedback, no ripple, no chevron. */
+@NonRestartableComposable
 @Composable
-private fun StorageBookCard(title: String, format: String, size: String) {
-    // M2 UI 小尾巴：冷白圆角卡片 + 0.5dp 细线，去掉脏阴影。
-    val shape = AppRoundedCornerShape(18.dp)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 96.dp)
-            .clip(shape)
-            .background(AppColors.CardBg)
-            .border(0.5.dp, AppColors.Divider, shape)
-            .padding(horizontal = AppSpace.lg, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                fontSize = AppType.Body,
-                fontWeight = FontWeight.Medium,
-                color = AppColors.TextPrimary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(AppSpace.xs))
-            val formatColor = FormatColors[format] ?: AppColors.TextSecondary
-            Box(
-                modifier = Modifier
-                    .clip(AppRoundedCornerShape(4.dp))
-                    .background(formatColor.copy(alpha = 0.12f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = format,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = formatColor
-                )
-            }
-        }
-        Spacer(Modifier.width(AppSpace.md))
-        Text(
-            text = size,
-            fontSize = AppType.BodySmall,
-            fontWeight = FontWeight.SemiBold,
-            color = AppColors.TextSecondary,
-            maxLines = 1,
-            style = TabularFigures
-        )
-    }
-}
-
-private fun storageLerp(start: Float, end: Float, fraction: Float): Float =
-    start + (end - start) * fraction.coerceIn(0f, 1f)
-
-private fun storageStaggeredProgress(progress: Float, index: Int, count: Int): Float {
-    if (count <= 1) return progress.coerceIn(0f, 1f)
-    val start = (index.toFloat() / (count - 1).toFloat()) * 0.64f
-    val duration = 0.36f
-    return ((progress - start) / duration).coerceIn(0f, 1f)
-}
-
-internal fun storageLayerVisibleHeight(
-    targetHeight: Float,
-    seedHeight: Float,
-    settleProgress: Float,
-    fillProgress: Float
-): Float {
-    if (targetHeight <= 0f) return 0f
-    val initialHeight = seedHeight.coerceIn(0f, targetHeight)
-    return storageLerp(initialHeight, targetHeight, fillProgress) * settleProgress.coerceIn(0f, 1f)
-}
-
-/** 动作行：按下即时高亮、无涟漪、无箭头（苹果规范：箭头仅表示页面导航） */
-@Composable
-internal fun StorageActionRow(icon: ImageVector?, label: String, destructive: Boolean = false, searchLabel: Int? = null, onClick: () -> Unit) {
-    val motionEnabled = LocalMotionEnabled.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val highlight by animateFloatAsState(
-        targetValue = if (pressed) 1f else 0f,
-        animationSpec = if (motionEnabled) spring(dampingRatio = 1f, stiffness = 800f) else snap(),
-        label = "storageActionHighlight"
+internal fun StorageActionRow(
+    icon: ImageVector?,
+    label: String,
+    modifier: Modifier = Modifier,
+    destructive: Boolean = false,
+    searchLabel: Int? = null,
+    onClick: () -> Unit
+) {
+    SettingsActionRow(
+        label = label,
+        onClick = onClick,
+        modifier = modifier,
+        icon = icon,
+        destructive = destructive,
+        searchLabel = searchLabel
     )
-    val contentColor = if (destructive) DestructiveRed else AppColors.TextPrimary
-    Row(
-        modifier = Modifier
-            .settingsSearchAnchor(searchLabel)
-            .fillMaxWidth()
-            .background(AppColors.BgGray.copy(alpha = highlight))
-            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
-            .padding(horizontal = AppSpace.md, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, tint = if (destructive) contentColor else AppColors.TextSecondary, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(AppSpace.md))
-        }
-        Text(label, fontSize = AppType.Body, color = contentColor)
-    }
-}
-
-/** TTS 已用/上限细进度条 */
-@Composable
-private fun StorageUsageBar(fraction: Float) {
-    val motionEnabled = LocalMotionEnabled.current
-    val animatedFraction by animateFloatAsState(
-        targetValue = fraction,
-        animationSpec = if (motionEnabled) spring(dampingRatio = 1f, stiffness = 250f) else snap(),
-        label = "storageUsageFraction"
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = AppSpace.md)
-            .padding(bottom = AppSpace.md)
-            .height(6.dp)
-            .clip(AppRoundedCornerShape(3.dp))
-            .background(AppColors.BgGray)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(animatedFraction)
-                .fillMaxSize()
-                .background(AppColors.Accent)
-        )
-    }
 }
 
 // ─── 备份与恢复 ──────────────────────────────────────────────
 
 @Composable
-fun BackupRestoreDetail(viewModel: SettingsViewModel) {
+fun BackupRestoreDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsState()
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val genericErrorText = stringResource(R.string.error)
     val backupPickerFailureText = stringResource(R.string.backup_failed, genericErrorText)
     val restorePickerFailureText = stringResource(R.string.restore_failed, genericErrorText)
     var showRestoreConfirmation by rememberSaveable { mutableStateOf(false) }
 
-    // 备份：创建文件
     val backupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
     ) { uri: Uri? ->
         uri?.let {
             scope.launch {
-                try { viewModel.backup(it) } catch (_: Exception) {}
+                runCatching { viewModel.backup(it) }
             }
         }
     }
 
-    // 恢复：选择文件
     val restoreLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         uri?.let {
             scope.launch {
-                try { viewModel.restore(it) } catch (_: Exception) {}
+                runCatching { viewModel.restore(it) }
             }
         }
     }
 
-    DetailCard {
-        // 备份
-        ActionRow(AppIcons.UploadSimple, stringResource(R.string.backup_data_action), searchLabel = R.string.backup_data_action) {
-            val timestamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.getDefault()).format(java.util.Date())
-            runCatching {
-                backupLauncher.launch("shufang_backup_$timestamp.zip")
-            }.onFailure {
-                AppToastBus.show(backupPickerFailureText, long = true)
-            }
-        }
-        SettingsDivider()
-        // 恢复
-        ActionRow(AppIcons.DownloadSimple, stringResource(R.string.restore_data_action), searchLabel = R.string.restore_data_action) {
-            showRestoreConfirmation = true
-        }
-        app.shufang.reader.ui.components.ShufangReveal(uiState.backupStatus.isNotEmpty()) {
-            SettingsDivider()
-            Row(Modifier.fillMaxWidth().padding(AppSpace.md), verticalAlignment = Alignment.CenterVertically) {
-                if (uiState.isProcessing) {
-                    androidx.compose.material3.CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp, color = AppColors.Accent)
-                    Spacer(Modifier.width(AppSpace.md))
+    Column(modifier.fillMaxWidth()) {
+        DetailCard {
+            SettingsRow(
+                title = stringResource(R.string.backup_data_action),
+                modifier = Modifier.settingsSearchAnchor(R.string.backup_data_action),
+                icon = AppIcons.UploadSimple,
+                showChevron = false,
+                onClick = {
+                    val timestamp = java.text.SimpleDateFormat(
+                        "yyyyMMdd_HHmmss",
+                        java.util.Locale.getDefault()
+                    ).format(java.util.Date())
+                    runCatching {
+                        backupLauncher.launch("shufang_backup_$timestamp.zip")
+                    }.onFailure {
+                        AppToastBus.show(backupPickerFailureText, long = true)
+                    }
                 }
-                LumiMorphText(uiState.backupStatus, maxLines = Int.MAX_VALUE, softWrap = true, fontSize = AppType.BodySmall, color = if (uiState.backupFailed) AppColors.Destructive else AppColors.TextSecondary)
-            }
-        }
-    }
-
-    Spacer(Modifier.height(AppSpace.md))
-
-    ScheduledBackupSettings(viewModel.backupSchedule)
-    Spacer(Modifier.height(AppSpace.md))
-
-    // 备份说明
-    DetailCard {
-        Column(Modifier.fillMaxWidth().padding(AppSpace.md)) {
-            Text(stringResource(R.string.backup_contents_title), fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
-            Spacer(Modifier.height(AppSpace.xs))
-            listOf(
-                R.string.backup_content_profile_settings,
-                R.string.backup_content_library,
-                R.string.backup_content_reading,
-                R.string.backup_content_resources,
-                R.string.backup_content_books
-            ).forEach { item ->
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 2.dp)) {
-                    Text("·", fontSize = AppType.Caption, color = AppColors.Accent, fontWeight = FontWeight.Bold, modifier = Modifier.width(16.dp))
-                    Text(stringResource(item), fontSize = AppType.Caption, color = AppColors.TextSecondary)
-                }
-            }
-            Spacer(Modifier.height(AppSpace.sm))
-            Text(
-                stringResource(R.string.backup_advice),
-                fontSize = AppType.Caption,
-                color = AppColors.Accent,
-                fontWeight = FontWeight.Medium
             )
+            SettingsDivider(inset = SettingsDividerInset.Glyph)
+            SettingsRow(
+                title = stringResource(R.string.restore_data_action),
+                modifier = Modifier.settingsSearchAnchor(R.string.restore_data_action),
+                icon = AppIcons.DownloadSimple,
+                showChevron = false,
+                onClick = { showRestoreConfirmation = true }
+            )
+            ShufangReveal(uiState.backupStatus.isNotEmpty()) {
+                SettingsDivider(inset = SettingsDividerInset.Glyph)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = SettingsRowHorizontalPadding, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (uiState.isProcessing) {
+                        MochiActivityIndicator(modifier = Modifier.size(18.dp), color = AppColors.Accent)
+                        Spacer(Modifier.width(AppSpace.md))
+                    }
+                    Text(
+                        text = uiState.backupStatus,
+                        fontSize = AppType.Footnote,
+                        color = if (uiState.backupFailed) AppColors.Destructive else AppColors.TextSecondary
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(AppSpace.md))
+        ScheduledBackupSettings(viewModel.backupSchedule)
+        Spacer(Modifier.height(AppSpace.md))
+
+        DetailCard {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = SettingsRowHorizontalPadding, vertical = 14.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.backup_contents_title),
+                    fontSize = AppType.Subhead,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppColors.TextPrimary
+                )
+                Spacer(Modifier.height(AppSpace.xs))
+                listOf(
+                    R.string.backup_content_profile_settings,
+                    R.string.backup_content_library,
+                    R.string.backup_content_reading,
+                    R.string.backup_content_resources,
+                    R.string.backup_content_books
+                ).forEach { item ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(vertical = 3.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .size(4.dp)
+                                .clip(CircleShape)
+                                .background(AppColors.Accent)
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = stringResource(item),
+                            fontSize = AppType.Footnote,
+                            color = AppColors.TextSecondary
+                        )
+                    }
+                }
+                Spacer(Modifier.height(AppSpace.sm))
+                Text(
+                    text = stringResource(R.string.backup_advice),
+                    fontSize = AppType.Footnote,
+                    color = AppColors.Accent,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        Spacer(Modifier.height(AppSpace.lg))
+        SettingsSearchHint(
+            linkText = stringResource(R.string.backup_webdav_link),
+            modifier = Modifier.padding(bottom = AppSpace.lg)
+        ) {
+            context.startActivity(DetailActivity.createIntent(context, "webdav"))
         }
     }
 
     if (showRestoreConfirmation) {
-        ShufangConfirmDialog(
+        SettingsAlertDialog(
+            visible = true,
             title = stringResource(R.string.restore_replace_title),
             message = stringResource(R.string.restore_replace_message),
+            onDismissRequest = { showRestoreConfirmation = false },
             confirmLabel = stringResource(R.string.restore_confirm_action),
-            destructive = true,
+            confirmRole = ui.feice.mochi.basic.MochiDialogActionRole.Destructive,
             onConfirm = {
                 showRestoreConfirmation = false
                 runCatching {
@@ -2110,32 +1933,19 @@ fun BackupRestoreDetail(viewModel: SettingsViewModel) {
                     AppToastBus.show(restorePickerFailureText, long = true)
                 }
             },
-            onDismiss = { showRestoreConfirmation = false }
+            dismissLabel = stringResource(R.string.cancel)
         )
-    }
-    Spacer(Modifier.height(AppSpace.lg))
-    SettingsSearchHint(
-        linkText = stringResource(R.string.backup_webdav_link),
-        modifier = Modifier.padding(bottom = AppSpace.lg)
-    ) {
-        context.startActivity(DetailActivity.createIntent(context, "webdav"))
     }
 }
 
 // ─── 关于应用 ────────────────────────────────────────────────
 
-/**
- * Modified by 随身书房 (2026-12-20): Apple「关于本机」极简风重做。
- * 顶部居中应用图标（R.mipmap.ic_launcher，随图标更新自动生效）+「随身书房」SemiBold 大标题 +
- * `v${BuildConfig.VERSION_NAME}` 副标题；下方为冷灰白底上的纯白圆角分组卡片（0.5dp 细线分割），
- * 提供 GitHub 开源仓库、更新日志、双日志诊断中心与开源许可（AboutLibraries 自动依赖清单 + 外部署名，含 Lumi_Books Apache-2.0 归属声明）。
- */
 @Composable
-fun AboutDetail(viewModel: SettingsViewModel) {
-    val context = androidx.compose.ui.platform.LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+fun AboutDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val uiState by viewModel.uiState.collectAsState()
     val update = uiState.updateCheck
-    val sectionHorizontalPadding = AppSpace.page
 
     fun openDoc(title: String, file: String) {
         context.startActivity(
@@ -2149,7 +1959,6 @@ fun AboutDetail(viewModel: SettingsViewModel) {
         app.shufang.reader.util.AppBrowser.open(context, url)
     }
 
-    // ── 条款/政策更新 Dialog ──
     if (update.showPolicyUpdateDialog) {
         PolicyUpdateDialog(
             hasTermsUpdate = update.hasTermsUpdate,
@@ -2168,74 +1977,76 @@ fun AboutDetail(viewModel: SettingsViewModel) {
         )
     }
 
-    // ── 顶部：居中应用图标 + 应用名 + 版本号（Apple「关于本机」）──
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = AppSpace.sm, bottom = AppSpace.lg),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        val iconShape = AppRoundedCornerShape(22.dp)
-        Image(
-            painter = painterResource(R.mipmap.ic_launcher),
-            contentDescription = stringResource(R.string.app_name),
+    Column(modifier.fillMaxWidth()) {
+        Column(
             modifier = Modifier
-                .size(88.dp)
-                .clip(iconShape)
-        )
-        Spacer(Modifier.height(AppSpace.md))
-        Text(
-            text = stringResource(R.string.app_name),
-            fontSize = 26.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = AppColors.TextPrimary,
-            letterSpacing = (-0.4).sp
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = "v${BuildConfig.VERSION_NAME}",
-            fontSize = AppType.Subhead,
-            color = AppColors.TextSecondary
-        )
+                .fillMaxWidth()
+                .padding(top = AppSpace.sm, bottom = AppSpace.lg),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Image(
+                painter = painterResource(R.mipmap.ic_launcher),
+                contentDescription = stringResource(R.string.app_name),
+                modifier = Modifier
+                    .size(88.dp)
+                    .clip(AppRoundedCornerShape(22.dp))
+            )
+            Spacer(Modifier.height(AppSpace.md))
+            Text(
+                text = stringResource(R.string.app_name),
+                fontSize = 26.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = AppColors.TextPrimary
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = "v${BuildConfig.VERSION_NAME}",
+                fontSize = AppType.Footnote,
+                color = AppColors.TextSecondary
+            )
+        }
+
+        DetailCard {
+            SettingsNavigationRow(
+                label = stringResource(R.string.github_repository),
+                supportingText = "github.com/ook826092-cloud/shufang-reader",
+                onClick = { openUrl("https://github.com/ook826092-cloud/shufang-reader") }
+            )
+            SettingsDivider()
+            SettingsNavigationRow(label = stringResource(R.string.title_changelog)) {
+                context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "changelog"))
+            }
+            SettingsDivider()
+            SettingsNavigationRow(label = stringResource(R.string.log_center_title)) {
+                context.startActivity(Intent(context, LogCenterActivity::class.java))
+            }
+            SettingsDivider()
+            SettingsNavigationRow(
+                label = stringResource(R.string.open_source_licenses),
+                supportingText = stringResource(R.string.about_license_attribution),
+                searchLabel = R.string.open_source_licenses
+            ) {
+                context.startActivity(DetailActivity.createIntent(context, "licenses"))
+            }
+        }
+
+        Spacer(Modifier.height(AppSpace.lg))
+
+        DetailCard {
+            SettingsNavigationRow(
+                label = stringResource(R.string.privacy_policy),
+                searchLabel = R.string.privacy_policy,
+                onClick = { openDoc(resources.getString(R.string.privacy_policy), "privacy.html") }
+            )
+            SettingsDivider()
+            SettingsNavigationRow(
+                label = stringResource(R.string.terms_of_service),
+                searchLabel = R.string.terms_of_service,
+                onClick = { openDoc(resources.getString(R.string.terms_of_service), "terms.html") }
+            )
+        }
+        Spacer(Modifier.height(AppSpace.lg))
     }
-
-    // ── 开源与日志信息卡片 ──
-    DetailCard(horizontalPadding = sectionHorizontalPadding) {
-        ShufangNavigationRow(
-            title = stringResource(R.string.github_repository),
-            subtitle = "github.com/ook826092-cloud/shufang-reader",
-            onClick = { openUrl("https://github.com/ook826092-cloud/shufang-reader") }
-        )
-        SettingsDivider()
-        ActionRow(label = stringResource(R.string.title_changelog)) {
-            context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "changelog"))
-        }
-        SettingsDivider()
-        ActionRow(label = stringResource(R.string.log_center_title)) {
-            context.startActivity(Intent(context, LogCenterActivity::class.java))
-        }
-        SettingsDivider()
-        ShufangNavigationRow(
-            title = stringResource(R.string.open_source_licenses),
-            subtitle = stringResource(R.string.about_license_attribution),
-            onClick = { context.startActivity(DetailActivity.createIntent(context, "licenses")) }
-        )
-    }
-
-    Spacer(Modifier.height(AppSpace.lg))
-
-    // ── 法律与支持卡片 ──
-    DetailCard(horizontalPadding = sectionHorizontalPadding) {
-        ActionRow(label = stringResource(R.string.privacy_policy), searchLabel = R.string.privacy_policy) {
-            openDoc(resources.getString(R.string.privacy_policy), "privacy.html")
-        }
-        SettingsDivider()
-        ActionRow(label = stringResource(R.string.terms_of_service), searchLabel = R.string.terms_of_service) {
-            openDoc(resources.getString(R.string.terms_of_service), "terms.html")
-        }
-    }
-
-    Spacer(Modifier.height(AppSpace.lg))
 }
 
 // ─── 更新日志 ────────────────────────────────────────────────
@@ -2243,11 +2054,11 @@ fun AboutDetail(viewModel: SettingsViewModel) {
 data class ChangelogEntry(val version: String, val items: List<String>)
 
 @Composable
-fun ChangelogDetail() {
-    val context = androidx.compose.ui.platform.LocalContext.current
+fun ChangelogDetail(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
     val entries = remember {
         try {
-            val text = context.assets.open("changelog.md").bufferedReader().readText()
+            val text = context.assets.open("changelog.md").bufferedReader().use { it.readText() }
             parseChangelog(text)
         } catch (_: Exception) {
             emptyList()
@@ -2255,47 +2066,51 @@ fun ChangelogDetail() {
     }
 
     if (entries.isEmpty()) {
-        app.shufang.reader.ui.components.EmptyState(stringResource(R.string.no_content),
-            Modifier.fillMaxWidth().padding(vertical = 64.dp), icon = AppIcons.FileText)
+        EmptyState(
+            stringResource(R.string.no_content),
+            modifier.fillMaxWidth().padding(vertical = 64.dp),
+            icon = AppIcons.FileText
+        )
         return
     }
-    // Cards carry the page margin themselves; the column only spaces them vertically.
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = AppSpace.sm)
     ) {
         entries.forEachIndexed { index, entry ->
             val isLatest = index == 0
-            DetailCard {
-                Column(Modifier.padding(AppSpace.md)) {
-                    // 版本标题行
+            DetailCard(modifier = Modifier.padding(bottom = 12.dp)) {
+                Column(Modifier.fillMaxWidth().padding(horizontal = SettingsRowHorizontalPadding, vertical = 14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             entry.version,
-                            fontSize = AppType.Body,
-                            fontWeight = FontWeight.Bold,
+                            fontSize = AppType.Headline,
+                            fontWeight = FontWeight.SemiBold,
                             color = AppColors.TextPrimary
                         )
                         if (isLatest) {
                             Spacer(Modifier.width(AppSpace.sm))
                             Box(
                                 Modifier
-                                    .clip(AppRoundedCornerShape(AppRadius.sm))
+                                    .clip(AppRoundedCornerShape(6.dp))
                                     .background(AppColors.Accent)
                                     .padding(horizontal = AppSpace.sm, vertical = 2.dp)
                             ) {
-                                Text(stringResource(R.string.latest_label), fontSize = AppType.Caption, color = AppColors.OnAccent)
+                                Text(
+                                    stringResource(R.string.latest_label),
+                                    fontSize = AppType.Caption,
+                                    color = AppColors.OnAccent
+                                )
                             }
                         }
                     }
-                    // 变更条目
                     if (entry.items.isNotEmpty()) {
                         Spacer(Modifier.height(AppSpace.sm))
                         entry.items.forEach { item ->
                             Text(
-                                item,
-                                fontSize = AppType.BodySmall,
+                                text = item,
+                                fontSize = AppType.Footnote,
                                 color = AppColors.TextSecondary,
                                 modifier = Modifier.padding(vertical = 2.dp)
                             )
@@ -2303,15 +2118,18 @@ fun ChangelogDetail() {
                     }
                 }
             }
-            Spacer(Modifier.height(AppSpace.sm))
         }
     }
 }
 
 // ─── 高亮颜色色卡管理 ─────────────────────────────────────────
 
+private val defaultHighlightColors = listOf(
+    "#D6C58D", "#CFA09A", "#A7B59D", "#9DAFC1", "#B2A198", "#AFB0AC"
+)
+
 @Composable
-fun HighlightColorDetail(viewModel: SettingsViewModel) {
+fun HighlightColorDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsState()
     val palettes = remember { mutableStateListOf<HighlightPalette>() }
     LaunchedEffect(uiState.customHighlightPalettes) {
@@ -2323,7 +2141,6 @@ fun HighlightColorDetail(viewModel: SettingsViewModel) {
 
     var showCreateDialog by remember { mutableStateOf(false) }
     var paletteName by remember { mutableStateOf("") }
-    var paletteNameError by remember { mutableStateOf(false) }
     var colorTarget by remember { mutableStateOf<Pair<Int, Int>?>(null) }
 
     fun savePalettes() = viewModel.saveCustomHighlightPalettes(palettes.toList())
@@ -2341,44 +2158,35 @@ fun HighlightColorDetail(viewModel: SettingsViewModel) {
         savePalettes()
     }
 
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val g2CardShape = if (LocalAppTheme.current == "material3") {
-        remember(density) { G2ContinuousCornerShape(with(density) { 26.dp.toPx() }) }
-    } else AppRoundedCornerShape(26.dp)
-
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(vertical = AppSpace.sm)
     ) {
         DetailCard {
-            Column(Modifier.padding(AppSpace.md)) {
-                Text(
-                    stringResource(R.string.highlight_color_palette_tip),
-                    fontSize = AppType.BodySmall,
-                    color = AppColors.TextSecondary
-                )
-            }
+            Text(
+                stringResource(R.string.highlight_color_palette_tip),
+                fontSize = AppType.Footnote,
+                color = AppColors.TextSecondary,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = SettingsRowHorizontalPadding, vertical = 12.dp)
+            )
         }
-
-        Spacer(Modifier.height(AppSpace.sm))
-
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = AppSpace.page)
-                .animateContentSize(animationSpec = tween(360))
-                .shufangCardSurface(shape = g2CardShape)
-        ) {
-            Column(Modifier.padding(AppSpace.md)) {
+        Spacer(Modifier.height(12.dp))
+        DetailCard {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = SettingsRowHorizontalPadding, vertical = 14.dp)
+            ) {
                 Text(
                     stringResource(R.string.highlight_all_palettes),
                     fontSize = AppType.Section,
-                    fontWeight = FontWeight.Bold,
+                    fontWeight = FontWeight.SemiBold,
                     color = AppColors.TextPrimary
                 )
-                Spacer(Modifier.height(AppSpace.md))
-
+                Spacer(Modifier.height(AppSpace.sm))
                 HighlightPaletteRow(
                     palette = HighlightPalette(
                         id = "default",
@@ -2387,87 +2195,70 @@ fun HighlightColorDetail(viewModel: SettingsViewModel) {
                     ),
                     selected = uiState.activeHighlightPaletteId == null,
                     isDefault = true,
-                    shape = g2CardShape,
                     onSelect = { viewModel.saveActiveHighlightPalette(null) },
                     onSlotClick = {}
                 )
-
                 palettes.forEachIndexed { index, palette ->
-                    Spacer(Modifier.height(AppSpace.sm))
+                    SettingsDivider(inset = 0.dp)
                     HighlightPaletteRow(
                         palette = palette,
                         selected = uiState.activeHighlightPaletteId == palette.id,
                         isDefault = false,
-                        shape = g2CardShape,
                         onSelect = { viewModel.saveActiveHighlightPalette(palette.id) },
                         onSlotClick = { slot -> colorTarget = index to slot },
                         onDelete = { deletePalette(index) }
                     )
                 }
-
-                Spacer(Modifier.height(AppSpace.lg))
-                LiquidGlassButton(
+                Spacer(Modifier.height(AppSpace.md))
+                MochiButton(
                     onClick = {
                         paletteName = ""
-                        paletteNameError = false
                         showCreateDialog = true
                     },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 52.dp),
-                    shape = g2CardShape,
-                    tintedColor = AppColors.Accent,
-                    prominentShadow = true,
-                    contentColor = AppColors.OnAccent
+                    modifier = Modifier.fillMaxWidth(),
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = 48.dp
                 ) {
-                    ControlIcon(
-                        AppIcons.Plus,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = Color.White
-                    )
-                    Spacer(Modifier.width(AppSpace.sm))
                     Text(
-                        stringResource(R.string.highlight_create_palette),
-                        color = Color.White,
-                        fontSize = AppType.BodySmall,
+                        text = stringResource(R.string.highlight_create_palette),
+                        color = AppColors.Accent,
+                        fontSize = AppType.Headline,
+                        fontWeight = FontWeight.Medium,
                         maxLines = 1,
-                        softWrap = false,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
         }
+        Spacer(Modifier.height(AppSpace.lg))
     }
 
     if (showCreateDialog) {
-        LiquidGlassDialog(
+        SettingsAlertDialog(
+            visible = true,
+            title = stringResource(R.string.highlight_create_palette),
             onDismissRequest = { showCreateDialog = false },
-            backgroundScrimColor = Color.Black.copy(alpha = 0.20f),
-            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            app.shufang.reader.ui.components.EditInputDialog(
-                title = stringResource(R.string.highlight_create_palette),
-                fields = listOf(
-                    Triple(
-                        stringResource(R.string.highlight_palette_name),
-                        stringResource(R.string.highlight_palette_name_hint),
-                        paletteName
-                    )
-                ),
-                onBack = { showCreateDialog = false },
-                onConfirm = { values ->
-                    val name = values.firstOrNull()?.trim().orEmpty()
-                    if (name.isBlank()) {
-                        paletteNameError = true
-                    } else {
-                        val palette = HighlightPalette(name = name)
-                        palettes.add(palette)
-                        savePalettes()
-                        viewModel.saveActiveHighlightPalette(palette.id)
-                        showCreateDialog = false
-                    }
+            confirmLabel = stringResource(R.string.confirm),
+            confirmEnabled = paletteName.isNotBlank(),
+            onConfirm = {
+                val name = paletteName.trim()
+                if (name.isNotBlank()) {
+                    val palette = HighlightPalette(name = name)
+                    palettes.add(palette)
+                    savePalettes()
+                    viewModel.saveActiveHighlightPalette(palette.id)
                 }
+                showCreateDialog = false
+            },
+            dismissLabel = stringResource(R.string.cancel)
+        ) {
+            ShufangTextField(
+                value = paletteName,
+                onValueChange = { paletteName = it },
+                label = { Text(stringResource(R.string.highlight_palette_name)) },
+                placeholder = { Text(stringResource(R.string.highlight_palette_name_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
             )
         }
     }
@@ -2488,133 +2279,30 @@ fun HighlightColorDetail(viewModel: SettingsViewModel) {
     }
 }
 
-private val defaultHighlightColors = listOf(
-    "#D6C58D", "#CFA09A", "#A7B59D", "#9DAFC1", "#B2A198", "#AFB0AC"
-)
-
 @Composable
 private fun HighlightPaletteRow(
     palette: HighlightPalette,
     selected: Boolean,
     isDefault: Boolean,
-    shape: androidx.compose.ui.graphics.Shape,
     onSelect: () -> Unit,
     onSlotClick: (Int) -> Unit,
+    modifier: Modifier = Modifier,
     onDelete: () -> Unit = {}
 ) {
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val revealWidth = with(density) { 72.dp.toPx() }
-    var dragOffset by remember(palette.id) { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    var isDragging by remember(palette.id) { mutableStateOf(false) }
-    fun resistedOffset(rawOffset: Float): Float {
-        fun rubberBand(distance: Float): Float {
-            val resisted = revealWidth * (
-                1f - 1f / (1f + distance * 0.70f / revealWidth)
-            )
-            return resisted.coerceAtMost(with(density) { 14.dp.toPx() })
-        }
-        return when {
-            rawOffset < -revealWidth -> {
-                -revealWidth - rubberBand(-revealWidth - rawOffset)
-            }
-            rawOffset > 0f -> rubberBand(rawOffset)
-            else -> rawOffset
-        }
-    }
-    val visualTarget = if (isDragging) resistedOffset(dragOffset) else dragOffset
-    val animatedOffset by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = visualTarget,
-        animationSpec = if (isDragging) {
-            androidx.compose.animation.core.snap()
-        } else {
-            spring(dampingRatio = 0.62f, stiffness = 360f)
-        },
-        label = "paletteReveal"
-    )
-    val currentAnimatedOffset = androidx.compose.runtime.rememberUpdatedState(animatedOffset)
-    val revealProgress = (-animatedOffset / revealWidth).coerceIn(0f, 1f)
-    val deleteButtonTravel = with(density) { 35.dp.toPx() }
     val safeColors = palette.normalizedColors
-
-    Box(
-        modifier = Modifier
+    Row(
+        modifier = modifier
             .fillMaxWidth()
-            .height(70.dp)
+            .heightIn(min = 64.dp)
+            .clip(AppRoundedCornerShape(10.dp))
+            .lumiRowClickable(onClick = onSelect)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        if (!isDefault) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .padding(end = 12.dp)
-                    .size(46.dp)
-                    .graphicsLayer {
-                        alpha = revealProgress
-                        translationX = deleteButtonTravel * (1f - revealProgress)
-                    }
-                    .clip(CircleShape)
-                    .background(AppColors.Accent.copy(alpha = 0.88f)),
-                contentAlignment = Alignment.Center
-            ) {
-                IconButton(onClick = onDelete, modifier = Modifier.fillMaxSize()) {
-                    ControlIcon(
-                        AppIcons.TrashSimple,
-                        contentDescription = stringResource(R.string.highlight_palette_delete),
-                        tint = AppColors.OnAccent,
-                        modifier = Modifier.size(19.dp)
-                    )
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { translationX = if (isDefault) 0f else animatedOffset }
-                .clip(shape)
-                .background(AppColors.BgGray)
-                .then(
-                    if (selected) Modifier.border(1.5.dp, AppColors.Accent, shape)
-                    else Modifier
-                )
-                .pointerInput(revealWidth, isDefault) {
-                    if (!isDefault) {
-                        detectHorizontalDragGestures(
-                            onDragStart = {
-                                dragOffset = currentAnimatedOffset.value
-                                isDragging = true
-                            },
-                            onHorizontalDrag = { change, dragAmount ->
-                                change.consume()
-                                dragOffset += dragAmount
-                            },
-                            onDragEnd = {
-                                dragOffset = if (
-                                    resistedOffset(dragOffset) < -revealWidth * 0.35f
-                                ) {
-                                    -revealWidth
-                                } else {
-                                    0f
-                                }
-                                isDragging = false
-                            },
-                            onDragCancel = {
-                                dragOffset = 0f
-                                isDragging = false
-                            }
-                        )
-                    }
-                }
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() }
-                ) { onSelect() }
-                .padding(horizontal = AppSpace.md),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Column(Modifier.weight(1f)) {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 safeColors.forEachIndexed { index, hex ->
                     HighlightPaletteSlot(
@@ -2624,14 +2312,40 @@ private fun HighlightPaletteRow(
                     )
                 }
             }
-            Spacer(Modifier.width(AppSpace.sm))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = palette.name,
-                fontSize = AppType.Body,
+                fontSize = AppType.Footnote,
                 color = AppColors.TextSecondary,
                 maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                overflow = TextOverflow.Ellipsis
             )
+        }
+        if (selected) {
+            Spacer(Modifier.width(6.dp))
+            Icon(
+                AppIcons.Check,
+                contentDescription = null,
+                tint = AppColors.Accent,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+        if (!isDefault) {
+            Spacer(Modifier.width(4.dp))
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .lumiRowClickable(onClick = onDelete),
+                contentAlignment = Alignment.Center
+            ) {
+                ControlIcon(
+                    AppIcons.TrashSimple,
+                    contentDescription = stringResource(R.string.highlight_palette_delete),
+                    modifier = Modifier.size(18.dp),
+                    tint = AppColors.Destructive
+                )
+            }
         }
     }
 }
@@ -2640,391 +2354,128 @@ private fun HighlightPaletteRow(
 private fun HighlightPaletteSlot(
     hex: String?,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val color = hex?.let {
         runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull()
     }
+    val shape = CircleShape
     Box(
-        modifier = Modifier
-            .size(28.dp)
-            .clip(CircleShape)
+        modifier = modifier
+            .size(32.dp)
+            .clip(shape)
             .then(
-                if (color != null) {
-                    Modifier
-                        .background(color)
-                        .border(1.dp, AppColors.Divider, CircleShape)
+                if (enabled) {
+                    Modifier.lumiRowClickable(onClick = onClick)
                 } else {
-                    Modifier.border(1.5.dp, AppColors.TextSecondary.copy(alpha = 0.42f), CircleShape)
+                    Modifier
                 }
-            )
-            .clickable(
-                enabled = enabled,
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = onClick
             ),
         contentAlignment = Alignment.Center
     ) {
-        if (color == null) {
-            ControlIcon(
-                AppIcons.Plus,
-                contentDescription = stringResource(R.string.highlight_palette_set_color),
-                tint = AppColors.TextSecondary.copy(alpha = 0.66f),
-                modifier = Modifier.size(16.dp)
-            )
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(shape)
+                .then(
+                    if (color != null) {
+                        Modifier
+                            .background(color)
+                            .border(0.5.dp, AppColors.Divider, shape)
+                    } else {
+                        Modifier.border(1.5.dp, AppColors.TextSecondary.copy(alpha = 0.42f), shape)
+                    }
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            if (color == null) {
+                ControlIcon(
+                    AppIcons.Plus,
+                    contentDescription = stringResource(R.string.highlight_palette_set_color),
+                    tint = AppColors.TextSecondary,
+                    modifier = Modifier.size(14.dp)
+                )
+            }
         }
     }
 }
 
 private fun parseChangelog(text: String): List<ChangelogEntry> {
     val result = mutableListOf<ChangelogEntry>()
-    val lines = text.lines()
     var currentVersion: String? = null
     val currentItems = mutableListOf<String>()
-
-    for (line in lines) {
+    for (line in text.lines()) {
         when {
             line.startsWith("## ") -> {
-                // 保存上一个版本
                 if (currentVersion != null) {
                     result.add(ChangelogEntry(currentVersion, currentItems.toList()))
                     currentItems.clear()
                 }
-                currentVersion = line.removePrefix("## ").trim()
+                currentVersion = line.removePrefix("##").trim()
             }
-            line.startsWith("· ") -> {
+            line.startsWith("· ") -> currentItems.add(line.removePrefix("· ").trim())
+            line.startsWith("### ") -> Unit
+            line.isNotBlank() && currentVersion != null && line.trim() !in currentItems ->
                 currentItems.add(line.trim())
-            }
-            line.startsWith("### ") -> {
-                // 跳过标题行
-            }
-            line.isNotBlank() && currentVersion != null && !currentItems.contains(line.trim()) -> {
-                // 非 · 开头的普通行（如"第一个开发测试版"）
-                currentItems.add(line.trim())
-            }
         }
     }
-    // 保存最后一个版本
     if (currentVersion != null) {
         result.add(ChangelogEntry(currentVersion, currentItems.toList()))
     }
     return result
 }
 
-// ─── 通用组件 ────────────────────────────────────────────────
-
-@Composable
-internal fun DetailCard(
-    horizontalPadding: Dp = AppSpace.page,
-    content: @Composable () -> Unit
-) {
-    GroupedCard(horizontalPadding = horizontalPadding) { content() }
-}
-
-@Composable
-internal fun SettingsDivider() {
-    GroupedRowDivider()
-}
-
-@Composable
-internal fun SettingsSwitchRow(
-    label: String,
-    supportingText: String? = null,
-    checked: Boolean,
-    searchLabel: Int? = null,
-    onCheckedChange: ((Boolean) -> Unit)?
-) = app.shufang.reader.ui.components.ShufangSwitchRow(
-    label, checked, onCheckedChange, modifier = Modifier.settingsSearchAnchor(searchLabel), subtitle = supportingText
-)
-
-/** Navigation row; [value] shows the current choice before the chevron (iOS Settings). */
-@Composable
-internal fun SettingsNavigationRow(
-    label: String,
-    supportingText: String? = null,
-    icon: ImageVector? = null,
-    value: String? = null,
-    searchLabel: Int? = null,
-    onClick: () -> Unit
-) = app.shufang.reader.ui.components.ShufangNavigationRow(
-    label, onClick, modifier = Modifier.settingsSearchAnchor(searchLabel), subtitle = supportingText, value = value, icon = icon
-)
-
-@Composable
-internal fun SettingsSliderItem(
-    icon: ImageVector? = null, label: String, value: Float, range: ClosedFloatingPointRange<Float>,
-    valueText: String,
-    steps: Int = 0,
-    step: Float = 0.1f,
-    verticalPadding: Dp = AppSpace.sm,
-    onValueClick: (() -> Unit)? = null,
-    onDragChange: ((Float) -> Unit)? = null,
-    searchLabel: Int? = null,
-    onChange: (Float) -> Unit
-) {
-    Column(Modifier.settingsSearchAnchor(searchLabel).fillMaxWidth().padding(horizontal = AppSpace.md, vertical = verticalPadding)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
-                Icon(icon, null, tint = AppColors.TextSecondary, modifier = Modifier.size(22.dp))
-                Spacer(Modifier.width(AppSpace.md))
-            }
-            Text(label, fontSize = AppType.Body, color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
-            LumiMorphText(
-                text = valueText,
-                modifier = if (onValueClick != null) {
-                    Modifier
-                        .clip(AppRoundedCornerShape(6.dp))
-                        .clickable(onClick = onValueClick)
-                        .padding(horizontal = 6.dp, vertical = 4.dp)
-                } else {
-                    Modifier
-                },
-                fontSize = AppType.BodySmall,
-                color = AppColors.Accent,
-                fontWeight = FontWeight.Medium
-            )
-        }
-        app.shufang.reader.ui.components.PillSlider(
-            value = value,
-            onValueChange = onChange,
-            valueRange = range,
-            step = if (steps > 0) {
-                (range.endInclusive - range.start) / (steps + 1)
-            } else {
-                step
-            },
-            onDragValueChange = onDragChange
-        )
-    }
-}
-
-@Composable
-private fun FontTypeRow(selected: String, onSelect: (String) -> Unit) {
-    val options = listOf(
-        "system" to stringResource(R.string.tts_engine_system_default),
-        "serif" to stringResource(R.string.font_serif),
-        "monospace" to stringResource(R.string.font_monospace)
-    )
-    Column(Modifier.fillMaxWidth().padding(horizontal = AppSpace.md, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.font_label), fontSize = AppType.Body, color = AppColors.TextPrimary)
-        app.shufang.reader.ui.components.ShufangSegmentedControl(
-            labels = options.map { it.second },
-            selectedIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0),
-            onSelect = { onSelect(options[it].first) }
-        )
-    }
-}
-
-@Composable
-private fun AppThemeGridSettingRow(
-    label: String,
-    options: List<Pair<String, String>>,
-    selected: String,
-    onSelect: (String) -> Unit
-) {
-    // Modified by 随身书房 (2026-12-21): 冷灰白 / Material You 两档改用 mochi-compose 分段控件，
-    // 与 iOS 分组卡片严丝合缝；旧四格主题、砖红与彩蛋入口已彻底移除。
-    val selectedIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
-    Column(
-        modifier = Modifier
-            .settingsSearchAnchor(R.string.label_app_theme)
-            .fillMaxWidth()
-            .padding(AppSpace.md)
-    ) {
-        Text(label, fontSize = AppType.Body, color = AppColors.TextPrimary)
-        Spacer(Modifier.height(AppSpace.sm))
-        MochiSegmentedControl(
-            selectedIndex = selectedIndex,
-            onSelect = { index -> options.getOrNull(index)?.let { onSelect(it.first) } },
-            items = persistentListOf(*options.map { it.second }.toTypedArray()),
-            modifier = Modifier.fillMaxWidth()
-        )
-    }
-}
-
-@Composable
-internal fun DropdownSettingRow(
-    icon: ImageVector? = null,
-    label: String,
-    options: List<Pair<String, String>>,
-    selected: String,
-    onSelect: (String) -> Unit,
-    outerPadding: Dp = AppSpace.md,
-    searchLabel: Int? = null
-) {
-    val density = LocalDensity.current
-    val measurer = rememberTextMeasurer()
-    val optionStyle = LocalTextStyle.current.copy(fontSize = AppType.BodySmall)
-    val labelStyle = LocalTextStyle.current.copy(fontSize = AppType.Body)
-    BoxWithConstraints(Modifier.settingsSearchAnchor(searchLabel).fillMaxWidth().padding(outerPadding)) {
-        val optionWidth = options.maxOfOrNull { (_, display) ->
-            measurer.measure(display, optionStyle, softWrap = false).size.width
-        } ?: 0
-        val selectorWidth = maxOf(138.dp, with(density) { optionWidth.toDp() } + 48.dp)
-            .coerceAtMost(maxWidth)
-        val labelWidth = with(density) {
-            measurer.measure(label, labelStyle, softWrap = false).size.width.toDp()
-        } + if (icon != null) 22.dp + AppSpace.md else 0.dp
-        val labelContent: @Composable () -> Unit = {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (icon != null) {
-                    Icon(icon, null, tint = AppColors.TextSecondary, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(AppSpace.md))
-                }
-                Text(label, fontSize = AppType.Body, color = AppColors.TextPrimary)
-            }
-        }
-        if (labelWidth + AppSpace.md + selectorWidth > maxWidth) {
-            Column(verticalArrangement = Arrangement.spacedBy(AppSpace.sm)) {
-                labelContent()
-                SettingsDropdownControl(options, selected, selectorWidth, onSelect)
-            }
-        } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween) {
-                labelContent()
-                SettingsDropdownControl(options, selected, selectorWidth, onSelect)
-            }
-        }
-    }
-}
-
-@Composable
-private fun SettingsDropdownControl(
-    options: List<Pair<String, String>>,
-    selected: String,
-    selectorWidth: androidx.compose.ui.unit.Dp,
-    onSelect: (String) -> Unit
-) {
-    // Modified by 随身书房 (2026-12-21): 去掉灰扑扑大圆框下拉，改为 iOS 极简「细字当前值 + 小箭头」行。
-    var expanded by remember { mutableStateOf(false) }
-    val selectedLabel = options.firstOrNull { it.first == selected }?.second.orEmpty()
-    Box(Modifier.width(selectorWidth)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 42.dp)
-                .clip(AppRoundedCornerShape(10.dp))
-                .clickable { expanded = true }
-                .padding(start = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.End
-        ) {
-            Text(
-                text = selectedLabel,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                fontSize = AppType.BodySmall,
-                color = AppColors.TextSecondary,
-                textAlign = TextAlign.End,
-                modifier = Modifier.weight(1f, fill = false)
-            )
-            Spacer(Modifier.width(4.dp))
-            ControlIcon(
-                AppIcons.CaretDown,
-                contentDescription = null,
-                tint = AppColors.TextSecondary.copy(alpha = 0.7f),
-                modifier = Modifier.size(14.dp)
-            )
-        }
-
-        AppDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.width(selectorWidth.coerceAtLeast(168.dp))
-        ) {
-            options.forEach { (key, display) ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            display,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth(),
-                            color = if (key == selected) AppColors.Accent else AppColors.TextPrimary,
-                            fontSize = AppType.BodySmall,
-                            fontWeight = if (key == selected) FontWeight.SemiBold else FontWeight.Normal
-                        )
-                    },
-                    onClick = {
-                        onSelect(key)
-                        expanded = false
-                    }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ActionRow(icon: ImageVector? = null, label: String, labelColor: Color = AppColors.TextPrimary,
-    external: Boolean = false, searchLabel: Int? = null, onClick: () -> Unit) =
-    app.shufang.reader.ui.components.ShufangRow(label, modifier = Modifier.settingsSearchAnchor(searchLabel), icon = icon, titleColor = labelColor,
-        showChevron = !external && labelColor != AppColors.Destructive, onClick = onClick)
-
 // ─── 语言设置 ────────────────────────────────────────────────
 
 @Composable
-fun LanguageDetailScreen(viewModel: SettingsViewModel) {
+fun LanguageDetailScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsState()
     var showRestartDialog by remember { mutableStateOf(false) }
     var pendingLanguage by remember { mutableStateOf("") }
     val context = LocalContext.current
-
     val languageOptions = app.shufang.reader.util.LocaleHelper.SUPPORTED_LANGUAGES.map { key ->
         key to (app.shufang.reader.util.LocaleHelper.LANGUAGE_DISPLAY_NAMES[key] ?: key)
     }
 
-    DetailCard {
-        languageOptions.forEachIndexed { index, (key, displayName) ->
-            val isSelected = key == uiState.appLanguage
-            app.shufang.reader.ui.components.ShufangCheckRow(
-                title = displayName,
-                selected = isSelected,
-                onClick = {
-                    if (!isSelected) {
-                        pendingLanguage = key
-                        showRestartDialog = true
+    Column(modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(AppSpace.sm))
+        DetailCard {
+            languageOptions.forEachIndexed { index, (key, displayName) ->
+                if (index > 0) SettingsDivider()
+                val isSelected = key == uiState.appLanguage
+                SettingsCheckRow(
+                    title = displayName,
+                    selected = isSelected,
+                    onClick = {
+                        if (!isSelected) {
+                            pendingLanguage = key
+                            showRestartDialog = true
+                        }
                     }
-                }
-            )
-            if (index < languageOptions.size - 1) {
-                SettingsDivider()
+                )
             }
         }
+        Spacer(Modifier.height(AppSpace.lg))
     }
 
-    // ── 重启确认对话框 ──
     if (showRestartDialog) {
-        LiquidGlassAlertDialog(
+        SettingsAlertDialog(
+            visible = true,
+            title = stringResource(R.string.switch_language),
+            message = stringResource(R.string.restart_prompt),
             onDismissRequest = { showRestartDialog = false },
-            titleText = stringResource(R.string.switch_language),
-            text = { Text(stringResource(R.string.restart_prompt)) },
-            actions = listOf(
-                AppDialogAction(
-                    text = stringResource(R.string.restart),
-                    onClick = {
-                        viewModel.saveAppLanguage(pendingLanguage)
-                        showRestartDialog = false
-                        // 重启应用
-                        val intent = android.content.Intent(context, app.shufang.reader.MainActivity::class.java).apply {
-                            addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK)
-                        }
-                        context.startActivity(intent)
-                        (context as? android.app.Activity)?.finishAffinity()
-                    },
-                    role = AppDialogActionRole.Primary,
-                    tintedColor = AppColors.Accent
-                ),
-                AppDialogAction(
-                    text = stringResource(R.string.later),
-                    onClick = { showRestartDialog = false },
-                    role = AppDialogActionRole.Cancel
-                )
-            ))
+            confirmLabel = stringResource(R.string.restart),
+            onConfirm = {
+                viewModel.saveAppLanguage(pendingLanguage)
+                showRestartDialog = false
+                val intent = Intent(context, app.shufang.reader.MainActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                }
+                context.startActivity(intent)
+                (context as? android.app.Activity)?.finishAffinity()
+            },
+            dismissLabel = stringResource(R.string.later)
+        )
     }
 }

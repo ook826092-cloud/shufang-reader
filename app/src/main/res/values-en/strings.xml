@@ -737,11 +737,6 @@
     <string name="day_sunday">Sun</string>
     <string name="label_splash_screen">Launch Screen</string>
     <string name="splash_setting_next_launch">Takes effect the next time the app starts</string>
-    <string name="icon_style_title">Icon style</string>
-    <string name="icon_style_shufang2">Shufang 2</string>
-    <string name="icon_style_classic">Classic</string>
-    <string name="icon_style_appearance_auto">Auto</string>
-    <string name="icon_style_appearance_auto_hint">Auto uses Android light and dark resources. Automatic home screen icon updates depend on system and launcher support.</string>
     <string name="icon_style_change_failed">Couldn\'t change the launcher icon. Try again later.</string>
     <string name="category_third_party_services">Services</string>
     <string name="title_third_party_services">Services</string>
@@ -1289,7 +1284,6 @@
     <string name="policy_update_decline">Decline and exit</string>
     <string name="policy_update_view_content">View updated content</string>
     <string name="latest_label">Latest</string>
-    <string name="font_monospace">Monospace</string>
     <string name="cache_cleared">Cache cleared</string>
     <string name="all_data_cleared">All data cleared</string>
     <string name="tts_timer_decimal_hours">%1$.1f hr</string>

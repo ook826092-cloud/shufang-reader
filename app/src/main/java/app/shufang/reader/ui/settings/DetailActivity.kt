@@ -154,7 +154,7 @@ class DetailActivity : ComponentActivity() {
                             onChange = viewModel::saveSelectionMenuItems,
                             onBack = onBack
                         )
-                        "floating_subtitle" -> DetailPage(stringResource(R.string.title_floating_subtitle_settings), onBack, targetSection) {
+                        "floating_subtitle" -> DetailPage(stringResource(R.string.title_floating_subtitle_settings), onBack, targetSection = targetSection) {
                             FloatingSubtitleSettingsDetail(viewModel)
                         }
                         "display" -> DetailPage(
@@ -167,7 +167,6 @@ class DetailActivity : ComponentActivity() {
                             onBack,
                             targetSection = targetSection
                         ) { VisualMotionDetail(viewModel) }
-                        "icon_style" -> DetailPage(stringResource(R.string.icon_style_title), onBack) { AppIconStyleDetail(viewModel) }
                         "language" -> DetailPage(stringResource(R.string.title_language), onBack) { LanguageDetailScreen(viewModel) }
                         "goal" -> DetailPage(stringResource(R.string.title_reading_goal), onBack) { ReadingGoalDetail(viewModel) }
                         "privacy" -> PrivacySettingsRoute(onBack = onBack, targetSection = targetSection)
@@ -190,7 +189,9 @@ class DetailActivity : ComponentActivity() {
                         "storage_books" -> DetailPage(stringResource(R.string.storage_books), onBack) {
                             StorageBooksDetail(viewModel)
                         }
-                        "backup" -> DetailPage(stringResource(R.string.title_backup), onBack, targetSection) { BackupRestoreDetail(viewModel) }
+                        "backup" -> DetailPage(
+                            stringResource(R.string.title_backup), onBack, targetSection = targetSection
+                        ) { BackupRestoreDetail(viewModel) }
                         "third_party_services" -> DetailPage(stringResource(R.string.title_third_party_services), onBack) {
                             ThirdPartyServicesDetail(viewModel)
                         }
@@ -209,7 +210,7 @@ class DetailActivity : ComponentActivity() {
                         "external_tts_config" -> DetailPage(stringResource(R.string.title_external_tts_configuration), onBack) {
                             ExternalTtsConfigurationDetail(viewModel, onSaved = onBack)
                         }
-                        "webdav" -> DetailPage(stringResource(R.string.title_webdav), onBack, targetSection) {
+                        "webdav" -> DetailPage(stringResource(R.string.title_webdav), onBack, targetSection = targetSection) {
                             WebdavSettingsDetail(
                                 viewModel,
                                 requestLocalNetworkPermission,
@@ -223,7 +224,9 @@ class DetailActivity : ComponentActivity() {
                                 )
                             }
                         }
-                        "webdav_config" -> DetailPage(stringResource(R.string.title_webdav_configuration), onBack, targetSection) {
+                        "webdav_config" -> DetailPage(
+                            stringResource(R.string.title_webdav_configuration), onBack, targetSection = targetSection
+                        ) {
                             WebdavConfigurationDetail(
                                 viewModel,
                                 requestLocalNetworkPermission,
@@ -269,7 +272,9 @@ class DetailActivity : ComponentActivity() {
                         "highlight_color" -> DetailPage(stringResource(R.string.highlight_color_palette), onBack) {
                             HighlightColorDetail(viewModel)
                         }
-                        else -> DetailPage(stringResource(R.string.title_about), onBack, targetSection) { AboutDetail(viewModel) }
+                        else -> DetailPage(
+                            stringResource(R.string.title_about), onBack, targetSection = targetSection
+                        ) { AboutDetail(viewModel) }
                     }
                 }
             }

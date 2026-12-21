@@ -1,13 +1,13 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.settings
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -16,9 +16,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -27,15 +25,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -63,47 +59,37 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
-import app.shufang.reader.ui.animation.AppEasing
 import app.shufang.reader.ui.components.ConfigurableBackHandler
-import app.shufang.reader.ui.components.GroupedCard
-import app.shufang.reader.ui.components.GroupedRowDivider
-import app.shufang.reader.ui.components.GroupedSectionTitle
-import app.shufang.reader.ui.components.LiquidGlassSurface
-import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
-import app.shufang.reader.ui.components.SettingsIconTile
-import app.shufang.reader.ui.components.SettingsIconTileGap
-import app.shufang.reader.ui.components.SettingsIconTileSize
+import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.LocalAppTheme
-import app.shufang.reader.ui.theme.LocalEInkMode
-import app.shufang.reader.ui.theme.LocalMotionPreference
 import app.shufang.reader.ui.theme.LocalMotionEnabled
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.launch
-import kotlin.math.roundToInt
+import ui.feice.mochi.anim.MochiMotionTokens
 
 private val SearchPillHeight = 52.dp
 private val SearchPillMargin = AppSpace.sm
 private val SearchWidth = 680.dp
+private val SearchPillShape: androidx.compose.ui.graphics.Shape
+    @Composable get() = AppRoundedCornerShape(26.dp)
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun SettingsSearchLayout(
     entries: List<SettingsSearchEntry>,
+    modifier: Modifier = Modifier,
     keyboardInsets: WindowInsets = WindowInsets.ime,
     overview: @Composable () -> Unit
 ) {
@@ -122,9 +108,7 @@ internal fun SettingsSearchLayout(
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     val focusManager = LocalFocusManager.current
-    val motion = LocalMotionPreference.current
     val animate = LocalMotionEnabled.current
-    val backdrop = rememberLayerBackdrop().takeIf { LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current }
     val imeBottom = keyboardInsets.getBottom(LocalDensity.current)
     val bottomInsets = keyboardInsets.only(WindowInsetsSides.Bottom)
 
@@ -145,10 +129,7 @@ internal fun SettingsSearchLayout(
     LaunchedEffect(opened, animate) {
         val target = if (opened) 1f else 0f
         if (animate) {
-            transition.animateTo(
-                target,
-                tween((300 * motion.visualDurationScale).roundToInt(), easing = AppEasing.Standard)
-            )
+            transition.animateTo(target, MochiMotionTokens.Page)
         } else {
             transition.snapTo(target)
         }
@@ -166,17 +147,17 @@ internal fun SettingsSearchLayout(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize()) {
         val showSearch = opened || transition.isRunning || transition.value > 0f
         val insetDock = Modifier.navigationBarsPadding().windowInsetsPadding(bottomInsets)
 
         if (!opened || transition.value < 1f) {
             overviewState.SaveableStateProvider("settings-overview") {
                 Box(
-                    Modifier.fillMaxSize()
+                    Modifier
+                        .fillMaxSize()
                         .then(if (opened) Modifier.semantics { hideFromAccessibility() } else Modifier)
                         .graphicsLayer { alpha = 1f - transition.value }
-                        .then(backdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
                 ) {
                     overview()
                 }
@@ -185,7 +166,9 @@ internal fun SettingsSearchLayout(
 
         if (showSearch) {
             Box(
-                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = transition.value }
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = transition.value }
                     .background(AppColors.PageBg)
                     .pointerInput(Unit) { detectTapGestures(onTap = {}) }
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
@@ -197,7 +180,10 @@ internal fun SettingsSearchLayout(
                     index = index,
                     recentIds = recents,
                     listState = listState,
-                    modifier = Modifier.align(Alignment.TopCenter).widthIn(max = SearchWidth).fillMaxWidth(),
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .widthIn(max = SearchWidth)
+                        .fillMaxWidth(),
                     onOpen = { item ->
                         hideKeyboard()
                         item.entry.open { recents = history.record(item.id) }
@@ -206,30 +192,28 @@ internal fun SettingsSearchLayout(
             }
         }
 
-        val launcherBackdrop = backdrop.takeIf { !opened || transition.value < 1f }
-        ProvideLiquidGlassBackdrop(launcherBackdrop) {
-            SettingsSearchPill(
-                expanded = opened,
-                query = query,
-                focusRequester = focusRequester,
-                onQueryChange = {
-                    query = it
-                    scope.launch { listState.scrollToItem(0) }
-                },
-                onSearch = { hideKeyboard() },
-                onDismiss = { closeSearch() },
-                onOpen = {
-                    requestKeyboard = true
-                    opened = true
-                },
-                modifier = Modifier.align(Alignment.BottomCenter)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                    .then(insetDock)
-                    .padding(start = AppSpace.page, end = AppSpace.page, bottom = SearchPillMargin)
-                    .widthIn(max = SearchWidth)
-                    .fillMaxWidth()
-            )
-        }
+        SettingsSearchPill(
+            expanded = opened,
+            query = query,
+            focusRequester = focusRequester,
+            onQueryChange = {
+                query = it
+                scope.launch { listState.scrollToItem(0) }
+            },
+            onSearch = { hideKeyboard() },
+            onDismiss = { closeSearch() },
+            onOpen = {
+                requestKeyboard = true
+                opened = true
+            },
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .then(insetDock)
+                .padding(start = SettingsPageMargin, end = SettingsPageMargin, bottom = SearchPillMargin)
+                .widthIn(max = SearchWidth)
+                .fillMaxWidth()
+        )
     }
 }
 
@@ -242,33 +226,47 @@ private fun SettingsSearchPill(
     onSearch: () -> Unit,
     onDismiss: () -> Unit,
     onOpen: () -> Unit,
-    modifier: Modifier
+    modifier: Modifier = Modifier
 ) {
     val hint = stringResource(R.string.settings_search_hint)
-    LiquidGlassSurface(
-        shape = CircleShape,
-        fallbackColor = AppColors.CardBg,
-        modifier = modifier.shadow(5.dp, CircleShape, ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow),
-        interactive = !expanded,
-        pressFeedbackEnabled = false
+    Box(
+        modifier = modifier
+            .clip(SearchPillShape)
+            .background(AppColors.CardBg)
+            .border(0.5.dp, AppColors.Divider, SearchPillShape)
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().height(SearchPillHeight)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(SearchPillHeight)
                 .then(
-                    if (expanded) Modifier.testTag("settings-search-field")
-                    else Modifier.testTag("settings-search-launcher").clickable(role = Role.Button, onClick = onOpen)
+                    if (expanded) {
+                        Modifier.testTag("settings-search-field")
+                    } else {
+                        Modifier
+                            .testTag("settings-search-launcher")
+                            .lumiRowClickable(role = Role.Button, onClick = onOpen)
+                    }
                 )
                 .padding(start = AppSpace.md, end = if (expanded) AppSpace.xs else AppSpace.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            ControlIcon(AppIcons.MagnifyingGlass, contentDescription = null, modifier = Modifier.size(22.dp), tint = AppColors.TextSecondary)
+            ControlIcon(
+                AppIcons.MagnifyingGlass,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+                tint = AppColors.TextSecondary
+            )
             Spacer(Modifier.width(AppSpace.sm))
             if (expanded) {
                 BasicTextField(
                     value = query,
                     onValueChange = onQueryChange,
-                    modifier = Modifier.weight(1f).focusRequester(focusRequester)
-                        .semantics { contentDescription = hint }.testTag("settings-search-input"),
+                    modifier = Modifier
+                        .weight(1f)
+                        .focusRequester(focusRequester)
+                        .semantics { contentDescription = hint }
+                        .testTag("settings-search-input"),
                     singleLine = true,
                     textStyle = TextStyle(color = AppColors.TextPrimary, fontSize = AppType.Body),
                     cursorBrush = SolidColor(AppColors.Accent),
@@ -276,28 +274,60 @@ private fun SettingsSearchPill(
                     keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                     decorationBox = { field ->
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterStart) {
-                            if (query.isEmpty()) SearchHint(hint)
+                            if (query.isEmpty()) SearchHintText(hint)
                             field()
                         }
                     }
                 )
-                IconButton(onClick = if (query.isEmpty()) onDismiss else ({ onQueryChange("") })) {
-                    Icon(
+                val actionLabel = stringResource(if (query.isEmpty()) R.string.close else R.string.clear)
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .lumiRowClickable(onClick = if (query.isEmpty()) onDismiss else ({ onQueryChange("") })),
+                    contentAlignment = Alignment.Center
+                ) {
+                    ControlIcon(
                         AppIcons.X,
-                        contentDescription = stringResource(if (query.isEmpty()) R.string.close else R.string.clear),
+                        contentDescription = actionLabel,
+                        modifier = Modifier.size(20.dp),
                         tint = AppColors.TextSecondary
                     )
                 }
             } else {
-                SearchHint(hint)
+                SearchHintText(hint)
             }
         }
     }
 }
 
 @Composable
-private fun SearchHint(hint: String) {
-    Text(hint, color = AppColors.TextSecondary, fontSize = AppType.Body, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun SearchHintText(hint: String) {
+    Text(
+        hint,
+        color = AppColors.TextSecondary,
+        fontSize = AppType.Body,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis
+    )
+}
+
+@Composable
+private fun SearchSectionTitle(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                start = SettingsPageMargin + SettingsRowHorizontalPadding,
+                end = SettingsPageMargin + SettingsRowHorizontalPadding,
+                top = AppSpace.sm,
+                bottom = AppSpace.xs
+            ),
+        fontSize = AppType.Footnote,
+        fontWeight = FontWeight.Medium,
+        color = AppColors.TextSecondary
+    )
 }
 
 @Composable
@@ -306,8 +336,8 @@ private fun SettingsSearchResults(
     index: List<IndexedSetting>,
     recentIds: List<String>,
     listState: LazyListState,
-    modifier: Modifier,
-    onOpen: (IndexedSetting) -> Unit
+    onOpen: (IndexedSetting) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val matches = remember(index, query) { findSettings(index, query) }
     val recent = remember(index, recentIds) {
@@ -324,19 +354,19 @@ private fun SettingsSearchResults(
         modifier = modifier.testTag("settings-search-results"),
         state = listState,
         contentPadding = PaddingValues(bottom = AppSpace.lg),
-        verticalArrangement = Arrangement.spacedBy(AppSpace.sm)
+        verticalArrangement = Arrangement.spacedBy(AppSpace.xs)
     ) {
         if (query.isBlank()) {
             if (suggestions.isNotEmpty()) {
-                item("suggestions-title") { GroupedSectionTitle(stringResource(R.string.settings_search_suggestions)) }
+                item("suggestions-title") { SearchSectionTitle(stringResource(R.string.settings_search_suggestions)) }
                 item("suggestions") { SettingsSearchGroup(suggestions, onOpen) }
             }
             if (recent.isNotEmpty()) {
-                item("recents-title") { GroupedSectionTitle(stringResource(R.string.settings_search_recents)) }
+                item("recents-title") { SearchSectionTitle(stringResource(R.string.settings_search_recents)) }
                 item("recents") { SettingsSearchGroup(recent, onOpen) }
             }
         } else if (matches.isEmpty()) {
-            item("no-results") { GroupedSectionTitle(stringResource(R.string.search_no_results)) }
+            item("no-results") { SearchSectionTitle(stringResource(R.string.search_no_results)) }
         } else {
             item("matches") {
                 SettingsSearchGroup(matches, onOpen)
@@ -347,28 +377,17 @@ private fun SettingsSearchResults(
 
 @Composable
 private fun SettingsSearchGroup(settings: List<IndexedSetting>, onOpen: (IndexedSetting) -> Unit) {
-    GroupedCard {
+    DetailCard {
         settings.forEachIndexed { position, item ->
-            if (position > 0) GroupedRowDivider(startInset = AppSpace.md + SettingsIconTileGap + SettingsIconTileSize)
-            SettingsSearchResult(item, onOpen)
-        }
-    }
-}
-
-@Composable
-private fun SettingsSearchResult(item: IndexedSetting, onOpen: (IndexedSetting) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { onOpen(item) }
-            .padding(horizontal = AppSpace.md, vertical = AppSpace.sm),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        SettingsIconTile(item.entry.icon, item.entry.color)
-        Spacer(Modifier.width(SettingsIconTileGap))
-        Column {
-            Text(item.title, color = AppColors.TextPrimary, fontSize = AppType.Body, fontWeight = FontWeight.Medium)
-            if (item.path.isNotEmpty()) {
-                Text(item.path, color = AppColors.TextSecondary, fontSize = AppType.Caption)
-            }
+            if (position > 0) SettingsDivider(inset = SettingsDividerInset.Tile)
+            SettingsRow(
+                title = item.title,
+                subtitle = item.path.takeIf { it.isNotEmpty() },
+                icon = item.entry.icon,
+                iconTileColor = item.entry.color,
+                showChevron = false,
+                onClick = { onOpen(item) }
+            )
         }
     }
 }

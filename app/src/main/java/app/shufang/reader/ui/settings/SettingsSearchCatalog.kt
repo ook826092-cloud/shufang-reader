@@ -200,13 +200,13 @@ internal fun settingsSearchCatalog(
     about.row(R.string.privacy_policy, "yin si zheng ce")
     about.row(R.string.terms_of_service, "fu wu tiao kuan")
     about.row(R.string.open_source_licenses, "kai yuan xu ke")
-    entry(R.string.category_sponsor, Icon.Sponsor, Tile.Pink, "zan zhu") {
+    entry(R.string.category_sponsor, Icon.Sponsor, Tile.Gray, "zan zhu") {
         context.startActivity(Intent(context, SponsorActivity::class.java))
     }
-    entry(R.string.category_feedback, Icon.Feedback, Tile.Red, "fan kui") {
+    entry(R.string.category_feedback, Icon.Feedback, Tile.Gray, "fan kui") {
         context.startActivity(Intent(context, FeedbackActivity::class.java))
     }
-    entry(R.string.log_center_title, Icon.Feedback, Tile.Red, "shuang ri zhi zhen duan zhong xin | ri zhi") {
+    entry(R.string.log_center_title, AppIcons.Pulse, Tile.Gray, "shuang ri zhi zhen duan zhong xin | ri zhi") {
         context.startActivity(Intent(context, LogCenterActivity::class.java))
     }
 }
