@@ -56,7 +56,7 @@ import app.shufang.reader.data.remote.RemoteBookFiles
 import app.shufang.reader.data.remote.RemoteDownloadState
 import app.shufang.reader.data.remote.RemoteFormat
 import app.shufang.reader.data.remote.RemoteSourceType
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
@@ -342,7 +342,7 @@ private fun InfoCard(rows: List<Pair<String, String>>) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .lumiCardSurface(shape = shape)
+            .shufangCardSurface(shape = shape)
             .padding(horizontal = AppSpace.md, vertical = AppSpace.sm)
     ) {
         rows.forEach { (label, value) ->
@@ -376,7 +376,7 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .lumiCardSurface(shape = shape)
+            .shufangCardSurface(shape = shape)
             .padding(AppSpace.md)
     ) {
         Text(title, color = AppColors.TextPrimary, fontSize = AppType.Body, fontWeight = FontWeight.SemiBold)
@@ -392,7 +392,7 @@ private fun FormatChip(label: String, selected: Boolean, onClick: () -> Unit) {
         modifier = Modifier
             .heightIn(min = 36.dp)
             .clip(shape)
-            // Plain fill: lumiCardSurface swaps colour for the scene glass, which would hide the selection.
+            // Plain fill: shufangCardSurface swaps colour for the scene glass, which would hide the selection.
             .background(if (selected) AppColors.Accent else AppColors.BgGray, shape)
             .border(BorderStroke(1.dp, if (selected) AppColors.Accent else AppColors.Divider), shape)
             .clickable(role = Role.RadioButton, onClick = onClick)

@@ -72,7 +72,7 @@ import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.components.LiquidGlassIconButton
 import app.shufang.reader.ui.components.LiquidGlassSegmentedControl
 import app.shufang.reader.ui.components.LiquidGlassSwitch
-import app.shufang.reader.ui.components.LumiTextField
+import app.shufang.reader.ui.components.ShufangTextField
 import app.shufang.reader.ui.components.appSheetMaxHeight
 import app.shufang.reader.ui.components.appSheetPadding
 import app.shufang.reader.ui.icons.AppIcons
@@ -604,7 +604,7 @@ internal fun ReplacementRuleFields(
             modifier = Modifier.padding(horizontal = 4.dp)
         )
     }
-    LumiTextField(
+    ShufangTextField(
         draft.find, { onChange(draft.copy(find = it)) }, Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.replacement_find)) },
         supportingText = if (error == ReplacementError.INVALID_REGEX) {
@@ -617,7 +617,7 @@ internal fun ReplacementRuleFields(
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, capitalization = KeyboardCapitalization.None),
         enabled = enabled
     )
-    LumiTextField(
+    ShufangTextField(
         draft.replacement, { onChange(draft.copy(replacement = it)) }, Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.replacement_value)) },
         placeholder = { Text(stringResource(R.string.replacement_value_placeholder)) },
@@ -644,7 +644,7 @@ internal fun ReplacementRuleFields(
 
     preview?.invoke()
 
-    LumiTextField(
+    ShufangTextField(
         draft.name, { onChange(draft.copy(name = it)) }, Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.replacement_name)) },
         singleLine = true, enabled = enabled

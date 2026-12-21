@@ -223,21 +223,6 @@ class BookReaderHandoffTest {
         advanceUntilIdle()
     }
 
-    @Test fun `cover flow return geometry stops changing once reverse motion starts`() = runTest {
-        val state = transition()
-        state.startOpen(book, null, source, 8f, BookReaderPresentation.CoverFlow)
-        state.markReaderReady()
-        advanceUntilIdle()
-        state.startClose()
-        val restored = source.translate(androidx.compose.ui.geometry.Offset(40f, 70f))
-        state.updateCoverFlowReturnSource(book.id, restored)
-        advanceTimeBy(BookReaderMotion.CONTENT_EXIT_MS.toLong() + 32L)
-        state.updateCoverFlowReturnSource(book.id, source)
-        assertEquals(restored, state.sourceBounds)
-        advanceUntilIdle()
-        assertEquals(BookReaderTransitionPhase.Library, state.phase)
-    }
-
     private class StoredPage : androidx.compose.ui.graphics.ImageBitmap {
         override val width = 108
         override val height = 240
@@ -331,19 +316,5 @@ class BookReaderHandoffTest {
         state.startOpen(book, null, source, 8f)
         assertNull(state.transitionPage)
         advanceUntilIdle()
-    }
-
-    @Test fun `cover flow uses the stored page from the start of its motion`() = runTest {
-        val state = transition()
-        val page = StoredPage()
-        state.startOpen(book, null, source, 8f, BookReaderPresentation.CoverFlow, openingSnapshot = page)
-        state.markReaderReady()
-        advanceTimeBy(400)
-        assertSame(page, state.transitionPage)
-        assertEquals(BookReaderTransitionPhase.ReaderLoading, state.phase)
-        assertEquals(1f, state.overlayAlpha, 0f)
-        advanceUntilIdle()
-        assertEquals(BookReaderTransitionPhase.Reader, state.phase)
-        assertNull(state.openingSnapshot)
     }
 }

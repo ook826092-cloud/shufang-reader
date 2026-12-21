@@ -61,7 +61,7 @@ html {
   --sf-rail-tick-strong: rgba(60, 60, 67, .38);
   --sf-glass: rgba(255, 255, 255, .80);
   --sf-glass-border: rgba(11, 11, 13, .08);
-  --sf-hint-bg: rgba(255, 255, 255, .94);
+  --sf-hint-bg: #FFFFFF;
   --sf-mark-bg: rgba(0, 122, 255, .16);
   --sf-bubble-bg: rgba(255, 255, 255, .96);
   --sf-bubble-shadow: 0 8px 24px rgba(11, 11, 20, .10), 0 1px 3px rgba(11, 11, 20, .06);
@@ -140,7 +140,7 @@ html[data-theme="oled"] {
   --sf-rail-tick-strong: rgba(235, 235, 245, .42);
   --sf-glass: rgba(0, 0, 0, .62);
   --sf-glass-border: rgba(235, 235, 245, .14);
-  --sf-hint-bg: rgba(0, 0, 0, .94);
+  --sf-hint-bg: #000000;
   --sf-mark-bg: rgba(10, 132, 255, .28);
   --sf-bubble-bg: rgba(28, 28, 30, .96);
   --sf-bubble-shadow: 0 8px 24px rgba(0, 0, 0, .55), 0 1px 3px rgba(0, 0, 0, .4);
@@ -306,6 +306,13 @@ img, svg { max-width: 100%; }
   text-justify: inter-ideograph;
   overflow-wrap: anywhere;
   hanging-punctuation: allow-end;
+}
+/* 含链接或行内公式的段落取消两端对齐，避免字间被强行拉宽。 */
+.sf-flow p:has(a),
+.sf-flow p:has(.sf-math-inline),
+.sf-flow p:has(.katex) {
+  text-align: left;
+  text-justify: auto;
 }
 .sf-flow ul, .sf-flow ol {
   margin: .55em 0 1.15em;
@@ -854,7 +861,7 @@ img.sf-img-pending { display: none; }
   border-radius: 999px;
   background: var(--sf-hint-bg);
   border: .5px solid var(--sf-hairline);
-  box-shadow: 0 1px 4px rgba(11, 11, 20, .05);
+  box-shadow: 0 1px 4px rgba(11, 11, 20, .06);
   color: var(--sf-muted);
   font-family: var(--sf-font-sans);
   font-size: 10.5px;

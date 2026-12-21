@@ -2,14 +2,14 @@ package app.shufang.reader.ui.settings
 
 import app.shufang.reader.BuildConfig
 import app.shufang.reader.ui.components.LumiMorphText
-import app.shufang.reader.ui.components.LumiNavigationRow
+import app.shufang.reader.ui.components.ShufangNavigationRow
 import app.shufang.reader.ui.icons.ControlIcon
 
 import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.components.AppDialogAction
 import app.shufang.reader.ui.components.AppDialogActionRole
 
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.components.liquidGlassMenuAnchor
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.domain.model.LongPressSelectionRange
@@ -157,9 +157,9 @@ import app.shufang.reader.tts.ExternalTtsConfig
 import app.shufang.reader.tts.FloatingSubtitleSettings
 import app.shufang.reader.tts.FloatingSubtitleStyle
 import app.shufang.reader.tts.TtsProviderSelection
-import app.shufang.reader.ui.brand.LumiCodename
+import app.shufang.reader.ui.brand.ShufangCodename
 import app.shufang.reader.ui.components.LiquidGlassSwitch
-import app.shufang.reader.ui.components.LumiSegmentedControl
+import app.shufang.reader.ui.components.ShufangSegmentedControl
 import app.shufang.reader.ui.components.LiquidGlassAlertDialog
 import app.shufang.reader.ui.components.LiquidGlassDialogHost
 import app.shufang.reader.ui.components.LiquidGlassDialog
@@ -608,25 +608,6 @@ fun ReadingSettingsDetail(viewModel: SettingsViewModel) {
 }
 
 @Composable
-private fun ReadingSettingsBasicDetail(viewModel: SettingsViewModel) {
-    val uiState by viewModel.uiState.collectAsState()
-
-    DetailCard {
-        SettingsSliderItem(label = stringResource(R.string.label_font_size), value = uiState.fontSize, range = ReaderThemeSettings.FONT_SIZE_RANGE, valueText = "${uiState.fontSize.toInt()} sp", step = 1f) { viewModel.saveFontSize(it) }
-        SettingsDivider()
-        SettingsSliderItem(label = stringResource(R.string.label_line_height), value = uiState.lineHeight, range = ReaderThemeSettings.LINE_HEIGHT_RANGE, valueText = String.format("%.1fx", uiState.lineHeight)) { viewModel.saveLineHeight(it) }
-        SettingsDivider()
-        SettingsSliderItem(label = stringResource(R.string.label_letter_spacing), value = uiState.letterSpacing, range = ReaderThemeSettings.LETTER_SPACING_RANGE, valueText = String.format("%.1f sp", uiState.letterSpacing), step = 0.5f) { viewModel.saveLetterSpacing(it) }
-        SettingsDivider()
-        FontTypeRow(uiState.fontType) { viewModel.saveFontType(it) }
-        SettingsDivider()
-        SettingsSliderItem(label = stringResource(R.string.label_margin_horiz), value = uiState.marginHoriz, range = 0f..80f, valueText = "${uiState.marginHoriz.toInt()} dp", step = 1f) { viewModel.saveMarginHoriz(it) }
-        SettingsDivider()
-        SettingsSliderItem(label = stringResource(R.string.label_margin_vert), value = uiState.marginVert, range = 0f..120f, valueText = "${uiState.marginVert.toInt()} dp", step = 1f) { viewModel.saveMarginVert(it) }
-    }
-}
-
-@Composable
 fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     val settings = uiState.floatingSubtitleSettings
@@ -699,7 +680,7 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
                 if (enabled && !hasOverlayPermission) showPermissionDialog = true
             }
         )
-        app.shufang.reader.ui.components.LumiReveal(!hasOverlayPermission) {
+        app.shufang.reader.ui.components.ShufangReveal(!hasOverlayPermission) {
             SettingsDivider()
             Row(
                 modifier = Modifier.fillMaxWidth().clickable { openOverlayPermissionSettings() }.padding(AppSpace.md),
@@ -737,7 +718,7 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
                     style = if (enabled) FloatingSubtitleStyle.LYRICS else FloatingSubtitleStyle.BAR))
             }
         )
-        app.shufang.reader.ui.components.LumiReveal(lyricsStyle) {
+        app.shufang.reader.ui.components.ShufangReveal(lyricsStyle) {
             SettingsDivider()
             SettingsSwitchRow(
                 label = stringResource(R.string.floating_subtitle_show_next_line),
@@ -910,7 +891,7 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
             },
             onDragChange = { viewModel.previewFloatingSubtitleSettings(settings.copy(widthDp = it)) }
         ) { viewModel.saveFloatingSubtitleSettings(settings.copy(widthDp = it)) }
-        app.shufang.reader.ui.components.LumiReveal(!lyricsStyle) {
+        app.shufang.reader.ui.components.ShufangReveal(!lyricsStyle) {
         Column {
         SettingsDivider()
         SettingsSliderItem(
@@ -1035,7 +1016,7 @@ private fun FloatingSubtitleValueInputDialog(
                     fontSize = AppType.Caption,
                     color = AppColors.TextSecondary
                 )
-                app.shufang.reader.ui.components.LumiTextField(
+                app.shufang.reader.ui.components.ShufangTextField(
                     value = input,
                     onValueChange = { candidate ->
                         if (candidate.count { it == '.' } <= 1 && candidate.all { it.isDigit() || it == '.' }) {
@@ -1247,7 +1228,7 @@ internal fun TtsProviderOptionRow(
     supportingText: String? = null
 ) {
     // Dialog choice list: iOS checkmark selection instead of a Material radio button.
-    app.shufang.reader.ui.components.LumiCheckRow(
+    app.shufang.reader.ui.components.ShufangCheckRow(
         title = title,
         selected = selected,
         onClick = onClick,
@@ -1392,7 +1373,7 @@ internal fun ThemeColorDialog(
                 }
             )
             Spacer(Modifier.height(AppSpace.sm))
-            app.shufang.reader.ui.components.LumiTextField(
+            app.shufang.reader.ui.components.ShufangTextField(
                 value = hexInput,
                 onValueChange = { value ->
                     hexInput = value.take(7)
@@ -1484,15 +1465,6 @@ fun ReadingGoalDetail(viewModel: SettingsViewModel) {
 }
 
 // ─── 存储管理 ────────────────────────────────────────────────
-
-/** 存储分段颜色（圆环与图例共用；顺序：应用/缓存/TTS/电子书/封面） */
-private val SegmentColors = listOf(
-    Color(0xFF4A90D9),  // 应用本体 - 蓝
-    Color(0xFF9B9B9B),  // 缓存文件 - 灰
-    Color(0xFFAF52DE),  // 第三方 TTS 缓存 - 紫
-    Color(0xFF007AFF),  // 电子书文件 - Apple 蓝
-    Color(0xFF5856D6),  // 封面图片 - 靛蓝
-)
 
 /** 墨水屏下的分段灰阶（保持图例各段可区分） */
 private val EInkSegmentGrays = listOf(
@@ -1683,7 +1655,7 @@ fun StorageBooksDetail(viewModel: SettingsViewModel) {
 
     Column(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.page)) {
         if (info.isCalculating && info.bookDetails.isEmpty()) {
-            app.shufang.reader.ui.components.LumiLoading(caption = stringResource(R.string.calculating))
+            app.shufang.reader.ui.components.ShufangLoading(caption = stringResource(R.string.calculating))
         } else if (info.bookDetails.isEmpty()) {
             app.shufang.reader.ui.components.EmptyState(
                 message = stringResource(R.string.storage_books_empty),
@@ -2073,7 +2045,7 @@ fun BackupRestoreDetail(viewModel: SettingsViewModel) {
         ActionRow(AppIcons.UploadSimple, stringResource(R.string.backup_data_action), searchLabel = R.string.backup_data_action) {
             val timestamp = java.text.SimpleDateFormat("yyyyMMdd_HHmmss", java.util.Locale.getDefault()).format(java.util.Date())
             runCatching {
-                backupLauncher.launch("lumi_backup_$timestamp.zip")
+                backupLauncher.launch("shufang_backup_$timestamp.zip")
             }.onFailure {
                 Toast.makeText(context, backupPickerFailureText, Toast.LENGTH_LONG).show()
             }
@@ -2083,7 +2055,7 @@ fun BackupRestoreDetail(viewModel: SettingsViewModel) {
         ActionRow(AppIcons.DownloadSimple, stringResource(R.string.restore_data_action), searchLabel = R.string.restore_data_action) {
             showRestoreConfirmation = true
         }
-        app.shufang.reader.ui.components.LumiReveal(uiState.backupStatus.isNotEmpty()) {
+        app.shufang.reader.ui.components.ShufangReveal(uiState.backupStatus.isNotEmpty()) {
             SettingsDivider()
             Row(Modifier.fillMaxWidth().padding(AppSpace.md), verticalAlignment = Alignment.CenterVertically) {
                 if (uiState.isProcessing) {
@@ -2266,7 +2238,7 @@ fun AboutDetail(viewModel: SettingsViewModel) {
 
     // ── 开源与日志信息卡片 ──
     DetailCard(horizontalPadding = sectionHorizontalPadding) {
-        LumiNavigationRow(
+        ShufangNavigationRow(
             title = stringResource(R.string.github_repository),
             subtitle = "github.com/ook826092-cloud/shufang-reader",
             onClick = { openUrl("https://github.com/ook826092-cloud/shufang-reader") }
@@ -2280,7 +2252,7 @@ fun AboutDetail(viewModel: SettingsViewModel) {
             context.startActivity(Intent(context, LogCenterActivity::class.java))
         }
         SettingsDivider()
-        LumiNavigationRow(
+        ShufangNavigationRow(
             title = stringResource(R.string.open_source_licenses),
             subtitle = stringResource(R.string.about_license_attribution),
             onClick = { context.startActivity(DetailActivity.createIntent(context, "licenses")) }
@@ -2439,7 +2411,7 @@ fun HighlightColorDetail(viewModel: SettingsViewModel) {
                 .fillMaxWidth()
                 .padding(horizontal = AppSpace.page)
                 .animateContentSize(animationSpec = tween(360))
-                .lumiCardSurface(shape = g2CardShape)
+                .shufangCardSurface(shape = g2CardShape)
         ) {
             Column(Modifier.padding(AppSpace.md)) {
                 Text(
@@ -2802,7 +2774,7 @@ private fun UpdateChannelSection(
             Text(stringResource(R.string.update_channel_title), fontSize = AppType.Body, color = AppColors.TextPrimary)
             // Keep the indicator on the saved channel while confirmation is pending.
             key(showPreviewWarning) {
-                LumiSegmentedControl(
+                ShufangSegmentedControl(
                     labels = options.map { it.second },
                     selectedIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0),
                     onSelect = { index ->
@@ -2865,7 +2837,7 @@ internal fun SettingsSwitchRow(
     checked: Boolean,
     searchLabel: Int? = null,
     onCheckedChange: ((Boolean) -> Unit)?
-) = app.shufang.reader.ui.components.LumiSwitchRow(
+) = app.shufang.reader.ui.components.ShufangSwitchRow(
     label, checked, onCheckedChange, modifier = Modifier.settingsSearchAnchor(searchLabel), subtitle = supportingText
 )
 
@@ -2878,7 +2850,7 @@ internal fun SettingsNavigationRow(
     value: String? = null,
     searchLabel: Int? = null,
     onClick: () -> Unit
-) = app.shufang.reader.ui.components.LumiNavigationRow(
+) = app.shufang.reader.ui.components.ShufangNavigationRow(
     label, onClick, modifier = Modifier.settingsSearchAnchor(searchLabel), subtitle = supportingText, value = value, icon = icon
 )
 
@@ -2940,7 +2912,7 @@ private fun FontTypeRow(selected: String, onSelect: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = AppSpace.md, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.font_label), fontSize = AppType.Body, color = AppColors.TextPrimary)
-        app.shufang.reader.ui.components.LumiSegmentedControl(
+        app.shufang.reader.ui.components.ShufangSegmentedControl(
             labels = options.map { it.second },
             selectedIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0),
             onSelect = { onSelect(options[it].first) }
@@ -3094,7 +3066,7 @@ private fun SettingsDropdownControl(
 @Composable
 internal fun ActionRow(icon: ImageVector? = null, label: String, labelColor: Color = AppColors.TextPrimary,
     external: Boolean = false, searchLabel: Int? = null, onClick: () -> Unit) =
-    app.shufang.reader.ui.components.LumiRow(label, modifier = Modifier.settingsSearchAnchor(searchLabel), icon = icon, titleColor = labelColor,
+    app.shufang.reader.ui.components.ShufangRow(label, modifier = Modifier.settingsSearchAnchor(searchLabel), icon = icon, titleColor = labelColor,
         showChevron = !external && labelColor != AppColors.Destructive, onClick = onClick)
 
 // ─── 语言设置 ────────────────────────────────────────────────
@@ -3113,7 +3085,7 @@ fun LanguageDetailScreen(viewModel: SettingsViewModel) {
     DetailCard {
         languageOptions.forEachIndexed { index, (key, displayName) ->
             val isSelected = key == uiState.appLanguage
-            app.shufang.reader.ui.components.LumiCheckRow(
+            app.shufang.reader.ui.components.ShufangCheckRow(
                 title = displayName,
                 selected = isSelected,
                 onClick = {

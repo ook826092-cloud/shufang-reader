@@ -78,7 +78,7 @@ class TtsEngine internal constructor(
         private const val SYNTHESIS_STALL_TIMEOUT_MS = 10_000L
         private const val MAX_PREFETCH_BYTES = 8 * 1024 * 1024
         // Keep several sentences inside the engine's own queue so it can synthesize ahead.
-        // With a single successor, every sentence boundary waited for Lumi to wake up and
+        // With a single successor, every sentence boundary waited for Shufang to wake up and
         // submit the next one; slow background scheduling or online voices left audible gaps.
         private const val NATIVE_QUEUE_DEPTH = 3
     }
@@ -457,8 +457,8 @@ class TtsEngine internal constructor(
                 selectSupportedLocale(tts, locale)?.let { selectedLocale = it }
             }
         }
-        val task = Synthesis("lumi-synthesis-${++synthesisSequence}", text,
-            File.createTempFile("lumi-tts-", ".wav", appContext.cacheDir))
+        val task = Synthesis("shufang-synthesis-${++synthesisSequence}", text,
+            File.createTempFile("shufang-tts-", ".wav", appContext.cacheDir))
         synthesisTasks[task.id] = task
         val result = runCatching { tts.synthesizeToFile(text, Bundle(), task.file, task.id) }
         if (result.getOrNull() != TextToSpeech.SUCCESS) {
@@ -754,7 +754,7 @@ class TtsEngine internal constructor(
             }
         )
         if (!localAudioPlayer.begin(task.sampleRate, task.encoding, task.channels)) {
-            throw IOException("Unable to initialize Lumi AudioTrack")
+            throw IOException("Unable to initialize Shufang AudioTrack")
         }
         task.playbackStarted = true
         if (activePaused) localAudioPlayer.pause()

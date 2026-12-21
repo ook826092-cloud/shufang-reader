@@ -5,7 +5,7 @@ import org.json.JSONObject
 import org.json.JSONTokener
 
 /**
- * File format for sharing purification rules. Lumi files wrap the rules with a type tag; plain
+ * File format for sharing purification rules. Shufang files wrap the rules with a type tag; plain
  * arrays are also read, including common third-party keys (`pattern`, `isRegex`).
  */
 internal object ReplacementRuleTransfer {

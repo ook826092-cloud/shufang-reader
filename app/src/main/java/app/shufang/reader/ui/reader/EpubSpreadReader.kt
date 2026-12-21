@@ -132,7 +132,7 @@ internal class EpubSpreadTurnHost(
             val window = rootView
             old.forEach { view ->
                 view.beginRelease()
-                if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) WebViewCompat.removeWebMessageListener(view, "lumiNative")
+                if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) WebViewCompat.removeWebMessageListener(view, "shufangNative")
                 removeView(view)
             }
             if (old.isNotEmpty()) afterDetachedFrame(window) { old.forEach(EpubContentWebView::destroy) }
@@ -810,7 +810,7 @@ internal class EpubSpreadTurnHost(
             if (!leaf.configured && leaf.documentReady && leaf.view === view) view.post { configure(leaf) }
         }
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
-            WebViewCompat.addWebMessageListener(view, "lumiNative", setOf("https://${BookRenderSession.ASSET_DOMAIN}"),
+            WebViewCompat.addWebMessageListener(view, "shufangNative", setOf("https://${BookRenderSession.ASSET_DOMAIN}"),
                 object : WebViewCompat.WebMessageListener {
                     override fun onPostMessage(sourceView: WebView, message: WebMessageCompat, sourceOrigin: Uri,
                         isMainFrame: Boolean, replyProxy: JavaScriptReplyProxy) {
@@ -937,11 +937,11 @@ internal class EpubSpreadTurnHost(
                     is EpubNavigationDestination.Page -> "goToProgression(${destination.chapterFraction?.coerceIn(0f, 1f) ?: 0f})"
                     else -> return
                 }
-                leaf.view.evaluateJavascript("(function(){if(!window.LumiReader)return false;var found=window.LumiReader.$command;return found!==false;})()") {
+                leaf.view.evaluateJavascript("(function(){if(!window.ShufangReader)return false;var found=window.ShufangReader.$command;return found!==false;})()") {
                     if (leaf.request === request) {
                         leaf.semanticInFlight = false
                         if (it == "false") failLeaf(leaf, EpubInitialLoadFailureReason.SCRIPT_EXECUTION_ERROR)
-                        else leaf.view.evaluateJavascript("window.LumiReader&&window.LumiReader.reportLayoutStatus();", null)
+                        else leaf.view.evaluateJavascript("window.ShufangReader&&window.ShufangReader.reportLayoutStatus();", null)
                     }
                 }
                 return
@@ -1282,7 +1282,7 @@ internal class EpubSpreadTurnHost(
                 MotionEvent.ACTION_UP -> {
                     outsideFootnoteOwner = null
                     if (owner.footnotePopoverVisible) {
-                        owner.evaluateJavascript("if (window.LumiReader) window.LumiReader.dismissFootnote();", null)
+                        owner.evaluateJavascript("if (window.ShufangReader) window.ShufangReader.dismissFootnote();", null)
                     }
                 }
                 MotionEvent.ACTION_CANCEL -> outsideFootnoteOwner = null
@@ -1670,7 +1670,7 @@ internal class EpubSpreadTurnHost(
         abortAnimation()
         views.forEach { view ->
             view.beginRelease()
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) WebViewCompat.removeWebMessageListener(view, "lumiNative")
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) WebViewCompat.removeWebMessageListener(view, "shufangNative")
             (view.parent as? android.view.ViewGroup)?.removeView(view)
         }
         listOf(previous, current, next).forEach(::clearSlot)

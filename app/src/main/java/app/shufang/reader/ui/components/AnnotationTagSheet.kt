@@ -226,7 +226,7 @@ fun AnnotationTagSheet(
                                     .animateItem(fadeInSpec = if (motionEnabled) VisualMotion.tween(180) else snap(),
                                         placementSpec = if (motionEnabled) VisualMotion.tween(220) else snap(),
                                         fadeOutSpec = if (motionEnabled) VisualMotion.tween(140) else snap())
-                                    .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).padding(16.dp)) {
+                                    .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).padding(16.dp)) {
                                     Text(stringResource(R.string.annotation_tag_global_hint),
                                         color = AppColors.TextSecondary, fontSize = AppType.BodySmall)
                                     if (currentPage.renameKey != null) {
@@ -244,7 +244,7 @@ fun AnnotationTagSheet(
                                         placementSpec = if (motionEnabled) VisualMotion.tween(220) else snap(),
                                         fadeOutSpec = if (motionEnabled) VisualMotion.tween(140) else snap())
                                     .clip(AppRoundedCornerShape(AppRadius.lg))
-                                    .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).clickable {
+                                    .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).clickable {
                                     groupId = id; groupOpen = true; newName = ""
                                 }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Icon(AppIcons.Folder, null, tint = AppColors.TextSecondary, modifier = Modifier.size(22.dp))
@@ -409,7 +409,7 @@ private fun AnnotationTagChoice(
         if (onDelete != null) add(deleteLabel)
     }, extraWidth = 66.dp)
     Row(modifier.fillMaxWidth().heightIn(min = 64.dp).clip(AppRoundedCornerShape(AppRadius.lg))
-        .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically,
+        .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.weight(1f).heightIn(min = 56.dp).clip(AppRoundedCornerShape(12.dp))
             .then(if (managementOnly) Modifier else Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChecked))

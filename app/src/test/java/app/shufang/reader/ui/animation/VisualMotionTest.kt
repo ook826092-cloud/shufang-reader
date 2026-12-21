@@ -41,10 +41,10 @@ class VisualMotionTest {
     @Test
     fun `shared springs are rebuilt at the selected visual speed`() {
         VisualMotion.setPreference(MotionPreference.STANDARD)
-        assertEquals(380f, LumiMotion.GestureSpring.stiffness, 0.001f)
+        assertEquals(380f, ShufangMotion.GestureSpring.stiffness, 0.001f)
 
         VisualMotion.setPreference(MotionPreference.FAST)
-        assertEquals(855f, LumiMotion.GestureSpring.stiffness, 0.001f)
+        assertEquals(855f, ShufangMotion.GestureSpring.stiffness, 0.001f)
         assertEquals(120L, VisualMotion.delayMillis(180L))
     }
 }

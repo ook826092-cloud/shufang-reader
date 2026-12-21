@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="excerpt_title">摘录</string>
-    <string name="excerpt_style">换样式</string>
     <string name="excerpt_save">保存图片</string>
     <string name="excerpt_share">分享摘录</string>
     <string name="excerpt_saved">已保存图片</string>

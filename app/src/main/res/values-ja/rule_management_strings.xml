@@ -4,10 +4,6 @@
     <string name="rules_replacement">置換ルール</string>
     <string name="rules_toc">目次ルール</string>
     <string name="rules_highlight">ハイライトルール</string>
-    <string name="rules_tab_replacement">置換</string>
-    <string name="rules_tab_toc">目次</string>
-    <string name="rules_tab_highlight">ハイライト</string>
-    <string name="rules_sheet_title">読書ルール</string>
     <string name="rules_manage">管理</string>
     <string name="rules_select">選択</string>
     <string name="rules_select_all">すべて選択</string>
@@ -25,7 +21,6 @@
     <string name="rules_export_done">エクスポートしました</string>
     <string name="rules_export_failed">エクスポートに失敗しました</string>
     <string name="rules_replacement_import_result">%1$d 件をインポート、重複 %2$d 件をスキップ</string>
-    <string name="rules_replacement_desc">本文の文字を置換・削除します。ルールはすべての本で共有されます</string>
     <string name="rules_toc_desc">TXT 本の章検出ルール</string>
     <string name="rules_highlight_desc">一致するテキストに色や下線などのスタイルを付けます</string>
     <string name="rules_toc_custom_group">カスタムルール</string>
@@ -33,7 +28,6 @@
     <string name="rules_highlight_export_zip">すべてエクスポート (ZIP)</string>
     <string name="rules_toc_new_custom">カスタムルールを作成</string>
     <string name="rules_toc_help">ルールの説明</string>
-    <string name="rules_toc_txt_only">TXT 本でのみ使用できます</string>
     <string name="rules_item_actions">「%1$s」の操作</string>
     <string name="rules_delete_one_message">「%1$s」を削除しますか？</string>
     <string name="rules_change_failed">ルールの変更を保存できませんでした。もう一度お試しください。</string>

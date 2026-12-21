@@ -52,7 +52,7 @@ object WidgetDiagnostics {
     fun openIntent(intent: Intent?, stage: String) {
         runCatching {
             val uri = intent?.data ?: return
-            if (uri.scheme != "lumibooks" || uri.host != "widget") return
+            if (uri.scheme != "shufang" || uri.host != "widget") return
             val kind = uri.pathSegments.firstOrNull().let {
                 when (it) { "desktop-reading", "read", "bookshelf", "notes" -> it; else -> "unknown" }
             }

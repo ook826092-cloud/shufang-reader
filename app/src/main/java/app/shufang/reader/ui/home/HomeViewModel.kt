@@ -24,7 +24,6 @@ import app.shufang.reader.ui.bookshelf.BookshelfSelection
 import app.shufang.reader.ui.bookshelf.PreparedBookshelf
 import app.shufang.reader.ui.bookshelf.prepare
 import app.shufang.reader.ui.bookshelf.savedBookshelfSelection
-import app.shufang.reader.ui.bookshelf.spine.SpineArrangement
 import app.shufang.reader.ui.reader.resolveOpeningPaperColor
 import app.shufang.reader.data.sync.BookDownloadState
 import app.shufang.reader.domain.model.Book
@@ -148,11 +147,6 @@ data class HomeUiState(
     val isSearchActive: Boolean = false,
     val sortBy: SortBy = SortBy.DATE_ADDED,
     val bookshelfCustomOrder: List<String>? = null,
-    val spineRowsByScene: Map<String, Map<String, Int>> = emptyMap(),
-    /** Per spine scene: items stacked on the flat book before them. */
-    val spineStackedByScene: Map<String, Set<String>> = emptyMap(),
-    /** Spine placement chosen per book ("upright", "leaning", "flat"); absent means automatic. */
-    val spinePoses: Map<String, String> = emptyMap(),
     /** Bookshelf filter and folder last used, restored once when the bookshelf opens. */
     val bookshelfLastFilter: String = "all",
     val bookshelfLastFolderId: String? = null,
@@ -164,7 +158,6 @@ data class HomeUiState(
     val bookshelfLayoutMode: Int = 2,
     val bookshelfLayoutModeLoaded: Boolean = false,
     val bookshelfSortLoaded: Boolean = false,
-    val spineSharpCovers: Boolean = false,
     val importBooksLayoutMode: Int = 2,
     val importMessage: String? = null,
     /** [importMessage] is an archive confirmation; the banner adds where to find the book. */
@@ -382,7 +375,7 @@ class HomeViewModel @Inject constructor(
             PreparedBookshelf(
                 BookshelfSelection(input.folderId, input.filter),
                 hiddenBooks,
-                tracePerformance("Lumi.library.shelf_listing") { input.prepare() }
+                tracePerformance("Shufang.library.shelf_listing") { input.prepare() }
             )
         }
         .flowOn(Dispatchers.Default)
@@ -512,7 +505,7 @@ class HomeViewModel @Inject constructor(
                 bookRepository.getAllBooks().collectLatest { books ->
                     val sortState = _uiState.value
                     val library = withContext(Dispatchers.Default) {
-                        tracePerformance("Lumi.library.first_visible_books") {
+                        tracePerformance("Shufang.library.first_visible_books") {
                             val ordered = sortBooksForLibrary(books, sortState.sortBy, sortState.bookshelfCustomOrder.orEmpty())
                             val (hiddenBooks, visibleBooks) = ordered.partition { it.isHidden }
                             val (archivedBooks, sortedBooks) = visibleBooks.partition { it.isArchived }
@@ -546,7 +539,7 @@ class HomeViewModel @Inject constructor(
                     )
                     libraryMaintenanceReady.first { it }
                     val missingCovers = withContext(Dispatchers.IO) {
-                        tracePerformance("Lumi.library.cover_validation") {
+                        tracePerformance("Shufang.library.cover_validation") {
                             books.filter { book ->
                                 if (!book.format.supportsEpubFeatures || book.isMissing ||
                                     FileUtils.isCustomCover(book.coverPath)) return@filter false
@@ -742,16 +735,6 @@ class HomeViewModel @Inject constructor(
             )
         }
         viewModelScope.launch {
-            dataStoreManager.spineItemPoses.collectLatest { poses ->
-                _uiState.value = _uiState.value.copy(spinePoses = poses)
-            }
-        }
-        viewModelScope.launch {
-            dataStoreManager.spineSharpCovers.collectLatest { sharp ->
-                _uiState.value = _uiState.value.copy(spineSharpCovers = sharp)
-            }
-        }
-        viewModelScope.launch {
             dataStoreManager.bookshelfLayoutMode.collectLatest { mode ->
                 _uiState.value = _uiState.value.copy(
                     bookshelfLayoutMode = mode,
@@ -767,18 +750,6 @@ class HomeViewModel @Inject constructor(
 
     fun saveBookshelfFolder(folderId: String?) {
         viewModelScope.launch { dataStoreManager.saveBookshelfFolder(folderId) }
-    }
-
-    /** [pose] is "upright", "leaning" or "flat"; null returns the book to its automatic pose. */
-    fun setSpinePose(itemId: String, pose: String?) {
-        val poses = _uiState.value.spinePoses
-        _uiState.value = _uiState.value.copy(spinePoses = if (pose == null) poses - itemId else poses + (itemId to pose))
-        viewModelScope.launch { dataStoreManager.saveSpineItemPose(itemId, pose) }
-    }
-
-    fun setSpineSharpCovers(sharp: Boolean) {
-        _uiState.value = _uiState.value.copy(spineSharpCovers = sharp)
-        viewModelScope.launch { dataStoreManager.saveSpineSharpCovers(sharp) }
     }
 
     fun setBookshelfLayoutMode(mode: Int) {
@@ -871,12 +842,10 @@ class HomeViewModel @Inject constructor(
 
     private fun loadBookshelfSortMode() {
         viewModelScope.launch {
-            dataStoreManager.bookshelfSort.collectLatest { (stored, order, rowsByScene, stackedByScene) ->
+            dataStoreManager.bookshelfSort.collectLatest { (stored, order) ->
                 val sort = runCatching { SortBy.valueOf(stored) }.getOrDefault(SortBy.DATE_ADDED)
                 val state = _uiState.value
-                if (sort == state.sortBy && order == state.bookshelfCustomOrder &&
-                    rowsByScene == state.spineRowsByScene && stackedByScene == state.spineStackedByScene
-                ) {
+                if (sort == state.sortBy && order == state.bookshelfCustomOrder) {
                     if (!state.bookshelfSortLoaded) _uiState.value = state.copy(bookshelfSortLoaded = true)
                     return@collectLatest
                 }
@@ -884,8 +853,6 @@ class HomeViewModel @Inject constructor(
                     sortBy = sort,
                     bookshelfSortLoaded = true,
                     bookshelfCustomOrder = order,
-                    spineRowsByScene = rowsByScene,
-                    spineStackedByScene = stackedByScene,
                     books = sortBooksForLibrary(state.books, sort, order),
                     hiddenBooks = sortBooksForLibrary(state.hiddenBooks, sort, order),
                     archivedBooks = sortBooksForLibrary(state.archivedBooks, sort, order)
@@ -970,26 +937,10 @@ class HomeViewModel @Inject constructor(
         sortBooksForLibrary(books, sortBy, _uiState.value.bookshelfCustomOrder.orEmpty())
 
     fun reorderBooks(orderedIds: List<String>) {
-        val reordered = orderedIds.toHashSet()
-        val rows = _uiState.value.spineRowsByScene.mapValues { (_, starts) -> starts - reordered }
-        saveShelfOrder(orderedIds, rows.filterValues { it.isNotEmpty() })
+        saveShelfOrder(orderedIds)
     }
 
-    internal fun reorderSpines(scene: String, arrangement: SpineArrangement) {
-        val rows = _uiState.value.spineRowsByScene
-        val visibleRows = rows[scene].orEmpty() + arrangement.rowsByItem
-        val stacked = _uiState.value.spineStackedByScene
-        // Items of this scene not on screen keep their stacking; visible ones take the new set.
-        val sceneStacked = stacked[scene].orEmpty().filterNot { it in arrangement.order }.toSet() + arrangement.stacked
-        val newStacked = (stacked + (scene to sceneStacked)).filterValues { it.isNotEmpty() }
-        saveShelfOrder(arrangement.order, rows + (scene to visibleRows), newStacked)
-    }
-
-    private fun saveShelfOrder(
-        orderedIds: List<String>,
-        spineRowsByScene: Map<String, Map<String, Int>>,
-        spineStackedByScene: Map<String, Set<String>>? = null
-    ) {
+    private fun saveShelfOrder(orderedIds: List<String>) {
         if (orderedIds.isEmpty()) return
         val state = _uiState.value
         val base = if (state.sortBy == SortBy.CUSTOM) {
@@ -1001,8 +952,6 @@ class HomeViewModel @Inject constructor(
         val sortedBooks = sortBooksForLibrary(state.books, SortBy.CUSTOM, order)
         _uiState.value = state.copy(
             bookshelfCustomOrder = order,
-            spineRowsByScene = spineRowsByScene,
-            spineStackedByScene = spineStackedByScene ?: state.spineStackedByScene,
             sortBy = SortBy.CUSTOM,
             books = sortedBooks,
             hiddenBooks = sortBooksForLibrary(state.hiddenBooks, SortBy.CUSTOM, order),
@@ -1014,7 +963,7 @@ class HomeViewModel @Inject constructor(
             links = state.bookFolderLinks
         )
         viewModelScope.launch {
-            dataStoreManager.saveBookshelfCustomOrderAndSort(order, SortBy.CUSTOM.name, spineRowsByScene, spineStackedByScene)
+            dataStoreManager.saveBookshelfCustomOrderAndSort(order, SortBy.CUSTOM.name)
         }
     }
 

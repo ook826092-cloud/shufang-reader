@@ -12,10 +12,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.flowOn
 
 import app.shufang.reader.ui.theme.LocalReduceTransparency
-import app.shufang.reader.ui.theme.LumiBackgroundHost
-import app.shufang.reader.ui.theme.LumiBackgroundScene
+import app.shufang.reader.ui.theme.ShufangBackgroundHost
+import app.shufang.reader.ui.theme.ShufangBackgroundScene
 import app.shufang.reader.ui.theme.LocalAppThemeVariant
-import app.shufang.reader.ui.theme.LocalLumiBackgroundPresent
+import app.shufang.reader.ui.theme.LocalShufangBackgroundPresent
 import androidx.compose.runtime.saveable.rememberSaveable
 import app.shufang.reader.ui.theme.AppColors
 
@@ -107,8 +107,6 @@ import app.shufang.reader.ui.components.ConfigurableBackHandler
 import app.shufang.reader.ui.components.CloudBookDownloadDialog
 import app.shufang.reader.ui.components.LocalPredictiveBackEnabled
 import app.shufang.reader.ui.components.LiquidGlassMenuHost
-import app.shufang.reader.ui.animation.coverFlowEntranceItem
-import app.shufang.reader.ui.animation.LocalCoverFlowEntrance
 import app.shufang.reader.ui.home.HomeScreen
 import app.shufang.reader.ui.home.ImportBooksActionSheet
 import app.shufang.reader.ui.home.ImportBooksConfirmationSheet
@@ -560,7 +558,6 @@ fun MainNavGraph(
     }
     val bookReaderTransition = rememberBookReaderTransitionState()
     val readerFade = app.shufang.reader.ui.animation.rememberReaderFadeState()
-    val coverFlowEntrance = app.shufang.reader.ui.animation.rememberCoverFlowEntranceState()
     val readerNavigationScope = rememberCoroutineScope()
     var showTransition by remember { mutableStateOf(false) }
     var transitionCover by remember { mutableStateOf<String?>(null) }
@@ -650,7 +647,7 @@ fun MainNavGraph(
     var pendingCloudBook by remember { mutableStateOf<Book?>(null) }
     var autoOpenDownloadedBookId by remember { mutableStateOf<String?>(null) }
     var cloudOpenSource by remember {
-        mutableStateOf<Triple<String, Rect?, app.shufang.reader.ui.animation.BookReaderPresentation?>?>(null)
+        mutableStateOf<Pair<String, Rect?>?>(null)
     }
     val notificationBannerState = remember { app.shufang.reader.ui.components.NotificationBannerState() }
     val hazeState = remember { HazeState() }
@@ -856,7 +853,6 @@ fun MainNavGraph(
         animated: Boolean = true,
         sourceBounds: Rect? = null,
         downloadState: app.shufang.reader.data.sync.BookDownloadState? = null,
-        sourcePresentation: app.shufang.reader.ui.animation.BookReaderPresentation? = null,
         fadeOpen: Boolean = false,
         resumeListening: Boolean = false,
         turnstile: Boolean = false,
@@ -937,17 +933,14 @@ fun MainNavGraph(
                 downloadState = downloadState,
                 sourceBounds = sourceBounds,
                 sourceCornerRadiusDp = 0f,
-                sourcePresentation = sourcePresentation,
                 initialPaperColorArgb = paperColor,
                 openingSnapshot = openingPage,
                 holdCoverForReader = supportsOriginalEbook && !book.isHidden
             )
             if (started) {
                 ReaderOpenPerformance.recordDiagnosticEvent(book.id, "opening_animation_started",
-                    attributes = mapOf("style" to bookReaderTransition.presentation.name))
-                if (!firstBookWindowOpened && supportsOriginalEbook && openingPage != null &&
-                    bookReaderTransition.presentation == app.shufang.reader.ui.animation.BookReaderPresentation.Window
-                ) {
+                    attributes = mapOf("style" to "window"))
+                if (!firstBookWindowOpened && supportsOriginalEbook && openingPage != null) {
                     // Let the bitmap-only motion finish before cold reader navigation and
                     // ViewModel construction can take frames from it.
                     val session = bookReaderTransition.sessionId
@@ -1002,7 +995,6 @@ fun MainNavGraph(
         animated: Boolean = true,
         sourceBounds: Rect? = null,
         downloadState: app.shufang.reader.data.sync.BookDownloadState? = null,
-        sourcePresentation: app.shufang.reader.ui.animation.BookReaderPresentation? = null,
         fadeOpen: Boolean = false,
         resumeListening: Boolean = false,
         turnstile: Boolean = false
@@ -1012,8 +1004,8 @@ fun MainNavGraph(
             try {
                 val latest = homeViewModel.latestBook(book.id) ?: return@launch
                 if (latest.isArchived) showArchivedNotice = true
-                else openCheckedLocalBook(latest, animated, sourceBounds, downloadState, sourcePresentation, fadeOpen,
-                    resumeListening, turnstile, requestedAt)
+                else openCheckedLocalBook(latest, animated = animated, sourceBounds = sourceBounds, downloadState = downloadState,
+                    fadeOpen = fadeOpen, resumeListening = resumeListening, turnstile = turnstile, requestedAt = requestedAt)
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled
             } catch (error: Exception) { transientMessage = error.message }
         }
@@ -1028,7 +1020,6 @@ fun MainNavGraph(
     }
 
     fun requestOpenBook(book: Book, sourceBounds: Rect? = null,
-        sourcePresentation: app.shufang.reader.ui.animation.BookReaderPresentation? = null,
         fadeOpen: Boolean = false, turnstile: Boolean = false) {
         val requestedAt = android.os.SystemClock.elapsedRealtime()
         readerNavigationScope.launch {
@@ -1037,13 +1028,13 @@ fun MainNavGraph(
                 if (latest.isArchived) {
                     showArchivedNotice = true
                 } else if (latest.isCloudOnly) {
-                    cloudOpenSource = Triple(latest.id, sourceBounds, sourcePresentation)
+                    cloudOpenSource = Pair(latest.id, sourceBounds)
                     if (homeViewModel.uiState.value.downloadStates[latest.id] is app.shufang.reader.data.sync.BookDownloadState.Downloading) {
                         autoOpenDownloadedBookId = latest.id
                     } else pendingCloudBook = latest
                 } else {
                     openCheckedLocalBook(latest, sourceBounds = sourceBounds,
-                        downloadState = homeViewModel.uiState.value.downloadStates[latest.id], sourcePresentation = sourcePresentation,
+                        downloadState = homeViewModel.uiState.value.downloadStates[latest.id],
                         fadeOpen = fadeOpen, turnstile = turnstile, requestedAt = requestedAt)
                 }
             } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled
@@ -1145,7 +1136,7 @@ fun MainNavGraph(
                 pendingCloudBook = null
                 val source = cloudOpenSource?.takeIf { it.first == book.id }
                 cloudOpenSource = null
-                openLocalBook(book, sourceBounds = source?.second, sourcePresentation = source?.third)
+                openLocalBook(book, sourceBounds = source?.second)
             }
         }
     }
@@ -1262,9 +1253,9 @@ fun MainNavGraph(
         else if (currentRoute == mainStartDestination) activeMainRoute else lastMainRoute
     androidx.compose.runtime.SideEffect { lastMainRoute = backgroundRoute }
     val backgroundScene = when {
-        backgroundRoute != Screen.Bookshelf.route -> LumiBackgroundScene.HOME
-        bookshelfFolderOpen -> LumiBackgroundScene.SECONDARY
-        else -> LumiBackgroundScene.BOOKSHELF
+        backgroundRoute != Screen.Bookshelf.route -> ShufangBackgroundScene.HOME
+        bookshelfFolderOpen -> ShufangBackgroundScene.SECONDARY
+        else -> ShufangBackgroundScene.BOOKSHELF
     }
 
     if (currentRoute == Screen.Reader.route) {
@@ -1327,16 +1318,15 @@ fun MainNavGraph(
         else -> app.shufang.reader.ui.theme.AppPageGroup.GLOBAL
     }
     CompositionLocalProvider(LocalPredictiveBackEnabled provides predictiveBackEnabled,
-        LocalCoverFlowEntrance provides coverFlowEntrance,
         LocalReaderStatusBarVisible provides showReaderStatusBar,
         app.shufang.reader.ui.theme.LocalAppPageGroup provides themePageGroup) {
-    LumiBackgroundHost(
+    ShufangBackgroundHost(
         scene = backgroundScene,
         modifier = Modifier.fillMaxSize(),
         bookshelfHeaderBottom = bookshelfHeaderBottom,
         backgroundBackdrop = liquidGlassBackdrop
     ) {
-    val hasThemeBackground = LocalLumiBackgroundPresent.current
+    val hasThemeBackground = LocalShufangBackgroundPresent.current
     val captureThemedNavigation = isLiquidGlass && hasThemeBackground && canCaptureNavigationBackdrop
     // Floating controls are drawn outside the NavHost. Keep this capture private to them
     // so glass controls inside the recorded pages can continue to sample the artwork safely.
@@ -1544,12 +1534,6 @@ fun MainNavGraph(
                 }
             ) { backStackEntry ->
                 val bookId = backStackEntry.arguments?.getString("bookId") ?: return@composable
-                // Keep this reader's CF layer through the entire Navigation exit. The shared
-                // state returns to Library before Navigation disposes its outgoing destination.
-                val coverFlowReader = remember(bookId) {
-                    bookReaderTransition.activeBookId == bookId && bookReaderTransition.presentation ==
-                        app.shufang.reader.ui.animation.BookReaderPresentation.CoverFlow
-                }
                 val bookAnchorScope = remember(bookReaderTransition) {
                     BookReaderAnchorScope(transitionState = bookReaderTransition)
                 }
@@ -1584,7 +1568,7 @@ fun MainNavGraph(
                                 .drawBehind {
                                     if (heroReader && bookReaderTransition.usesHeroTransition &&
                                         bookReaderTransition.transitionPage == null &&
-                                        (coverFlowReader || bookReaderTransition.preparesReaderInMotion)) {
+                                        bookReaderTransition.preparesReaderInMotion) {
                                         drawRect(windowPaper)
                                     }
                                 }
@@ -1595,12 +1579,6 @@ fun MainNavGraph(
                                         Modifier.graphicsLayer {
                                             alpha = bookReaderTransition.readerLayerAlpha
                                             translationY = 0f
-                                            if (coverFlowReader) {
-                                                val p = bookReaderTransition.coverFlowProgressSnapshot.value
-                                                scaleX = app.shufang.reader.ui.animation.CoverFlowReaderMotion.readerScale(p)
-                                                scaleY = scaleX
-                                                translationY = 0f
-                                            }
                                         }
                                     } else {
                                         // Loading-page open: the reader stays hidden until it
@@ -1641,12 +1619,8 @@ fun MainNavGraph(
                                 if (hero) bookReaderTransition.fallbackToLibrary()
                                 readerFade.close(shot) { navController.popBackStack() }
                             } else if (hero) {
-                                val hasWindowHero = bookReaderTransition.presentation ==
-                                    app.shufang.reader.ui.animation.BookReaderPresentation.Window
                                 if (!bookReaderTransition.startClose(shot)) {
                                     bookReaderTransition.fallbackToLibrary()
-                                    navController.popBackStack()
-                                } else if (!hasWindowHero) {
                                     navController.popBackStack()
                                 }
                             } else {
@@ -1847,32 +1821,12 @@ fun MainNavGraph(
                                         }
                                         1 -> {
                                             BookshelfScreen(
-                                                spineEntranceReady = {
-                                                    startupFinished && entranceAnimationsEnabled && mainLayerInteractive &&
-                                                        page == selectedTab && !mainTabSelection.running &&
-                                                        !mainPagerState.isScrollInProgress && !readerFade.visible &&
-                                                        bookReaderTransition.phase == BookReaderTransitionPhase.Library &&
-                                                        !showTransition && !showImportActions && !showImportConfirmation &&
-                                                        !showImportDestination && !bookshelfOverlayActive
-                                                },
                                                 onFolderOpenChange = { bookshelfFolderOpen = it },
                                                 onCurrentFolderChange = { bookshelfCurrentFolderId = it },
                                                 onHeaderBottomChange = { bookshelfHeaderBottom = it },
                                                 initialLayoutMode = initialBookshelfLayoutMode,
                                                 onNavigateToReader = { book, sourceBounds ->
                                                     requestOpenBook(book, sourceBounds)
-                                                },
-                                                onNavigateToReaderCoverFlow = { book, sourceBounds ->
-                                                    requestOpenBook(book, sourceBounds,
-                                                        app.shufang.reader.ui.animation.BookReaderPresentation.CoverFlow)
-                                                },
-                                                onNavigateToReaderZoom = { book, sourceBounds ->
-                                                    // The spine shelf opens with a plain fade.
-                                                    requestOpenBook(book, sourceBounds, fadeOpen = true)
-                                                },
-                                                onNavigateToReaderTurnstile = { book, sourceBounds ->
-                                                    // The tile shelf: the page swings in like a start-screen app.
-                                                    requestOpenBook(book, sourceBounds, fadeOpen = true, turnstile = true)
                                                 },
                                                 onAddBook = { folderId ->
                                                     importRequestFolderId = folderId
@@ -1894,9 +1848,6 @@ fun MainNavGraph(
                                                 onSearchActiveChange = { bookshelfSearchActive = it },
                                                 onContextMenuVisibleChange = { visible ->
                                                     bookshelfContextMenuVisible = visible
-                                                },
-                                                onEnterCoverFlow = { commit ->
-                                                    if (eInkMode) commit() else coverFlowEntrance.enter(entranceAnimationsEnabled, commit)
                                                 },
                                                 onOpenHiddenLibrary = { openHiddenLibrary() },
                                                 viewModel = homeViewModel,
@@ -1954,10 +1905,6 @@ fun MainNavGraph(
                 .bookReaderWindowClip(bookReaderTransition, outside = true)
                 .bookReaderLibraryLayer(bookReaderTransition, blurEnabled = !eInkMode)
                 .graphicsLayer {
-                    if (bookReaderTransition.presentation == app.shufang.reader.ui.animation.BookReaderPresentation.CoverFlow) {
-                        alpha = 1f - app.shufang.reader.ui.animation.CoverFlowReaderMotion.readerAlpha(
-                            bookReaderTransition.coverFlowProgressSnapshot.value)
-                    }
                     renderEffect = if (
                         !eInkMode && (!reduceTransparency || bookshelfSearchActive) &&
                         bookshelfOverlayProgress > 0.01f
@@ -2055,7 +2002,6 @@ fun MainNavGraph(
             },
             modifier = Modifier
                 .align(if (useSideNavigation) Alignment.CenterStart else Alignment.BottomCenter)
-                .coverFlowEntranceItem(6)
                 .then(if (heroTabTransition) Modifier.clearAndSetSemantics { } else Modifier)
                 .then(
                     // The floating rail's shadow room overlaps the page beside it, so the rail
@@ -2433,8 +2379,6 @@ fun MainNavGraph(
                 modifier = Modifier.fillMaxSize()
             )
         }
-        app.shufang.reader.ui.animation.CoverFlowEntranceOverlay(coverFlowEntrance)
-
         app.shufang.reader.ui.animation.ReaderFadeOverlay(readerFade)
         ConfigurableBackHandler(enabled = waitingForFirstBookWindow) {
             openingReaderBookId = null

@@ -18,7 +18,7 @@ data class HighlightRule(
     /** Optional reader font override. Blank means inherit the book's body font. */
     val fontType: String = "",
     val sampleText: String = "",
-    /** Original object used to preserve fields that LUMI does not execute. */
+    /** Original object used to preserve fields that Shufang does not execute. */
     val rawJson: String = "{}",
     val updatedAt: Long = System.currentTimeMillis()
 ) {

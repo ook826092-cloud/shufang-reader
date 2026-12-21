@@ -12,7 +12,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class, manifest = Config.NONE)
 class TtsMediaMetadataTest {
     @Test fun mediaCardKeepsBookTitleAndShowsTheAudibleClause() {
-        val metadata = ttsMediaMetadata("Book", "Second clause.", "Author", "Lumi", null)
+        val metadata = ttsMediaMetadata("Book", "Second clause.", "Author", "Shufang", null)
         assertEquals("Book", metadata.description.title)
         assertEquals("Second clause.", metadata.description.subtitle)
         assertEquals("Second clause.", metadata.getString(MediaMetadata.METADATA_KEY_ARTIST))

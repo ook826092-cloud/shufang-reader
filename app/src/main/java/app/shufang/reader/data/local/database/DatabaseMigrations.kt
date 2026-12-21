@@ -24,7 +24,7 @@ object DatabaseMigrations {
         }
     }
 
-    /** LUMI Space was removed; drop the two tables older versions created for it. */
+    /** Shufang Space was removed; drop the two tables older versions created for it. */
     val MIGRATION_33_34 = object : Migration(33, 34) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("DROP TABLE IF EXISTS space_wall_items")
@@ -38,7 +38,7 @@ object DatabaseMigrations {
         }
     }
 
-    /** LUMI Space: everything pinned to the handbook wall. */
+    /** Shufang Space: everything pinned to the handbook wall. */
     val MIGRATION_31_32 = object : Migration(31, 32) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(
@@ -54,7 +54,7 @@ object DatabaseMigrations {
         }
     }
 
-    /** LUMI Space: sentences written beside daily reunions and finished books. */
+    /** Shufang Space: sentences written beside daily reunions and finished books. */
     val MIGRATION_30_31 = object : Migration(30, 31) {
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL(

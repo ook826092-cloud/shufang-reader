@@ -27,9 +27,6 @@
     <string name="remote_library_loading">불러오는 중…</string>
     <string name="remote_library_load_more">더 불러오기</string>
     <string name="remote_library_empty_folder">여기에는 가져올 수 있는 책이 없습니다</string>
-    <string name="remote_library_level_summary">폴더 %1$d개 · 책 %2$d권</string>
-    <string name="remote_library_select">선택</string>
-    <string name="remote_library_selected_count">%1$d권 선택됨</string>
     <string name="remote_library_download_selected">다운로드(%1$d)</string>
     <string name="remote_library_queued">대기 중</string>
     <string name="remote_library_downloading">다운로드 중 %1$d%%</string>

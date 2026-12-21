@@ -92,8 +92,8 @@ class NotificationBannerRenderTest {
     private val sync = BannerMessage("正在同步…")
     private val archive = BannerMessage("图书已归档", body = "可在“设置 › 隐私 › 已归档的图书”中找回", onClick = {})
 
-    @Test fun lumiLight() = render("lumi-light", "lumi", dark = false, message = sync)
-    @Test fun lumiDarkArchive() = render("lumi-dark-archive", "lumi", dark = true, message = archive)
+    @Test fun shufangLight() = render("shufang-light", "lumi", dark = false, message = sync)
+    @Test fun shufangDarkArchive() = render("shufang-dark-archive", "lumi", dark = true, message = archive)
     @Test fun glassLight() = render("glass-light", "liquid_glass", dark = false, message = sync)
     @Test fun glassLightArchive() = render("glass-light-archive", "liquid_glass", dark = false, message = archive)
     @Test fun glassDark() = render("glass-dark", "liquid_glass", dark = true, message = archive)

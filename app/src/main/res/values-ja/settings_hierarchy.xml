@@ -5,7 +5,6 @@
     <string name="settings_section_reader_layout">読書レイアウト</string>
     <string name="settings_section_reader_selection">選択と注釈</string>
     <string name="settings_section_listening">読み上げ</string>
-    <string name="settings_section_reader_toc">目次ルール</string>
     <string name="settings_section_listening_behavior">読み上げ動作</string>
     <string name="settings_section_app_appearance">アプリの外観</string>
     <string name="settings_section_app_fonts">アプリのフォント</string>

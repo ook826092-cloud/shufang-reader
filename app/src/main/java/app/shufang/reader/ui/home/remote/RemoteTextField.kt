@@ -32,7 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
@@ -40,7 +40,7 @@ import app.shufang.reader.ui.theme.AppType
 
 
 /**
- * Labelled input in the Lumi settings style (as on the translation settings page): label above a
+ * Labelled input in the Shufang settings style (as on the translation settings page): label above a
  * tinted rounded field with an accent focus rim, instead of a Material outlined field.
  */
 @Composable
@@ -80,7 +80,7 @@ internal fun RemoteTextField(
                 }
                 .onFocusChanged { focused = it.isFocused }
                 .clip(shape)
-                .lumiCardSurface(color = AppColors.BgGray, shape = shape, controlEdge = true)
+                .shufangCardSurface(color = AppColors.BgGray, shape = shape, controlEdge = true)
                 .border(1.dp, rimColor, shape),
             textStyle = LocalTextStyle.current.copy(color = AppColors.TextPrimary, fontSize = AppType.Body),
             cursorBrush = SolidColor(AppColors.Accent),

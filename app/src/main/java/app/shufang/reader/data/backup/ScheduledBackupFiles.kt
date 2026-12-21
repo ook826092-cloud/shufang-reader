@@ -72,7 +72,7 @@ internal class ScheduledBackupFiles(
     ): BackupOutcome {
         val previous = receipts()
         val stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss", Locale.ROOT))
-        val name = "lumi_auto_${stamp}_${UUID.randomUUID().toString().take(8)}.zip"
+        val name = "shufang_auto_${stamp}_${UUID.randomUUID().toString().take(8)}.zip"
         val root = document(DocumentsContract.getTreeDocumentId(tree))
         val uri = checkNotNull(DocumentsContract.createDocument(resolver, root, "application/zip", name))
         val id = DocumentsContract.getDocumentId(uri)

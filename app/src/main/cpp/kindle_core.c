@@ -10,11 +10,11 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#define LUMI_MAX_INPUT ((size_t)256 * 1024 * 1024)
-#define LUMI_MAX_TEXT ((size_t)64 * 1024 * 1024)
-#define LUMI_MAX_OUTPUT ((size_t)512 * 1024 * 1024)
-#define LUMI_MAX_PART ((size_t)64 * 1024 * 1024)
-#define LUMI_MAX_FILES 20000
+#define SHUFANG_MAX_INPUT ((size_t)256 * 1024 * 1024)
+#define SHUFANG_MAX_TEXT ((size_t)64 * 1024 * 1024)
+#define SHUFANG_MAX_OUTPUT ((size_t)512 * 1024 * 1024)
+#define SHUFANG_MAX_PART ((size_t)64 * 1024 * 1024)
+#define SHUFANG_MAX_FILES 20000
 static uint16_t be16(const unsigned char *p) { return (uint16_t)((p[0] << 8) | p[1]); }
 static uint32_t be32(const unsigned char *p) { return ((uint32_t)p[0] << 24) | ((uint32_t)p[1] << 16) | ((uint32_t)p[2] << 8) | p[3]; }
 /* Validate the complete PDB directory before libmobi allocates records. */
@@ -23,7 +23,7 @@ static int preflight(FILE *f) {
     if (fseek(f, 0, SEEK_END)) return 1;
     long end = ftell(f);
     if (end < 78) return 2;
-    if ((unsigned long)end > LUMI_MAX_INPUT) return 5;
+    if ((unsigned long)end > SHUFANG_MAX_INPUT) return 5;
     rewind(f);
     if (fread(h, 1, sizeof h, f) != sizeof h) return 1;
     int mobi = memcmp(h + 60, "BOOKMOBI", 8) == 0;
@@ -50,7 +50,7 @@ static int preflight(FILE *f) {
     if ((size_t)first + 16 > (size_t)end || fseek(f, first, SEEK_SET) || fread(record, 1, 16, f) != 16) return 2;
     if (be16(record + 12)) return 3;
     if (!mobi) return 4;
-    if (be32(record + 4) > LUMI_MAX_TEXT || (size_t)be16(record + 8) * 4096 > LUMI_MAX_TEXT) return 5;
+    if (be32(record + 4) > SHUFANG_MAX_TEXT || (size_t)be16(record + 8) * 4096 > SHUFANG_MAX_TEXT) return 5;
     rewind(f);
     return 0;
 }
@@ -87,7 +87,7 @@ static void remove_outputs(const char *directory) {
 static int save_parts(const MOBIPart *part, const char *prefix, const char *directory,
                       size_t *total, size_t *files, int *opf) {
     for (; part; part = part->next) {
-        if (++*files > LUMI_MAX_FILES || part->size > LUMI_MAX_PART || part->size > LUMI_MAX_OUTPUT - *total) return 5;
+        if (++*files > SHUFANG_MAX_FILES || part->size > SHUFANG_MAX_PART || part->size > SHUFANG_MAX_OUTPUT - *total) return 5;
         if (part->size && !part->data) return 2;
         *total += part->size;
         if (!part->size) continue;
@@ -121,13 +121,13 @@ static int save_parts(const MOBIPart *part, const char *prefix, const char *dire
     }
     return 0;
 }
-int lumi_kindle_reconstruct(const char *source, const char *output) {
+int shufang_kindle_reconstruct(const char *source, const char *output) {
     if (!source || !output || !empty_directory(output)) return 1;
     FILE *f = fopen(source, "rb");
     if (!f) return 1;
     int result = preflight(f);
     if (result) { fclose(f); return result; }
-    lumi_mobi_budget_begin();
+    shufang_mobi_budget_begin();
     MOBIData *m = mobi_init();
     MOBIRawml *raw = NULL;
     if (!m) { fclose(f); return 5; }
@@ -139,7 +139,7 @@ int lumi_kindle_reconstruct(const char *source, const char *output) {
     if (m->rh->encryption_type || (m->next && m->next->rh && m->next->rh->encryption_type)) { result = 3; goto done; }
     if (mobi_is_replica(m) || mobi_is_dictionary(m) ||
         (mobi_is_kf8(m) && (!m->mh || !m->mh->version || *m->mh->version < 8))) { result = 4; goto done; }
-    if (m->rh->text_length > LUMI_MAX_TEXT || mobi_get_text_maxsize(m) > LUMI_MAX_TEXT) { result = 5; goto done; }
+    if (m->rh->text_length > SHUFANG_MAX_TEXT || mobi_get_text_maxsize(m) > SHUFANG_MAX_TEXT) { result = 5; goto done; }
     if (m->rh->compression_type != MOBI_COMPRESSION_NONE && m->rh->compression_type != MOBI_COMPRESSION_PALMDOC && m->rh->compression_type != MOBI_COMPRESSION_HUFFCDIC) { result = 4; goto done; }
     raw = mobi_init_rawml(m);
     if (!raw) { result = 5; goto done; }
@@ -154,7 +154,7 @@ int lumi_kindle_reconstruct(const char *source, const char *output) {
 done:
     mobi_free_rawml(raw);
     mobi_free(m);
-    if (lumi_mobi_budget_exceeded()) result = 5;
+    if (shufang_mobi_budget_exceeded()) result = 5;
     if (result) remove_outputs(output);
     return result;
 }

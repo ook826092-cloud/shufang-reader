@@ -105,10 +105,6 @@ private fun dockTabItem(tab: ShufangDockTab): MochiTabItem = MochiTabItem(
     }
 )
 
-/** 供页面蹲在滚动容器上：`Modifier.nestedScroll(scrollBehavior.nestedScrollConnection)` 即可让 Dock 随滚动收起。 */
-@Composable
-fun rememberShufangDockScrollBehavior(): MochiTabBarScrollBehavior = rememberMochiTabBarScrollBehavior()
-
 /**
  * 随身书房底部悬浮 Dock（UI_GUIDELINES §5.1）：
  * - 官方 [MochiTabBar] 原生封装，默认 **「搜索布局」**：左侧玻璃/纯色胶囊（主页 / 书架 / 收藏）+

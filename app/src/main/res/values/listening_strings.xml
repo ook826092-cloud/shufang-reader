@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tts_listening_resume_title">跳到听书进度？</string>
-    <string name="tts_listening_resume_message">已恢复上次阅读位置。你上次听到「%1$s」，是否跳转到听书进度？</string>
     <string name="tts_listening_resume_jump">跳到听书进度</string>
     <string name="tts_listening_resume_keep">保留阅读位置</string>
     <string name="tts_listening_resume_furthest">跳到更靠后的进度</string>

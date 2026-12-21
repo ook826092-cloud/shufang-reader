@@ -16,16 +16,16 @@ async function verify() {
   let checks = 0;
   function check(value, label) { if (!value) throw Error(label); checks++; }
   const wait = () => new Promise(r => setTimeout(r, 80));
-  const reader = window.LumiReader;
+  const reader = window.ShufangReader;
   const config = {flow:'scrolled', publisherPaintOnly:true,
     scrollViewportInsets:{top:55, bottom:75}, insets:{left:20, right:20}};
   function foregroundAt(y) {
     const hit = document.elementFromPoint(innerWidth / 2, y);
-    if (hit && hit.closest('#lumi-scroll-viewport-masks')) return false;
+    if (hit && hit.closest('#shufang-scroll-viewport-masks')) return false;
     return hit && (hit === document.body || document.body.contains(hit));
   }
   function paperFillsViewport(label) {
-    const paper = document.getElementById('lumi-publisher-background');
+    const paper = document.getElementById('shufang-publisher-background');
     check(!!paper && getComputedStyle(paper).display !== 'none', label + ' paper exists');
     const box = paper.getBoundingClientRect();
     check(Math.abs(box.top) < 1 && box.height >= innerHeight && box.width >= document.documentElement.clientWidth,
@@ -60,10 +60,10 @@ async function verify() {
         }
       }
       check(getComputedStyle(document.body).clipPath === 'none', 'foreground does not wait for moving JS clip');
-      check(!!document.getElementById('lumi-scroll-viewport-masks'), 'fixed paper masks cover both margins');
+      check(!!document.getElementById('shufang-scroll-viewport-masks'), 'fixed paper masks cover both margins');
       // A large scroll jump is followed by a deliberate main-thread stall.
       // The margin masks retain their fixed geometry without any scroll handler.
-      const masks = document.getElementById('lumi-scroll-viewport-masks');
+      const masks = document.getElementById('shufang-scroll-viewport-masks');
       const oldRects = [...masks.children].map(n=>n.getBoundingClientRect().toJSON());
       window.scrollTo(0, 3000);
       const deadline = performance.now() + 100;
@@ -111,7 +111,7 @@ async function verify() {
     return {passed:false, checks, error:error.message};
   }
 }
-const directory = mkdtempSync(join(tmpdir(), 'lumi-scroll-paper-'));
+const directory = mkdtempSync(join(tmpdir(), 'shufang-scroll-paper-'));
 let browser;
 async function main() {
   browser = spawn(process.env.EPUB_PROBE_BROWSER ||
@@ -152,18 +152,18 @@ async function main() {
       ${fixed ? '<meta name="viewport" content="width=600,height=800">' : ''}
       <style>${css}</style><style>${target}{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='80'%3E%3Crect width='60' height='80' fill='%2399ccee'/%3E%3C/svg%3E");background-size:cover}
       p{margin:0;padding:0;line-height:30px}</style></head>
-      <body data-lumi-layout="${fixed?'pre_paginated':'reflowable'}"><p id="first">First line</p>
+      <body data-shufang-layout="${fixed?'pre_paginated':'reflowable'}"><p id="first">First line</p>
       ${Array.from({length:100},(_,i)=>`<p><a href="#first">${i} ${'Foreground text '.repeat(15)}</a></p>`).join('')}
-      <script>window.__fixed=${fixed};window.__fallback=${fallback};window.lumiNative={postMessage:()=>{}};</script>
+      <script>window.__fixed=${fixed};window.__fallback=${fallback};window.shufangNative={postMessage:()=>{}};</script>
       <script>${script}</script></body>
       <pre id="result" style="position:fixed;display:none"></pre></html>`);
     await call('Page.navigate',{url:pathToFileURL(fixture).href},sessionId);
     const report = await evaluate(`(async()=>{
-      for(let i=0;i<100 && (document.readyState!=='complete'||!window.LumiReader);i++) await new Promise(r=>setTimeout(r,20));
+      for(let i=0;i<100 && (document.readyState!=='complete'||!window.ShufangReader);i++) await new Promise(r=>setTimeout(r,20));
       return (${verify.toString()})();})()`);
     assert.ok(report.passed,`${target}/${fixed?'fixed':'reflow'}/${fallback?'fallback':'timeline'}: ${report.error}`);
     if (target === 'html' && !fixed && !fallback) {
-      await evaluate(`(async()=>{LumiReader.configure({flow:'scrolled',publisherPaintOnly:true,
+      await evaluate(`(async()=>{ShufangReader.configure({flow:'scrolled',publisherPaintOnly:true,
         scrollViewportInsets:{top:55,bottom:75}});await new Promise(r=>setTimeout(r,150));
         scrollTo(0,3000);await new Promise(r=>setTimeout(r,100));
         const rules = [...document.querySelectorAll('p > a')].filter(link => {
@@ -171,8 +171,8 @@ async function main() {
           return rect.bottom > 0 && rect.top < innerHeight;
         }).map(link => ({exact:link.textContent, type:'underline', color:'#ff0000', generatedByRule:true,
           ruleStyle:{highlightMode:2, underlineMode:3}}));
-        LumiReader.setHighlights(rules);
-        const lines = [...document.querySelectorAll('#lumi-underline-layer path')]
+        ShufangReader.setHighlights(rules);
+        const lines = [...document.querySelectorAll('#shufang-underline-layer path')]
           .map(path => path.getBoundingClientRect());
         for (const [top, bottom] of [[0,55], [55,innerHeight-75], [innerHeight-75,innerHeight]]) {
           if (!lines.some(line => line.top > top && line.bottom < bottom)) {
@@ -191,13 +191,13 @@ async function main() {
       assert.equal(pixels.status,0,pixels.stderr);
       console.log('PASS fast-scroll screenshot pixels: rule underlines stay in the body and publisher paper fills both margins');
       const header = await evaluate(`(async()=>{
-        LumiReader.setHighlights([]);
+        ShufangReader.setHighlights([]);
         const image=document.createElement('img');image.id='authored-header';
-        image.setAttribute('data-lumi-bleed','horizontal-top');
+        image.setAttribute('data-shufang-bleed','horizontal-top');
         image.src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='180'%3E%3Crect width='600' height='180' fill='%23cc4488'/%3E%3C/svg%3E";
         document.body.insertBefore(image,document.body.firstChild);await image.decode();
         const originalZIndex=image.style.zIndex;
-        LumiReader.configure({flow:'scrolled',publisherPaintOnly:true,scrollViewportInsets:{top:55,bottom:75}});
+        ShufangReader.configure({flow:'scrolled',publisherPaintOnly:true,scrollViewportInsets:{top:55,bottom:75}});
         scrollTo(0,0);await new Promise(r=>setTimeout(r,200));
         const rect=image.getBoundingClientRect();const hit=document.elementFromPoint(innerWidth/2,20);
         if(Math.abs(rect.top)>1||hit!==image)throw Error('authored top-bleed header was cropped by reader margin');
@@ -206,8 +206,8 @@ async function main() {
         if(!press.defaultPrevented)throw Error('visible header lost image preview interaction in margin');
         scrollTo(0,rect.height+300);await new Promise(r=>setTimeout(r,100));
         const margin=document.elementFromPoint(innerWidth/2,20);
-        if(!margin.closest('#lumi-scroll-viewport-masks'))throw Error('body text leaked after header scrolled away');
-        LumiReader.configure({flow:'paginated',publisherPaintOnly:true,insets:{top:55,bottom:75}});
+        if(!margin.closest('#shufang-scroll-viewport-masks'))throw Error('body text leaked after header scrolled away');
+        ShufangReader.configure({flow:'paginated',publisherPaintOnly:true,insets:{top:55,bottom:75}});
         await new Promise(r=>setTimeout(r,150));
         if(image.style.zIndex!==originalZIndex)throw Error('header exemption leaked into paginated mode');
         return true;})()`);
@@ -224,6 +224,6 @@ main().catch(error=>{console.error(error);process.exitCode=1;}).finally(async()=
     await new Promise(resolve=>browser.once('exit',resolve));
   }
   assert.equal(dirname(resolve(directory)),resolve(tmpdir()));
-  assert.ok(basename(directory).startsWith('lumi-scroll-paper-'));
+  assert.ok(basename(directory).startsWith('shufang-scroll-paper-'));
   rmSync(directory,{recursive:true,force:true,maxRetries:5,retryDelay:100});
 });

@@ -4,7 +4,6 @@ import app.shufang.reader.domain.model.Book
 import app.shufang.reader.domain.model.BookFolderLink
 import app.shufang.reader.domain.model.BookFormat
 import app.shufang.reader.domain.model.BookTagLink
-import app.shufang.reader.domain.model.BookshelfLayout
 import app.shufang.reader.domain.model.FolderPreviewPlanner
 import app.shufang.reader.domain.model.LibraryFolder
 import app.shufang.reader.domain.model.LibraryFolderAncestry
@@ -14,8 +13,7 @@ import app.shufang.reader.ui.home.HomeUiState
 internal data class BookshelfSelection(val folderId: String?, val filter: BookshelfFilter)
 
 internal fun HomeUiState.savedBookshelfSelection(): BookshelfSelection {
-    val filter = if (bookshelfLayoutMode == BookshelfLayout.CoverFlow) BookshelfFilter.All
-        else BookshelfFilter.decode(bookshelfLastFilter)
+    val filter = BookshelfFilter.decode(bookshelfLastFilter)
     return BookshelfSelection(
         folderId = bookshelfLastFolderId?.takeIf { id -> folders.any { it.id == id } },
         filter = filter.takeUnless { it is BookshelfFilter.Tag && tags.none { tag -> tag.id == it.tagId } }

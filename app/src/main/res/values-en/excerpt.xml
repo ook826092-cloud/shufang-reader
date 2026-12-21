@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="excerpt_title">Excerpt</string>
-    <string name="excerpt_style">Change style</string>
     <string name="excerpt_save">Save image</string>
     <string name="excerpt_share">Share excerpt</string>
     <string name="excerpt_saved">Image saved</string>

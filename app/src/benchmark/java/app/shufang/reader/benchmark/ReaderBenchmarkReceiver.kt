@@ -59,7 +59,7 @@ class ReaderBenchmarkReceiver : BroadcastReceiver() {
                 }
                 val locator = if (resume && book.format == "EPUB") {
                     ReaderPositionLocator(
-                        chapterIndex = if (title == "Lumi EPUB 500") 250 else 12,
+                        chapterIndex = if (title == "Shufang EPUB 500") 250 else 12,
                         chapterFraction = 0.5f,
                         flow = if (transition == ReaderPageTransition.CONTINUOUS) {
                             ReaderPositionFlow.CONTINUOUS
@@ -80,14 +80,14 @@ class ReaderBenchmarkReceiver : BroadcastReceiver() {
             ).bookDao()
             resultCode = runBlocking {
                 val books = bookDao.getAllBooks().first()
-                val fixture = books.singleOrNull { it.title == "lumi_txt_1mb" } ?: return@runBlocking 0
+                val fixture = books.singleOrNull { it.title == "shufang_txt_1mb" } ?: return@runBlocking 0
                 val existingIds = books.mapTo(mutableSetOf()) { it.id }
                 for (index in 1..80) {
-                    val id = "lumi-benchmark-shelf-$index"
+                    val id = "shufang-benchmark-shelf-$index"
                     if (id in existingIds) continue
                     bookDao.insertBook(fixture.copy(
                         id = id,
-                        title = "Lumi shelf fixture $index",
+                        title = "Shufang shelf fixture $index",
                         lastReadTime = 0L,
                         readingProgress = 0f,
                         locatorJson = null,
@@ -132,7 +132,7 @@ class ReaderBenchmarkReceiver : BroadcastReceiver() {
         const val EXTRA_BOOK_TITLE = "book_title"
         private const val ACTION_CONFIGURE_READER = "app.shufang.reader.benchmark.CONFIGURE_READER"
         private const val ACTION_PREPARE_BOOKSHELF = "app.shufang.reader.benchmark.PREPARE_BOOKSHELF"
-        private val fixtureTitles = setOf("Lumi EPUB 500", "Lumi EPUB 24", "lumi_txt_15mb", "lumi_txt_1mb")
+        private val fixtureTitles = setOf("Shufang EPUB 500", "Shufang EPUB 24", "shufang_txt_15mb", "shufang_txt_1mb")
     }
 }
 

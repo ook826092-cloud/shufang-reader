@@ -1,19 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="label_predictive_back">予測型「戻る」</string>
-    <string name="label_entrance_animations">モーション Pro (Beta)</string>
-    <string name="entrance_animations_description">一部のページに要素アニメーションを追加します。\n性能に影響する場合があります</string>
     <string name="label_app_theme">テーマ</string>
     <string name="label_global_font">アプリ全体のフォント</string>
     <string name="global_font_default">デフォルトフォント</string>
     <string name="global_font_system">システムフォント</string>
-    <string name="app_theme_lumi">フラット</string>
+    <string name="app_theme_flat">フラット</string>
     <string name="app_theme_material3">Material 3</string>
     <string name="label_app_accent_color">テーマカラー</string>
     <string name="app_accent_color_dialog_title">テーマカラーを設定</string>
     <string name="app_accent_color_hex">カラーコード (#RRGGBB)</string>
     <string name="app_accent_color_invalid">6桁の有効なカラーコードを入力してください</string>
-    <string name="app_accent_color_reset">Shufang ピンクに戻す</string>
+    <string name="app_accent_color_reset">アクセントカラーをデフォルトに戻す</string>
     <string name="liquid_glass_style">ガラススタイル</string>
     <string name="liquid_glass_hdr_highlight">HDR タッチハイライト</string>
     <string name="app_name">Shufang Reader</string>
@@ -21,39 +19,16 @@
     <!-- ホーム -->
     <string name="home_title">ホーム</string>
     <string name="import_book">書籍をインポート</string>
-    <string name="today_reading_time">今日の読書時間</string>
-    <string name="no_books">書籍がありません</string>
-    <string name="import_books_hint">インポートボタンを押して電子書籍を追加してください</string>
 
     <!-- 統計 -->
     <string name="statistics_title">統計</string>
-    <string name="stats_finished_books">読了 %1$d 冊</string>
-    <string name="today_reading">今日の読書</string>
-    <string name="monthly_reading">今月の読書</string>
-    <string name="daily_goal">日次目標</string>
-    <string name="goal_progress">目標進捗</string>
-    <string name="set_goal">目標を設定</string>
-    <string name="reading_minutes">%d分</string>
-    <string name="reading_hours">%1$d時間%2$d分</string>
 
     <!-- リーダー -->
-    <string name="reader_title">リーダー</string>
-    <string name="chapter_list">目次</string>
-    <string name="font_settings">フォント設定</string>
-    <string name="theme_settings">テーマ設定</string>
     <string name="brightness">明るさ</string>
     <string name="reader_dark_mask">暗色マスク</string>
-    <string name="add_bookmark">ブックマーク追加</string>
-    <string name="bookmarks">ブックマーク</string>
-    <string name="notes">メモ</string>
     <string name="search">検索</string>
     <string name="library_search_placeholder">ライブラリを検索</string>
     <string name="library_search_results">検索結果</string>
-    <string name="reading_progress">読書進捗</string>
-    <string name="font_size">フォントサイズ</string>
-    <string name="line_height">行間</string>
-    <string name="letter_spacing">字間</string>
-    <string name="font_type">フォント</string>
 
     <!-- 共通 -->
     <string name="confirm">確認</string>
@@ -66,7 +41,6 @@
     <string name="settings">設定</string>
     <string name="loading">読み込み中...</string>
     <string name="error">エラー</string>
-    <string name="success">成功</string>
     <string name="retry">再試行</string>
     <string name="close">閉じる</string>
     <string name="back">戻る</string>
@@ -75,14 +49,11 @@
     <string name="later">後で</string>
 
     <!-- 形式 -->
-    <string name="format_epub">EPUB</string>
     <string name="format_pdf">PDF</string>
     <string name="format_txt">TXT</string>
     <string name="format_cbz">CBZ</string>
     <string name="cbz_open_failed">この漫画ファイルを開けません</string>
     <string name="cbz_archive_empty">漫画アーカイブに表示できる画像がありません</string>
-    <string name="cbz_page_load_failed">%1$d ページを読み込めませんでした</string>
-    <string name="cbz_reading_direction">ページめくり方向</string>
     <string name="cbz_direction_ltr">左から右</string>
     <string name="cbz_direction_rtl">右から左</string>
     <string name="cbz_two_page_spread">見開き表示</string>
@@ -98,7 +69,6 @@
     <string name="time_seconds">%d秒</string>
     <string name="time_minutes">%d分</string>
     <string name="time_hours">%d時間</string>
-    <string name="time_days">%d日</string>
 
     <!-- 設定メイン -->
     <string name="settings_title">設定</string>
@@ -109,7 +79,6 @@
     <string name="category_backup">バックアップと復元</string>
     <string name="category_about">アプリについて</string>
     <string name="category_sponsor">謝辞と貢献者</string>
-    <string name="settings_sponsor_note">Shufang はオープンソースでローカルファーストの電子書リーダーです。</string>
     <string name="category_feedback">フィードバック</string>
     <string name="edit_nickname">ニックネーム変更</string>
     <string name="nickname_label">ニックネーム</string>
@@ -123,8 +92,6 @@
     <string name="title_backup">バックアップと復元</string>
     <string name="title_changelog">更新履歴</string>
     <string name="title_about">アプリについて</string>
-    <string name="official_qq_group">Feedback &amp; Support</string>
-    <string name="github_discussions">GitHub Discussions</string>
     <string name="github_repository">GitHub リポジトリ</string>
 
     <!-- 読書設定 -->
@@ -137,7 +104,6 @@
     <string name="text_alignment_center">中央揃え</string>
     <string name="text_alignment_right">右揃え</string>
     <string name="text_alignment_justify">両端揃え</string>
-    <string name="label_font_type">フォント</string>
     <string name="label_margin_horiz">左右マージン</string>
     <string name="label_margin_vert">上下マージン</string>
     <string name="label_margin_left">左余白</string>
@@ -167,7 +133,6 @@
     <string name="goal_minutes">%d分</string>
 
     <!-- ストレージ -->
-    <string name="label_total_size">合計容量</string>
     <string name="storage_total_footprint">Shufang の使用容量 %1$s</string>
     <string name="storage_app">アプリ本体</string>
     <string name="storage_cache">キャッシュ</string>
@@ -175,7 +140,6 @@
     <string name="storage_books">書籍ファイル</string>
     <string name="storage_covers">表紙画像</string>
     <string name="calculating">計算中...</string>
-    <string name="storage_books_count">書籍ファイル（%d冊）</string>
     <string name="clear_cache">キャッシュをクリア</string>
     <string name="clear_all_data">全データを削除</string>
     <string name="clear_all_confirm">読書履歴、書籍データ、設定がすべて削除されます。アバターは保持されます。この操作は取り消せません。</string>
@@ -186,10 +150,7 @@
     <string name="external_tts_cache_limit_desc">この上限を超えると、古い音声が自動的に削除されます。</string>
     <string name="clear_external_tts_cache">サードパーティ TTS サービスの音声キャッシュをクリア</string>
     <string name="clear_external_tts_cache_confirm">サードパーティ TTS サービスの音声キャッシュをクリアしますか？ほかのキャッシュには影響しません。</string>
-    <string name="storage_group_overview">ストレージ</string>
     <string name="storage_group_cleanup">クリーンアップ</string>
-    <string name="storage_show_all_books">すべて表示（%1$d 冊）</string>
-    <string name="storage_hide_books">折りたたむ</string>
     <string name="storage_cleanup_amount">キャッシュを削除 %1$s</string>
     <string name="storage_books_total_summary">%1$d冊 · %2$s</string>
     <string name="storage_books_empty">電子書ファイルはありません</string>
@@ -213,8 +174,6 @@
     <string name="restore_replace_title">復元して端末データを置き換えますか？</string>
     <string name="restore_replace_message">現在の本棚、読書データ、移行可能な設定、カスタム素材がすべて置き換えられます。パスワード、トークン、WebDAV 認証情報、フォルダー権限、端末 ID は保持されます。</string>
     <string name="restore_confirm_action">バックアップを選択</string>
-    <string name="select_backup_file">バックアップファイルを選択</string>
-    <string name="select_restore_file">復元ファイルを選択</string>
 
     <!-- 更新チェック -->
     <string name="check_update">更新を確認</string>
@@ -241,37 +200,25 @@
     <string name="feedback_desc">バグ報告や機能提案をお寄せください</string>
     <string name="feedback_thanks">Thank you for supporting Shufang Reader!</string>
     <string name="feedback_github_issues">GitHub Issues</string>
-    <string name="feedback_github_issues_desc">問題や提案を送信</string>
 
     <!-- ホームページ -->
-    <string name="section_previously_read">以前読んだ</string>
     <string name="section_recently_read">最近読んだ</string>
     <string name="import_books">インポート</string>
     <string name="home_page">ホーム</string>
     <string name="avatar">アバター</string>
     <string name="home_manage_hint">ローカルのPDF・EPUB書籍をここで管理</string>
     <string name="home_pull_to_resume_recent_book">離すと最近読んだ本を開きます</string>
-    <string name="book_progress">書籍 · %d%%</string>
     <string name="book_read_finished">読了</string>
     <string name="remove_favorite">お気に入り解除</string>
     <string name="add_favorite">お気に入り</string>
     <string name="delete_book">削除</string>
-    <string name="delete_book_title">書籍を削除</string>
     <string name="delete_selected_books_title">選択した書籍を削除</string>
     <string name="delete_selected_books_confirm">選択した %1$d 冊を削除しますか？この操作は取り消せません。</string>
-    <string name="delete_book_confirm">「%s」をライブラリから削除しますか？\nこの操作は取り消せません。</string>
     <string name="goal_label">（目標 %d分）</string>
     <string name="continue_reading">続きを読む</string>
 
     <!-- 読書目標 -->
-    <string name="today_reading_label">今日の読書</string>
-    <string name="minutes_label">分</string>
-    <string name="goal_minutes_label">目標：%d分</string>
-    <string name="remaining_minutes">あと%d分で目標達成</string>
-    <string name="goal_reached">🎉 目標達成！</string>
-    <string name="currently_reading">読書中</string>
     <string name="streak_days">%d日連続</string>
-    <string name="edit_daily_goal">日次目標を変更</string>
     <string name="set_daily_goal">読書目標を設定</string>
 
     <!-- 本棚 -->
@@ -279,8 +226,6 @@
     <string name="bookshelf_library_summary">全%1$d冊、読了%2$d冊</string>
     <string name="bookshelf_book_counts_summary">%1$d冊  読了%2$d冊</string>
     <string name="filter_all">すべて</string>
-    <string name="filter_downloaded">EPUB · MOBI · AZW · AZW3</string>
-    <string name="filter_pdf">PDF</string>
     <string name="filter_favorites">お気に入り</string>
     <string name="edit_book_info">書籍情報を編集</string>
     <string name="book_title_label">タイトル</string>
@@ -295,12 +240,10 @@
     <string name="cover_source_pick_image_desc">端末のギャラリーから選択</string>
     <string name="cover_source_web_search">Webで検索</string>
     <string name="cover_source_web_search_desc">複数の検索エンジンで表紙を検索</string>
-    <string name="cover_search_hint">検索語またはURLを入力</string>
     <string name="cover_search_engine_bing">Bing</string>
     <string name="cover_search_engine_baidu">Baidu</string>
     <string name="cover_search_engine_google">Google</string>
     <string name="cover_pick_region">表紙を選択</string>
-    <string name="cover_updated">表紙を更新しました</string>
     <string name="cover_capture_failed">表紙領域をキャプチャできません</string>
     <string name="cover_save_failed">表紙の保存に失敗しました</string>
     <string name="cover_search_query_suffix">表紙</string>
@@ -329,8 +272,6 @@
     <string name="book_detail_edit">編集</string>
     <string name="add_tag">タグを追加</string>
     <string name="tag_sheet_title">タグ</string>
-    <string name="tag_name_hint">新しいタグ名を入力</string>
-    <string name="existing_tags">作成済みのタグ</string>
     <string name="no_tags">タグはまだありません</string>
     <string name="tag_name_required">タグ名を入力してください</string>
     <string name="tag_name_too_long">タグ名は %1$d 文字以内です</string>
@@ -344,51 +285,17 @@
     <string name="no_content">コンテンツがありません</string>
     <string name="no_bookmarks">ブックマークがありません</string>
     <string name="export_bookmarks">ブックマークを書き出す</string>
-    <string name="export_bookmarks_preparing">準備中…</string>
     <string name="export_bookmarks_success">書き出し完了</string>
     <string name="export_bookmarks_failed">書き出しに失敗しました。再試行してください。</string>
-    <string name="tap_to_add_bookmark">読書中にブックマークアイコンをタップして追加</string>
     <string name="chapter_number">第%d章</string>
-    <string name="page_number">第%d頁</string>
 
     <!-- 統計 -->
     <string name="stats_title">統計</string>
     <string name="tab_week">週</string>
     <string name="tab_month">月</string>
     <string name="tab_year">年</string>
-    <string name="days_reading">%d日間の読書</string>
-    <string name="monday_short">月</string>
-    <string name="tuesday_short">火</string>
-    <string name="wednesday_short">水</string>
-    <string name="thursday_short">木</string>
-    <string name="friday_short">金</string>
-    <string name="saturday_short">土</string>
-    <string name="sunday_short">日</string>
-    <string name="month_january">1月</string>
-    <string name="month_february">2月</string>
-    <string name="month_march">3月</string>
-    <string name="month_april">4月</string>
-    <string name="month_may">5月</string>
-    <string name="month_june">6月</string>
-    <string name="month_july">7月</string>
-    <string name="month_august">8月</string>
-    <string name="month_september">9月</string>
-    <string name="month_october">10月</string>
-    <string name="month_november">11月</string>
-    <string name="month_december">12月</string>
-    <string name="month_format">%1$d/%2$d – %3$d/%4$d</string>
-    <string name="year_format">%d年</string>
-    <string name="reading_time_hours">%1$d時間%2$d分 · %3$d日</string>
-    <string name="reading_time_hours_short">%1$d時間 · %2$d日</string>
-    <string name="heat_low">少</string>
-    <string name="heat_high">多</string>
     <string name="most_read_books">よく読まれた書籍</string>
     <string name="no_reading_records">読書記録がありません</string>
-    <string name="today_goal">今日の目標</string>
-    <string name="goal_progress_format">%1$d/%2$d分</string>
-    <string name="monthly_reading_label">今月の読書</string>
-    <string name="monthly_hours_format">%d時間</string>
-    <string name="month_label_format">%d月</string>
 
     <!-- リーダー -->
     <string name="reader_back">戻る</string>
@@ -399,7 +306,6 @@
     <string name="reader_search_failed">検索に失敗しました</string>
     <string name="epub_search_location_failed">検索結果を特定できませんでした</string>
     <string name="epub_link_target_missing">リンク先が見つかりません</string>
-    <string name="epub_book_layout_search_unsupported">書籍の元レイアウトでは現在サポートされていません</string>
     <string name="reader_theme">テーマ</string>
     <string name="reader_edit">編集</string>
     <string name="txt_editor_discard_title">変更を破棄しますか？</string>
@@ -415,16 +321,8 @@
     <string name="reader_close">閉じる</string>
     <string name="reader_chapter_fallback">第%d章</string>
     <string name="reader_battery_level">バッテリー %d%%</string>
-    <string name="show_reader_chapter_progress">章の進捗を表示</string>
-    <string name="show_reader_chapter_progress_hint">現在の章名と本全体の進捗率</string>
-    <string name="show_reader_page_number">ページ番号を表示</string>
-    <string name="show_reader_page_number_hint">現在の章のページ番号</string>
-    <string name="show_reader_battery">バッテリーを表示</string>
-    <string name="show_reader_battery_hint">バッテリーアイコンと残量</string>
-    <string name="volume_key_actions_title">音量キーの操作</string>
     <string name="volume_action_toggle_tts_session">読み上げを開始/終了</string>
     <string name="volume_action_toggle_tts_play_pause">再生/一時停止</string>
-    <string name="volume_key_actions_hint">上下キーを個別に設定できます。同じ操作も選べます</string>
     <string name="volume_key_up">音量アップキー</string>
     <string name="volume_key_down">音量ダウンキー</string>
     <string name="volume_action_system">システム音量</string>
@@ -497,9 +395,6 @@
     <string name="no_highlights">ハイライトがありません</string>
     <string name="no_underlines">下線がありません</string>
     <string name="no_notes">メモがありません</string>
-    <string name="highlights_count">ハイライト（%d）</string>
-    <string name="notes_count">メモ（%d）</string>
-    <string name="bookmarks_count">ブックマーク（%d）</string>
 
     <!-- テーマ設定 -->
     <string name="theme_settings_title">テーマと設定</string>
@@ -535,19 +430,16 @@
     <string name="text_color_custom">カスタム文字色</string>
     <string name="apply_text_color">文字色を適用</string>
     <string name="reset_reader_settings">デフォルトに戻す</string>
-    <string name="preview">プレビュー</string>
     <string name="preview_text">落霞と孤鶩が一緒に飛び、秋水は空と一体になる。漁舟の夕暮れの歌は、彭蠡のほとりに響き渡る。</string>
     <string name="font_label">フォント</string>
     <string name="font_system">システム</string>
     <string name="font_fangsong">仿宋</string>
     <string name="font_kaiti">楷体</string>
-    <string name="font_custom">カスタム</string>
     <string name="font_import">インポート</string>
 
     <!-- ウェルカム -->
     <string name="welcome_title">ようこそ</string>
     <string name="welcome_update_title">新しいバージョンに更新されました</string>
-    <string name="welcome_desc">Shufang はオープンソースでローカル優先のブックリーダーです。読書データは既定で端末に保存されます。WebDAV 同期、第三者 TTS は任意のネットワーク機能で、設定または有効化した場合にのみ書籍、読書データ、読み上げテキストが対応サービスへ送信されます。Shufang は分析や広告トラッカーを使用しません。「続行」をタップすると、以下に同意したものとみなされます：</string>
     <string name="welcome_privacy">プライバシーポリシー</string>
     <string name="welcome_and">と</string>
     <string name="welcome_terms">利用規約</string>
@@ -560,10 +452,8 @@
     <string name="welcome_start_using">使い始める</string>
     <string name="welcome_language_title">言語</string>
     <string name="welcome_language_subtitle">使用する言語を選択</string>
-    <string name="welcome_previous">戻る</string>
     <string name="welcome_open_sponsor">謝辞を見る</string>
     <string name="welcome_next">次へ</string>
-    <string name="welcome_switching_theme">切り替え中</string>
     <string name="welcome_privacy_summary">読書データは既定で端末内に保存され、Shufang は分析や広告トラッキングを行いません。続行すると、次に同意したものとみなされます：</string>
     <string name="welcome_policy_punctuation"></string>
     <string name="welcome_app_icon_description">Shufang アプリアイコン</string>
@@ -573,16 +463,13 @@
     <string name="pdf_bookmark">ブックマーク</string>
     <string name="pdf_toc">目次</string>
     <string name="pdf_toc_thumbnails">サムネイル</string>
-    <string name="pdf_close">閉じる</string>
     <string name="pdf_page_desc">第%d頁</string>
     <string name="pdf_switch_to_horizontal">左右ページ送りに切り替え</string>
     <string name="pdf_switch_to_vertical">上下スクロールに切り替え</string>
     <string name="pdf_switch_to_vertical_paging">上下ページ送りに切り替え</string>
     <string name="pdf_convert_action">PDFを電子書籍に変換</string>
     <string name="pdf_convert_running">変換中 %d%%</string>
-    <string name="pdf_convert_sheet_title">電子書籍に変換</string>
     <string name="pdf_convert_sheet_body">テキストレイヤーを持つPDFのみ対応しています。画像、表、数式、複雑な段組みは保持されない場合があります。スキャンPDFは変換できません。変換は端末内のバックグラウンドで行われ、元のPDFは変更されません。</string>
-    <string name="pdf_convert_start">変換を開始</string>
     <string name="pdf_convert_existing_title">変換済みの書籍があります</string>
     <string name="pdf_convert_existing_body">既存版を開くか、再変換して置き換えられます。置き換えると読書進捗がリセットされ、ブックマークとメモが削除されます。</string>
     <string name="pdf_convert_open_existing">既存版を開く</string>
@@ -597,7 +484,6 @@
     <string name="pdf_convert_error_file_missing">元のPDFが見つからないか、アクセスできません。</string>
     <string name="pdf_convert_error_storage">PDFの読み込みまたは変換ファイルの書き込みに失敗しました。空き容量を確認して再試行してください。</string>
     <string name="pdf_convert_error_unknown">変換中に予期しないエラーが発生しました。後でもう一度お試しください。</string>
-    <string name="pdf_convert_success">%2$dページ中%1$dページの文字を抽出しました</string>
     <string name="pdf_convert_progress_title">PDFを変換中</string>
     <string name="pdf_convert_progress_pages">%2$dページ中%1$dページ</string>
     <string name="pdf_convert_complete_title">変換が完了しました</string>
@@ -615,16 +501,11 @@
 
     <!-- その他 -->
     <string name="loading_text">読み込み中</string>
-    <string name="loading_dots">読み込み中...</string>
-    <string name="reader_first_open_hint">初回は読み込みに時間がかかる場合があります。初期化後は、次回からより速く開けます。</string>
     <string name="confirm_action">確認</string>
     <string name="book_author_unknown">著者不明</string>
     <string name="importing">インポート中…</string>
-    <string name="import_complete">インポート完了</string>
     <string name="import_failed">インポート失敗：%s</string>
     <string name="book_not_found">書籍が見つかりません</string>
-    <string name="animation_slide">スライドオーバー</string>
-    <string name="animation_simple">シンプルスライド</string>
     <string name="day_monday">月</string>
     <string name="day_tuesday">火</string>
     <string name="day_wednesday">水</string>
@@ -633,10 +514,9 @@
     <string name="day_saturday">土</string>
     <string name="day_sunday">日</string>
     <string name="label_splash_screen">起動画面</string>
-    <string name="splash_screen_description">アプリ起動時にブランド画面を表示します</string>
     <string name="splash_setting_next_launch">次回の起動時に適用されます</string>
     <string name="icon_style_title">アイコンスタイル</string>
-    <string name="icon_style_lumi2">Shufang 2</string>
+    <string name="icon_style_shufang2">Shufang 2</string>
     <string name="icon_style_classic">クラシック</string>
     <string name="icon_style_appearance_auto">自動</string>
     <string name="icon_style_appearance_auto_hint">自動は Android のライト/ダーク用リソースを使用します。ホーム画面アイコンの自動更新はシステムとホームアプリの対応状況によって異なります。</string>
@@ -650,7 +530,6 @@
     <string name="category_external_tts">サードパーティ TTS サービス</string>
     <string name="title_external_tts">サードパーティ TTS サービス</string>
     <string name="title_external_tts_configuration">サードパーティ TTS サービスを設定</string>
-    <string name="external_tts_enabled_status">有効</string>
     <string name="external_tts_selected_status">現在使用中</string>
     <string name="external_tts_configured_status">設定済み</string>
     <string name="external_tts_not_configured">未設定</string>
@@ -754,7 +633,6 @@
     <string name="webdav_error_invalid_response">認識できない WebDAV 応答（HTTP %1$s）です。ログインページ、リバースプロキシ、ゲートウェイが要求を遮っている可能性があります</string>
     <string name="webdav_server_url_help">WebDAV の完全なアドレスを入力してください（例：https://dav.example.com/dav/、Nextcloud：https://ホスト/remote.php/dav/files/ユーザー名/）</string>
     <string name="webdav_sync_success">同期完了</string>
-    <string name="webdav_sync_failed">同期失敗。ネットワークとサーバーの状態を確認してください。</string>
     <string name="webdav_disable">WebDAV 同期を無効にする</string>
     <string name="webdav_clear_config">設定をクリア</string>
     <string name="webdav_enable">保存して有効にする</string>
@@ -762,7 +640,6 @@
     <string name="webdav_sync_mode_label">同期方式</string>
     <string name="webdav_sync_mode_auto">自動</string>
     <string name="webdav_sync_mode_manual">手動</string>
-    <string name="webdav_save_configuration">設定を保存</string>
     <string name="webdav_last_sync_time">前回の同期：%1$s</string>
     <string name="webdav_status_card_title">接続状態</string>
     <string name="webdav_sync_path_hint">同期ディレクトリ（任意、デフォルト Shufang）</string>
@@ -808,14 +685,12 @@
     <string name="epub_image_saved_to_gallery">Saved to gallery</string>
     <string name="epub_image_save_failed">Could not save image</string>
     <string name="epub_image_load_failed">Could not load image</string>
-    <string name="epub_image_storage_permission_denied">Storage permission is required to save the image</string>
     <!-- E-ink mode -->
     <string name="transition_none">アニメーションなし</string>
     <string name="label_e_ink_mode">電子ペーパーモード</string>
     <string name="e_ink_mode_description">高コントラストの明るい画面を使用し、画面のアニメーション、ぼかし、Liquid Glass を無効にします。ページ送りは即時切り替え、スイープ、フェードに対応します。</string>
     <string name="e_ink_reader_fixed_theme_hint">電子ペーパーモードでは明るい紙面と濃い文字を使用し、ページ送りは即時切り替え、スイープ、フェードから選べます。</string>
     <string name="label_two_page_spread">横画面の見開き表示</string>
-    <string name="two_page_spread_description">スマートフォンやタブレットの横画面で、ウィンドウ幅が十分にある場合に見開き2ページを表示します（奇数ページは右）。オフにすると1ページ表示に戻ります。</string>
 
     <string name="reader_switch_encoding">文字コードを切替</string>
     <string name="txt_encoding_first_open_title">TXT 文字コードのヒント</string>
@@ -834,7 +709,6 @@
     <string name="txt_encoding_windows_1252">Windows-1252（西欧）</string>
 
     <!-- TXT TOC rules -->
-    <string name="txt_toc_rule_dialog_title">TXT 目次ルール</string>
     <string name="txt_toc_rule_auto_section">自動検出</string>
     <string name="txt_toc_rule_auto_message">見出しの密度と番号の連続性から最適な内蔵ルールを選択します。</string>
     <string name="txt_toc_rule_auto_title">自動選択</string>
@@ -851,7 +725,6 @@
     <string name="txt_toc_rule_match_note">見出しの密度と番号の連続性で評価済み</string>
     <string name="txt_toc_rule_custom_prefix">カスタム：%1$s</string>
     <string name="txt_toc_rule_custom_description">保存した正規表現とタイトルテンプレートを使用します。</string>
-    <string name="txt_toc_rule_custom_section">カスタムルール</string>
     <string name="txt_toc_rule_custom_help">各行を個別に照合します。テンプレートでは $0、$1 などのキャプチャグループを使用できます。</string>
     <string name="txt_toc_rule_default_name">マイ TXT 目次ルール</string>
     <string name="txt_toc_rule_name">ルール名</string>
@@ -859,7 +732,6 @@
     <string name="txt_toc_rule_volume_regex">巻の正規表現（任意）</string>
     <string name="txt_toc_rule_chapter_template">章タイトルテンプレート（任意）</string>
     <string name="txt_toc_rule_volume_template">巻タイトルテンプレート（任意）</string>
-    <string name="txt_toc_rule_save_apply">保存して適用</string>
     <string name="txt_toc_rule_invalid">無効なルール</string>
     <string name="txt_toc_rule_selected">選択済み</string>
     <string name="txt_toc_rule_example_title">例：TXT に次の行がある場合</string>
@@ -887,15 +759,11 @@
     <string name="txt_toc_help_notes_body">巻の正規表現を入力すると、章より先に巻を判定します。例：^第\\s*[0-9０-９]+巻.*$。巻がない TXT は章の正規表現だけで構いません。保存して適用すると目次と読書位置が更新されます。</string>
     <string name="txt_toc_help_compat_title">互換ルールとは？</string>
     <string name="txt_toc_help_compat_body">互換ルールは他社リーダーアプリの目次ルールファイルから取り込みます。Shufang はその中の正規表現だけを使い、ファイル全体に一致させる方式で実行します。各行は前後の行と一緒に照合されるため、先読み・後読みの記法は使えますが、後方参照には対応しません。ルール内のスクリプトは保存も実行もされません。Shufang は書籍コンテンツやオンラインの書籍取得サービスを提供しません。互換ルールは、あなたが閲覧権限を持つローカル TXT ファイルの解析だけに使われます。</string>
-    <string name="txt_toc_library_summary">カスタムルール %1$d 件、互換ルール %2$d 件</string>
     <string name="txt_toc_compat_section_title">互換ルール（他社リーダーアプリ形式）</string>
     <string name="txt_toc_compat_description">ファイル全体の一致方式で、ルール内の正規表現だけを使用します。スクリプトによる置換は実行しません。</string>
-    <string name="txt_toc_compat_empty">互換ルールはありません</string>
     <string name="txt_toc_compat_badge_script">スクリプトあり（未実行）</string>
     <string name="txt_toc_compat_import_preset">内蔵の互換プリセットを読み込む</string>
     <string name="txt_toc_compat_preset_result">互換プリセットを %1$d 件読み込みました</string>
-    <string name="txt_toc_compat_clear">互換ルールを消去</string>
-    <string name="txt_toc_compat_cleared">互換ルールを消去しました</string>
     <string name="txt_toc_compat_notice_title">他社ルールの利用前にご確認ください</string>
     <string name="txt_toc_compat_notice_body">Shufang は書籍コンテンツやオンラインの書籍取得サービスを提供しません。互換ルールは、あなたが閲覧権限を持つローカル TXT ファイルの解析のみに使用され、ルール内のスクリプトは実行されません。</string>
     <string name="txt_toc_compat_notice_confirm">了解しました</string>
@@ -945,11 +813,8 @@
     <string name="webdav_sync_category_result">%1$s：同期済み</string>
     <string name="webdav_sync_assets_result">カスタム素材：アップロード %1$d、ダウンロード %2$d</string>
     <string name="webdav_sync_content_reading_records">読書履歴</string>
-    <string name="webdav_sync_content_reading_records_description">進捗、最後の位置、読書日時</string>
     <string name="webdav_sync_content_bookmarks">しおり</string>
-    <string name="webdav_sync_content_bookmarks_description">各書籍に保存したしおり</string>
     <string name="webdav_sync_content_notes">メモ</string>
-    <string name="webdav_sync_content_notes_description">ハイライト、注釈、メモ</string>
     <string name="backup_webdav_prompt">お探しですか</string>
     <string name="backup_webdav_link">WebDAV 同期</string>
     <string name="widget_continue_name">続きを読む</string>
@@ -967,30 +832,10 @@
     <string name="widget_quote_preview_attribution">『書名』 著者</string>
     <string name="bookmark_added_toast">しおりを追加しました</string>
     <string name="bookmark_removed_toast">しおりを削除しました</string>
-    <string name="add_sub_tag">サブタグを追加</string>
-    <string name="sub_tag_name_hint">サブタグ名</string>
-    <string name="tag_group_ungrouped">未分類</string>
-    <string name="delete_primary_tag_title">タグ「%1$s」を削除しますか？</string>
-    <string name="delete_tag_with_children_desc">このタグには %1$d 個のサブタグがあります</string>
-    <string name="delete_tag_simple_desc">元に戻せません</string>
-    <string name="delete_tag_keep_children">サブタグを残す</string>
-    <string name="delete_tag_cascade">まとめて削除</string>
     <string name="comic_mode">コミックモード</string>
     <string name="comic_mode_hint">画像を画面幅に合わせて拡大縮小し、途切れなく縦につなげて表示します</string>
-    <string name="comic_mode_no_images">この章に表示できる画像はありません</string>
-    <string name="goal_no_target">目標を設定しない</string>
-    <string name="goal_no_target_desc">ホームには今日読んだかどうかのみ表示します</string>
-    <string name="goal_custom_target">カスタム目標</string>
-    <string name="goal_custom_desc">1〜1439分を入力</string>
-    <string name="goal_custom_current_desc">現在 %1$d 分、1〜1439分に変更できます</string>
     <string name="apply_to_body_only">本文のみに適用</string>
-    <string name="apply_to_body_only_desc">有効にすると、字の太さや間隔などの設定は本文にのみ適用され、見出しなどは元のままです</string>
-    <string name="batch_add_tags">タグを追加</string>
     <string name="body_font_weight">本文の字の太さ</string>
-    <string name="body_font_weight_desc">有効にすると本文を太字で表示します</string>
-    <string name="bookmark_edit_title">しおりを編集</string>
-    <string name="bookmark_name_label">しおりの名前</string>
-    <string name="bookmark_name_placeholder">しおりの名前を入力</string>
     <string name="bookshelf_builtin_categories">カテゴリ</string>
     <string name="bookshelf_categories_title">カテゴリとタグ</string>
     <string name="bookshelf_category_book_count">%1$d冊</string>
@@ -1015,9 +860,7 @@
     <string name="font_downloading">ダウンロード中…</string>
     <string name="font_publisher">書籍オリジナルフォント</string>
     <string name="highlight_all_palettes">すべてのパレット</string>
-    <string name="highlight_color_hex">カラーコード (#RRGGBB)</string>
     <string name="highlight_color_palette">ハイライト色パレット</string>
-    <string name="highlight_color_palette_desc">ハイライトや下線の色をカスタマイズします</string>
     <string name="highlight_color_palette_tip">パレットを変更すると、フローティングメニューや既存の注釈にも新しい色が使われます。</string>
     <string name="highlight_create_palette">新しいパレットを作成</string>
     <string name="highlight_default_palette">デフォルトパレット</string>
@@ -1025,7 +868,6 @@
     <string name="highlight_palette_name">パレット名</string>
     <string name="highlight_palette_name_hint">例：やわらかめ</string>
     <string name="highlight_palette_set_color">色を設定</string>
-    <string name="highlight_pick_preset">プリセット色を選択</string>
     <string name="import_authorize_directory">書籍フォルダを許可</string>
     <string name="import_authorized_directories_current">現在許可されているフォルダ：%1$s</string>
     <string name="import_authorized_directories_none">現在許可されているフォルダ：なし</string>
@@ -1098,7 +940,6 @@
     <string name="selected_books_count">%1$d冊を選択中</string>
     <string name="selection_menu_settings">フローティングメニュー設定</string>
     <string name="statistics_active_days">読書日数</string>
-    <string name="statistics_active_days_value">%1$d日</string>
     <string name="statistics_duration_value">%1$d時間%2$d分</string>
     <string name="statistics_reading_time">合計時間</string>
     <string name="transition_curl">カール</string>
@@ -1116,7 +957,6 @@
     <string name="tts_engine_unavailable_error">選択した音声エンジンは利用できません。読書設定で選び直してください。</string>
     <string name="tts_floating_loading">読み上げ中...</string>
     <string name="title_floating_subtitle_settings">フローティングウィンドウ設定</string>
-    <string name="floating_subtitle_settings_entry_desc">字幕の位置、背景、サイズを設定します</string>
     <string name="floating_subtitle_enabled">フローティング字幕</string>
     <string name="floating_subtitle_enabled_desc">読み上げ中の短い字幕を他のアプリの上に表示します</string>
     <string name="floating_subtitle_permission_missing">重ねて表示の権限が必要です</string>
@@ -1227,10 +1067,7 @@
     <string name="force_delete_file_cleanup_failed">「%1$s」はライブラリから削除されましたが、端末上のファイルを削除できませんでした</string>
     <!-- 読書テーマセットとページめくりアニメーション設定 -->
     <string name="reader_theme_suite_settings_title">読書テーマセット設定</string>
-    <string name="reader_theme_suite_settings_description">読書テーマの管理、並べ替え、プレビュー</string>
     <string name="reader_page_animation_settings_title">ページめくりアニメーション設定</string>
-    <string name="reader_page_animation_settings_description">アニメーションをプレビューして速度を調整</string>
-    <string name="reader_page_animation_eink_unavailable">電子ペーパーモードでは利用できません</string>
     <string name="theme_suite_default_name">マイテーマ</string>
     <string name="rename_theme_suite_title">テーマセット名を変更</string>
     <string name="theme_suite_current">現在のテーマ</string>
@@ -1256,61 +1093,32 @@
     <string name="page_animation_curl_short">カール</string>
     <string name="page_animation_wave_short">波</string>
     <string name="reader_settings_preview_sample">第一章 ページに差す光\n\n朝の風が窓辺を越え、紙を静かに揺らします。読書は時間をゆるやかにし、遠い声を今この瞬間へ鮮やかに届けます。</string>
-    <string name="exit_preview">プレビューを終了</string>
     <string name="theme_suite_day_name">デフォルト</string>
     <string name="theme_suite_night_name">夜間</string>
     <string name="theme_suite_sepia_name">羊皮紙</string>
     <string name="theme_suite_green_name">目に優しい</string>
     <!-- 不足していたローカライズリソース -->
     <string name="label_card_outlines">輪郭を表示</string>
-    <string name="highlight_current_colors">現在の色</string>
-    <string name="highlight_using_default">デフォルトの色を使用</string>
     <string name="highlight_reset_default">デフォルトに戻す</string>
-    <string name="highlight_add_color">色を追加</string>
-    <string name="highlight_edit_color">色を編集</string>
     <string name="move_up">上へ移動</string>
     <string name="move_down">下へ移動</string>
-    <string name="book_detail_continue">続きを読む</string>
-    <string name="book_detail_start">読み始める</string>
     <string name="book_detail_synced">同期済み</string>
     <string name="book_detail_unknown">不明</string>
     <string name="background_name_default">カスタム背景</string>
     <string name="background_name_hint">背景名を入力</string>
-    <string name="use_epub_css">本の CSS スタイルを使用</string>
-    <string name="use_epub_css_hint">本に含まれるレイアウトスタイルを読み込みます。装丁された本に適しています</string>
     <string name="font_import_name_title">カスタムフォント名</string>
     <string name="font_import_name_hint">名前を入力（最大12文字）</string>
     <string name="font_import_name_count">%1$d/12</string>
     <string name="font_import_default_name">カスタムフォント</string>
-    <string name="page_transition_label">ページめくり効果</string>
-    <string name="welcome_brand_name">Shufang Reader</string>
-    <string name="welcome_major_version">2</string>
     <string name="pdf_text_selection_unavailable">この PDF では現在テキストを選択できません</string>
-    <string name="pdf_notes_hint">PDF のテキストを長押しすると、コピー、ハイライト、下線を追加できます</string>
-    <string name="pdf_search_unavailable">PDF 検索は準備中です</string>
-    <string name="pdf_search_placeholder">PDF のテキストを検索</string>
-    <string name="pdf_search_no_results">一致する内容が見つかりません</string>
-    <string name="pdf_search_page_result">%1$d ページ</string>
     <string name="webdav_cloud_book_fallback">クラウド書籍 %1$s</string>
-    <string name="pdf_password_title">PDF パスワードを入力</string>
-    <string name="pdf_password_hint">パスワード</string>
-    <string name="pdf_page_progress">読書進捗</string>
-    <string name="pdf_page_fraction">%1$d / %2$d ページ</string>
     <string name="pdf_page_number">%1$d ページ</string>
-    <string name="pdf_jump_to_page">ページへ移動</string>
-    <string name="pdf_no_saved_items">項目はありません</string>
-    <string name="pdf_add_current_page_bookmark">現在のページをブックマーク</string>
-    <string name="pdf_edit_note">メモを編集</string>
-    <string name="pdf_note_hint">メモを入力</string>
-    <string name="pdf_sdk_extension_required">この端末には PDF テキスト選択コンポーネントがありません（Android S システム拡張 13 以降が必要です）</string>
     <!-- Localization coverage -->
     <string name="pdf_annotation_tool">注釈</string>
     <string name="today_read_status_done">今日は読書済み</string>
     <string name="today_read_status_empty">今日は未読</string>
     <string name="today_read_message_done">今日は本を読む時間を過ごしました</string>
     <string name="today_read_message_empty">今日の読書記録はまだありません</string>
-    <string name="goal_minutes_input_hint">分数を入力</string>
-    <string name="goal_minutes_invalid">1～1439 分を入力してください</string>
     <string name="app_update_required_message">続行するにはアプリを更新してください。</string>
     <string name="app_update_available_message">バージョン %1$s が公開されました。ダウンロードしますか？</string>
     <string name="app_update_empty_changelog">更新履歴はありません。</string>
@@ -1345,7 +1153,6 @@
     <string name="tts_timer_decimal_hours">%1$.1f 時間</string>
     <string name="tts_timer_cancel">タイマーを解除</string>
     <string name="tts_timer_label">タイマー</string>
-    <string name="tts_listening_position">再生位置</string>
     <string name="tts_auto_page_turn">読み上げ中に自動でページをめくる</string>
     <string name="tts_listen_from_this_page">このページから聴く</string>
     <string name="default_avatar">デフォルトのアバター</string>
@@ -1359,7 +1166,6 @@
     <string name="webdav_sync_data_summary">%1$s：%2$d 件アップロード、%3$d 件ダウンロード%4$s</string>
     <string name="webdav_sync_failed_detail">同期に失敗しました：%1$s</string>
     <string name="list_separator">、</string>
-    <string name="chapter_default_content">本文</string>
     <string name="pdf_page_content">PDF %1$d / %2$d ページ</string>
     <string name="pdf_page_load_failed">ページを読み込めませんでした：%1$s</string>
     <string name="bookmark_default_title">第 %1$d 章、第 %2$d ページ</string>
@@ -1398,31 +1204,6 @@
     <string name="pdf_annotation_pen">ペン</string>
     <string name="pdf_annotation_highlighter">蛍光ペン</string>
     <string name="pdf_annotation_eraser">消しゴム</string>
-    <string name="bookshelf_cover_flow">Cover Flow</string>
-    <string name="bookshelf_spine_shelf">背表紙</string>
-    <string name="bookshelf_tiles">タイル</string>
-    <string name="bookshelf_spine_sharp_covers">表紙をぼかさない</string>
-    <string name="spine_shelf_folder_count">%1$d 冊</string>
-    <string name="spine_menu_tags">タグ</string>
-    <string name="spine_menu_notes">メモ</string>
-    <string name="spine_menu_pose">置き方</string>
-    <string name="spine_pose_auto">自動</string>
-    <string name="spine_pose_flat">横置き</string>
-    <string name="spine_pose_leaning">斜め</string>
-    <string name="spine_pose_upright">縦置き</string>
-    <string name="spine_menu_edit">編集</string>
-    <string name="spine_menu_cover">表紙</string>
-    <string name="spine_menu_restore_cover">元の表紙</string>
-    <string name="spine_menu_move">移動</string>
-    <string name="spine_menu_hide">非表示</string>
-    <string name="spine_menu_archive">アーカイブ</string>
-    <string name="spine_menu_progress">%1$d%% 読了</string>
-    <string name="spine_menu_unread">未読</string>
-    <string name="coverflow_open">開く</string>
-    <string name="coverflow_info">情報</string>
-    <string name="coverflow_more">その他</string>
-    <string name="coverflow_previous">前の本</string>
-    <string name="coverflow_next">次の本</string>
     <string name="menu_animation_style_label">メニューのアニメーション</string>
     <string name="menu_animation_style_normal">標準</string>
     <string name="menu_animation_style_liquid">リキッド</string>

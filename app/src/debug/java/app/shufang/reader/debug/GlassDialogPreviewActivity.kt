@@ -88,7 +88,7 @@ class GlassDialogPreviewActivity : ComponentActivity() {
                             onDismissRequest = { open = false }
                         ) {
                             EditInputDialog("编辑书籍", listOf(Triple("书名", "输入书名", "阅读与生活"),
-                                Triple("作者", "输入作者", "Lumi")),
+                                Triple("作者", "输入作者", "Shufang")),
                                 onBack = { open = false }, onConfirm = { open = false })
                         } else if (open && presentation == "sheet") LiquidGlassDialog(
                             onDismissRequest = { open = false }, alignment = Alignment.BottomCenter,
@@ -97,7 +97,7 @@ class GlassDialogPreviewActivity : ComponentActivity() {
                             Column(Modifier.fillMaxWidth().padding(24.dp)) {
                                 AppSheetHeader("阅读设置", onClose = { open = false })
                                 Spacer(Modifier.height(16.dp))
-                                Box(Modifier.fillMaxWidth().lumiCardSurface(AppColors.BgGray,
+                                Box(Modifier.fillMaxWidth().shufangCardSurface(AppColors.BgGray,
                                     AppShapes.concentric(AppPresentation.SheetCorner, 24.dp)).padding(16.dp)) {
                                     Text("清晰的内容表面\n操作控件保留液态玻璃", color = AppColors.TextPrimary)
                                 }

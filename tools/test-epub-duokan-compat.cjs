@@ -25,7 +25,7 @@ async function verify(options) {
   let checks = 0;
   const check = (ok, label) => { if (!ok) throw Error(label); checks++; };
   try {
-    const configure = (generation = 1) => window.LumiReader.configure({ flow: options.flow,
+    const configure = (generation = 1) => window.ShufangReader.configure({ flow: options.flow,
       nativePaging: true, transition: 'none', configurationGeneration: generation,
       insets: { top: 24, right: 24, bottom: 24, left: 24 } });
     configure();
@@ -40,24 +40,24 @@ async function verify(options) {
     const small = document.getElementById('small-float');
     check(getComputedStyle(small).cssFloat === 'right', 'small illustration keeps text wrapping: ' + JSON.stringify({rect:small.getBoundingClientRect().toJSON(),style:getComputedStyle(small).cssText,attr:small.outerHTML,body:document.body.getBoundingClientRect().toJSON(),scroll:small.scrollHeight,viewport:[innerWidth,innerHeight]}));
     if (options.flow === 'paginated') {
-      check(small.getAttribute('data-lumi-bounded-float') === 'true', 'small float accepted');
+      check(small.getAttribute('data-shufang-bounded-float') === 'true', 'small float accepted');
       check(getComputedStyle(document.getElementById('large-float')).cssFloat === 'none',
         'oversized illustration uses block fallback');
     }
     check(parseFloat(getComputedStyle(document.body).paddingLeft) === (options.fullWindow ? 0 : 24), 'full-window chapter insets');
     const artwork = document.getElementById('art-note');
-    check(!artwork.hasAttribute('data-lumi-footnote-marker'), 'note artwork must not become a tiny marker');
+    check(!artwork.hasAttribute('data-shufang-footnote-marker'), 'note artwork must not become a tiny marker');
     check(artwork.getBoundingClientRect().width >= innerWidth * .5, 'note artwork must remain readable at column width');
     check(getComputedStyle(artwork).display === 'block', 'note artwork keeps block layout');
-    const originalLength = window.LumiReader.currentLocator().textLength;
+    const originalLength = window.ShufangReader.currentLocator().textLength;
     const click = el => {
       const r = el.getBoundingClientRect();
       el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true,
         clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }));
     };
     const numberedBody = document.getElementById('wzyy_1_2');
-    check(numberedBody.parentElement.hasAttribute('data-lumi-footnote-body'), 'numbered note body leaves reading flow');
-    check(!numberedBody.hasAttribute('data-lumi-footnote-ref'), 'numbered backlink keeps its direction');
+    check(numberedBody.parentElement.hasAttribute('data-shufang-footnote-body'), 'numbered note body leaves reading flow');
+    check(!numberedBody.hasAttribute('data-shufang-footnote-ref'), 'numbered backlink keeps its direction');
     for (const id of ['bare-note', 'linked-note', 'plain-type-note', 'sample-note', 'art-note', 'wz_1_2']) {
       check(getComputedStyle(document.getElementById(id)).webkitTapHighlightColor === 'rgba(0, 0, 0, 0)',
         id + ' must not flash the WebView pressed-link overlay');
@@ -75,7 +75,7 @@ async function verify(options) {
         touches: [], targetTouches: [], changedTouches: [touch] }));
       click(el);
       await wait(120);
-      const note = document.getElementById('lumi-footnote-popover');
+      const note = document.getElementById('shufang-footnote-popover');
       check(!!note, id + ' opens note');
       const expected = { 'bare-note': 'Literal <b>note</b>', 'wz_1_2': 'Numbered note content' };
       check(note.textContent.includes(expected[id] || 'Linked note content'),
@@ -85,10 +85,10 @@ async function verify(options) {
       check(!document.body.contains(note), 'popover must not enter body locator index');
       if (id === 'bare-note') check(!note.querySelector('b'), 'alt must be literal text');
       configure(10 + checks);
-      check(window.LumiReader.currentLocator().textLength === originalLength, 'note must not change text index');
+      check(window.ShufangReader.currentLocator().textLength === originalLength, 'note must not change text index');
       document.body.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
       await wait(250);
-      check(!document.getElementById('lumi-footnote-popover'), 'outside tap closes note');
+      check(!document.getElementById('shufang-footnote-popover'), 'outside tap closes note');
     }
     // A long press/context menu on an image note must not open the image viewer.
     const marker = document.getElementById('bare-note');
@@ -107,7 +107,7 @@ async function verify(options) {
     ordinary.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true,
       clientX: bounds.left + 2, clientY: bounds.top + 2 }));
     check(window.messages.some(m => m.type === 'image'), 'ordinary image keeps preview');
-    check(!document.getElementById('lumi-footnote-popover'), 'ordinary alt must not become a note');
+    check(!document.getElementById('shufang-footnote-popover'), 'ordinary alt must not become a note');
     document.getElementById('result').textContent = JSON.stringify({ checks, options });
   } catch (e) { document.getElementById('result').textContent = JSON.stringify({ error: e.stack, checks, options }); }
 }
@@ -120,24 +120,24 @@ for (const flow of ['scrolled', 'paginated']) for (const [size, fullWindow] of [
     .wrap{float:right;width:40%;margin-left:6px}.wrap img{width:100%}#large-float{width:80%}
     img.duokan-footnote{width:1em;height:1em}
     </style><style>${constant('READER_CSS')}\n${constant('FLOATED_MEDIA_CSS')}</style></head>
-    <body data-lumi-layout="reflowable" ${fullWindow ? 'data-lumi-full-window="true"' : ''}><p><img id="avatar" class="photo" data-lumi-inline-media="true" src="${image}">Role</p>
+    <body data-shufang-layout="reflowable" ${fullWindow ? 'data-shufang-full-window="true"' : ''}><p><img id="avatar" class="photo" data-shufang-inline-media="true" src="${image}">Role</p>
     <p>Image note <img id="bare-note" class="duokan-footnote" src="${image}" alt="Literal &lt;b&gt;note&lt;/b&gt;"></p>
     <p><a id="linked-note" epub:type="noteref" href="#fn1">[1]</a></p>
     <p><a id="plain-type-note" type="noteref" href="#opaque">note</a></p>
     <p><a id="sample-note" class="duokan-footnote" type="noteref" href="#fn2"><img src="${image}"></a></p>
     <p><a id="wz_1_2" href="physical.html#wzyy_1_2"><sup>2</sup></a></p>
     <p><a id="wzyy_1_2" href="physical.html#wz_1_2">[2]</a> Numbered note content</p>
-    <a class="duokan-footnote" type="noteref" href="#fn1" data-lumi-footnote-illustration-ref="true" data-lumi-media-wrapper="true">
-      <img id="art-note" class="duokan-image-static" width="100%" data-lumi-footnote-illustration="true" src="${image}"></a>
+    <a class="duokan-footnote" type="noteref" href="#fn1" data-shufang-footnote-illustration-ref="true" data-shufang-media-wrapper="true">
+      <img id="art-note" class="duokan-image-static" width="100%" data-shufang-footnote-illustration="true" src="${image}"></a>
     <aside id="fn1" epub:type="footnote">Linked note content</aside>
     <div id="opaque" type="footnote">Linked note content</div>
     <aside type="footnote"><ol class="duokan-footnote-content"><li id="fn2" class="duokan-footnote-item">
       <a href="#sample-note"><div><p>Linked note content</p></div></a></li></ol></aside>
-    <div id="small-float" class="wrap" data-lumi-media-wrapper="true" data-lumi-floated-media="true"><img src="${image}"></div>
+    <div id="small-float" class="wrap" data-shufang-media-wrapper="true" data-shufang-floated-media="true"><img src="${image}"></div>
     <p>${'Text wraps around the illustration. '.repeat(8)}</p><div style="clear:both"></div>
-    <div id="large-float" class="wrap" data-lumi-media-wrapper="true" data-lumi-floated-media="true"><img src="${image}"></div>
+    <div id="large-float" class="wrap" data-shufang-media-wrapper="true" data-shufang-floated-media="true"><img src="${image}"></div>
     <p>After illustration.</p><img id="ordinary" src="${image}" alt="Just a label">
-    <pre id="result" style="display:none"></pre><script>window.messages=[];window.lumiNative={postMessage:v=>messages.push(JSON.parse(v))}</script>
+    <pre id="result" style="display:none"></pre><script>window.messages=[];window.shufangNative={postMessage:v=>messages.push(JSON.parse(v))}</script>
     <script>${script}</script><script>(${verify.toString()})(${JSON.stringify(options)})</script></body></html>`;
   const file = path.join(output, name + '.html');
   fs.writeFileSync(file, fixture);

@@ -1,7 +1,7 @@
 package app.shufang.reader.ui.settings
 import app.shufang.reader.ui.icons.AppIcons
 
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
@@ -129,7 +129,7 @@ class SponsorActivity : ComponentActivity() {
                 darkTheme = isDark,
                 dynamicColor = resolvedAppTheme == "material3",
                 appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
-                lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY,
+                shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.SETTINGS,
                 appAccentColor = appAccentColor,
                 liquidGlassTransparency = liquidGlassTransparency,
@@ -186,7 +186,7 @@ private fun SponsorPage(
                 .fillMaxWidth()
                 .padding(horizontal = AppSpace.lg)
                 .clip(AppRoundedCornerShape(AppRadius.lg))
-                .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.lg))
+                .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.lg))
                 .padding(AppSpace.lg),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -245,7 +245,7 @@ private fun DeveloperCard(contributor: Contributor, onClick: () -> Unit) {
             .fillMaxWidth()
             .shadow(6.dp, AppRoundedCornerShape(AppRadius.md), ambientColor = Color(0x04000000), spotColor = Color(0x04000000))
             .clip(AppRoundedCornerShape(AppRadius.md))
-            .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
+            .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
             .clickable(onClick = onClick)
             .padding(AppSpace.md),
         verticalAlignment = Alignment.CenterVertically

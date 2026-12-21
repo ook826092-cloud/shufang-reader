@@ -187,8 +187,8 @@ class PagePushWindowTest {
         assertTrue(PagePushEasing.transform(0.25f) < 0.8f)
         assertEquals(1f, PagePushEasing.transform(1f), 0.0001f)
         val root = activity()
-        assertEquals(560L, AnimationUtils.loadAnimation(root, R.anim.lumi_push_open_enter).duration)
-        assertEquals(380L, AnimationUtils.loadAnimation(root, R.anim.lumi_push_open_enter_fast).duration)
+        assertEquals(560L, AnimationUtils.loadAnimation(root, R.anim.shufang_push_open_enter).duration)
+        assertEquals(380L, AnimationUtils.loadAnimation(root, R.anim.shufang_push_open_enter_fast).duration)
         PagePushTransitions.onActivityDestroyed(root)
     }
 }

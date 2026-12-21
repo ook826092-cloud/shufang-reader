@@ -35,7 +35,7 @@ class EpubReflowableScrollInstrumentedTest {
             (function(){
               var blocks=Array.from(document.querySelectorAll('#prose p'));
               return JSON.stringify({
-                adjusted:document.querySelectorAll('[data-lumi-line-spacing]').length,
+                adjusted:document.querySelectorAll('[data-shufang-line-spacing]').length,
                 allTextPreserved:blocks.every(function(p){return p.textContent==='$sample'}),
                 title:getComputedStyle(document.getElementById('title')).textAlign,
                 subtitle:getComputedStyle(document.getElementById('subtitle')).textAlign,
@@ -104,7 +104,7 @@ class EpubReflowableScrollInstrumentedTest {
             """
                 (function(){
                   var root=document.scrollingElement||document.documentElement;
-                  var position=window.LumiReader.currentPosition();
+                  var position=window.ShufangReader.currentPosition();
                   return JSON.stringify({
                     maxScroll:Math.max(0,root.scrollHeight-root.clientHeight),
                     viewportHeight:root.clientHeight,
@@ -136,7 +136,7 @@ class EpubReflowableScrollInstrumentedTest {
             """
                 (function(){
                   var messages=[];
-                  window.lumiNative={postMessage:function(value){messages.push(JSON.parse(value));}};
+                  window.shufangNative={postMessage:function(value){messages.push(JSON.parse(value));}};
                   function touch(y){return new Touch({identifier:1,target:document.body,clientX:160,clientY:y});}
                   function send(type,y,active){
                     var item=touch(y);
@@ -172,7 +172,7 @@ class EpubReflowableScrollInstrumentedTest {
                     </blockquote>
                     <pre id="code">${".".repeat(160)}</pre>
                     <table id="table"><tr><td>${".".repeat(160)}</td></tr></table>
-                    <div data-lumi-bleed="horizontal"><p id="bleed">${"*".repeat(160)}</p></div>
+                    <div data-shufang-bleed="horizontal"><p id="bleed">${"*".repeat(160)}</p></div>
                     <p id="fixed" style="position:absolute">${"*".repeat(160)}</p>
                   </body>
                 </html>
@@ -200,13 +200,13 @@ class EpubReflowableScrollInstrumentedTest {
                 rootPaddingRight:parseFloat(rootStyle.paddingRight),
                 bodyPaddingLeft:left,bodyPaddingRight:right,
                 quoteMarginLeft:parseFloat(getComputedStyle(document.getElementById('quote')).marginLeft),
-                separatorFit:document.getElementById('separator').getAttribute('data-lumi-overflow-fit')==='true',
-                nowrapFit:document.getElementById('nowrap').getAttribute('data-lumi-overflow-fit')==='true',
+                separatorFit:document.getElementById('separator').getAttribute('data-shufang-overflow-fit')==='true',
+                nowrapFit:document.getElementById('nowrap').getAttribute('data-shufang-overflow-fit')==='true',
                 nowrapWhiteSpace:getComputedStyle(document.getElementById('nowrap')).whiteSpace,
-                codeFit:document.getElementById('code').hasAttribute('data-lumi-overflow-fit'),
-                tableFit:document.getElementById('table').hasAttribute('data-lumi-overflow-fit'),
-                bleedFit:document.getElementById('bleed').hasAttribute('data-lumi-overflow-fit'),
-                fixedFit:document.getElementById('fixed').hasAttribute('data-lumi-overflow-fit'),
+                codeFit:document.getElementById('code').hasAttribute('data-shufang-overflow-fit'),
+                tableFit:document.getElementById('table').hasAttribute('data-shufang-overflow-fit'),
+                bleedFit:document.getElementById('bleed').hasAttribute('data-shufang-overflow-fit'),
+                fixedFit:document.getElementById('fixed').hasAttribute('data-shufang-overflow-fit'),
                 separatorInside:textInsidePage('separator'),nowrapInside:textInsidePage('nowrap')
               });
             })()
@@ -287,15 +287,15 @@ class EpubReflowableScrollInstrumentedTest {
                   var root=document.scrollingElement||document.documentElement;
                   var vv=window.visualViewport;var intro=document.getElementById('intro');
                   var ir=intro.getBoundingClientRect();
-                  var bg=document.getElementById('lumi-publisher-background').getBoundingClientRect();
+                  var bg=document.getElementById('shufang-publisher-background').getBoundingClientRect();
                   var bodyStyle=getComputedStyle(document.body);
                   return JSON.stringify({
                     viewportWidth:vv?vv.width:innerWidth,viewportHeight:vv?vv.height:innerHeight,
                     paddingTop:parseFloat(bodyStyle.paddingTop),paddingBottom:parseFloat(bodyStyle.paddingBottom),
                     backgroundLeft:bg.left,backgroundTop:bg.top,backgroundWidth:bg.width,backgroundHeight:bg.height,
-                    pageCount:window.LumiReader.currentPosition().pageCount,
+                    pageCount:window.ShufangReader.currentPosition().pageCount,
                     overflowY:getComputedStyle(document.documentElement).overflowY,
-                    fitted:intro.getAttribute('data-lumi-overflow-fit')==='true',
+                    fitted:intro.getAttribute('data-shufang-overflow-fit')==='true',
                     introLeft:ir.left,introRight:ir.right
                   });
                 })()
@@ -314,7 +314,7 @@ class EpubReflowableScrollInstrumentedTest {
         var result: JSONObject? = null
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
-                "window.LumiReader.configure({flow:'$flow',textAlignment:'$alignment',theme:'day',preservePublisherBackground:true," +
+                "window.ShufangReader.configure({flow:'$flow',textAlignment:'$alignment',theme:'day',preservePublisherBackground:true," +
                     "insets:{top:28,right:27,bottom:32,left:23}});"
             ) {
                 webView.postDelayed({

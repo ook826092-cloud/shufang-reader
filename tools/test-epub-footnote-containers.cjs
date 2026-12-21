@@ -27,7 +27,7 @@ async function verify(flow) {
   const wait = () => new Promise(r => setTimeout(r, 100));
   try {
     const config = {flow, insets:{top:24, bottom:24, left:24, right:24}};
-    LumiReader.configure(config);
+    ShufangReader.configure(config);
     await wait(); await wait();
     for (const id of ['note1', 'note2', 'notes', 'outer', 'nested']) {
       const node = document.getElementById(id);
@@ -37,17 +37,17 @@ async function verify(flow) {
     for (const id of ['chapter', 'mixed', 'kept-text', 'kept-image', 'unpaired', 'heading']) {
       check(document.getElementById(id).getClientRects().length > 0, id + ' must remain visible');
     }
-    const length = LumiReader.currentLocator().textLength;
+    const length = ShufangReader.currentLocator().textLength;
     const reference = document.getElementById('ref1');
     const rect = reference.getBoundingClientRect();
     reference.dispatchEvent(new MouseEvent('click', {bubbles:true, cancelable:true,
       clientX:rect.left + 1, clientY:rect.top + 1}));
     await wait(); await wait();
-    const popup = document.getElementById('lumi-footnote-popover');
+    const popup = document.getElementById('shufang-footnote-popover');
     check(popup && popup.textContent.includes('First note content'), 'hidden note still opens in popup');
-    check(popup.querySelector('#lumi-footnote-content').getClientRects().length > 0, 'popup content remains visible');
-    check(LumiReader.currentLocator().textLength === length, 'popup keeps source locator offsets');
-    LumiReader.configure({...config, insets:{top:32, bottom:32, left:32, right:32}});
+    check(popup.querySelector('#shufang-footnote-content').getClientRects().length > 0, 'popup content remains visible');
+    check(ShufangReader.currentLocator().textLength === length, 'popup keeps source locator offsets');
+    ShufangReader.configure({...config, insets:{top:32, bottom:32, left:32, right:32}});
     await wait();
     check(getComputedStyle(document.getElementById('notes')).display === 'none', 'repagination keeps shell hidden');
     return {checks, passed:true};
@@ -61,7 +61,7 @@ for (const flow of ['paginated', 'scrolled']) {
     body{font:20px/1.5 serif} .duokan-footnote-content{
       border:0px dashed #C108C3;margin:1em 1em .5em 1em;padding:5px!important;
       box-shadow:0 0 1em #E659E7;clear:both}
-    </style></head><body data-lumi-layout="reflowable">
+    </style></head><body data-shufang-layout="reflowable">
     <section id="chapter"><p>Chapter text <a id="ref1" class="duokan-footnote" href="#note1">[1]</a>
     <a class="duokan-footnote" href="#note2">[2]</a></p>
     <div id="outer"><ol id="notes" class="duokan-footnote-content">
@@ -77,7 +77,7 @@ for (const flow of ['paginated', 'scrolled']) {
     <p><a epub:type="noteref" href="#other">[3]</a><a epub:type="noteref" href="#image-note">[4]</a>
     <a epub:type="noteref" href="#heading-note">[5]</a></p></section>
     <pre id="result" style="display:none"></pre>
-    <script>window.lumiNative={postMessage:()=>{}};</script><script>${script}</script>
+    <script>window.shufangNative={postMessage:()=>{}};</script><script>${script}</script>
     <script>(${verify.toString()})('${flow}').then(r=>document.getElementById('result').textContent=JSON.stringify(r));</script>
     </body></html>`);
   const run = spawnSync(process.env.EPUB_PROBE_BROWSER ||

@@ -5,7 +5,6 @@
     <string name="settings_section_reader_layout">閱讀版面</string>
     <string name="settings_section_reader_selection">選區與註釋</string>
     <string name="settings_section_listening">聽書</string>
-    <string name="settings_section_reader_toc">目錄規則</string>
     <string name="settings_section_listening_behavior">聽書行為</string>
     <string name="settings_section_app_appearance">應用外觀</string>
     <string name="settings_section_app_fonts">應用字型</string>

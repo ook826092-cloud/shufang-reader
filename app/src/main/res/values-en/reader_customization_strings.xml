@@ -42,13 +42,11 @@
     <string name="reader_control_more">More</string>
     <string name="reader_control_menu">Open Menu</string>
     <string name="reader_control_none">None</string>
-    <string name="reader_control_slider_system">System</string>
     <string name="reader_customization_title">Customize</string>
     <string name="reader_customization_summary">Top bar, bottom bar and tap zones</string>
     <string name="reader_custom_top_title">Top Bar</string>
     <string name="reader_custom_bottom_title">Bottom Bar</string>
     <string name="reader_custom_taps_title">Tap Zones</string>
-    <string name="reader_custom_hint">Tap any module to change it</string>
     <string name="reader_custom_edit_hint">Tap to replace, long-press to move, drag the corner to resize</string>
     <string name="reader_custom_kind_text">Text</string>
     <string name="reader_custom_kind_raster">PDF &amp; Comics</string>
@@ -63,15 +61,11 @@
     <string name="reader_custom_group_display">Display</string>
     <string name="reader_custom_group_txt">TXT</string>
     <string name="reader_custom_group_raster">PDF &amp; Comics</string>
-    <string name="reader_custom_remove">Remove</string>
-    <string name="reader_custom_resize">Resize</string>
     <string name="reader_custom_close">Close</string>
     <string name="reader_custom_taps_hint">The center always opens the menu</string>
     <string name="reader_custom_preview_title">Shufang</string>
     <string name="reader_custom_preview_chapter">Welcome to Shufang</string>
     <string name="reader_custom_group_recommended">Suggested</string>
-    <string name="reader_custom_idle_hint">Tap Edit to add, remove, reorder and resize</string>
-    <string name="reader_custom_exit">Done</string>
     <string name="reader_control_back">Back</string>
     <string name="reader_control_title">Title</string>
 </resources>

@@ -3,7 +3,7 @@ package app.shufang.reader.ui.reader
 import androidx.compose.animation.*
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.graphics.TransformOrigin
-import app.shufang.reader.ui.animation.LumiMotion
+import app.shufang.reader.ui.animation.ShufangMotion
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import app.shufang.reader.ui.settings.DetailPage
@@ -147,8 +147,8 @@ internal fun PurificationPage(state: BookReplacementRules, back: () -> Unit, cha
     }
     androidx.activity.compose.BackHandler(picked != null && prompt == null) { picked = null }
     var menu by remember { mutableStateOf(false) }
-    val enter = if (motion) LumiMotion.MenuEnterMillis else 0
-    val exit = if (motion) LumiMotion.MenuExitMillis else 0
+    val enter = if (motion) ShufangMotion.MenuEnterMillis else 0
+    val exit = if (motion) ShufangMotion.MenuExitMillis else 0
     androidx.activity.compose.BackHandler(menu || prompt != null) { menu = false; prompt = null }
     DetailPage(stringResource(R.string.rules_replacement), back, lazyState = list, overlay = {
         if (menu) Box(Modifier.fillMaxSize().clickable(indication = null,
@@ -207,7 +207,7 @@ internal fun PurificationPage(state: BookReplacementRules, back: () -> Unit, cha
                         }
                         Column(Modifier.fillMaxWidth()) {
                             when (shown) {
-                                RulePrompt.GROUP -> LumiTextField(name, { name = it }, Modifier.fillMaxWidth())
+                                RulePrompt.GROUP -> ShufangTextField(name, { name = it }, Modifier.fillMaxWidth())
                                 RulePrompt.MOVE -> (groups + "").distinct().forEach { dest ->
                                     Text(dest.ifBlank { stringResource(R.string.pur_none) }, Modifier.fillMaxWidth().clickable {
                                         change { s -> s.copy(rules = s.rules.map { if (it.id in selection) it.copy(group = dest) else it }) }

@@ -99,7 +99,7 @@ def main():
     opf = f'''<?xml version="1.0" encoding="utf-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="duokan-book-id">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="duokan-book-id">urn:uuid:69fb16fc-7f61-4d24-a9c1-af3fd409aebc</dc:identifier>
-<dc:title>EPUB 排版对照样本</dc:title><dc:creator>Lumi Books compatibility research</dc:creator><dc:language>zh-CN</dc:language>
+<dc:title>EPUB 排版对照样本</dc:title><dc:creator>Shufang Reader compatibility research</dc:creator><dc:language>zh-CN</dc:language>
 <meta property="dcterms:modified">2026-11-07T00:00:00Z</meta></metadata><manifest>{manifest}</manifest><spine>{spine}</spine></package>'''
     toc = '<nav epub:type="toc"><h1>目录</h1><ol>' + ''.join(f'<li><a href="{key}.xhtml">{escape(title)}</a></li>' for key, title, _, _ in chapters) + '</ol></nav>'
     target = output / 'epub-layout-comparison.epub'

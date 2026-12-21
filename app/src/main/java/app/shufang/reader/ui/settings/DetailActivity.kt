@@ -116,7 +116,7 @@ class DetailActivity : ComponentActivity() {
                 dynamicColor = effectiveAppTheme == "material3",
                 appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
                 appUiIconStyle = AppUiIconStyle.fromStoredValue(uiState.appUiIconStyle),
-                lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY,
+                shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.SETTINGS,
                 appAccentColor = appAccentColor,
                 liquidGlassTransparency = liquidGlassTransparency,

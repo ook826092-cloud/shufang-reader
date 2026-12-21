@@ -135,7 +135,7 @@ class ReaderAnnotationPanelTest {
             compose.onNode(hasContentDescription(label(R.string.annotation_tags)) and isEnabled()).performClick()
             compose.runOnIdle { assertEquals(1L, edited?.id); assertFalse(jumped) }
             compose.onNodeWithText(label(R.string.annotation_tag_all)).performClick()
-            if (!liquid) capture("reader-lumi-filter")
+            if (!liquid) capture("reader-shufang-filter")
             compose.onNodeWithText(label(R.string.annotation_tag_none)).performClick()
             compose.onNodeWithText("Highlight Alpha").assertDoesNotExist()
             compose.onNodeWithText("Highlight Beta").assertIsDisplayed()

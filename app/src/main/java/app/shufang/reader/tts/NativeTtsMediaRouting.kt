@@ -9,11 +9,11 @@ import app.shufang.reader.R
 import app.shufang.reader.util.diagnostics.DiagnosticLoggerRegistry
 
 /**
- * Native TextToSpeech.speak() renders under the engine's UID, while Lumi owns the media
+ * Native TextToSpeech.speak() renders under the engine's UID, while Shufang owns the media
  * session. Android selects the media-button session from UIDs that actually played audio;
- * audio focus and MediaSession.isActive alone do not put Lumi in that list.
+ * audio focus and MediaSession.isActive alone do not put Shufang in that list.
  *
- * Play one 250 ms silence clip under Lumi's UID when native speech starts or resumes.
+ * Play one 250 ms silence clip under Shufang's UID when native speech starts or resumes.
  * Completion releases the player without rearming it, so sentence/page callbacks never
  * keep an extra audio output alive or repeatedly play silence. Explicit stop/pause rearms
  * the next attempt. Do not mute the volume: muted players may be excluded from monitoring.

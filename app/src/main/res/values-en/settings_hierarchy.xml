@@ -5,7 +5,6 @@
     <string name="settings_section_reader_layout">Layout and page turning</string>
     <string name="settings_section_reader_selection">Selection and annotations</string>
     <string name="settings_section_listening">Listening</string>
-    <string name="settings_section_reader_toc">Table of contents</string>
     <string name="settings_section_listening_behavior">Listening behavior</string>
     <string name="settings_section_app_appearance">App appearance</string>
     <string name="settings_section_app_fonts">App fonts</string>

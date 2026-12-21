@@ -15,7 +15,7 @@ import app.shufang.reader.domain.model.ReaderLayoutTarget
 import app.shufang.reader.domain.model.ReaderThemeSettings
 import app.shufang.reader.domain.model.ReaderThemeSuite
 import app.shufang.reader.domain.model.ReaderThemeSuites
-import app.shufang.reader.domain.model.LumiThemeBundleCodec
+import app.shufang.reader.domain.model.ShufangThemeBundleCodec
 import app.shufang.reader.util.ReaderBackgroundImageProcessor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -239,7 +239,7 @@ class ReaderSettingsPreviewViewModel @Inject constructor(
                 requireNotNull(suite) { "Theme no longer exists" }
                 context.contentResolver.openOutputStream(uri)?.use { output ->
                     OutputStreamWriter(output, Charsets.UTF_8).use { writer ->
-                        writer.write(LumiThemeBundleCodec.encode(listOf(suite)))
+                        writer.write(ShufangThemeBundleCodec.encode(listOf(suite)))
                     }
                 } ?: error("Unable to open export file")
             }
@@ -288,7 +288,7 @@ class ReaderSettingsPreviewViewModel @Inject constructor(
                         requiredBackgroundKeys.all { key -> backgrounds.any { it.selectionKey == key } }
                     }
                 } else {
-                    // A JSON-only LUMI export may intentionally reference no local assets.
+                    // A JSON-only Shufang export may intentionally reference no local assets.
                     // Do not wait forever for custom presets that the file does not contain.
                     dataStoreManager.customReaderBackgrounds.first()
                 }
@@ -335,7 +335,7 @@ class ReaderSettingsPreviewViewModel @Inject constructor(
     }
 
     /**
-     * Accepts our portable LUMI JSON and ZIP files, plus the common external
+     * Accepts our portable Shufang JSON and ZIP files, plus the common external
      * reader theme ZIP shape (`readConfig.json` + image/font resources).
      */
     private suspend fun decodeThemeInput(
@@ -345,7 +345,7 @@ class ReaderSettingsPreviewViewModel @Inject constructor(
     ): List<ReaderThemeSuite> {
         val text = bytes.toString(StandardCharsets.UTF_8)
         if (text.trimStart().startsWith("{") || text.trimStart().startsWith("[")) {
-            return LumiThemeBundleCodec.decode(text)
+            return ShufangThemeBundleCodec.decode(text)
         }
 
         val entries = linkedMapOf<String, ByteArray>()
@@ -365,14 +365,16 @@ class ReaderSettingsPreviewViewModel @Inject constructor(
         }
         require(entries.isNotEmpty()) { "Theme ZIP is empty" }
 
-        val lumiJson = entries.entries.firstOrNull { (name, content) ->
-            name.substringAfterLast('/').equals("lumi-theme.json", ignoreCase = true) ||
+        val shufangJson = entries.entries.firstOrNull { (name, content) ->
+            name.substringAfterLast('/').equals("shufang-theme.json", ignoreCase = true) ||
+                name.substringAfterLast('/').equals("shufang-theme-bundle.json", ignoreCase = true) ||
+                name.substringAfterLast('/').equals("lumi-theme.json", ignoreCase = true) ||
                 name.substringAfterLast('/').equals("lumi-theme-bundle.json", ignoreCase = true) ||
                 (name.lowercase().endsWith(".json") &&
                     content.toString(StandardCharsets.UTF_8).contains("\"lumi-theme-bundle\""))
         }?.value
-        if (lumiJson != null) {
-            return LumiThemeBundleCodec.decode(lumiJson.toString(StandardCharsets.UTF_8))
+        if (shufangJson != null) {
+            return ShufangThemeBundleCodec.decode(shufangJson.toString(StandardCharsets.UTF_8))
         }
 
         val configEntry = entries.entries.firstOrNull {
@@ -434,7 +436,7 @@ class ReaderSettingsPreviewViewModel @Inject constructor(
                 if (asset == null) {
                     if (imageName.isNotBlank()) onMissingBackgroundImage(imageName)
                     // Keep the theme import usable when an exporter omitted its
-                    // referenced image. Both light and dark modes use LUMI's
+                    // referenced image. Both light and dark modes use Shufang's
                     // default daytime background in this case.
                     ReaderThemeSuites.DAY_ID to ReaderThemeSuites.DAY_ID
                 } else {

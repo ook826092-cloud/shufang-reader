@@ -23,7 +23,7 @@ import app.shufang.reader.util.LaunchThemeController
         appAccentColor = theme.appAccentColor, appFontSize = theme.appFontSize, globalFontMode = theme.globalFontMode,
         liquidGlassTransparency = theme.liquidGlassTransparency, liquidGlassHdrHighlightEnabled = theme.liquidGlassHdrHighlightEnabled,
         eInkMode = theme.eInkModeEnabled, motionPreference = MotionPreference.fromStoredValue(theme.motionPreference),
-        menuAnimationStyle = MenuAnimationStyle.fromStoredValue(theme.menuAnimationStyle), lumiBackgroundScene = LumiBackgroundScene.SECONDARY,
+        menuAnimationStyle = MenuAnimationStyle.fromStoredValue(theme.menuAnimationStyle), shufangBackgroundScene = ShufangBackgroundScene.SECONDARY,
         content = content
     )
 }

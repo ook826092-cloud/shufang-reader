@@ -9,8 +9,8 @@ import org.junit.Test
 class EpubHighlightRoutingTest {
     @Test
     fun bundledAndCustomRuleFontsCarryTheirRegisteredFontUrls() {
-        val fonts = mapOf("serif" to "LumiRuleSerif", "kaiti" to "LumiRuleKaiTi",
-            "fangsong" to "LumiRuleFangSong", "custom:font-id" to "LumiRule_font-id")
+        val fonts = mapOf("serif" to "ShufangRuleSerif", "kaiti" to "ShufangRuleKaiTi",
+            "fangsong" to "ShufangRuleFangSong", "custom:font-id" to "ShufangRule_font-id")
         fonts.forEach { (type, family) ->
             val styled = note().copy(styleSnapshotJson = """{"fontType":"$type"}""")
             val url = "https://reader.local/$type.ttf"

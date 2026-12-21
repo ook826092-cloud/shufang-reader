@@ -77,12 +77,12 @@ private fun Samples(dark: Boolean, background: String, noBackdrop: Boolean, artw
             })
         )) {
             if (background == "content") Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                repeat(24) { Text("Lumi · Reading  /  0123456789", color = Color.Black.copy(alpha = 0.24f), fontSize = 20.sp) }
+                repeat(24) { Text("Shufang · Reading  /  0123456789", color = Color.Black.copy(alpha = 0.24f), fontSize = 20.sp) }
             }
         }
         CompositionLocalProvider(
             LocalLiquidGlassBackdrop provides backdrop.takeUnless { noBackdrop },
-            LocalLumiBackgroundBackdrop provides backdrop.takeIf { artwork && !noBackdrop }
+            LocalShufangBackgroundBackdrop provides backdrop.takeIf { artwork && !noBackdrop }
         ) {
             Column(
                 Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
@@ -109,7 +109,7 @@ private fun Samples(dark: Boolean, background: String, noBackdrop: Boolean, artw
                                 else -> Modifier
                             }
                             fun bounds(kind: String) = Modifier.onGloballyPositioned {
-                                android.util.Log.i("LumiGlassStatic", "$kind/$treatment ${it.boundsInWindow()}")
+                                android.util.Log.i("ShufangGlassStatic", "$kind/$treatment ${it.boundsInWindow()}")
                             }
                             val shape = AppRoundedCornerShape(28.dp)
                             LiquidGlassButton(

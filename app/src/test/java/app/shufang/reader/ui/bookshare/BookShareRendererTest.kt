@@ -22,7 +22,7 @@ class BookShareRendererTest {
     private val context get() = RuntimeEnvironment.getApplication()
     private val output = File("build/reading-insights-qa").apply { mkdirs() }
     private fun snapshot(review:String="阅读让平凡的日子有了新的光。\nA quiet moment, a new perspective.", coverPath:String?=null) = BookShareSnapshot(
-        Book(id="book",title="山间的一日 · A Day in the Mountains",author="Lumi",filePath="",coverPath=coverPath,
+        Book(id="book",title="山间的一日 · A Day in the Mountains",author="Shufang",filePath="",coverPath=coverPath,
             format=BookFormat.EPUB,lastReadTime=0,readingProgress=.42f,createdAt=0),
         review,4.5f,LocalDate.of(2026,11,4),ActivityDuration(1_200_000,600_000),.42f)
     @Test fun allEditionStylesRenderBothContentKindsAndKeepTileBoundariesConsistent() {

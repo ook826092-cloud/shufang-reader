@@ -16,10 +16,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import app.shufang.reader.ui.animation.LumiMotion
+import app.shufang.reader.ui.animation.ShufangMotion
 import app.shufang.reader.ui.components.LocalLiquidGlassBackdrop
 import app.shufang.reader.ui.theme.AppRadius
-import app.shufang.reader.ui.theme.LocalLumiBackgroundBackdrop
+import app.shufang.reader.ui.theme.LocalShufangBackgroundBackdrop
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import androidx.compose.foundation.background
@@ -339,7 +339,7 @@ private fun AnnotationFeedList(
         LaunchedEffect(Unit) { kotlinx.coroutines.delay(250); showSkeleton = true }
         if (showSkeleton) LazyColumn(state = listState, modifier = modifier, contentPadding = contentPadding) {
             item(key = "loading", contentType = "loading") {
-                app.shufang.reader.ui.components.LumiListSkeleton(rows = 5, rowHeight = 92.dp)
+                app.shufang.reader.ui.components.ShufangListSkeleton(rows = 5, rowHeight = 92.dp)
             }
         }
         return
@@ -420,14 +420,14 @@ internal fun AnnotationFeedSearchField(
         modifier = Modifier.fillMaxWidth(),
         enter = when {
             eInk -> EnterTransition.None
-            motionEnabled -> expandVertically(animationSpec = tween(LumiMotion.MenuEnterMillis), expandFrom = Alignment.Top) +
-                fadeIn(tween(LumiMotion.MenuEnterMillis))
+            motionEnabled -> expandVertically(animationSpec = tween(ShufangMotion.MenuEnterMillis), expandFrom = Alignment.Top) +
+                fadeIn(tween(ShufangMotion.MenuEnterMillis))
             else -> fadeIn(tween(100))
         },
         exit = when {
             eInk -> ExitTransition.None
-            motionEnabled -> shrinkVertically(animationSpec = tween(LumiMotion.MenuExitMillis), shrinkTowards = Alignment.Top) +
-                fadeOut(tween(LumiMotion.MenuExitMillis))
+            motionEnabled -> shrinkVertically(animationSpec = tween(ShufangMotion.MenuExitMillis), shrinkTowards = Alignment.Top) +
+                fadeOut(tween(ShufangMotion.MenuExitMillis))
             else -> fadeOut(tween(100))
         }
     ) {
@@ -435,7 +435,7 @@ internal fun AnnotationFeedSearchField(
             LiquidGlassSurface(
                 controlEdge = true,
                 shape = CircleShape,
-                backdrop = LocalLiquidGlassBackdrop.current ?: LocalLumiBackgroundBackdrop.current,
+                backdrop = LocalLiquidGlassBackdrop.current ?: LocalShufangBackgroundBackdrop.current,
                 fallbackColor = if (LocalAppTheme.current == "liquid_glass") AppColors.CardBg else AppColors.BgGray,
                 contentScrimColor = AppColors.CardBg.copy(alpha = if (LocalIsDarkTheme.current) 0.60f else 0.72f),
                 modifier = Modifier.fillMaxWidth().height(SearchButtonSize)

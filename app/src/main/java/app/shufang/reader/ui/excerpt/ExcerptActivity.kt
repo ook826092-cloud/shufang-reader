@@ -130,7 +130,7 @@ class ExcerptActivity : ComponentActivity() {
                 eInkMode = theme.eInkModeEnabled,
                 motionPreference = app.shufang.reader.ui.theme.MotionPreference.fromStoredValue(theme.motionPreference),
                 menuAnimationStyle = app.shufang.reader.domain.model.MenuAnimationStyle.fromStoredValue(theme.menuAnimationStyle),
-                lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY
+                shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY
             ) {
                 var request by remember { mutableStateOf<ExcerptRequest?>(null) }
                 LaunchedEffect(Unit) {

@@ -15,7 +15,7 @@ const assembly = source.match(/private val READER_SCRIPT:[\s\S]*?private const v
 const script = [...assembly.matchAll(/append\((\w+)\)/g)]
   .map(m => m[1] === 'EPUB_READER_ALIGNMENT_SCRIPT' ? alignment : constant(m[1])).join('');
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-const directory = fs.mkdtempSync(path.join(tmpdir(), 'lumi-footnote-scroll-'));
+const directory = fs.mkdtempSync(path.join(tmpdir(), 'shufang-footnote-scroll-'));
 let browser, socket;
 
 async function main() {
@@ -80,9 +80,9 @@ async function main() {
   const readingPosition = () => evaluate(`(() => {
     const body = document.body.getBoundingClientRect(), line = document.getElementById('reading-line').getBoundingClientRect();
     return [window.scrollX, window.scrollY, visualViewport.pageLeft, visualViewport.pageTop,
-      body.x, body.y, line.x, line.y, LumiReader.currentPosition().pageIndex];
+      body.x, body.y, line.x, line.y, ShufangReader.currentPosition().pageIndex];
   })()`);
-  const scrollTop = () => evaluate('document.getElementById("lumi-footnote-content").scrollTop');
+  const scrollTop = () => evaluate('document.getElementById("shufang-footnote-content").scrollTop');
   const checkNoReadingActions = async () => {
     assert.deepEqual(await evaluate(`messages.filter(m =>
       ['page', 'chapterTurn', 'bookEnd', 'tap', 'image', 'selection'].includes(m.type)).map(m => m.type)`), []);
@@ -94,24 +94,24 @@ async function main() {
         span.reader_footer_note { display: inline-block; width: 19px; height: 19px; background: black; }
         span.reader_footer_note:hover::after { content: attr(data-wr-footernote); position: fixed; }
       </style>
-      <style>${constant('READER_CSS')}</style></head><body data-lumi-layout="${layout}">
+      <style>${constant('READER_CSS')}</style></head><body data-shufang-layout="${layout}">
       <p id="reading-line"><a id="note" epub:type="noteref" href="#fn">[1]</a>
         <a id="short-note" epub:type="noteref" href="#fn2">[2]</a> Reading page<span id="weread"
           class="reader_footer_note js_readerFooterNote" data-wr-footernote="中文 &amp; &lt;cite&gt;English&lt;/cite&gt;"></span></p>
       ${'<p style="padding-block: 16px">Reading surface with enough text to fill several pages.</p>'.repeat(60)}
       <aside id="fn" epub:type="footnote">${'<p>Long footnote content for scrolling.</p>'.repeat(80)}</aside>
       <aside id="fn2" epub:type="footnote"><p>Short footnote.</p></aside>
-      <script>window.messages=[];window.lumiNative={postMessage:v=>messages.push(JSON.parse(v))};</script>
+      <script>window.messages=[];window.shufangNative={postMessage:v=>messages.push(JSON.parse(v))};</script>
       <script>${script}</script></body></html>`);
     await send('Page.navigate', { url: pathToFileURL(file).href });
     for (let n = 0; n < 100; n++) {
-      if (await evaluate('!!window.LumiReader')) break;
+      if (await evaluate('!!window.ShufangReader')) break;
       await wait(50);
     }
-    await evaluate(`window.LumiReader.configure({flow:'${flow}',nativePaging:false,transition:'slide',insets:{top:0,right:0,bottom:0,left:0}})`);
+    await evaluate(`window.ShufangReader.configure({flow:'${flow}',nativePaging:false,transition:'slide',insets:{top:0,right:0,bottom:0,left:0}})`);
     await wait(400);
     if (layout === 'reflowable') {
-      assert.ok(await evaluate('LumiReader.currentPosition().pageCount > 1'), 'Reading fixture must have multiple pages');
+      assert.ok(await evaluate('ShufangReader.currentPosition().pageCount > 1'), 'Reading fixture must have multiple pages');
     }
     const rootAction = () => evaluate('getComputedStyle(document.documentElement).touchAction');
     const normalTouchAction = await rootAction();
@@ -119,7 +119,7 @@ async function main() {
     const checkPage = async () => assert.deepEqual(await readingPosition(), reading, 'Reading page moved during the stroke');
     const checkClosed = async () => {
       await checkPage();
-      assert.ok(await evaluate('!document.getElementById("lumi-footnote-popover") && messages.some(m=>m.type==="footnotePopover"&&!m.payload.visible)'));
+      assert.ok(await evaluate('!document.getElementById("shufang-footnote-popover") && messages.some(m=>m.type==="footnotePopover"&&!m.payload.visible)'));
       assert.equal(await rootAction(), normalTouchAction, 'Closing must restore the normal touch behavior');
       await checkNoReadingActions();
     };
@@ -129,14 +129,14 @@ async function main() {
       assert.ok(await evaluate('messages.some(m=>m.type==="footnotePopover"&&m.payload.visible)'));
       await evaluate('messages.length=0');
       assert.equal(await rootAction(), 'none');
-      const initial = await bounds('lumi-footnote-popover');
+      const initial = await bounds('shufang-footnote-popover');
       return async () => {
         await checkPage();
-        assert.deepEqual(await bounds('lumi-footnote-popover'), initial, 'Footnote moved during the stroke');
+        assert.deepEqual(await bounds('shufang-footnote-popover'), initial, 'Footnote moved during the stroke');
       };
     };
     let checkFrame = await open('note');
-    const content = await bounds('lumi-footnote-content');
+    const content = await bounds('shufang-footnote-content');
     const bottom = point(content.x + content.width / 2, content.bottom - 25);
     const top = point(bottom.x + 22, content.top + 25);
     await swipe(bottom, top, checkFrame);
@@ -149,7 +149,7 @@ async function main() {
     await swipe(top, bottom, checkFrame);
     assert.equal(await scrollTop(), 0, 'Top boundary must not pan the page');
     const maximum = await evaluate(`(() => {
-      const content = document.getElementById('lumi-footnote-content');
+      const content = document.getElementById('shufang-footnote-content');
       content.scrollTop = content.scrollHeight;
       return content.scrollTop;
     })()`);
@@ -162,7 +162,7 @@ async function main() {
     await checkClosed();
 
     checkFrame = await open('short-note');
-    const shortContent = await bounds('lumi-footnote-content');
+    const shortContent = await bounds('shufang-footnote-content');
     const shortStart = center(shortContent);
     await swipe(shortStart, point(shortStart.x + 18, shortStart.y + 150), checkFrame);
     assert.equal(await scrollTop(), 0);
@@ -173,8 +173,8 @@ async function main() {
       'WeRead must retain the publisher icon before fixed-layout scaling');
     assert.equal(await evaluate('getComputedStyle(document.getElementById("weread"), "::after").content'), 'none');
     await open('weread');
-    assert.equal(await evaluate('document.getElementById("lumi-footnote-content").textContent'), '中文 & <cite>English</cite>');
-    assert.equal(await evaluate('document.querySelector("#lumi-footnote-content cite")'), null);
+    assert.equal(await evaluate('document.getElementById("shufang-footnote-content").textContent'), '中文 & <cite>English</cite>');
+    assert.equal(await evaluate('document.querySelector("#shufang-footnote-content cite")'), null);
     await tap(point(460, 740));
     await checkClosed();
 
@@ -184,7 +184,7 @@ async function main() {
     }
     if (layout === 'reflowable' && flow === 'paginated') {
       await swipe(point(420, 650), point(80, 650));
-      assert.equal(await evaluate('LumiReader.currentPosition().pageIndex'), 1, 'A fresh swipe must turn the reading page');
+      assert.equal(await evaluate('ShufangReader.currentPosition().pageIndex'), 1, 'A fresh swipe must turn the reading page');
     }
     console.log(`PASS: ${layout}/${flow}: linked and WeRead notes, page isolation, cancellation and dismissal`);
   }

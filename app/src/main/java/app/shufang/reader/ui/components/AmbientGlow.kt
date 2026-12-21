@@ -86,7 +86,7 @@ internal fun AmbientGlow(
     intensity: Float = 1f,
     scrollOffset: () -> Float = { 0f }
 ) {
-    if (LocalEInkMode.current || LocalReduceTransparency.current || LocalLumiBackgroundPresent.current) return
+    if (LocalEInkMode.current || LocalReduceTransparency.current || LocalShufangBackgroundPresent.current) return
     val dark = LocalIsDarkTheme.current
     val c0 by animateColorAsState(colors.getOrElse(0) { AppColors.Accent }, tween(700), label = "glow0")
     val c1 by animateColorAsState(colors.getOrElse(1) { c0 }, tween(700), label = "glow1")

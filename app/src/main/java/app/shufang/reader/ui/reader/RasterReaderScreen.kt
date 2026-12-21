@@ -241,8 +241,6 @@ private const val PAGE_RENDER_MAX_ATTEMPTS = 3
 private const val PAGE_RENDER_HIGH_RES_MAX_ATTEMPTS = 2
 private const val PAGE_RENDER_RETRY_DELAY_MS = 300L
 private const val CBZ_BITMAP_FALLBACK_DELAY_MS = 260L
-private const val PDF_ZOOM_RENDER_DEBOUNCE_MS = 140L
-
 /** 低清预览宽度：足够铺满页面区域，解码成本极低。 */
 
 internal data class PdfPanResult(

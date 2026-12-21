@@ -15,7 +15,7 @@ const script = [...source.matchAll(/private const val (READER_SCRIPT_PART_\w+) =
 async function verify(flow, vertical) {
   const check = (condition, message) => { if (!condition) throw Error(message); };
   try {
-    window.LumiReader.configure({ flow, transition: 'none', insets: { top: 0, right: 0, bottom: 0, left: 0 } });
+    window.ShufangReader.configure({ flow, transition: 'none', insets: { top: 0, right: 0, bottom: 0, left: 0 } });
     await new Promise(resolve => setTimeout(resolve, 300));
     const target = document.getElementById('marked');
     const exact = target.textContent;
@@ -27,11 +27,11 @@ async function verify(flow, vertical) {
         const item = { type: 'underline', exact, start: { exact }, color: '#ff0000', ruleStyle: {
           underlineMode: mode, highlightMode: 2, fontWeight: 400, italic: false
         } };
-        window.LumiReader.setHighlights([]);
-        check(window.LumiReader.setHighlights([item]), 'Overlay call failed');
+        window.ShufangReader.setHighlights([]);
+        check(window.ShufangReader.setHighlights([item]), 'Overlay call failed');
         window.Highlight = originalHighlight;
-        const lines = [...document.querySelectorAll('#lumi-underline-layer svg')];
-        check(document.querySelector('#lumi-highlight-layer').children.length === 0,
+        const lines = [...document.querySelectorAll('#shufang-underline-layer svg')];
+        check(document.querySelector('#shufang-highlight-layer').children.length === 0,
           `Changing manual underline to mode ${mode} added a background, fallback ${fallback}`);
         check(lines.length > 1, `Expected multiple ${vertical ? 'columns' : 'lines'}, mode ${mode}`);
         const range = document.createRange(); range.selectNodeContents(target);
@@ -52,22 +52,22 @@ async function verify(flow, vertical) {
         const combined = { ...item, generatedByRule: true,
           ruleStyle: { ...item.ruleStyle, highlightMode: 0 } };
         if (fallback) window.Highlight = undefined;
-        window.LumiReader.setHighlights([combined]);
+        window.ShufangReader.setHighlights([combined]);
         window.Highlight = originalHighlight;
-        check(document.querySelector('#lumi-highlight-layer').children.length > 0, 'Combined rule background missing');
-        check(document.querySelector('#lumi-underline-layer svg'), 'Combined rule underline missing');
+        check(document.querySelector('#shufang-highlight-layer').children.length > 0, 'Combined rule background missing');
+        check(document.querySelector('#shufang-underline-layer svg'), 'Combined rule underline missing');
         checks++;
       }
     }
-    window.LumiReader.setHighlights([]);
-    check(document.querySelectorAll('#lumi-underline-layer svg').length === 0, 'Old lines remained after clearing');
+    window.ShufangReader.setHighlights([]);
+    check(document.querySelectorAll('#shufang-underline-layer svg').length === 0, 'Old lines remained after clearing');
     document.getElementById('result').textContent = JSON.stringify({ passed: true, checks });
   } catch (error) {
     document.getElementById('result').textContent = JSON.stringify({ passed: false, error: error.message });
   }
 }
 
-const directory = mkdtempSync(join(tmpdir(), 'lumi-epub-underlines-'));
+const directory = mkdtempSync(join(tmpdir(), 'shufang-epub-underlines-'));
 try {
   let checks = 0;
   for (const vertical of [false, true]) for (const flow of ['paginated', 'scrolled']) for (const size of [18, 30]) {
@@ -75,7 +75,7 @@ try {
     const text = '天地玄黄宇宙洪荒日月盈昃辰宿列张'.repeat(24);
     writeFileSync(file, `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style>
       <style>body{writing-mode:${vertical ? 'vertical-rl' : 'horizontal-tb'};font-size:${size}px!important;line-height:1.7!important;margin:0!important;padding:0!important}p{margin:0!important}</style></head>
-      <body data-lumi-layout="reflowable"><p id="marked">${text}</p><pre id="result" style="display:none"></pre>
+      <body data-shufang-layout="reflowable"><p id="marked">${text}</p><pre id="result" style="display:none"></pre>
       <script>${script}</script><script>(${verify.toString()})(${JSON.stringify(flow)},${vertical})</script></body></html>`);
     const result = spawnSync(process.env.EPUB_PROBE_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', [
       '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
@@ -94,6 +94,6 @@ try {
 } finally {
   const absolute = resolve(directory);
   assert.equal(dirname(absolute), resolve(tmpdir()));
-  assert.ok(basename(absolute).startsWith('lumi-epub-underlines-'));
+  assert.ok(basename(absolute).startsWith('shufang-epub-underlines-'));
   rmSync(absolute, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

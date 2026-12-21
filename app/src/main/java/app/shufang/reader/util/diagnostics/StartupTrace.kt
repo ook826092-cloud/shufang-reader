@@ -94,7 +94,7 @@ internal object StartupTrace {
         runCatching {
             val fields = launcherComponentStates(null, true).keys.associate { name ->
                 val state = context.packageManager.getComponentEnabledSetting(ComponentName(context, name))
-                name.substringAfterLast('.') to "$state/effective=${if (state == 0) name == LauncherComponentNames.LUMI_2_SPLASH else state == 1}"
+                name.substringAfterLast('.') to "$state/effective=${if (state == 0) name == LauncherComponentNames.SHUFANG_2_SPLASH else state == 1}"
             }
             event("launcher_components", fields + mapOf("stage" to stage, "result" to result,
                 "splashSnapshot" to LaunchThemeController.splashEnabledSnapshot(context),

@@ -28,7 +28,7 @@ import app.shufang.reader.R
 import app.shufang.reader.domain.model.*
 import app.shufang.reader.domain.repository.ReadingRepository
 import app.shufang.reader.ui.animation.VisualMotion
-import app.shufang.reader.ui.animation.lumiPressable
+import app.shufang.reader.ui.animation.shufangPressable
 import app.shufang.reader.ui.bookshare.BookShareActivity
 import app.shufang.reader.ui.components.DisclosureChevron
 import app.shufang.reader.ui.components.activityDurationText
@@ -137,7 +137,7 @@ internal class BookArchiveViewModel @Inject constructor(private val repository: 
             if (index > 0) InsightsDivider(0.dp)
             val interaction = remember(day) { MutableInteractionSource() }
             val activity = state.daily[day] ?: ActivityDuration()
-            Row(Modifier.fillMaxWidth().lumiPressable(interaction, pressedScale = .98f)
+            Row(Modifier.fillMaxWidth().shufangPressable(interaction, pressedScale = .98f)
                 .clickable(interaction, indication = null, role = Role.Button) { onDay(day) }.padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {

@@ -537,9 +537,16 @@ class ContinuousScrollReaderTest {
         }
         show(revision = revision, initialOffset = targetOffset)
         compose.waitUntil(15_000) { restored }
+        awaitVisibleTextView()
         try {
             compose.runOnIdle { delayDecode.set(true); revision.value++ }
             compose.waitForIdle()
+            // 重排请求经 StateFlow + LaunchedEffect 异步落地：按真实时间等待视口回到原位，避免 CI 负载高时过早断言。
+            compose.waitUntil(15_000) {
+                runCatching {
+                    visibleTextView().text.isNotEmpty() && list.firstVisibleItemScrollOffset > 1000
+                }.getOrDefault(false)
+            }
             compose.runOnIdle {
                 assertTrue("keep the displayed chapter during reflow", visibleTextView().text.isNotEmpty())
                 assertTrue("keep the existing viewport", list.firstVisibleItemScrollOffset > 1000)
@@ -939,6 +946,7 @@ class ContinuousScrollReaderTest {
         val font = mutableStateOf(36f)
         show(initialOffset = targetOffset, fontSize = font, mirrorProgress = true)
         compose.waitUntil(15_000) { restored }
+        awaitVisibleTextView()
         var character = 0
         compose.runOnIdle {
             val layout = visibleTextView().layout
@@ -946,10 +954,21 @@ class ContinuousScrollReaderTest {
             font.value = 12f
         }
         compose.waitForIdle()
+        // 重排锚点经 requests StateFlow + LaunchedEffect 异步落地：按真实时间等待锚点恢复后再断言，
+        // 避免 CI 负载高时单次 waitForIdle 尚未应用滚动同步就误报。
+        var expected = 0
+        compose.waitUntil(15_000) {
+            runCatching {
+                val layout = visibleTextView().layout
+                expected = layout.getLineTop(layout.getLineForOffset(character))
+                list.firstVisibleItemIndex == 0 &&
+                    kotlin.math.abs(expected - list.firstVisibleItemScrollOffset) <= 2
+            }.getOrDefault(false)
+        }
         compose.runOnIdle {
             assertEquals("still in the anchored chapter", 0, list.firstVisibleItemIndex)
             val layout = visibleTextView().layout
-            val expected = layout.getLineTop(layout.getLineForOffset(character))
+            expected = layout.getLineTop(layout.getLineForOffset(character))
             assertTrue("expected=$expected actual=${list.firstVisibleItemScrollOffset}",
                 kotlin.math.abs(expected - list.firstVisibleItemScrollOffset) <= 2)
         }
@@ -1117,7 +1136,10 @@ class ContinuousScrollReaderTest {
         }
         show(revision = revision)
         compose.waitUntil(15_000) { restored }
-        compose.waitUntil(15_000) { visibleTextView().text.startsWith("Version 0") }
+        awaitVisibleTextView()
+        compose.waitUntil(15_000) {
+            runCatching { visibleTextView().text.startsWith("Version 0") }.getOrDefault(false)
+        }
         try {
             compose.runOnIdle { loadVersion.set(1); revision.value = 1 }
             compose.waitForIdle()
@@ -1125,7 +1147,9 @@ class ContinuousScrollReaderTest {
             compose.runOnIdle { loadVersion.set(2); revision.value = 2 }
             compose.waitForIdle()
             releaseOld.countDown()
-            compose.waitUntil(15_000) { visibleTextView().text.startsWith("Version 2") }
+            compose.waitUntil(15_000) {
+                runCatching { visibleTextView().text.startsWith("Version 2") }.getOrDefault(false)
+            }
             compose.runOnIdle { assertFalse(visibleTextView().text.startsWith("Version 1")) }
         } finally { releaseOld.countDown() }
     }
@@ -1178,6 +1202,7 @@ class ContinuousScrollReaderTest {
         val leftMargin = mutableStateOf(32f)
         show(comicMode = mutableStateOf(true), leftMargin = leftMargin)
         compose.waitUntil(15_000) { restored }
+        awaitVisibleTextView()
 
         fun descendants(view: View): Sequence<View> = sequence {
             yield(view)

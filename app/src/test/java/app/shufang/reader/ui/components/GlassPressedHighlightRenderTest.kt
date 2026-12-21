@@ -47,7 +47,7 @@ class GlassPressedHighlightRenderTest {
                 LocalLiquidGlassHdrHighlightEnabled provides hdr.value,
                 LocalMotionEnabled provides true,
                 LocalLiquidGlassBackdrop provides null,
-                LocalLumiBackgroundBackdrop provides null
+                LocalShufangBackgroundBackdrop provides null
             ) {
                 Box(Modifier.size(240.dp).background(Color.Gray), contentAlignment = Alignment.Center) {
                     LiquidGlassSurface(G2ContinuousCornerShape(24f), Color.White,

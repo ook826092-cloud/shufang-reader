@@ -34,7 +34,7 @@ class AppIconAutoPreviewTest {
                 AppIconStyleOptions(selectedStyle = "lumi2_auto", onSelect = {})
             }
         }
-        compose.onNodeWithText(context.getString(R.string.icon_style_lumi2)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.icon_style_shufang2)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.icon_style_appearance_auto_hint))
             .assertIsDisplayed()
     }

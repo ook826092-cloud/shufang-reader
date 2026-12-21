@@ -33,7 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import app.shufang.reader.ui.animation.ShimmerBox
 import app.shufang.reader.ui.animation.VisualMotion
-import app.shufang.reader.ui.animation.lumiPressable
+import app.shufang.reader.ui.animation.shufangPressable
 import app.shufang.reader.ui.icons.AppIcons
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -262,7 +262,7 @@ private sealed interface ShareView {
         BookShareStyle.COVER -> listOf(Color(0xFF4E7165), Color(0xFF2B3F38))
         BookShareStyle.TICKET -> listOf(Color(0xFFF2D7A0), Color(0xFFC9955B))
     }
-    Row(modifier.heightIn(min = 40.dp).lumiPressable(interaction, pressedScale = .95f).clip(shape)
+    Row(modifier.heightIn(min = 40.dp).shufangPressable(interaction, pressedScale = .95f).clip(shape)
         .background(if (selected) accent.copy(alpha = .14f) else AppColors.BgGray)
         .then(if (selected) Modifier.border(1.5.dp, accent, shape) else Modifier)
         .selectable(selected, enabled = enabled, role = Role.RadioButton, interactionSource = interaction, indication = null, onClick = onClick)

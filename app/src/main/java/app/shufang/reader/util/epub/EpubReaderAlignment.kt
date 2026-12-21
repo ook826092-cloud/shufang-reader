@@ -34,7 +34,7 @@ internal const val EPUB_READER_ALIGNMENT_SCRIPT = """
       return;
     }
     var targets = [];
-    var excluded = readerHeadingSelector + ',figure,figcaption,pre,table,svg,math,nav,[data-lumi-media-wrapper]';
+    var excluded = readerHeadingSelector + ',figure,figcaption,pre,table,svg,math,nav,[data-shufang-media-wrapper]';
     var media = 'img,svg,video,audio,picture,canvas,object,iframe,math,hr,input';
     function blank(node) { return !/[^\s\u200b\ufeff]/.test(node.textContent); }
     function adjacent(br, direction) {
@@ -83,7 +83,7 @@ internal const val EPUB_READER_ALIGNMENT_SCRIPT = """
         return;
       }
       override('margin-block-start', '0px');
-      override('margin-block-end', kind === 'paragraph' ? 'var(--lumi-paragraph-gap)' : '0px');
+      override('margin-block-end', kind === 'paragraph' ? 'var(--shufang-paragraph-gap)' : '0px');
       override('padding-block-start', '0px');
       override('padding-block-end', '0px');
     });
@@ -248,7 +248,7 @@ internal const val EPUB_READER_ALIGNMENT_SCRIPT = """
           if (b < target.nodeValue.length) splitReaderSpacingText(target, b);
           if (a > 0) target = splitReaderSpacingText(target, a);
           var span = document.createElement('span');
-          span.setAttribute('data-lumi-line-spacing', 'true');
+          span.setAttribute('data-shufang-line-spacing', 'true');
           span.style.setProperty('font', 'inherit', 'important');
           span.style.setProperty('display', 'inline', 'important');
           span.style.setProperty('letter-spacing', (tracking + line.delta) + 'px', 'important');
@@ -343,7 +343,7 @@ internal const val EPUB_READER_ALIGNMENT_SCRIPT = """
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     var node;
     while ((node = walker.nextNode())) {
-      if (!node.data.trim() || node.parentElement.closest(media + ',script,style,noscript,#lumi-gloss-layer')) continue;
+      if (!node.data.trim() || node.parentElement.closest(media + ',script,style,noscript,#shufang-gloss-layer')) continue;
       collect(node, 0, node.length);
     }
     var lastPage = state.pageOffsets[state.total - 1];
@@ -389,7 +389,7 @@ internal const val EPUB_READER_ALIGNMENT_SCRIPT = """
       if (part.end < target.length) splitReaderSpacingText(target, part.end);
       if (part.start > 0) target = splitReaderSpacingText(target, part.start);
       var span = document.createElement('span');
-      span.setAttribute('data-lumi-page-bottom-spacing', 'true');
+      span.setAttribute('data-shufang-page-bottom-spacing', 'true');
       span.style.cssText = 'all:unset!important;display:inline!important;position:relative!important;top:' +
         part.line.shift + 'px!important';
       target.parentNode.insertBefore(span, target);

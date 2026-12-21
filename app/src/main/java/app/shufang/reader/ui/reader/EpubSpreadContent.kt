@@ -372,8 +372,8 @@ internal fun EpubSpreadContent(
             val script = selection?.let {
                 val start = runCatching { JSONObject(it.startLocatorJson) }.getOrNull() ?: return@let null
                 val end = runCatching { JSONObject(it.endLocatorJson) }.getOrNull() ?: return@let null
-                "window.LumiReader&&window.LumiReader.setDictionarySelection($start,$end,${JSONObject.quote(it.exact)});"
-            } ?: "window.LumiReader&&window.LumiReader.setDictionarySelection(null,null,null);"
+                "window.ShufangReader&&window.ShufangReader.setDictionarySelection($start,$end,${JSONObject.quote(it.exact)});"
+            } ?: "window.ShufangReader&&window.ShufangReader.setDictionarySelection(null,null,null);"
             view.evaluateJavascript(script, null)
         }
     }
@@ -385,8 +385,8 @@ internal fun EpubSpreadContent(
             ?: return@LaunchedEffect
         val view = host?.readyView(focused.target) ?: return@LaunchedEffect
         lastSearch = request.token
-        host?.allWebViews()?.forEach { it.evaluateJavascript("window.LumiReader&&window.LumiReader.clearSearchHighlight();", null) }
-        view.evaluateJavascript("window.LumiReader&&window.LumiReader.findText(${request.locator.toJson()},${request.token});", null)
+        host?.allWebViews()?.forEach { it.evaluateJavascript("window.ShufangReader&&window.ShufangReader.clearSearchHighlight();", null) }
+        view.evaluateJavascript("window.ShufangReader&&window.ShufangReader.findText(${request.locator.toJson()},${request.token});", null)
     }
     val latestTextReady = rememberUpdatedState(onPageTextProviderReady)
     val latestTurnReady = rememberUpdatedState(onPageTurnHandlerReady)

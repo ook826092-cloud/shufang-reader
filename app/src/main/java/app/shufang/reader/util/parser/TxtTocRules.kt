@@ -9,19 +9,19 @@ import java.util.regex.Pattern
 import java.util.regex.PatternSyntaxException
 
 /**
- * Rule dialects Lumi can execute.
+ * Rule dialects Shufang can execute.
  *
- * [LUMI] rules are native and intentionally contain no executable code.
+ * [Shufang] rules are native and intentionally contain no executable code.
  * [LEGADO] rules are imported from a third-party reader rule file (`txtTocRule.json` shape).
  */
-enum class TxtTocDialect { LUMI, LEGADO }
+enum class TxtTocDialect { SHUFANG, LEGADO }
 
 /**
  * TXT TOC rule.
  *
  * Third-party rules only contribute their regex ([chapterRegex], which is the third-party `rule`
  * field). Their optional `replacement` script is kept so the rule can be written back verbatim,
- * but Lumi never evaluates it.
+ * but Shufang never evaluates it.
  */
 data class TxtTocRule(
     val schemaVersion: Int = 1,
@@ -35,7 +35,7 @@ data class TxtTocRule(
     val enabled: Boolean = true,
     val order: Int = 0,
     val origin: TxtTocRuleOrigin = TxtTocRuleOrigin.CUSTOM,
-    val dialect: TxtTocDialect = TxtTocDialect.LUMI,
+    val dialect: TxtTocDialect = TxtTocDialect.SHUFANG,
     /** Raw third-party `replacement` value. Stored for round-trips, never executed. */
     val replacement: String? = null,
     /** Third-party `serialNumber`, the ordering hint of its selection algorithm. */
@@ -43,7 +43,7 @@ data class TxtTocRule(
     /** Original third-party rule id, used to rebuild a lossless source JSON array. */
     val thirdPartyId: Long? = null
 ) {
-    /** True when the source rule carries a script snippet that Lumi deliberately ignores. */
+    /** True when the source rule carries a script snippet that Shufang deliberately ignores. */
     val hasIgnoredScript: Boolean
         get() = dialect == TxtTocDialect.LEGADO && !replacement.isNullOrBlank()
 }
@@ -73,7 +73,7 @@ data class TxtTocRuleDiagnostics(
     val accepted: Boolean,
     val reason: String? = null,
     val samples: List<String> = emptyList(),
-    val dialect: TxtTocDialect = TxtTocDialect.LUMI
+    val dialect: TxtTocDialect = TxtTocDialect.SHUFANG
 )
 
 data class CompiledTxtTocRule(
@@ -85,17 +85,17 @@ data class CompiledTxtTocRule(
      * Matches one decoded line.
      *
      * [line] is the raw line for [TxtTocDialect.LEGADO] and is trimmed internally for
-     * [TxtTocDialect.LUMI]; [previousLine]/[nextLine] are only used by the third-party dialect,
+     * [TxtTocDialect.SHUFANG]; [previousLine]/[nextLine] are only used by the third-party dialect,
      * which needs look-around context because its patterns were written against a whole file.
      */
     fun match(line: String, previousLine: String? = null, nextLine: String? = null): TxtTocHeadingMatch? =
         if (rule.dialect == TxtTocDialect.LEGADO) {
             matchThirdParty(line, previousLine, nextLine)
         } else {
-            matchLumi(line)
+            matchShufang(line)
         }
 
-    private fun matchLumi(line: String): TxtTocHeadingMatch? {
+    private fun matchShufang(line: String): TxtTocHeadingMatch? {
         val candidate = line.trim()
         if (candidate.isEmpty() || candidate.length > TxtTocRuleCompiler.MAX_LINE_LENGTH) return null
         val volumeMatch = volume?.matcher(candidate)?.takeIf { it.matches() }
@@ -118,7 +118,7 @@ data class CompiledTxtTocRule(
 
     /**
      * Third-party rules are written against the whole decoded file with [Pattern.MULTILINE] and
-     * `find()`. Lumi streams the file, so the current line is matched inside a small window that
+     * `find()`. Shufang streams the file, so the current line is matched inside a small window that
      * also carries the neighbouring lines; a hit only counts when it starts and ends inside the
      * current line, and the matched text is the title (third-party rules have no `$1` templates).
      */
@@ -169,19 +169,19 @@ object TxtTocRuleCompiler {
     const val THIRD_PARTY_CONTEXT_LENGTH = 512
 
     private val nestedQuantifierRegex = Regex("\\([^\\r\\n()]{0,256}[+*][^\\r\\n()]{0,256}\\)[+*?]")
-    private val lumiUnsafeRegex = Regex("(?:\\\\[1-9]|\\(\\?[=!<]|\\(\\?>|\\(\\?<[=!])")
+    private val shufangUnsafeRegex = Regex("(?:\\\\[1-9]|\\(\\?[=!<]|\\(\\?>|\\(\\?<[=!])")
     private val backReferenceRegex = Regex("\\\\[1-9]")
 
     fun compile(rule: TxtTocRule): Result<CompiledTxtTocRule> = runCatching {
         require(rule.schemaVersion == 1) { "Unsupported TXT TOC rule version" }
         require(rule.id.isNotBlank() && rule.name.isNotBlank()) { "Rule id and name are required" }
         when (rule.dialect) {
-            TxtTocDialect.LUMI -> compileLumi(rule)
+            TxtTocDialect.SHUFANG -> compileShufang(rule)
             TxtTocDialect.LEGADO -> compileThirdParty(rule)
         }
     }
 
-    private fun compileLumi(rule: TxtTocRule): CompiledTxtTocRule {
+    private fun compileShufang(rule: TxtTocRule): CompiledTxtTocRule {
         val chapter = compilePattern(rule.chapterRegex)
         val volume = rule.volumeRegex?.trim()?.takeIf { it.isNotEmpty() }?.let(::compilePattern)
         validateTemplate(rule.chapterTitleTemplate, chapter.matcher(""))
@@ -212,7 +212,7 @@ object TxtTocRuleCompiler {
 
     private fun compilePattern(source: String): Pattern {
         require(source.length in 1..MAX_REGEX_LENGTH) { "Regex length must be 1-$MAX_REGEX_LENGTH" }
-        require(!lumiUnsafeRegex.containsMatchIn(source)) {
+        require(!shufangUnsafeRegex.containsMatchIn(source)) {
             "Lookarounds and backreferences are not supported"
         }
         require(!nestedQuantifierRegex.containsMatchIn(source)) {
@@ -345,7 +345,7 @@ object TxtTocRuleCodec {
                 dialect = if (item.optString("dialect") == TxtTocDialect.LEGADO.name) {
                     TxtTocDialect.LEGADO
                 } else {
-                    TxtTocDialect.LUMI
+                    TxtTocDialect.SHUFANG
                 },
                 replacement = item.optString("replacement").takeIf { it.isNotBlank() },
                 serialNumber = item.optInt("serialNumber").takeIf { item.has("serialNumber") },
@@ -374,8 +374,8 @@ object TxtTocRuleCodec {
 object LegadoTxtTocRuleCodec {
     const val ID_PREFIX = "legado-"
 
-    /** Lumi-authored presets encoded in the interoperable rule format. */
-    const val PRESET_ASSET = "lumi_txt_toc_presets.json"
+    /** Shufang-authored presets encoded in the interoperable rule format. */
+    const val PRESET_ASSET = "shufang_txt_toc_presets.json"
 
     private val bookSourceKeys = listOf(
         "bookSourceUrl",
@@ -396,7 +396,7 @@ object LegadoTxtTocRuleCodec {
     fun thirdPartyId(ruleId: String): Long? =
         ruleId.takeIf { it.startsWith(ID_PREFIX) }?.removePrefix(ID_PREFIX)?.toLongOrNull()
 
-    /** True when the node carries online book-source fields, which Lumi never accepts. */
+    /** True when the node carries online book-source fields, which Shufang never accepts. */
     fun looksLikeBookSource(node: JSONObject): Boolean = bookSourceKeys.any { node.has(it) }
 
     fun encodeArray(rules: List<TxtTocRule>): JSONArray {
@@ -510,7 +510,7 @@ class TxtTocRuleImportCounters {
 }
 
 data class TxtTocRuleImportResult(
-    val lumiRules: List<TxtTocRule>,
+    val shufangRules: List<TxtTocRule>,
     val thirdPartyRules: List<TxtTocRule>,
     val skipped: Int,
     val scriptIgnored: Int
@@ -519,9 +519,9 @@ data class TxtTocRuleImportResult(
 /**
  * Detects the payload shape of an imported TXT TOC rule file.
  *
- * Accepted shapes: the Lumi envelope, a third-party rule array, a single third-party rule object
- * and a Lumi envelope carrying an optional third-party section. Online book-source payloads are
- * rejected explicitly: Lumi has no book-source features and never will.
+ * Accepted shapes: the Shufang envelope, a third-party rule array, a single third-party rule object
+ * and a Shufang envelope carrying an optional third-party section. Online book-source payloads are
+ * rejected explicitly: Shufang has no book-source features and never will.
  */
 object TxtTocRuleImport {
     fun parse(payload: String): TxtTocRuleImportResult {
@@ -536,7 +536,7 @@ object TxtTocRuleImport {
             else -> throw TxtTocRuleImportException(TxtTocRuleImportException.Reason.NOT_JSON)
         }
         return TxtTocRuleImportResult(
-            lumiRules = parsed.first,
+            shufangRules = parsed.first,
             thirdPartyRules = parsed.second,
             skipped = counters.skipped,
             scriptIgnored = counters.scriptIgnored
@@ -556,11 +556,11 @@ object TxtTocRuleImport {
             throw TxtTocRuleImportException(TxtTocRuleImportException.Reason.BOOK_SOURCE_UNSUPPORTED)
         }
         if (root.optString("type") == TxtTocRuleCodec.TYPE) {
-            val lumi = TxtTocRuleCodec.decode(payload)
+            val shufang = TxtTocRuleCodec.decode(payload)
             val thirdParty = root.optJSONArray(TxtTocRuleCodec.LEGADO_SECTION)
                 ?.let { LegadoTxtTocRuleCodec.toRules(it, counters) }
                 .orEmpty()
-            return lumi to thirdParty
+            return shufang to thirdParty
         }
         root.optJSONArray(TxtTocRuleCodec.LEGADO_SECTION)?.let { section ->
             return emptyList<TxtTocRule>() to LegadoTxtTocRuleCodec.toRules(section, counters)

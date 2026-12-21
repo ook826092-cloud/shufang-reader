@@ -26,9 +26,9 @@ class AppIconStyleScreenInstrumentedTest {
     @Test
     fun optionsExposeSelectionAndUpdateImmediately() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val lumi2Label = context.getString(R.string.icon_style_lumi2)
+        val shufang2Label = context.getString(R.string.icon_style_shufang2)
         val classicLabel = context.getString(R.string.icon_style_classic)
-        var selectedStyle by mutableStateOf(AppIconStyle.LUMI_2.storedValue)
+        var selectedStyle by mutableStateOf(AppIconStyle.SHUFANG_2.storedValue)
 
         composeRule.setContent {
             EBookReaderTheme(darkTheme = false) {
@@ -39,21 +39,21 @@ class AppIconStyleScreenInstrumentedTest {
             }
         }
 
-        composeRule.onNodeWithText(lumi2Label).assertIsDisplayed().assertIsSelected()
+        composeRule.onNodeWithText(shufang2Label).assertIsDisplayed().assertIsSelected()
         composeRule.onNodeWithText(classicLabel).assertIsDisplayed().assertIsNotSelected()
 
         composeRule.onNodeWithText(classicLabel).performClick()
 
-        composeRule.onNodeWithText(lumi2Label).assertIsNotSelected()
+        composeRule.onNodeWithText(shufang2Label).assertIsNotSelected()
         composeRule.onNodeWithText(classicLabel).assertIsSelected()
     }
 
     @Test
-    fun lumi2AppearanceSegmentsSwitchVariant() {
+    fun shufang2AppearanceSegmentsSwitchVariant() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val darkLabel = context.getString(R.string.dark_mode_dark)
         val autoLabel = context.getString(R.string.icon_style_appearance_auto)
-        var selectedStyle by mutableStateOf(AppIconStyle.LUMI_2.storedValue)
+        var selectedStyle by mutableStateOf(AppIconStyle.SHUFANG_2.storedValue)
 
         composeRule.setContent {
             EBookReaderTheme(darkTheme = false) {
@@ -65,8 +65,8 @@ class AppIconStyleScreenInstrumentedTest {
         }
 
         composeRule.onNodeWithText(darkLabel).performClick()
-        composeRule.runOnIdle { assert(selectedStyle == AppIconStyle.LUMI_2_DARK.storedValue) }
+        composeRule.runOnIdle { assert(selectedStyle == AppIconStyle.SHUFANG_2_DARK.storedValue) }
         composeRule.onNodeWithText(autoLabel).performClick()
-        composeRule.runOnIdle { assert(selectedStyle == AppIconStyle.LUMI_2_AUTO.storedValue) }
+        composeRule.runOnIdle { assert(selectedStyle == AppIconStyle.SHUFANG_2_AUTO.storedValue) }
     }
 }

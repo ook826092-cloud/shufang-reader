@@ -129,12 +129,12 @@ import java.util.Locale
 import androidx.compose.ui.res.stringResource
 import kotlinx.coroutines.delay
 import app.shufang.reader.ui.theme.AppPresentation
-import app.shufang.reader.ui.brand.LumiDawnBackground
-import app.shufang.reader.ui.brand.LumiDawnButton
-import app.shufang.reader.ui.brand.LumiWordmark
-import app.shufang.reader.ui.brand.lumiDawnColors
-import app.shufang.reader.ui.brand.lumiReveal
-import app.shufang.reader.ui.brand.rememberLumiReveal
+import app.shufang.reader.ui.brand.ShufangDawnBackground
+import app.shufang.reader.ui.brand.ShufangDawnButton
+import app.shufang.reader.ui.brand.ShufangWordmark
+import app.shufang.reader.ui.brand.shufangDawnColors
+import app.shufang.reader.ui.brand.shufangReveal
+import app.shufang.reader.ui.brand.rememberShufangReveal
 
 // 设计规范颜色 - 浅色模式
 private val AccentColor: Color @Composable get() = AppColors.Accent
@@ -252,7 +252,7 @@ fun WelcomeScreen(
     val sharedMotion = motionEnabled && !isEInkMode
     // One stage for the whole flow: the glow drifts on uninterrupted while pages change, and under
     // Liquid Glass it is also the backdrop every glass control refracts.
-    app.shufang.reader.ui.brand.LumiDawnStage(Modifier.background(AppColors.WindowBg)) {
+    app.shufang.reader.ui.brand.ShufangDawnStage(Modifier.background(AppColors.WindowBg)) {
     androidx.compose.animation.SharedTransitionLayout {
     CompositionLocalProvider(LocalWelcomeSharedScope provides if (sharedMotion) this else null) {
     AnimatedContent(
@@ -548,7 +548,7 @@ private fun LanguageAndEInkPage(
 }
 
 /**
- * The first welcome page, in the "Lumi Dawn" language: the same wordmark the splash shows,
+ * The first welcome page, in the "Shufang Dawn" language: the same wordmark the splash shows,
  * now joined by a greeting (or an update notice) and the policy line above one ink button.
  */
 @Composable
@@ -563,13 +563,13 @@ private fun WelcomeIntroductionPage(
     LaunchedEffect(Unit) { onWordmarkPlayed() }
     var showPrivacyPolicy by remember { mutableStateOf(false) }
     var showTermsOfService by remember { mutableStateOf(false) }
-    val dawn = lumiDawnColors()
+    val dawn = shufangDawnColors()
     val linkColor = if (isEInkMode) Color.Black else dawn.ink
-    val greetingIn = rememberLumiReveal(index = 0, baseDelayMillis = 120L)
-    val footerIn = rememberLumiReveal(index = 8, baseDelayMillis = 120L)
+    val greetingIn = rememberShufangReveal(index = 0, baseDelayMillis = 120L)
+    val footerIn = rememberShufangReveal(index = 8, baseDelayMillis = 120L)
 
     Box(modifier = Modifier.fillMaxSize()) {
-        LumiDawnBackground()
+        ShufangDawnBackground()
 
         Column(
             modifier = Modifier
@@ -589,10 +589,10 @@ private fun WelcomeIntroductionPage(
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .padding(horizontal = 32.dp)
-                    .lumiReveal(greetingIn, 8.dp)
+                    .shufangReveal(greetingIn, 8.dp)
             )
             Spacer(modifier = Modifier.height(26.dp))
-            LumiWordmark(animate = animateWordmark, codenameModifier = Modifier.welcomeCodename())
+            ShufangWordmark(animate = animateWordmark, codenameModifier = Modifier.welcomeCodename())
 
             Spacer(modifier = Modifier.weight(1.25f))
 
@@ -601,7 +601,7 @@ private fun WelcomeIntroductionPage(
                     .widthIn(max = WelcomeContentMaxWidth)
                     .fillMaxWidth()
                     .padding(horizontal = 32.dp)
-                    .lumiReveal(footerIn, 12.dp)
+                    .shufangReveal(footerIn, 12.dp)
             ) {
                 val privacyText = stringResource(R.string.welcome_privacy)
                 val andText = stringResource(R.string.welcome_and)
@@ -654,10 +654,10 @@ private fun WelcomeIntroductionPage(
                         }
                 )
                 Spacer(modifier = Modifier.height(18.dp))
-                LumiDawnButton(
+                ShufangDawnButton(
                     text = stringResource(R.string.welcome_start_using),
                     onClick = onContinue,
-                    style = app.shufang.reader.ui.brand.LumiDawnButtonStyle.Frosted,
+                    style = app.shufang.reader.ui.brand.ShufangDawnButtonStyle.Frosted,
                     modifier = Modifier.fillMaxWidth()
                 )
             }

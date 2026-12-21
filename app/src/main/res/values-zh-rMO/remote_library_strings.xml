@@ -27,9 +27,6 @@
     <string name="remote_library_loading">正在載入…</string>
     <string name="remote_library_load_more">載入更多</string>
     <string name="remote_library_empty_folder">這裡沒有可匯入的書籍</string>
-    <string name="remote_library_level_summary">%1$d 個資料夾 · %2$d 本書</string>
-    <string name="remote_library_select">選擇</string>
-    <string name="remote_library_selected_count">已選 %1$d 本</string>
     <string name="remote_library_download_selected">下載（%1$d）</string>
     <string name="remote_library_queued">等待中</string>
     <string name="remote_library_downloading">下載中 %1$d%%</string>

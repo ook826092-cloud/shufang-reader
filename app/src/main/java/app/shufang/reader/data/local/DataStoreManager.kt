@@ -37,7 +37,7 @@ import app.shufang.reader.domain.model.HighlightPalette
 import app.shufang.reader.domain.model.HighlightPaletteCodec
 import app.shufang.reader.domain.model.AppIconStyle
 import app.shufang.reader.domain.model.AppUiIconStyle
-import app.shufang.reader.domain.model.LumiEasterEgg
+import app.shufang.reader.domain.model.ShufangEasterEgg
 import app.shufang.reader.domain.model.BookOpenTransition
 import app.shufang.reader.domain.model.WebdavConfig
 import app.shufang.reader.domain.model.WebdavSyncContent
@@ -132,10 +132,7 @@ val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "se
 
 internal data class BookshelfSortPreferences(
     val mode: String,
-    val order: List<String>,
-    val spineRowsByScene: Map<String, Map<String, Int>>,
-    /** Per spine scene: items lying on top of the flat book before them in the order. */
-    val spineStackedByScene: Map<String, Set<String>> = emptyMap()
+    val order: List<String>
 )
 
 /** Where the bookshelf was last left: encoded filter and folder (null is the root). */
@@ -562,7 +559,7 @@ class DataStoreManager @Inject constructor(
         private val APP_ICON_STYLE = stringPreferencesKey("app_icon_style")
         private val APP_UI_ICON_STYLE = stringPreferencesKey("app_ui_icon_style")
         private val APP_THEME = stringPreferencesKey("app_theme")
-        private val LUMI_EASTER_EGG_UNLOCKED = booleanPreferencesKey("lumi_easter_egg_unlocked")
+        private val SHUFANG_EASTER_EGG_UNLOCKED = booleanPreferencesKey("lumi_easter_egg_unlocked")
         private val STARTUP_SCREEN = stringPreferencesKey("startup_screen")
         private val APP_ACCENT_COLOR = stringPreferencesKey("app_accent_color")
         private val APP_FONT_SIZE = stringPreferencesKey("app_font_size")
@@ -590,15 +587,8 @@ class DataStoreManager @Inject constructor(
         private val SPLASH_ENABLED = booleanPreferencesKey("splash_enabled")
         private val LAST_READ_BOOK = stringPreferencesKey("last_read_book")
         private val BOOKSHELF_LAYOUT_MODE = intPreferencesKey("bookshelf_layout_mode")
-        private val SPINE_SHARP_COVERS = booleanPreferencesKey("spine_sharp_covers")
         private val BOOKSHELF_SORT_MODE = stringPreferencesKey("bookshelf_sort_mode")
         private val BOOKSHELF_CUSTOM_ORDER = stringPreferencesKey("bookshelf_custom_order")
-        private val SPINE_ITEM_ROWS = stringPreferencesKey("spine_item_rows")
-        private val SPINE_ITEM_STACKED = stringPreferencesKey("spine_item_stacked")
-        private val SPINE_ITEM_POSES = stringPreferencesKey("spine_item_poses")
-        private val BOOKSHELF_TILE_SIZES = stringPreferencesKey("bookshelf_tile_sizes")
-        private val BOOKSHELF_LIVE_TILES = booleanPreferencesKey("bookshelf_live_tiles")
-        private val BOOKSHELF_TILE_COLOR = stringPreferencesKey("bookshelf_tile_color")
         private val BOOKSHELF_LAST_FILTER = stringPreferencesKey("bookshelf_last_filter")
         private val BOOKSHELF_LAST_FOLDER_ID = stringPreferencesKey("bookshelf_last_folder_id")
         private val IMPORT_BOOKS_LAYOUT_MODE = intPreferencesKey("import_books_layout_mode")
@@ -1224,7 +1214,7 @@ class DataStoreManager @Inject constructor(
     val appIconStyle: Flow<String> = context.dataStore.data.map { preferences ->
         AppIconStyle.normalize(
             preferences[APP_ICON_STYLE],
-            preferences[LUMI_EASTER_EGG_UNLOCKED] ?: false
+            preferences[SHUFANG_EASTER_EGG_UNLOCKED] ?: false
         )
     }
 
@@ -1232,12 +1222,12 @@ class DataStoreManager @Inject constructor(
         AppUiIconStyle.normalize(preferences[APP_UI_ICON_STYLE])
     }
 
-    val lumiEasterEggUnlocked: Flow<Boolean> = context.dataStore.data.map {
-        it[LUMI_EASTER_EGG_UNLOCKED] ?: false
+    val shufangEasterEggUnlocked: Flow<Boolean> = context.dataStore.data.map {
+        it[SHUFANG_EASTER_EGG_UNLOCKED] ?: false
     }.distinctUntilChanged()
 
     val appTheme: Flow<String> = context.dataStore.data.map { preferences ->
-        LumiEasterEgg.normalizeTheme(preferences[APP_THEME], preferences[LUMI_EASTER_EGG_UNLOCKED] == true)
+        ShufangEasterEgg.normalizeTheme(preferences[APP_THEME], preferences[SHUFANG_EASTER_EGG_UNLOCKED] == true)
     }
 
     val startupScreen: Flow<String> = context.dataStore.data.map { preferences ->
@@ -1342,13 +1332,6 @@ class DataStoreManager @Inject constructor(
         app.shufang.reader.domain.model.BookshelfLayout.normalize(preferences[BOOKSHELF_LAYOUT_MODE] ?: 2)
     }
 
-    /** Spine shelf: show the cover strip as is instead of blurred. */
-    val spineSharpCovers: Flow<Boolean> = context.dataStore.data.map { it[SPINE_SHARP_COVERS] ?: false }
-
-    suspend fun saveSpineSharpCovers(sharp: Boolean) {
-        context.dataStore.edit { it[SPINE_SHARP_COVERS] = sharp }
-    }
-
     /**
      * Layout mode for the import-book picker. Falls back to the bookshelf mode on
      * first use so the two stay consistent, then remembers the picker's own choice.
@@ -1380,32 +1363,11 @@ class DataStoreManager @Inject constructor(
         preferences[PREDICTIVE_BACK_ENABLED] ?: true
     }
 
-    /** Read the sort, manual item order, and row placement from one preference snapshot. */
+    /** Read the sort and manual item order from one preference snapshot. */
     internal val bookshelfSort: Flow<BookshelfSortPreferences> = context.dataStore.data.map { preferences ->
         val mode = preferences[BOOKSHELF_SORT_MODE] ?: "DATE_ADDED"
         val order = preferences[BOOKSHELF_CUSTOM_ORDER].orEmpty().lineSequence().filter { it.isNotEmpty() }.toList()
-        val rows = runCatching { JSONObject(preferences[SPINE_ITEM_ROWS] ?: "{}") }
-            .getOrElse { JSONObject() }
-        val rowsByScene = buildMap {
-            for (scene in rows.keys()) {
-                val starts = rows.optJSONObject(scene) ?: continue
-                put(scene, buildMap {
-                    for (id in starts.keys()) {
-                        val row = starts.optInt(id, -1)
-                        if (row >= 0) put(id, row)
-                    }
-                })
-            }
-        }
-        val stacked = runCatching { JSONObject(preferences[SPINE_ITEM_STACKED] ?: "{}") }
-            .getOrElse { JSONObject() }
-        val stackedByScene = buildMap {
-            for (scene in stacked.keys()) {
-                val ids = stacked.optJSONArray(scene) ?: continue
-                put(scene, buildSet { for (i in 0 until ids.length()) ids.optString(i).takeIf { it.isNotEmpty() }?.let(::add) })
-            }
-        }
-        BookshelfSortPreferences(mode, order, rowsByScene, stackedByScene)
+        BookshelfSortPreferences(mode, order)
     }.distinctUntilChanged()
 
     /** Last bookshelf filter and folder; local to this device, never synced. */
@@ -1427,61 +1389,15 @@ class DataStoreManager @Inject constructor(
         }
     }
 
-    /** Spine placement chosen per book ("upright", "leaning", "flat"); absent means automatic. */
-    val spineItemPoses: Flow<Map<String, String>> = context.dataStore.data.map { preferences ->
-        val json = runCatching { JSONObject(preferences[SPINE_ITEM_POSES] ?: "{}") }.getOrElse { JSONObject() }
-        buildMap { for (id in json.keys()) json.optString(id).takeIf { it.isNotEmpty() }?.let { put(id, it) } }
-    }.distinctUntilChanged()
-
-    suspend fun saveSpineItemPose(itemId: String, pose: String?) {
-        context.dataStore.edit { preferences ->
-            val json = runCatching { JSONObject(preferences[SPINE_ITEM_POSES] ?: "{}") }.getOrElse { JSONObject() }
-            if (pose == null) json.remove(itemId) else json.put(itemId, pose)
-            preferences[SPINE_ITEM_POSES] = json.toString()
-        }
-    }
-
-    /** Tile size chosen per book or folder id ("small", "medium", "wide"); absent means automatic. */
-    val bookshelfTileSizes: Flow<Map<String, String>> = context.dataStore.data.map { preferences ->
-        val json = runCatching { JSONObject(preferences[BOOKSHELF_TILE_SIZES] ?: "{}") }.getOrElse { JSONObject() }
-        buildMap { for (id in json.keys()) json.optString(id).takeIf { it.isNotEmpty() }?.let { put(id, it) } }
-    }.distinctUntilChanged()
-
-    /** Sets or clears ([size] null) the tile size of each id in one write. */
-    suspend fun saveBookshelfTileSizes(sizes: Map<String, String?>) {
-        if (sizes.isEmpty()) return
-        context.dataStore.edit { preferences ->
-            val json = runCatching { JSONObject(preferences[BOOKSHELF_TILE_SIZES] ?: "{}") }.getOrElse { JSONObject() }
-            sizes.forEach { (id, size) -> if (size == null) json.remove(id) else json.put(id, size) }
-            preferences[BOOKSHELF_TILE_SIZES] = json.toString()
-        }
-    }
-
-    /** Tiles occasionally flip to show an excerpt or progress on their back. */
-    val bookshelfLiveTiles: Flow<Boolean> = context.dataStore.data.map { it[BOOKSHELF_LIVE_TILES] ?: true }
-        .distinctUntilChanged()
-
-    suspend fun saveBookshelfLiveTiles(enabled: Boolean) {
-        context.dataStore.edit { it[BOOKSHELF_LIVE_TILES] = enabled }
-    }
-
-    /** Tile colour: a named start-screen accent, or "cover" for each cover's own tone. */
-    val bookshelfTileColor: Flow<String> = context.dataStore.data.map { it[BOOKSHELF_TILE_COLOR] ?: "blur" }
-        .distinctUntilChanged()
-
-    suspend fun saveBookshelfTileColor(color: String) {
-        context.dataStore.edit { it[BOOKSHELF_TILE_COLOR] = color }
-    }
-
     /** Single DataStore read used to refresh the non-blocking Activity launch snapshot. */
     val launchThemeSnapshot: Flow<LaunchThemeSnapshot> = context.dataStore.data.map { preferences ->
         LaunchThemeSnapshot(
             iconStyle = AppIconStyle.normalize(
                 preferences[APP_ICON_STYLE],
-                preferences[LUMI_EASTER_EGG_UNLOCKED] ?: false
+                preferences[SHUFANG_EASTER_EGG_UNLOCKED] ?: false
             ),
-            easterEggUnlocked = preferences[LUMI_EASTER_EGG_UNLOCKED] ?: false,
-            appTheme = LumiEasterEgg.normalizeTheme(preferences[APP_THEME], preferences[LUMI_EASTER_EGG_UNLOCKED] == true),
+            easterEggUnlocked = preferences[SHUFANG_EASTER_EGG_UNLOCKED] ?: false,
+            appTheme = ShufangEasterEgg.normalizeTheme(preferences[APP_THEME], preferences[SHUFANG_EASTER_EGG_UNLOCKED] == true),
             appAccentColor = normalizeAppAccentHex(preferences[APP_ACCENT_COLOR]),
             appFontSize = AppFontSize.fromStoredValue(preferences[APP_FONT_SIZE]),
             globalFontMode = if (preferences[GLOBAL_FONT_MODE] == "default") "default" else "system",
@@ -1795,21 +1711,11 @@ class DataStoreManager @Inject constructor(
 
     suspend fun saveBookshelfCustomOrderAndSort(
         order: List<String>,
-        mode: String,
-        spineRowsByScene: Map<String, Map<String, Int>>,
-        spineStackedByScene: Map<String, Set<String>>? = null
+        mode: String
     ) {
         context.dataStore.edit { preferences ->
             preferences[BOOKSHELF_CUSTOM_ORDER] = order.joinToString("\n")
             preferences[BOOKSHELF_SORT_MODE] = mode
-            preferences[SPINE_ITEM_ROWS] = JSONObject(spineRowsByScene).toString()
-            if (spineStackedByScene != null) {
-                preferences[SPINE_ITEM_STACKED] = JSONObject().apply {
-                    spineStackedByScene.forEach { (scene, ids) ->
-                        if (ids.isNotEmpty()) put(scene, org.json.JSONArray(ids.sorted()))
-                    }
-                }.toString()
-            }
         }
     }
 
@@ -2927,7 +2833,7 @@ class DataStoreManager @Inject constructor(
     private fun writeTxtTocCustomRules(preferences: MutablePreferences, rules: List<TxtTocRule>) {
         require(rules.map { it.id }.distinct().size == rules.size) { "TXT TOC rule IDs must be unique" }
         require(rules.none { TxtTocRuleBuiltIns.byId(it.id) != null }) { "Built-in rule IDs are reserved" }
-        require(rules.none { it.dialect != TxtTocDialect.LUMI }) { "Compatible rules use their own store" }
+        require(rules.none { it.dialect != TxtTocDialect.SHUFANG }) { "Compatible rules use their own store" }
         rules.forEach { TxtTocRuleCompiler.compile(it).getOrThrow() }
         preferences[TXT_TOC_CUSTOM_RULES] = TxtTocRuleCodec.encode(rules)
     }
@@ -2965,7 +2871,7 @@ class DataStoreManager @Inject constructor(
 
     /**
      * One-time acknowledgement that compatible rules only parse the user's own local files and
-     * that Lumi neither ships nor accepts online book sources.
+     * that Shufang neither ships nor accepts online book sources.
      */
     fun txtTocCompatNoticeAcknowledged(): Flow<Boolean> = context.dataStore.data.map { preferences ->
         preferences[TXT_TOC_COMPAT_NOTICE] ?: false
@@ -3016,7 +2922,7 @@ class DataStoreManager @Inject constructor(
     suspend fun updateTxtTocRule(rule: TxtTocRule) {
         context.dataStore.edit { preferences ->
             val rules = when (rule.dialect) {
-                TxtTocDialect.LUMI -> readTxtTocCustomRules(preferences)
+                TxtTocDialect.SHUFANG -> readTxtTocCustomRules(preferences)
                 TxtTocDialect.LEGADO -> readTxtTocThirdPartyRules(preferences)
             }
             check(rules.any { it.id == rule.id }) { "TXT TOC rule was deleted" }
@@ -3031,7 +2937,7 @@ class DataStoreManager @Inject constructor(
                 )
             }
             when (rule.dialect) {
-                TxtTocDialect.LUMI -> writeTxtTocCustomRules(preferences, updated)
+                TxtTocDialect.SHUFANG -> writeTxtTocCustomRules(preferences, updated)
                 TxtTocDialect.LEGADO -> writeTxtTocThirdPartyRules(preferences, updated)
             }
         }
@@ -3040,13 +2946,13 @@ class DataStoreManager @Inject constructor(
     suspend fun moveTxtTocRule(id: String, dialect: TxtTocDialect, delta: Int) {
         context.dataStore.edit { preferences ->
             val rules = when (dialect) {
-                TxtTocDialect.LUMI -> readTxtTocCustomRules(preferences)
+                TxtTocDialect.SHUFANG -> readTxtTocCustomRules(preferences)
                 TxtTocDialect.LEGADO -> readTxtTocThirdPartyRules(preferences)
             }
             val moved = rules.moveRule(id, delta, TxtTocRule::id)
             if (moved === rules) return@edit
             when (dialect) {
-                TxtTocDialect.LUMI -> writeTxtTocCustomRules(preferences, moved.mapIndexed { index, rule ->
+                TxtTocDialect.SHUFANG -> writeTxtTocCustomRules(preferences, moved.mapIndexed { index, rule ->
                     rule.copy(order = index)
                 })
                 TxtTocDialect.LEGADO -> writeTxtTocThirdPartyRules(preferences, moved.mapIndexed { index, rule ->
@@ -3058,8 +2964,8 @@ class DataStoreManager @Inject constructor(
 
     /**
      * Validates and merges an imported rule file. The payload shape decides where the rules land:
-     * native rules go to the Lumi store, compatible rules to their own; online book sources are
-     * rejected outright because Lumi has no book-source features.
+     * native rules go to the Shufang store, compatible rules to their own; online book sources are
+     * rejected outright because Shufang has no book-source features.
      */
     suspend fun importTxtTocRules(payload: String): TxtTocRuleImportResult {
         val parsed = try {
@@ -3068,12 +2974,12 @@ class DataStoreManager @Inject constructor(
             throw IllegalStateException(context.getString(error.reason.messageRes()), error)
         }
         context.dataStore.edit { preferences ->
-            if (parsed.lumiRules.isNotEmpty()) {
-                require(parsed.lumiRules.none { TxtTocRuleBuiltIns.byId(it.id) != null }) {
+            if (parsed.shufangRules.isNotEmpty()) {
+                require(parsed.shufangRules.none { TxtTocRuleBuiltIns.byId(it.id) != null }) {
                     context.getString(R.string.txt_toc_import_builtin_reserved)
                 }
                 val current = readTxtTocCustomRules(preferences).associateBy { it.id }.toMutableMap()
-                parsed.lumiRules.forEach { current[it.id] = it }
+                parsed.shufangRules.forEach { current[it.id] = it }
                 val merged = current.values.sortedBy { it.order }.mapIndexed { index, rule -> rule.copy(order = index) }
                 writeTxtTocCustomRules(preferences, merged)
             }
@@ -3215,14 +3121,14 @@ class DataStoreManager @Inject constructor(
 
     suspend fun saveAppTheme(theme: String) {
         context.dataStore.edit { preferences ->
-            if (LumiEasterEgg.canSelect(theme, preferences[LUMI_EASTER_EGG_UNLOCKED] == true)) {
+            if (ShufangEasterEgg.canSelect(theme, preferences[SHUFANG_EASTER_EGG_UNLOCKED] == true)) {
                 preferences[APP_THEME] = theme
             }
         }
     }
 
-    suspend fun unlockLumiEasterEgg() {
-        context.dataStore.edit { it[LUMI_EASTER_EGG_UNLOCKED] = true }
+    suspend fun unlockShufangEasterEgg() {
+        context.dataStore.edit { it[SHUFANG_EASTER_EGG_UNLOCKED] = true }
         LaunchThemeController.updateEasterEggSnapshot(context, true)
     }
 
@@ -3236,12 +3142,12 @@ class DataStoreManager @Inject constructor(
         var accepted = false
         val normalized = AppIconStyle.normalize(style)
         val saved = context.dataStore.edit { preferences ->
-            if (!LumiEasterEgg.canSelect(style, preferences[LUMI_EASTER_EGG_UNLOCKED] == true)) return@edit
+            if (!ShufangEasterEgg.canSelect(style, preferences[SHUFANG_EASTER_EGG_UNLOCKED] == true)) return@edit
             preferences[APP_ICON_STYLE] = normalized
             accepted = true
         }
         if (!accepted) return false
-        LaunchThemeController.updateEasterEggSnapshot(context, saved[LUMI_EASTER_EGG_UNLOCKED] == true)
+        LaunchThemeController.updateEasterEggSnapshot(context, saved[SHUFANG_EASTER_EGG_UNLOCKED] == true)
         LaunchThemeController.updateIconStyleSnapshot(context, normalized)
         return LaunchThemeController.applyIconStyle(context, normalized)
     }
@@ -3435,7 +3341,7 @@ class DataStoreManager @Inject constructor(
         LaunchThemeController.updateWelcomeCompletedInstallTime(context, installTime)
     }
 
-    /** Version of the bundled multi-language Lumi guide already installed in the library. */
+    /** Version of the bundled multi-language Shufang guide already installed in the library. */
     val builtinGuidesSeededVersion: Flow<Int> =
         context.dataStore.data.map { preferences -> preferences[BUILTIN_GUIDES_SEEDED_VERSION] ?: 0 }
 
@@ -3825,7 +3731,7 @@ class DataStoreManager @Inject constructor(
     ) {
         if (entries.isEmpty()) return
         val saved = context.dataStore.edit { preferences ->
-            val alreadyUnlocked = preferences[LUMI_EASTER_EGG_UNLOCKED] == true
+            val alreadyUnlocked = preferences[SHUFANG_EASTER_EGG_UNLOCKED] == true
             val metadata = JSONObject(preferences[PORTABLE_PREFERENCE_METADATA] ?: "{}")
             val canApplyTheme = expectedThemePreferences == null || !entries.any { isReaderThemePreference(it.key) } ||
                 preferences.themeFingerprints() == expectedThemePreferences
@@ -3863,9 +3769,9 @@ class DataStoreManager @Inject constructor(
                 )
             }
             preferences[PORTABLE_PREFERENCE_METADATA] = metadata.toString()
-            if (alreadyUnlocked) preferences[LUMI_EASTER_EGG_UNLOCKED] = true
-            val unlocked = preferences[LUMI_EASTER_EGG_UNLOCKED] == true
-            preferences[APP_THEME] = LumiEasterEgg.normalizeTheme(preferences[APP_THEME], unlocked)
+            if (alreadyUnlocked) preferences[SHUFANG_EASTER_EGG_UNLOCKED] = true
+            val unlocked = preferences[SHUFANG_EASTER_EGG_UNLOCKED] == true
+            preferences[APP_THEME] = ShufangEasterEgg.normalizeTheme(preferences[APP_THEME], unlocked)
             preferences[APP_ICON_STYLE] = AppIconStyle.normalize(preferences[APP_ICON_STYLE], unlocked)
         }
         LaunchThemeController.updateReduceTransparencySnapshot(

@@ -21,7 +21,7 @@ class TxtTocCompatImportTest {
     fun importsThirdPartyArrayAndSkipsBlankOrInvalidRules() {
         val parsed = TxtTocRuleImport.parse(thirdPartyPayload)
 
-        assertTrue(parsed.lumiRules.isEmpty())
+        assertTrue(parsed.shufangRules.isEmpty())
         assertEquals(2, parsed.thirdPartyRules.size)
         assertEquals(2, parsed.skipped)
         assertEquals(1, parsed.scriptIgnored)
@@ -92,8 +92,8 @@ class TxtTocCompatImportTest {
     }
 
     @Test
-    fun lumiEnvelopeRoundTripsWithThirdPartySection() {
-        val lumiRule = TxtTocRule(
+    fun shufangEnvelopeRoundTripsWithThirdPartySection() {
+        val shufangRule = TxtTocRule(
             id = "custom-1",
             name = "C",
             chapterRegex = "^C(\\d+)${'$'}",
@@ -108,12 +108,12 @@ class TxtTocCompatImportTest {
             thirdPartyId = -2L,
             replacement = "result.trim()"
         )
-        val payload = TxtTocRuleCodec.encode(listOf(lumiRule), listOf(thirdPartyRule))
+        val payload = TxtTocRuleCodec.encode(listOf(shufangRule), listOf(thirdPartyRule))
 
-        assertEquals(listOf(lumiRule), TxtTocRuleCodec.decode(payload))
+        assertEquals(listOf(shufangRule), TxtTocRuleCodec.decode(payload))
 
         val parsed = TxtTocRuleImport.parse(payload)
-        assertEquals(1, parsed.lumiRules.size)
+        assertEquals(1, parsed.shufangRules.size)
         assertEquals(1, parsed.thirdPartyRules.size)
         val restored = parsed.thirdPartyRules.single()
         assertEquals("^第.{1,8}章${'$'}", restored.chapterRegex)

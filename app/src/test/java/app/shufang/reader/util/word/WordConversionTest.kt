@@ -125,7 +125,7 @@ class WordConversionTest {
             WordMetadata(), emptyMap(), "test", target)
         val navigation = EpubPackageReader.read(target.absolutePath).navigation
         assertEquals(listOf("第一章 开始", "第二章 结束"), navigation.map { it.title })
-        assertTrue(navigation.all { "#lumi-heading-" in it.href })
+        assertTrue(navigation.all { "#shufang-heading-" in it.href })
     }
 
     @Test

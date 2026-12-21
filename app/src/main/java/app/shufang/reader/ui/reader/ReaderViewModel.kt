@@ -6157,7 +6157,7 @@ class ReaderViewModel @Inject constructor(
                 requireNotNull(theme) { "Theme no longer exists" }
                 context.contentResolver.openOutputStream(uri)?.use { output ->
                     OutputStreamWriter(output, Charsets.UTF_8).use { writer ->
-                        writer.write(app.shufang.reader.domain.model.LumiThemeBundleCodec.encode(listOf(theme)))
+                        writer.write(app.shufang.reader.domain.model.ShufangThemeBundleCodec.encode(listOf(theme)))
                     }
                 } ?: error("Unable to open export file")
             }
@@ -6257,7 +6257,7 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    /** Accepts LUMI JSON/ZIP and common external `readConfig.json` theme ZIPs. */
+    /** Accepts Shufang JSON/ZIP and common external `readConfig.json` theme ZIPs. */
     private suspend fun decodeReaderThemeInput(
         bytes: ByteArray,
         onStagedDirectory: (File) -> Unit,
@@ -6265,7 +6265,7 @@ class ReaderViewModel @Inject constructor(
     ): List<ReaderThemeSuite> {
         val text = bytes.toString(StandardCharsets.UTF_8)
         if (text.trimStart().startsWith("{") || text.trimStart().startsWith("[")) {
-            return app.shufang.reader.domain.model.LumiThemeBundleCodec.decode(text)
+            return app.shufang.reader.domain.model.ShufangThemeBundleCodec.decode(text)
         }
 
         val entries = linkedMapOf<String, ByteArray>()
@@ -6285,15 +6285,17 @@ class ReaderViewModel @Inject constructor(
         }
         require(entries.isNotEmpty()) { "Theme ZIP is empty" }
 
-        val lumiJson = entries.entries.firstOrNull { (name, content) ->
-            name.substringAfterLast('/').equals("lumi-theme.json", ignoreCase = true) ||
+        val shufangJson = entries.entries.firstOrNull { (name, content) ->
+            name.substringAfterLast('/').equals("shufang-theme.json", ignoreCase = true) ||
+                name.substringAfterLast('/').equals("shufang-theme-bundle.json", ignoreCase = true) ||
+                name.substringAfterLast('/').equals("lumi-theme.json", ignoreCase = true) ||
                 name.substringAfterLast('/').equals("lumi-theme-bundle.json", ignoreCase = true) ||
                 (name.lowercase().endsWith(".json") &&
                     content.toString(StandardCharsets.UTF_8).contains("\"lumi-theme-bundle\""))
         }?.value
-        if (lumiJson != null) {
-            return app.shufang.reader.domain.model.LumiThemeBundleCodec.decode(
-                lumiJson.toString(StandardCharsets.UTF_8)
+        if (shufangJson != null) {
+            return app.shufang.reader.domain.model.ShufangThemeBundleCodec.decode(
+                shufangJson.toString(StandardCharsets.UTF_8)
             )
         }
 

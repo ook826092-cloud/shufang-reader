@@ -34,7 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
-import app.shufang.reader.ui.animation.LumiMotion
+import app.shufang.reader.ui.animation.ShufangMotion
 import app.shufang.reader.ui.animation.VisualMotion.spring
 import app.shufang.reader.ui.animation.VisualMotion.tween
 import app.shufang.reader.ui.theme.AppColors
@@ -116,7 +116,7 @@ private fun PasscodeKeyButton(key: PasscodeKey, size: Dp, enabled: Boolean, onKe
     )
     val scale = animateFloatAsState(
         targetValue = if (pressed && motion) 0.92f else 1f,
-        animationSpec = if (pressed) tween(LumiMotion.PressMillis) else spring(dampingRatio = 0.6f, stiffness = 700f),
+        animationSpec = if (pressed) tween(ShufangMotion.PressMillis) else spring(dampingRatio = 0.6f, stiffness = 700f),
         label = "passcodeKeyScale"
     )
     val description = when (key) {

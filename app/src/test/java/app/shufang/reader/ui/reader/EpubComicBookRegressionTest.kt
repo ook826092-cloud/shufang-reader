@@ -27,8 +27,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EpubComicBookRegressionTest {
     @Test fun realMixedChapterHasFullWidthSeamlessImagesAndOriginalResourceDecode() = runBlocking {
-        val path = System.getenv("LUMI_TEST_EPUB")
-        assumeTrue("Set LUMI_TEST_EPUB for local book regression", path != null && File(path).isFile)
+        val path = System.getenv("SHUFANG_TEST_EPUB")
+        assumeTrue("Set SHUFANG_TEST_EPUB for local book regression", path != null && File(path).isFile)
         val context = ApplicationProvider.getApplicationContext<Context>()
         val parser = EpubParser(context)
         try {

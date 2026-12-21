@@ -195,7 +195,7 @@ class CoverSearchActivity : ComponentActivity() {
                 appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(launchTheme.appTheme),
                 eInkMode = launchTheme.eInkModeEnabled,
                 motionPreference = app.shufang.reader.ui.theme.MotionPreference.fromStoredValue(launchTheme.motionPreference),
-                lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY,
+                shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY,
                 appAccentColor = launchTheme.appAccentColor,
                 liquidGlassTransparency = launchTheme.liquidGlassTransparency,
                 liquidGlassHdrHighlightEnabled = launchTheme.liquidGlassHdrHighlightEnabled,
@@ -563,7 +563,7 @@ private fun CoverSearchBottomBar(
                 CoverSearchEngine.GOOGLE -> stringResource(R.string.cover_search_engine_google)
             }
         }
-        app.shufang.reader.ui.components.LumiSegmentedControl(
+        app.shufang.reader.ui.components.ShufangSegmentedControl(
             labels = engineLabels,
             selectedIndex = CoverSearchEngine.entries.indexOf(selectedEngine).coerceAtLeast(0),
             onSelect = { onEngineSelected(CoverSearchEngine.entries[it]) },

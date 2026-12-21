@@ -1,6 +1,6 @@
 package app.shufang.reader.ui.settings
 
-import app.shufang.reader.ui.components.lumiGroupedSurface
+import app.shufang.reader.ui.components.shufangGroupedSurface
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
 import app.shufang.reader.ui.components.SwipeRevealItem
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
@@ -80,7 +80,7 @@ internal fun AuthorizedFoldersContent(
                 )
             )
             when {
-                state.loading -> app.shufang.reader.ui.components.LumiLoading(caption = stringResource(R.string.loading))
+                state.loading -> app.shufang.reader.ui.components.ShufangLoading(caption = stringResource(R.string.loading))
                 state.folders.isEmpty() -> app.shufang.reader.ui.components.EmptyState(
                     message = stringResource(R.string.authorized_folders_empty),
                     icon = AppIcons.FolderOpen,
@@ -92,7 +92,7 @@ internal fun AuthorizedFoldersContent(
                             val shape = AppRoundedCornerShape(AppRadius.lg)
                             Row(
                                 modifier = Modifier.fillMaxWidth()
-                                    .lumiGroupedSurface()
+                                    .shufangGroupedSurface()
                                     .padding(horizontal = AppSpace.md, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {

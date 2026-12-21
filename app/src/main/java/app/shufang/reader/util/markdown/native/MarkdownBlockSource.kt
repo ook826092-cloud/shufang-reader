@@ -49,7 +49,7 @@ class MarkwonBlockSource(
         override fun sizeOf(key: Pair<Int, MarkdownRenderStyle>, value: Spanned): Int = markdownRenderBytes(value)
     }
     @Volatile private var closed = false
-    private val prism = Prism4j(LumiCodeGrammars)
+    private val prism = Prism4j(ShufangCodeGrammars)
     private val imageLoaderDelegate = lazy {
         ImageLoader.Builder(context).components { add(SvgDecoder.Factory()) }.build()
     }
@@ -231,7 +231,7 @@ private class MissingMarkdownImageSpan(private val size: Float, private val colo
 }
 
 /** Small bounded grammars; unknown languages deliberately remain plain code. */
-private object LumiCodeGrammars : GrammarLocator {
+private object ShufangCodeGrammars : GrammarLocator {
     override fun languages() = setOf("kotlin", "java", "javascript", "js", "typescript", "ts", "python", "py", "json", "c", "cpp", "css", "sql", "bash", "sh", "yaml", "yml")
     override fun grammar(prism4j: Prism4j, language: String): Prism4j.Grammar? {
         if (language !in languages()) return null

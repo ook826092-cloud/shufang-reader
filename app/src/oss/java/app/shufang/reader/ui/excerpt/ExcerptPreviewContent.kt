@@ -45,7 +45,7 @@ import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.shufang.reader.R
 import app.shufang.reader.ui.animation.AppEasing
-import app.shufang.reader.ui.animation.LumiMotion
+import app.shufang.reader.ui.animation.ShufangMotion
 import app.shufang.reader.ui.animation.VisualMotion.tween
 import app.shufang.reader.ui.components.*
 import app.shufang.reader.ui.icons.AppIcons
@@ -161,16 +161,16 @@ internal fun ExcerptPreviewContent(
                         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                             val height = minOf(maxHeight, maxWidth * shownDocument.height.toFloat() / shownDocument.width)
                             val animatedHeight by animateDpAsState(height,
-                                tween(if (motionEnabled) LumiMotion.SheetEnterMillis else 0, easing = AppEasing.Smooth),
+                                tween(if (motionEnabled) ShufangMotion.SheetEnterMillis else 0, easing = AppEasing.Smooth),
                                 label = "excerptPreviewHeight")
                             AnimatedContent(shownDocument,
                                 modifier = Modifier.fillMaxWidth().height(animatedHeight.coerceAtMost(maxHeight))
                                     .clip(AppRoundedCornerShape(AppRadius.sm)),
                                 transitionSpec = {
-                                    ((fadeIn(tween(if (motionEnabled) LumiMotion.PageEnterMillis else 0)) +
-                                        scaleIn(tween(if (motionEnabled) LumiMotion.PageEnterMillis else 0, easing = AppEasing.Smooth), initialScale = if (motionEnabled) 0.97f else 1f))
-                                        togetherWith (fadeOut(tween(if (motionEnabled) LumiMotion.MenuExitMillis else 0)) +
-                                        scaleOut(tween(if (motionEnabled) LumiMotion.MenuExitMillis else 0), targetScale = if (motionEnabled) 1.015f else 1f)))
+                                    ((fadeIn(tween(if (motionEnabled) ShufangMotion.PageEnterMillis else 0)) +
+                                        scaleIn(tween(if (motionEnabled) ShufangMotion.PageEnterMillis else 0, easing = AppEasing.Smooth), initialScale = if (motionEnabled) 0.97f else 1f))
+                                        togetherWith (fadeOut(tween(if (motionEnabled) ShufangMotion.MenuExitMillis else 0)) +
+                                        scaleOut(tween(if (motionEnabled) ShufangMotion.MenuExitMillis else 0), targetScale = if (motionEnabled) 1.015f else 1f)))
                                         .using(null)
                                 }, label = "excerptCardSwitch") { shown ->
                                 LazyColumn(Modifier.fillMaxSize().testTag("excerpt_card")) {
@@ -244,11 +244,11 @@ private fun ExcerptPreviewTile(document: ExcerptDocument, index: Int, onFailure:
 private fun ExcerptChoice(label: String, selected: Boolean, enabled: Boolean, tag: String, onClick: () -> Unit) {
     val motionEnabled = LocalMotionEnabled.current && !LocalEInkMode.current
     val background by animateColorAsState(if (selected) AppColors.CardBg else Color.Transparent,
-        tween(if (motionEnabled) LumiMotion.MenuEnterMillis else 0), label = "excerptChoiceBackground")
+        tween(if (motionEnabled) ShufangMotion.MenuEnterMillis else 0), label = "excerptChoiceBackground")
     val ink by animateColorAsState(if (selected) AppColors.TextPrimary else AppColors.TextSecondary,
-        tween(if (motionEnabled) LumiMotion.MenuEnterMillis else 0), label = "excerptChoiceInk")
+        tween(if (motionEnabled) ShufangMotion.MenuEnterMillis else 0), label = "excerptChoiceInk")
     Row(Modifier.clip(AppRoundedCornerShape(AppRadius.sm))
-        .lumiCardSurface(background, AppRoundedCornerShape(AppRadius.sm), controlEdge = selected)
+        .shufangCardSurface(background, AppRoundedCornerShape(AppRadius.sm), controlEdge = selected)
         .selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
         .heightIn(min = AppPresentation.ActionMinHeight)
         .padding(horizontal = AppSpace.md, vertical = AppSpace.sm).testTag(tag),

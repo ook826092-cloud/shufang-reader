@@ -2,8 +2,8 @@ package app.shufang.reader.ui.settings
 
 import app.shufang.reader.ui.icons.ControlIcon
 
-import app.shufang.reader.ui.components.lumiGroupedSurface
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangGroupedSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.components.liquidGlassMenuAnchor
 import app.shufang.reader.ui.icons.AppIcons
 
@@ -312,7 +312,7 @@ fun ExternalTtsConfigurationDetail(
         }
 
         ExternalTtsSectionCard {
-            app.shufang.reader.ui.components.LumiTextField(
+            app.shufang.reader.ui.components.ShufangTextField(
             value = draftBaseUrl,
             onValueChange = {
                 draftBaseUrl = it
@@ -337,7 +337,7 @@ fun ExternalTtsConfigurationDetail(
             shape = AppRoundedCornerShape(AppRadius.md)
         )
 
-            app.shufang.reader.ui.components.LumiTextField(
+            app.shufang.reader.ui.components.ShufangTextField(
             value = draftModel,
             onValueChange = {
                 draftModel = it
@@ -366,7 +366,7 @@ fun ExternalTtsConfigurationDetail(
             }
         )
 
-            app.shufang.reader.ui.components.LumiTextField(
+            app.shufang.reader.ui.components.ShufangTextField(
             value = draftStyle,
             onValueChange = {
                 draftStyle = it
@@ -380,7 +380,7 @@ fun ExternalTtsConfigurationDetail(
             shape = AppRoundedCornerShape(AppRadius.md)
         )
 
-            app.shufang.reader.ui.components.LumiTextField(
+            app.shufang.reader.ui.components.ShufangTextField(
             value = token,
             onValueChange = {
                 token = it
@@ -426,7 +426,7 @@ fun ExternalTtsConfigurationDetail(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(AppRoundedCornerShape(AppRadius.md))
-                .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
+                .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
@@ -462,7 +462,7 @@ fun ExternalTtsConfigurationDetail(
                     color = AppColors.TextSecondary
                 )
             }
-            app.shufang.reader.ui.components.LumiCheckbox(
+            app.shufang.reader.ui.components.ShufangCheckbox(
                 checked = draftAllowHttp,
                 onCheckedChange = { checked ->
                     if (checked) {
@@ -663,7 +663,7 @@ private fun ExternalTtsVoiceSelection(
                 fadeOut(animationSpec = tween(130)),
             modifier = Modifier.fillMaxWidth()
         ) {
-            app.shufang.reader.ui.components.LumiTextField(
+            app.shufang.reader.ui.components.ShufangTextField(
                 value = voice,
                 onValueChange = onVoiceChange,
                 modifier = Modifier
@@ -682,7 +682,7 @@ private fun ExternalTtsSectionCard(content: @Composable ColumnScope.() -> Unit) 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .lumiGroupedSurface()
+            .shufangGroupedSurface()
             .padding(AppSpace.md),
         verticalArrangement = Arrangement.spacedBy(AppSpace.sm),
         content = content
@@ -776,7 +776,7 @@ private fun ExternalTtsProtocolCard(
             Spacer(Modifier.height(4.dp))
             Text(description, fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
         }
-        app.shufang.reader.ui.components.LumiRadio(
+        app.shufang.reader.ui.components.ShufangRadio(
             selected = selected,
             onClick = onClick,
             colors = RadioButtonDefaults.colors(selectedColor = AppColors.Accent)
@@ -993,7 +993,7 @@ private fun ExternalTtsConsentSheet(
                     .padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                app.shufang.reader.ui.components.LumiCheckbox(
+                app.shufang.reader.ui.components.ShufangCheckbox(
                     checked = confirmed,
                     onCheckedChange = { confirmed = it },
                     colors = CheckboxDefaults.colors(checkedColor = AppColors.Accent)
@@ -1083,7 +1083,7 @@ private fun ExternalTtsHttpWarningSheet(
                     .padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                app.shufang.reader.ui.components.LumiCheckbox(
+                app.shufang.reader.ui.components.ShufangCheckbox(
                     checked = confirmed,
                     onCheckedChange = { confirmed = it },
                     colors = CheckboxDefaults.colors(checkedColor = AppColors.Accent)

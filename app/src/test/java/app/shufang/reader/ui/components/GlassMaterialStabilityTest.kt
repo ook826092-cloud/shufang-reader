@@ -41,7 +41,7 @@ class GlassMaterialStabilityTest {
             EBookReaderTheme {
                 CompositionLocalProvider(LocalAppTheme provides "liquid_glass",
                     LocalLiquidGlassCapability provides LiquidGlassCapability(true, false),
-                    LocalLiquidGlassBackdrop provides null, LocalLumiBackgroundBackdrop provides null) {
+                    LocalLiquidGlassBackdrop provides null, LocalShufangBackgroundBackdrop provides null) {
                     Box(Modifier.size(220.dp, 100.dp)) {
                         LiquidGlassSurface(AppShapes.rounded(24.dp), Color.White,
                             modifier = Modifier.size(200.dp, 48.dp),
@@ -66,7 +66,7 @@ class GlassMaterialStabilityTest {
             EBookReaderTheme {
                 CompositionLocalProvider(LocalAppTheme provides "liquid_glass",
                     LocalLiquidGlassCapability provides LiquidGlassCapability(true, false),
-                    LocalLiquidGlassBackdrop provides null, LocalLumiBackgroundBackdrop provides null) {
+                    LocalLiquidGlassBackdrop provides null, LocalShufangBackgroundBackdrop provides null) {
                     LiquidGlassSurface(AppShapes.rounded(24.dp), Color.White,
                         modifier = Modifier.size(200.dp, 80.dp),
                         contentScrimColor = Color.White.copy(alpha = 0.18f),

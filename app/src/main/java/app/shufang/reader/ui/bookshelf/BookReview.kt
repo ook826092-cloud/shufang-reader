@@ -17,7 +17,7 @@ import coil.imageLoader
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import app.shufang.reader.R
-import app.shufang.reader.domain.model.LumiEasterEgg
+import app.shufang.reader.domain.model.ShufangEasterEgg
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.LocalAppThemeVariant
 import app.shufang.reader.ui.theme.LocalEInkMode
@@ -74,10 +74,10 @@ internal val reviewStarFillColor: Color
 internal val reviewStarEmptyColor: Color
     @Composable get() = AppColors.TextSecondary.copy(alpha = 0.28f)
 
-/** Accent fill and content for review actions. Lumi artwork keeps its teal action color. */
+/** Accent fill and content for review actions. Shufang artwork keeps its teal action color. */
 @Composable
 internal fun reviewActionColors(): Pair<Color, Color> =
-    if (LocalAppThemeVariant.current == LumiEasterEgg.THEME && !LocalEInkMode.current) {
+    if (LocalAppThemeVariant.current == ShufangEasterEgg.THEME && !LocalEInkMode.current) {
         Color(0xFF52776F) to Color.White
     } else {
         AppColors.Accent to AppColors.OnAccent

@@ -20,14 +20,4 @@ class BookshelfFilterCodecTest {
         assertEquals(BookshelfFilter.All, BookshelfFilter.decode("something-new"))
         assertEquals(BookshelfFilter.All, BookshelfFilter.decode("tag:"))
     }
-
-    @Test fun `folder cards are told apart from books and dropped from saved orders`() {
-        val card = coverFlowFolderCard(
-            app.shufang.reader.domain.model.LibraryFolder(id = "f1", name = "Folder", parentId = null, createdAt = 0L)
-        )
-        assertTrue(isCoverFlowFolderCard(card.id))
-        assertFalse(isCoverFlowFolderCard("book-1"))
-        assertEquals("f1", coverFlowFolderId(card.id))
-        assertEquals(listOf("a", "b"), withoutCoverFlowFolderCards(listOf(card.id, "a", "b")))
-    }
 }

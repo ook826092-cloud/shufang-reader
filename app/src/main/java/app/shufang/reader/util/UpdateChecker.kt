@@ -188,17 +188,17 @@ object UpdateChecker {
         val candidate = (update?.opt("github_apk_url") as? String)?.trim().orEmpty()
         val uri = runCatching { URI(candidate) }.getOrNull() ?: return fallback
         val path = uri.path ?: return fallback
-        val prefix = "/huangder/Lumi_Books/releases/download/"
+        val prefix = "/ook826092-cloud/shufang-reader/releases/download/"
         val asset = path.removePrefix(prefix).split('/')
         if (!"https".equals(uri.scheme, ignoreCase = true) ||
             !"github.com".equals(uri.rawAuthority, ignoreCase = true) ||
             !path.startsWith(prefix) ||
             asset.size != 2 || asset[0].isBlank() || asset[0] == "." || asset[0] == ".." ||
-            asset[1] != "app-universal-release.apk" ||
+            asset[1] != "shufang-reader-release.apk" ||
             uri.rawQuery != null || uri.rawFragment != null
         ) return fallback
 
-        val releasePrefix = "/huangder/Lumi_Books/releases/tag/"
+        val releasePrefix = "/ook826092-cloud/shufang-reader/releases/tag/"
         val release = runCatching { URI(fallback) }.getOrNull()
         val releasePath = release?.path
         if ("github.com".equals(release?.host, ignoreCase = true) &&

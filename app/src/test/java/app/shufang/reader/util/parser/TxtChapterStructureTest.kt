@@ -24,7 +24,7 @@ class TxtChapterStructureTest {
         assertNull(TxtChapterStructure.matchingPatternIndex("第一个普通句子"))
         assertNull(TxtChapterStructure.matchingPatternIndex("他说：第一章不是这里"))
         assertNull(TxtChapterStructure.matchingPatternIndex("Chapter house"))
-        assertNull(TxtChapterStructure.matchingPatternIndex("Lumi 15MB 正文"))
+        assertNull(TxtChapterStructure.matchingPatternIndex("Shufang 15MB 正文"))
         assertNull(TxtChapterStructure.matchingPatternIndex(""))
     }
 

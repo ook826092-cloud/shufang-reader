@@ -19,7 +19,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.ui.animation.cardPressEffect
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppFeaturedCard
 import app.shufang.reader.ui.theme.themedControls
@@ -65,7 +65,7 @@ internal fun ContinueReadingCardFrame(
             highlight = null,
             onDrawSurface = { drawRect(tint) }
         ).border(0.5.dp, (if (dark) Color.Black else Color.White).copy(alpha = 0.70f), shape)
-        else -> Modifier.lumiCardSurface(shape = shape, showOutline = false, featured = AppFeaturedCard.ContinueReading)
+        else -> Modifier.shufangCardSurface(shape = shape, showOutline = false, featured = AppFeaturedCard.ContinueReading)
     }
     Box(
         modifier.fillMaxWidth()

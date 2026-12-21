@@ -5,7 +5,6 @@
     <string name="settings_section_reader_layout">읽기 레이아웃</string>
     <string name="settings_section_reader_selection">선택 및 주석</string>
     <string name="settings_section_listening">듣기</string>
-    <string name="settings_section_reader_toc">목차 규칙</string>
     <string name="settings_section_listening_behavior">듣기 동작</string>
     <string name="settings_section_app_appearance">앱 모양</string>
     <string name="settings_section_app_fonts">앱 글꼴</string>

@@ -6,7 +6,7 @@ import app.shufang.reader.ui.components.AppDialogAction
 import app.shufang.reader.ui.components.AppDialogActionRole
 import app.shufang.reader.ui.icons.AppIcons
 
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
@@ -143,7 +143,7 @@ class FeedbackActivity : ComponentActivity() {
                 darkTheme = isDark,
                 dynamicColor = resolvedAppTheme == "material3",
                 appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
-                lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY,
+                shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.SETTINGS,
                 appAccentColor = appAccentColor,
                 liquidGlassTransparency = liquidGlassTransparency,
@@ -179,7 +179,7 @@ private fun FeedbackOverviewPage(onBack: () -> Unit) {
             onClick = { context.startActivity(Intent(context, LogCenterActivity::class.java)) }
         )
         Spacer(Modifier.height(AppSpace.lg))
-        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.lg).shadow(12.dp, AppRoundedCornerShape(AppRadius.lg), ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow).clip(AppRoundedCornerShape(AppRadius.lg)).lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).padding(AppSpace.lg), horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.lg).shadow(12.dp, AppRoundedCornerShape(AppRadius.lg), ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow).clip(AppRoundedCornerShape(AppRadius.lg)).shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).padding(AppSpace.lg), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.feedback_thanks), fontSize = AppType.Body, fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, textAlign = TextAlign.Center)
         }
         Spacer(Modifier.height(AppSpace.lg))
@@ -482,7 +482,7 @@ private fun DiagnosticComposer(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(AppRoundedCornerShape(22.dp))
-                .lumiCardSurface(shape = AppRoundedCornerShape(22.dp))
+                .shufangCardSurface(shape = AppRoundedCornerShape(22.dp))
                 .padding(AppSpace.md),
             verticalArrangement = Arrangement.spacedBy(AppSpace.md)
         ) {
@@ -520,7 +520,7 @@ private fun DiagnosticComposer(
                 }
             }
         }
-        app.shufang.reader.ui.components.LumiTextField(
+        app.shufang.reader.ui.components.ShufangTextField(
             value = description,
             onValueChange = onDescriptionChange,
             modifier = Modifier.fillMaxWidth(),
@@ -688,7 +688,7 @@ private fun DiagnosticScreenshotPreview(uri: Uri) {
             Modifier
                 .size(72.dp)
                 .clip(AppRoundedCornerShape(AppRadius.sm))
-                .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.sm))
+                .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.sm))
         )
     }
 }
@@ -732,7 +732,7 @@ private fun FeedbackLinkSection(
                 .fillMaxWidth()
                 .shadow(6.dp, AppRoundedCornerShape(AppRadius.md), ambientColor = Color(0x04000000), spotColor = Color(0x04000000))
                 .clip(AppRoundedCornerShape(AppRadius.md))
-                .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
+                .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
                 .clickable(onClick = onClick)
                 .padding(AppSpace.md),
             verticalAlignment = Alignment.CenterVertically
@@ -760,7 +760,7 @@ private fun FeedbackLinksCard(
             .padding(horizontal = AppSpace.lg)
             .shadow(6.dp, AppRoundedCornerShape(AppRadius.md), ambientColor = Color(0x04000000), spotColor = Color(0x04000000))
             .clip(AppRoundedCornerShape(AppRadius.md))
-            .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
+            .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
     ) {
         links.forEachIndexed { index, (label, title) ->
             Row(

@@ -24,7 +24,7 @@ class ReaderAnnotationGeometryCodecTest {
         )
         assertEquals(suite, ReaderThemeSuiteCodec.decode(ReaderThemeSuiteCodec.encode(listOf(suite)))
             .first { it.id == suite.id })
-        assertEquals(suite, LumiThemeBundleCodec.decode(LumiThemeBundleCodec.encode(listOf(suite))).single())
+        assertEquals(suite, ShufangThemeBundleCodec.decode(ShufangThemeBundleCodec.encode(listOf(suite))).single())
     }
 
     @Test fun legacyPayloadWithoutGeometryKeepsOriginalLook() {
@@ -54,12 +54,12 @@ class ReaderAnnotationGeometryCodecTest {
         assertEquals(ReaderThemeSettings.UNDERLINE_OFFSET_Y_RANGE.endInclusive, normalized.underlineOffsetYDp)
 
         assertThrows(IllegalArgumentException::class.java) {
-            LumiThemeBundleCodec.decode(
+            ShufangThemeBundleCodec.decode(
                 """[{"id":"bad","settings":{"background":"day","underlineThicknessDp":9}}]"""
             )
         }
         assertThrows(IllegalArgumentException::class.java) {
-            LumiThemeBundleCodec.decode(
+            ShufangThemeBundleCodec.decode(
                 """[{"id":"bad","settings":{"background":"day","highlightOffsetYDp":-9}}]"""
             )
         }

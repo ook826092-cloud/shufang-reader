@@ -35,7 +35,7 @@ object EpubDocumentTransformer {
 
     /**
      * 将已解析（并 sanitize 过）的文档包装成阅读器文档：
-     * 注入 viewport、分页 CSS 与 LumiReader 脚本。
+     * 注入 viewport、分页 CSS 与 ShufangReader 脚本。
      * MOBI 等非 EPUB 来源复用同一包装，保证分页/定位/高亮脚本行为一致。
      */
     fun transform(
@@ -60,14 +60,14 @@ object EpubDocumentTransformer {
         }
         // 同 script：样式中的 '>'（如后代选择器）若被转义成 &gt;，HTML 解析模式下
         // 不会反转义，部分规则会失效，因此也用 DataNode 注入。
-        head.appendElement("style").attr("id", "lumi-reader-style")
+        head.appendElement("style").attr("id", "shufang-reader-style")
             .appendChild(DataNode("/*<![CDATA[*/\n$READER_CSS\n/*]]>*/"))
-        head.appendElement("style").attr("id", "lumi-floated-media-style")
+        head.appendElement("style").attr("id", "shufang-floated-media-style")
             .appendChild(DataNode(FLOATED_MEDIA_CSS))
-        document.body().attr("data-lumi-layout", layout.name.lowercase())
-        duokanPage?.let { document.body().attr("data-lumi-duokan-page", it.property) }
+        document.body().attr("data-shufang-layout", layout.name.lowercase())
+        duokanPage?.let { document.body().attr("data-shufang-duokan-page", it.property) }
         if (layout == EpubRenditionLayout.REFLOWABLE && duokanPage?.usesFullWindow == true) {
-            document.body().attr("data-lumi-full-window", "true")
+            document.body().attr("data-shufang-full-window", "true")
         }
         // 整页只有图片的页面（封面、卷首图、插图页、固定版式的整页图）在阅读器里应当满屏，
         // 不该被页边距缩进去一圈。reflowable 沿用封面样式，固定版式只打标记、不动设计盒。
@@ -79,8 +79,8 @@ object EpubDocumentTransformer {
         val effectiveCssIndex = cssIndex.plus(documentCssIndex(document))
         document.body().select("a[href] img").forEach { image ->
             if (EpubFootnoteImagePolicy.isPublisherIllustration(image, effectiveCssIndex)) {
-                image.attr("data-lumi-footnote-illustration", "true")
-                image.closest("a")?.attr("data-lumi-footnote-illustration-ref", "true")
+                image.attr("data-shufang-footnote-illustration", "true")
+                image.closest("a")?.attr("data-shufang-footnote-illustration-ref", "true")
             }
         }
         markInlineMedia(document, layout, effectiveCssIndex)
@@ -88,7 +88,7 @@ object EpubDocumentTransformer {
         markFullBleedMedia(document, layout, effectiveCssIndex)
         // XHTML 由 XML 解析器读取，裸 '<' 和 '&' 会使整个章节解析失败。
         // 同时用 JS 注释包住 CDATA 标记，让 text/html 中的脚本也能直接执行。
-        document.body().appendElement("script").attr("id", "lumi-reader-script")
+        document.body().appendElement("script").attr("id", "shufang-reader-script")
             .appendChild(DataNode("//<![CDATA[\n$READER_SCRIPT\n//]]>"))
         return document.outerHtml().toByteArray(Charsets.UTF_8)
     }
@@ -112,13 +112,13 @@ object EpubDocumentTransformer {
 
         body.attr(MEDIA_ONLY_ATTR, "true")
         if (!allowCoverStyling) return
-        body.attr("data-lumi-cover", "true")
+        body.attr("data-shufang-cover", "true")
         // 整页图共用封面分页样式，但只有书籍首个封面候选页在滚动时居中占屏。
-        if (isCoverCandidate) body.attr("data-lumi-cover-candidate", "true")
-        val coverMedia = media.single().attr("data-lumi-cover-media", "true")
+        if (isCoverCandidate) body.attr("data-shufang-cover-candidate", "true")
+        val coverMedia = media.single().attr("data-shufang-cover-media", "true")
         var ancestor = coverMedia.parent()
         while (ancestor != null && ancestor !== body) {
-            ancestor.attr("data-lumi-cover-container", "true")
+            ancestor.attr("data-shufang-cover-container", "true")
             ancestor = ancestor.parent()
         }
     }
@@ -192,7 +192,7 @@ object EpubDocumentTransformer {
     private fun markInlineMedia(document: Document, layout: EpubRenditionLayout, cssIndex: EpubCssIndex) {
         if (layout != EpubRenditionLayout.REFLOWABLE) return
         document.body().select("img").forEach { media ->
-            if (isFootnoteMedia(media) || media.hasAttr("data-lumi-footnote-illustration")) return@forEach
+            if (isFootnoteMedia(media) || media.hasAttr("data-shufang-footnote-illustration")) return@forEach
             val display = Regex("""(?:^|;)\s*display\s*:\s*([\w-]+)""", RegexOption.IGNORE_CASE)
                 .find(media.attr("style"))?.groupValues?.get(1)?.lowercase()
                 ?: cssIndex.declaration(media, "display")?.trim()?.lowercase()
@@ -201,7 +201,7 @@ object EpubDocumentTransformer {
                 setOf("p", "span", "a", "em", "strong", "b", "i", "h1", "h2", "h3", "h4", "h5", "h6", "td") &&
                 hasVisibleFlowText(parent)
             if (display in setOf("inline", "inline-block") || (display == null && inText)) {
-                media.attr("data-lumi-inline-media", "true")
+                media.attr("data-shufang-inline-media", "true")
             }
         }
     }
@@ -215,7 +215,7 @@ object EpubDocumentTransformer {
         if (layout != EpubRenditionLayout.REFLOWABLE) return
         val body = document.body()
         topLevelMedia(body).forEach { media ->
-            if (isFootnoteMedia(media) || media.hasAttr("data-lumi-inline-media")) return@forEach
+            if (isFootnoteMedia(media) || media.hasAttr("data-shufang-inline-media")) return@forEach
 
             var wrapper = media.parent()
             while (wrapper != null && wrapper !== body) {
@@ -240,7 +240,7 @@ object EpubDocumentTransformer {
     }
 
     private fun isFootnoteMedia(media: org.jsoup.nodes.Element): Boolean {
-        if (media.attr("data-lumi-footnote-illustration") == "true") return false
+        if (media.attr("data-shufang-footnote-illustration") == "true") return false
         if (media.classNames().any { it.contains("footnote", ignoreCase = true) }) return true
         return media.parents().any { parent ->
             if (parent.tagName().equals("sup", ignoreCase = true)) return@any true
@@ -274,7 +274,7 @@ object EpubDocumentTransformer {
         }
         val firstBlock = firstVisualContent(body)
         media.forEach { element ->
-            if (element.hasAttr("data-lumi-inline-media") || isFootnoteMedia(element)) return@forEach
+            if (element.hasAttr("data-shufang-inline-media") || isFootnoteMedia(element)) return@forEach
             // width:100% on an illustration means its float's width, not the page width.
             if (element.parents().any { it.hasAttr(FLOATED_MEDIA_ATTR) }) return@forEach
             val hasFullWidthDeclaration = cssIndex.declaresFullWidth(element) ||
@@ -293,7 +293,7 @@ object EpubDocumentTransformer {
     }
 
     private fun documentCssIndex(document: Document): EpubCssIndex {
-        val styles = document.select("style:not(#lumi-reader-style)").mapNotNull { style ->
+        val styles = document.select("style:not(#shufang-reader-style)").mapNotNull { style ->
             val css = style.data().trim().ifEmpty { style.wholeText().trim() }
             css.takeIf { it.isNotEmpty() }?.let { "chapter-inline.css" to it }
         }
@@ -387,7 +387,7 @@ object EpubDocumentTransformer {
         val parser = if (useXmlParser) Parser.xmlParser() else Parser.htmlParser()
         val document = Jsoup.parse(ByteArrayInputStream(bytes), null, path, parser)
         document.outputSettings().syntax(Document.OutputSettings.Syntax.xml).charset(Charsets.UTF_8)
-        if (document.selectFirst("body[data-lumi-markdown], body[data-lumi-replacement]") != null) {
+        if (document.selectFirst("body[data-shufang-markdown], body[data-shufang-replacement]") != null) {
             document.outputSettings().prettyPrint(false)
         }
         sanitize(document)
@@ -438,21 +438,21 @@ body,
 body * {
   font-feature-settings: "halt" 1 !important;
 }
-html.lumi-paginated {
+html.shufang-paginated {
   touch-action: none;
 }
-html.lumi-fixed-layout {
+html.shufang-fixed-layout {
   width: 100% !important;
   height: 100% !important;
   overflow: hidden !important;
   overscroll-behavior: none !important;
   touch-action: none;
 }
-html.lumi-fixed-layout body[data-lumi-layout="pre_paginated"] {
+html.shufang-fixed-layout body[data-shufang-layout="pre_paginated"] {
   overflow: hidden !important;
   overscroll-behavior: none !important;
 }
-html.lumi-scrolled {
+html.shufang-scrolled {
   height: auto !important;
   min-height: 0 !important;
   overflow-x: hidden !important;
@@ -462,24 +462,24 @@ html.lumi-scrolled {
   touch-action: pan-y pinch-zoom;
   -webkit-overflow-scrolling: touch;
 }
-body[data-lumi-layout="reflowable"] {
+body[data-shufang-layout="reflowable"] {
   overflow: visible !important;
   column-fill: auto !important;
-  column-gap: var(--lumi-column-gap, 0px) !important;
+  column-gap: var(--shufang-column-gap, 0px) !important;
   transform-origin: top left;
   backface-visibility: hidden;
   visibility: hidden;
 }
 /* Allow a single line across a column break. Explicit publisher rules still win. */
-:where(html.lumi-paginated.lumi-horizontal) {
+:where(html.shufang-paginated.shufang-horizontal) {
   widows: 1;
   orphans: 1;
 }
-html.lumi-paginated body[data-lumi-layout="reflowable"] {
-  height: var(--lumi-page-height, 100vh) !important;
-  max-height: var(--lumi-page-height, 100vh) !important;
+html.shufang-paginated body[data-shufang-layout="reflowable"] {
+  height: var(--shufang-page-height, 100vh) !important;
+  max-height: var(--shufang-page-height, 100vh) !important;
 }
-body[data-lumi-layout="pre_paginated"] {
+body[data-shufang-layout="pre_paginated"] {
   /* 固定版式的设计盒（脚本按出版方 viewport 设置 width/height）不能被这里覆盖：
      否则整页会按"视口大小"再乘一次缩放，图片被裁、页面偏移。 */
   max-width: none !important;
@@ -488,10 +488,10 @@ body[data-lumi-layout="pre_paginated"] {
   visibility: hidden;
   transform-origin: top left;
 }
-body[data-lumi-layout="reflowable"] img:not([data-lumi-inline-media="true"]),
-body[data-lumi-layout="reflowable"] svg,
-body[data-lumi-layout="reflowable"] video,
-body[data-lumi-layout="reflowable"] canvas {
+body[data-shufang-layout="reflowable"] img:not([data-shufang-inline-media="true"]),
+body[data-shufang-layout="reflowable"] svg,
+body[data-shufang-layout="reflowable"] video,
+body[data-shufang-layout="reflowable"] canvas {
   /* 原书常见 p+p { text-indent } 会把整行图片向右推，造成插图偏右；
      块级化并水平居中，让插图按内容列居中显示。 */
   display: block;
@@ -500,43 +500,43 @@ body[data-lumi-layout="reflowable"] canvas {
   max-width: 100%;
   object-fit: contain;
 }
-body[data-lumi-layout="reflowable"] img[data-lumi-inline-media="true"] {
+body[data-shufang-layout="reflowable"] img[data-shufang-inline-media="true"] {
   max-width: 100%;
   object-fit: contain;
   vertical-align: middle;
 }
 /* 分页中的图片必须作为一个整体进入某一栏。出版社常在纯图片容器上写固定高度或
    overflow:hidden；横屏后这会把图片留在半页位置并裁掉下半截。 */
-html.lumi-paginated body[data-lumi-layout="reflowable"]:not([data-lumi-media-only="true"])
-  [data-lumi-media-wrapper="true"] {
+html.shufang-paginated body[data-shufang-layout="reflowable"]:not([data-shufang-media-only="true"])
+  [data-shufang-media-wrapper="true"] {
   height: auto !important;
   min-height: 0 !important;
-  max-height: var(--lumi-content-height, 100vh) !important;
+  max-height: var(--shufang-content-height, 100vh) !important;
   overflow: visible !important;
   break-inside: avoid-column !important;
   -webkit-column-break-inside: avoid !important;
 }
-html.lumi-paginated body[data-lumi-layout="reflowable"]:not([data-lumi-media-only="true"]) img:not([data-lumi-footnote-marker="true"]):not([data-lumi-inline-media="true"]),
-html.lumi-paginated body[data-lumi-layout="reflowable"]:not([data-lumi-media-only="true"]) svg,
-html.lumi-paginated body[data-lumi-layout="reflowable"]:not([data-lumi-media-only="true"]) video,
-html.lumi-paginated body[data-lumi-layout="reflowable"]:not([data-lumi-media-only="true"]) canvas {
-  max-height: var(--lumi-content-height, 100vh) !important;
+html.shufang-paginated body[data-shufang-layout="reflowable"]:not([data-shufang-media-only="true"]) img:not([data-shufang-footnote-marker="true"]):not([data-shufang-inline-media="true"]),
+html.shufang-paginated body[data-shufang-layout="reflowable"]:not([data-shufang-media-only="true"]) svg,
+html.shufang-paginated body[data-shufang-layout="reflowable"]:not([data-shufang-media-only="true"]) video,
+html.shufang-paginated body[data-shufang-layout="reflowable"]:not([data-shufang-media-only="true"]) canvas {
+  max-height: var(--shufang-content-height, 100vh) !important;
   object-fit: contain !important;
   vertical-align: top !important;
   break-inside: avoid-column !important;
   -webkit-column-break-inside: avoid !important;
 }
-html.lumi-paginated body[data-lumi-layout="reflowable"]:not([data-lumi-media-only="true"]) img:not([data-lumi-footnote-marker="true"]):not([data-lumi-inline-media="true"]) {
+html.shufang-paginated body[data-shufang-layout="reflowable"]:not([data-shufang-media-only="true"]) img:not([data-shufang-footnote-marker="true"]):not([data-shufang-inline-media="true"]) {
   height: auto !important;
 }
 /* 注释引用图标（脚注标记）是行内小图：上面的块级/居中处理会把它们推到单独一行、并放大到
    整页宽度，表现为"注释图标位置不对"。这里还原成行内、按字号缩放。
-   `data-lumi-footnote-marker` 由脚本按注释引用启发式标注。 */
-body[data-lumi-layout] img[data-lumi-footnote-marker="true"],
-body[data-lumi-layout] sup img:not([data-lumi-footnote-illustration="true"]),
-body[data-lumi-layout] img[class*="footnote" i]:not([data-lumi-footnote-illustration="true"]),
-body[data-lumi-layout] a[href*="footnote" i] img:not([data-lumi-footnote-illustration="true"]),
-body[data-lumi-layout] a[id*="footnote" i] img:not([data-lumi-footnote-illustration="true"]) {
+   `data-shufang-footnote-marker` 由脚本按注释引用启发式标注。 */
+body[data-shufang-layout] img[data-shufang-footnote-marker="true"],
+body[data-shufang-layout] sup img:not([data-shufang-footnote-illustration="true"]),
+body[data-shufang-layout] img[class*="footnote" i]:not([data-shufang-footnote-illustration="true"]),
+body[data-shufang-layout] a[href*="footnote" i] img:not([data-shufang-footnote-illustration="true"]),
+body[data-shufang-layout] a[id*="footnote" i] img:not([data-shufang-footnote-illustration="true"]) {
   display: inline-block !important;
   margin: 0 0.08em !important;
   /* 不覆盖出版社给的 width/height：有的书把标记宽度写成 11px，保持原样；
@@ -548,24 +548,24 @@ body[data-lumi-layout] a[id*="footnote" i] img:not([data-lumi-footnote-illustrat
 }
 /* 注释引用标记不画下划线：出版社在 <a> 与图标之间留的空白也会被下划线照出来，
    表现为紧贴"注"字图标左侧的一小段横线。 */
-body[data-lumi-layout] a[data-lumi-footnote-ref="true"] {
+body[data-shufang-layout] a[data-shufang-footnote-ref="true"] {
   text-decoration: none !important;
 }
 /* WebView's default pressed-link overlay can cover an entire illustrated note. */
-body[data-lumi-layout] [data-lumi-footnote-ref="true"],
-body[data-lumi-layout] [data-lumi-footnote-ref="true"] *,
-body[data-lumi-layout] img[data-lumi-footnote-marker="true"] {
+body[data-shufang-layout] [data-shufang-footnote-ref="true"],
+body[data-shufang-layout] [data-shufang-footnote-ref="true"] *,
+body[data-shufang-layout] img[data-shufang-footnote-marker="true"] {
   -webkit-tap-highlight-color: transparent !important;
 }
-body[data-lumi-layout] span.reader_footer_note[data-lumi-footnote-ref="true"] {
+body[data-shufang-layout] span.reader_footer_note[data-shufang-footnote-ref="true"] {
   cursor: pointer;
 }
-body[data-lumi-layout] span.reader_footer_note[data-lumi-footnote-ref="true"]::after {
+body[data-shufang-layout] span.reader_footer_note[data-shufang-footnote-ref="true"]::after {
   content: none !important;
 }
 /* A full illustration can open a note too (e.g. a Duokan puzzle/answer page).
    Keep the authored artwork size and column protection, independently of its link. */
-body[data-lumi-layout="reflowable"] a[data-lumi-footnote-illustration-ref="true"] {
+body[data-shufang-layout="reflowable"] a[data-shufang-footnote-illustration-ref="true"] {
   display: block;
   text-indent: 0;
   break-inside: avoid-column !important;
@@ -573,19 +573,19 @@ body[data-lumi-layout="reflowable"] a[data-lumi-footnote-illustration-ref="true"
 }
 /* 同文档注释正文改由气泡呈现，正文流里不再重复出现（阅读器排版引擎同样如此）。
    标记由脚本 resolveFootnoteBodies() 按注释引用启发式添加；气泡克隆内容时会去掉该属性。 */
-[data-lumi-footnote-body="true"] {
+[data-shufang-footnote-body="true"] {
   display: none !important;
 }
-body[data-lumi-layout="reflowable"][data-lumi-cover="true"] {
+body[data-shufang-layout="reflowable"][data-shufang-cover="true"] {
   position: relative !important;
   width: 100% !important;
   min-width: 100% !important;
-  height: var(--lumi-page-height, 100vh) !important;
-  min-height: var(--lumi-page-height, 100vh) !important;
+  height: var(--shufang-page-height, 100vh) !important;
+  min-height: var(--shufang-page-height, 100vh) !important;
   margin: 0 !important;
   padding: 0 !important;
 }
-body[data-lumi-cover="true"] [data-lumi-cover-container="true"] {
+body[data-shufang-cover="true"] [data-shufang-cover-container="true"] {
   position: static !important;
   width: 100% !important;
   height: 100% !important;
@@ -594,7 +594,7 @@ body[data-lumi-cover="true"] [data-lumi-cover-container="true"] {
   border: 0 !important;
   transform: none !important;
 }
-body[data-lumi-cover="true"] [data-lumi-cover-media="true"] {
+body[data-shufang-cover="true"] [data-shufang-cover-media="true"] {
   position: absolute !important;
   inset: 0 !important;
   display: block !important;
@@ -609,62 +609,62 @@ body[data-lumi-cover="true"] [data-lumi-cover-media="true"] {
   object-fit: contain !important;
   object-position: center center !important;
 }
-body[data-lumi-layout="reflowable"] table,
-body[data-lumi-layout="reflowable"] pre {
+body[data-shufang-layout="reflowable"] table,
+body[data-shufang-layout="reflowable"] pre {
   max-width: 100%;
   overflow-x: auto;
 }
 /* 固定版式书不给图片留兜底时，出版方写成 width/height:100% 的图会被非等比拉伸；
    只兜底 object-fit，不动 width/height，保住出版方的设计盒。 */
-body[data-lumi-layout="pre_paginated"] img,
-body[data-lumi-layout="pre_paginated"] svg,
-body[data-lumi-layout="pre_paginated"] video,
-body[data-lumi-layout="pre_paginated"] canvas {
+body[data-shufang-layout="pre_paginated"] img,
+body[data-shufang-layout="pre_paginated"] svg,
+body[data-shufang-layout="pre_paginated"] video,
+body[data-shufang-layout="pre_paginated"] canvas {
   object-fit: contain;
 }
 /* 出版社显式声明铺满宽度的块级图片：取消左右页边距，贴到屏幕边缘。
    章首第一张这样的图连顶部页边距一起取消，和原书「顶部贴边」的观感一致。 */
-body[data-lumi-layout="reflowable"] [data-lumi-bleed] {
+body[data-shufang-layout="reflowable"] [data-shufang-bleed] {
   max-width: none !important;
-  width: calc(100% + var(--lumi-inset-left, 0px) + var(--lumi-inset-right, 0px)) !important;
-  margin-left: calc(-1 * var(--lumi-inset-left, 0px)) !important;
-  margin-right: calc(-1 * var(--lumi-inset-right, 0px)) !important;
+  width: calc(100% + var(--shufang-inset-left, 0px) + var(--shufang-inset-right, 0px)) !important;
+  margin-left: calc(-1 * var(--shufang-inset-left, 0px)) !important;
+  margin-right: calc(-1 * var(--shufang-inset-right, 0px)) !important;
 }
-body[data-lumi-layout="reflowable"] [data-lumi-bleed="horizontal-top"] {
-  margin-top: calc(-1 * var(--lumi-inset-top, 0px)) !important;
+body[data-shufang-layout="reflowable"] [data-shufang-bleed="horizontal-top"] {
+  margin-top: calc(-1 * var(--shufang-inset-top, 0px)) !important;
 }
 /* 整页图页不参与页边距排版：reflowable 由封面规则把 margin/padding 清零，
    固定版式保留出版方的设计盒（JS 只把缩放基准换成完整视口）。 */
 /* 连续滚动下整页图页按满宽 + 自然高度，不能沿用分页的整屏高度，
    否则一张插图会占满一屏，滚动阅读时中间出现大片空白。 */
-html.lumi-scrolled body[data-lumi-media-only="true"] {
+html.shufang-scrolled body[data-shufang-media-only="true"] {
   height: auto !important;
   min-height: 0 !important;
   max-height: none !important;
 }
-html.lumi-scrolled body[data-lumi-media-only="true"] [data-lumi-cover-container="true"] {
+html.shufang-scrolled body[data-shufang-media-only="true"] [data-shufang-cover-container="true"] {
   height: auto !important;
   min-height: 0 !important;
   max-height: none !important;
 }
 /* Only the book's cover candidate stays centered and fills at least one screen.
    Interior image pages share cover styling for pagination, not this scroll spacing. */
-html.lumi-scrolled body[data-lumi-media-only="true"][data-lumi-cover-candidate="true"] {
+html.shufang-scrolled body[data-shufang-media-only="true"][data-shufang-cover-candidate="true"] {
   display: flex !important;
   flex-direction: column !important;
   justify-content: center !important;
   height: auto !important;
-  min-height: var(--lumi-page-height, 100vh) !important;
+  min-height: var(--shufang-page-height, 100vh) !important;
   max-height: none !important;
 }
-html.lumi-scrolled body[data-lumi-media-only="true"][data-lumi-cover-candidate="true"] [data-lumi-cover-container="true"] {
+html.shufang-scrolled body[data-shufang-media-only="true"][data-shufang-cover-candidate="true"] [data-shufang-cover-container="true"] {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   height: auto !important;
-  min-height: var(--lumi-page-height, 100vh) !important;
+  min-height: var(--shufang-page-height, 100vh) !important;
 }
-html.lumi-scrolled body[data-lumi-media-only="true"] [data-lumi-cover-media="true"] {
+html.shufang-scrolled body[data-shufang-media-only="true"] [data-shufang-cover-media="true"] {
   position: static !important;
   width: 100% !important;
   height: auto !important;
@@ -672,30 +672,30 @@ html.lumi-scrolled body[data-lumi-media-only="true"] [data-lumi-cover-media="tru
   object-fit: contain !important;
 }
 /* 「整页图裁切填满」开启时整页图按屏幕比例裁切铺满，不再等比留白。 */
-html.lumi-paginated.lumi-crop-page-image body[data-lumi-media-only="true"] [data-lumi-cover-media="true"] {
+html.shufang-paginated.shufang-crop-page-image body[data-shufang-media-only="true"] [data-shufang-cover-media="true"] {
   object-fit: cover !important;
 }
-html.lumi-scrolled.lumi-crop-page-image body[data-lumi-media-only="true"] [data-lumi-cover-media="true"] {
+html.shufang-scrolled.shufang-crop-page-image body[data-shufang-media-only="true"] [data-shufang-cover-media="true"] {
   object-fit: contain !important;
 }
-html.lumi-ignore-publisher-background:not(.lumi-night):not(.lumi-sepia):not(.lumi-green):not(.lumi-sepia-dark):not(.lumi-green-dark) {
+html.shufang-ignore-publisher-background:not(.shufang-night):not(.shufang-sepia):not(.shufang-green):not(.shufang-sepia-dark):not(.shufang-green-dark) {
   background-color: transparent !important;
   background-image: none !important;
 }
-html.lumi-ignore-publisher-background body {
+html.shufang-ignore-publisher-background body {
   background-color: transparent !important;
   background-image: none !important;
 }
-html.lumi-night { background: #111 !important; }
-html.lumi-night body { color: #e8e8ea !important; }
-html.lumi-sepia { background: #f5e6d3 !important; }
-html.lumi-sepia body { color: #3e2723 !important; }
-html.lumi-green { background: #e8f5e9 !important; }
-html.lumi-green body { color: #1b5e20 !important; }
-html.lumi-sepia-dark { background: #2b2118 !important; }
-html.lumi-sepia-dark body { color: #e8d5bc !important; }
-html.lumi-green-dark { background: #142a1a !important; }
-html.lumi-green-dark body { color: #c8e6c9 !important; }
+html.shufang-night { background: #111 !important; }
+html.shufang-night body { color: #e8e8ea !important; }
+html.shufang-sepia { background: #f5e6d3 !important; }
+html.shufang-sepia body { color: #3e2723 !important; }
+html.shufang-green { background: #e8f5e9 !important; }
+html.shufang-green body { color: #1b5e20 !important; }
+html.shufang-sepia-dark { background: #2b2118 !important; }
+html.shufang-sepia-dark body { color: #e8d5bc !important; }
+html.shufang-green-dark { background: #142a1a !important; }
+html.shufang-green-dark body { color: #c8e6c9 !important; }
 ::selection { background: rgba(255, 193, 7, 0.42); }
 /* Duokan exports use a tiny 48x48 image as the only visible footnote marker.
    Keep the publisher layout but give the marker a practical visual and touch size. */
@@ -720,8 +720,8 @@ a[href*="#ref-footnotebookmark-end-"] img {
   height: 20px !important;
 }
 /* A footnote gesture must never pan the WebView viewport. */
-html.lumi-footnote-open { touch-action: none !important; }
-#lumi-footnote-popover {
+html.shufang-footnote-open { touch-action: none !important; }
+#shufang-footnote-popover {
   position: fixed;
   left: 12px;
   top: 12px;
@@ -744,54 +744,54 @@ html.lumi-footnote-open { touch-action: none !important; }
   text-align: start;
   filter: none;
   opacity: 0;
-  transform: translateY(var(--lumi-footnote-motion-y, -8px)) scale(0.965);
-  transform-origin: var(--lumi-footnote-arrow-x, 50%) top;
+  transform: translateY(var(--shufang-footnote-motion-y, -8px)) scale(0.965);
+  transform-origin: var(--shufang-footnote-arrow-x, 50%) top;
   will-change: opacity, transform;
   touch-action: none !important;
   -webkit-user-select: text;
   user-select: text;
 }
-#lumi-footnote-popover[data-placement="below"] { --lumi-footnote-motion-y: -8px; transform-origin: var(--lumi-footnote-arrow-x, 50%) top; }
-#lumi-footnote-popover[data-placement="above"] { --lumi-footnote-motion-y: 8px; transform-origin: var(--lumi-footnote-arrow-x, 50%) bottom; }
-#lumi-footnote-popover[data-state="open"] {
-  animation: lumi-footnote-enter calc(190ms * var(--lumi-motion-scale, 1)) cubic-bezier(0.2, 0.82, 0.25, 1) both;
+#shufang-footnote-popover[data-placement="below"] { --shufang-footnote-motion-y: -8px; transform-origin: var(--shufang-footnote-arrow-x, 50%) top; }
+#shufang-footnote-popover[data-placement="above"] { --shufang-footnote-motion-y: 8px; transform-origin: var(--shufang-footnote-arrow-x, 50%) bottom; }
+#shufang-footnote-popover[data-state="open"] {
+  animation: shufang-footnote-enter calc(190ms * var(--shufang-motion-scale, 1)) cubic-bezier(0.2, 0.82, 0.25, 1) both;
 }
-#lumi-footnote-popover[data-state="closing"] {
+#shufang-footnote-popover[data-state="closing"] {
   pointer-events: none;
-  animation: lumi-footnote-exit calc(150ms * var(--lumi-motion-scale, 1)) cubic-bezier(0.4, 0, 1, 1) both;
+  animation: shufang-footnote-exit calc(150ms * var(--shufang-motion-scale, 1)) cubic-bezier(0.4, 0, 1, 1) both;
 }
-#lumi-footnote-popover::before {
+#shufang-footnote-popover::before {
   content: '';
   position: absolute;
-  left: var(--lumi-footnote-arrow-x, 28px);
+  left: var(--shufang-footnote-arrow-x, 28px);
   width: 14px;
   height: 14px;
   background: inherit;
   border: inherit;
   transform: translateX(-50%) rotate(45deg);
 }
-#lumi-footnote-popover[data-placement="below"]::before {
+#shufang-footnote-popover[data-placement="below"]::before {
   top: -8px;
   border-right: 0;
   border-bottom: 0;
 }
-#lumi-footnote-popover[data-placement="above"]::before {
+#shufang-footnote-popover[data-placement="above"]::before {
   bottom: -8px;
   border-left: 0;
   border-top: 0;
 }
-#lumi-footnote-content {
+#shufang-footnote-content {
   max-height: calc(min(56vh, 520px) - 32px);
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   touch-action: none !important;
 }
-#lumi-footnote-content > :first-child { margin-top: 0 !important; }
-#lumi-footnote-content > :last-child { margin-bottom: 0 !important; }
-#lumi-footnote-content p { margin: 0 0 0.7em !important; }
-#lumi-footnote-content img, #lumi-footnote-content svg { max-width: 100% !important; height: auto !important; }
-#lumi-footnote-loading {
+#shufang-footnote-content > :first-child { margin-top: 0 !important; }
+#shufang-footnote-content > :last-child { margin-bottom: 0 !important; }
+#shufang-footnote-content p { margin: 0 0 0.7em !important; }
+#shufang-footnote-content img, #shufang-footnote-content svg { max-width: 100% !important; height: auto !important; }
+#shufang-footnote-loading {
   display: block;
   width: 20px;
   height: 20px;
@@ -799,10 +799,10 @@ html.lumi-footnote-open { touch-action: none !important; }
   border: 2px solid rgba(80, 80, 80, 0.2);
   border-top-color: currentColor;
   border-radius: 50%;
-  animation: lumi-footnote-spin calc(800ms * var(--lumi-motion-scale, 1)) linear infinite;
+  animation: shufang-footnote-spin calc(800ms * var(--shufang-motion-scale, 1)) linear infinite;
 }
-#lumi-highlight-layer,
-#lumi-underline-layer {
+#shufang-highlight-layer,
+#shufang-underline-layer {
   position: absolute;
   inset: 0 auto auto 0;
   width: 100%;
@@ -810,10 +810,10 @@ html.lumi-footnote-open { touch-action: none !important; }
   overflow: visible;
   pointer-events: none;
 }
-#lumi-highlight-layer {
+#shufang-highlight-layer {
   z-index: -1;
 }
-#lumi-gloss-layer {
+#shufang-gloss-layer {
   position: absolute;
   inset: 0 auto auto 0;
   width: 100%;
@@ -822,7 +822,7 @@ html.lumi-footnote-open { touch-action: none !important; }
   pointer-events: none;
   z-index: 2147483001;
 }
-#lumi-gloss-layer lumi-gloss {
+#shufang-gloss-layer shufang-gloss {
   position: absolute !important;
   display: block !important;
   white-space: nowrap !important;
@@ -838,15 +838,15 @@ html.lumi-footnote-open { touch-action: none !important; }
   -webkit-text-stroke-width: 0 !important;
   writing-mode: horizontal-tb !important;
 }
-#lumi-underline-layer {
+#shufang-underline-layer {
   z-index: 2147483000;
 }
-.lumi-highlight-block {
+.shufang-highlight-block {
   position: absolute;
   pointer-events: none;
   box-sizing: border-box;
 }
-.lumi-underline-block {
+.shufang-underline-block {
   position: absolute;
   overflow: visible;
   pointer-events: none;
@@ -858,31 +858,31 @@ html.lumi-footnote-open { touch-action: none !important; }
   border: 0 !important;
   filter: none !important;
 }
-.lumi-search-highlight-block {
-  animation: lumi-search-highlight-pulse calc(2000ms * var(--lumi-motion-scale, 1)) linear forwards;
+.shufang-search-highlight-block {
+  animation: shufang-search-highlight-pulse calc(2000ms * var(--shufang-motion-scale, 1)) linear forwards;
 }
-html.lumi-sepia #lumi-footnote-popover { background: #fff8ee; color: #3e2723; }
-html.lumi-green #lumi-footnote-popover { background: #f3fbf3; color: #1b4d27; }
-html.lumi-sepia-dark #lumi-footnote-popover { background: #3a312a; color: #e8d5bc; }
-html.lumi-green-dark #lumi-footnote-popover { background: #1e3527; color: #c8e6c9; }
-@keyframes lumi-search-highlight-pulse {
+html.shufang-sepia #shufang-footnote-popover { background: #fff8ee; color: #3e2723; }
+html.shufang-green #shufang-footnote-popover { background: #f3fbf3; color: #1b4d27; }
+html.shufang-sepia-dark #shufang-footnote-popover { background: #3a312a; color: #e8d5bc; }
+html.shufang-green-dark #shufang-footnote-popover { background: #1e3527; color: #c8e6c9; }
+@keyframes shufang-search-highlight-pulse {
   0%, 50%, 100% { opacity: 0; }
   25%, 75% { opacity: 1; }
 }
-@keyframes lumi-footnote-enter {
-  from { opacity: 0; transform: translateY(var(--lumi-footnote-motion-y, -8px)) scale(0.965); }
+@keyframes shufang-footnote-enter {
+  from { opacity: 0; transform: translateY(var(--shufang-footnote-motion-y, -8px)) scale(0.965); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
-@keyframes lumi-footnote-exit {
+@keyframes shufang-footnote-exit {
   from { opacity: 1; transform: translateY(0) scale(1); }
-  to { opacity: 0; transform: translateY(var(--lumi-footnote-motion-y, -8px)) scale(0.975); }
+  to { opacity: 0; transform: translateY(var(--shufang-footnote-motion-y, -8px)) scale(0.975); }
 }
-@keyframes lumi-footnote-spin { to { transform: rotate(360deg); } }
+@keyframes shufang-footnote-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) {
-  #lumi-footnote-popover[data-state="open"],
-  #lumi-footnote-popover[data-state="closing"] { animation-duration: 1ms; }
+  #shufang-footnote-popover[data-state="open"],
+  #shufang-footnote-popover[data-state="closing"] { animation-duration: 1ms; }
 }
-#lumi-page-stage {
+#shufang-page-stage {
   position: fixed;
   inset: 0;
   display: none;
@@ -893,8 +893,8 @@ html.lumi-green-dark #lumi-footnote-popover { background: #1e3527; color: #c8e6c
   transform-style: preserve-3d;
   isolation: isolate;
 }
-#lumi-page-stage[data-active="true"] { display: block; }
-.lumi-page-surface {
+#shufang-page-stage[data-active="true"] { display: block; }
+.shufang-page-surface {
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -907,7 +907,7 @@ html.lumi-green-dark #lumi-footnote-popover { background: #1e3527; color: #c8e6c
   transform-style: preserve-3d;
   will-change: transform, opacity, filter;
 }
-.lumi-page-surface > .lumi-page-copy {
+.shufang-page-surface > .shufang-page-copy {
   position: absolute !important;
   top: 0 !important;
   left: 0 !important;
@@ -917,7 +917,7 @@ html.lumi-green-dark #lumi-footnote-popover { background: #1e3527; color: #c8e6c
   transition: none !important;
   backface-visibility: hidden !important;
 }
-#lumi-page-stage-shadow {
+#shufang-page-stage-shadow {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -927,25 +927,25 @@ html.lumi-green-dark #lumi-footnote-popover { background: #1e3527; color: #c8e6c
   z-index: 4;
   will-change: transform, opacity;
 }
-#lumi-page-stage-shadow[data-side="right"] {
+#shufang-page-stage-shadow[data-side="right"] {
   right: 0;
   background: linear-gradient(to left, rgba(0,0,0,.34), rgba(0,0,0,.10) 35%, transparent);
 }
-#lumi-page-stage-shadow[data-side="left"] {
+#shufang-page-stage-shadow[data-side="left"] {
   left: 0;
   background: linear-gradient(to right, rgba(0,0,0,.34), rgba(0,0,0,.10) 35%, transparent);
 }
 """
 
-    private const val MEDIA_ONLY_ATTR = "data-lumi-media-only"
-    private const val MEDIA_WRAPPER_ATTR = "data-lumi-media-wrapper"
-    private const val FLOATED_MEDIA_ATTR = "data-lumi-floated-media"
-    private const val BLEED_ATTR = "data-lumi-bleed"
+    private const val MEDIA_ONLY_ATTR = "data-shufang-media-only"
+    private const val MEDIA_WRAPPER_ATTR = "data-shufang-media-wrapper"
+    private const val FLOATED_MEDIA_ATTR = "data-shufang-floated-media"
+    private const val BLEED_ATTR = "data-shufang-bleed"
     private const val BLEED_HORIZONTAL = "horizontal"
     private const val BLEED_HORIZONTAL_TOP = "horizontal-top"
 
     private const val FLOATED_MEDIA_CSS = """
-html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media="true"]:not([data-lumi-bounded-float="true"]) {
+html.shufang-paginated body[data-shufang-layout="reflowable"] [data-shufang-floated-media="true"]:not([data-shufang-bounded-float="true"]) {
   float: none !important;
   clear: both !important;
   width: 100% !important;
@@ -1056,8 +1056,8 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
 
   function post(type, payload) {
     try {
-      if (window.lumiNative && window.lumiNative.postMessage) {
-        window.lumiNative.postMessage(JSON.stringify({
+      if (window.shufangNative && window.shufangNative.postMessage) {
+        window.shufangNative.postMessage(JSON.stringify({
           type: type,
           documentHref: window.location.href,
           payload: payload || {}
@@ -1069,8 +1069,8 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   // 整章塞进一个 <p>、靠上千个 <br> 换行的书，分页后这一个段落要横跨上百列；
   // Chromium 对这种段落做命中测试/绘制近似平方级，单次就要 2~3 秒，打开和翻页都会卡住。
   // 这里把连续的 <br> 行按组包进块级容器：断行位置与文字不变，每组只跨少数几列。
-  var LINE_GROUP_ATTR = 'data-lumi-line-group';
-  var LINE_GROUP_PARENT_ATTR = 'data-lumi-line-groups';
+  var LINE_GROUP_ATTR = 'data-shufang-line-group';
+  var LINE_GROUP_PARENT_ATTR = 'data-shufang-line-groups';
   var LINE_GROUP_MIN_BREAKS = 64;
   var LINE_GROUP_BREAKS = 16;
   var lineBreakRunsGrouped = false;
@@ -1112,7 +1112,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       var breaks = 0;
       nodes.forEach(function (node) {
         if (!group) {
-          group = document.createElementNS(namespace, 'lumi-line-group');
+          group = document.createElementNS(namespace, 'shufang-line-group');
           group.setAttribute(LINE_GROUP_ATTR, '');
           group.style.setProperty('display', 'block', 'important');
           group.style.setProperty('margin', '0', 'important');
@@ -1194,10 +1194,10 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
 
   function comicImageElement(position) {
     if (!position) return null;
-    var images = document.querySelectorAll('[data-lumi-comic-image]');
+    var images = document.querySelectorAll('[data-shufang-comic-image]');
     for (var i = 0; i < images.length; i++) {
       try {
-        var item = JSON.parse(images[i].getAttribute('data-lumi-comic-image'));
+        var item = JSON.parse(images[i].getAttribute('data-shufang-comic-image'));
         if (item.document === position.document && item.image === position.image && item.occurrence === position.occurrence) return images[i];
       } catch (_) {}
     }
@@ -1221,13 +1221,13 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       var metrics = scrollMetrics();
       result.scrollFraction = metrics.maxScrollY > 0 ? metrics.scrollY / metrics.maxScrollY : 0;
     }
-    var images = document.querySelectorAll('[data-lumi-comic-image]');
+    var images = document.querySelectorAll('[data-shufang-comic-image]');
     for (var imageIndex = 0; imageIndex < images.length; imageIndex++) {
       var imageRect = images[imageIndex].getBoundingClientRect();
       if (imageRect.width <= 0 || imageRect.height <= 0 || imageRect.bottom <= inset.top || imageRect.top >= viewportHeight() - inset.bottom ||
           imageRect.right <= 0 || imageRect.left >= viewportWidth()) continue;
       try {
-        var position = JSON.parse(images[imageIndex].getAttribute('data-lumi-comic-image'));
+        var position = JSON.parse(images[imageIndex].getAttribute('data-shufang-comic-image'));
         position.scroll = state.flow === 'scrolled' ? Math.max(0, Math.min(1, (inset.top - imageRect.top) / imageRect.height)) : 0;
         result.comicImage = position;
         if (state.flow === 'scrolled' && !state.fixed) {
@@ -1320,7 +1320,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     var node;
     while ((node = walker.nextNode())) {
       var parent = node.parentElement;
-      if (!parent || parent.closest('script,style,noscript,#lumi-gloss-layer')) continue;
+      if (!parent || parent.closest('script,style,noscript,#shufang-gloss-layer')) continue;
       nodes.push({ node: node, start: text.length, end: text.length + node.nodeValue.length });
       text += node.nodeValue;
     }
@@ -1488,7 +1488,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   function updateReadingAxis() {
     var style = window.getComputedStyle(document.body);
     state.writingMode = String(style.writingMode || style.webkitWritingMode || 'horizontal-tb').toLowerCase();
-    document.documentElement.classList.toggle('lumi-horizontal', state.writingMode.startsWith('horizontal'));
+    document.documentElement.classList.toggle('shufang-horizontal', state.writingMode.startsWith('horizontal'));
     var verticalReverse = state.writingMode.indexOf('vertical-rl') === 0 ||
       state.writingMode.indexOf('sideways-rl') === 0;
     var horizontalRtl = state.writingMode.indexOf('horizontal') === 0 && style.direction === 'rtl';
@@ -1503,16 +1503,16 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   function ensurePageStage() {
     if (pageStage && pageStage.isConnected) return pageStage;
     pageStage = document.createElement('div');
-    pageStage.id = 'lumi-page-stage';
+    pageStage.id = 'shufang-page-stage';
     pageStage.setAttribute('aria-hidden', 'true');
     pageStageCurrent = document.createElement('div');
-    pageStageCurrent.className = 'lumi-page-surface';
+    pageStageCurrent.className = 'shufang-page-surface';
     pageStageCurrent.style.zIndex = '3';
     pageStageTarget = document.createElement('div');
-    pageStageTarget.className = 'lumi-page-surface';
+    pageStageTarget.className = 'shufang-page-surface';
     pageStageTarget.style.zIndex = '2';
     pageStageShadow = document.createElement('div');
-    pageStageShadow.id = 'lumi-page-stage-shadow';
+    pageStageShadow.id = 'shufang-page-stage-shadow';
     pageStage.appendChild(pageStageTarget);
     pageStage.appendChild(pageStageCurrent);
     pageStage.appendChild(pageStageShadow);
@@ -1527,9 +1527,9 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     Array.prototype.forEach.call(sourceClone.attributes || [], function (attribute) {
       if (attribute.name !== 'id') clone.setAttribute(attribute.name, attribute.value);
     });
-    clone.classList.add('lumi-page-copy');
+    clone.classList.add('shufang-page-copy');
     while (sourceClone.firstChild) clone.appendChild(sourceClone.firstChild);
-    clone.querySelectorAll('#lumi-reader-script, #lumi-page-stage, #lumi-publisher-background, #lumi-reader-background').forEach(function (node) {
+    clone.querySelectorAll('#shufang-reader-script, #shufang-page-stage, #shufang-publisher-background, #shufang-reader-background').forEach(function (node) {
       node.remove();
     });
     clone.style.setProperty('width', source.offsetWidth + 'px', 'important');
@@ -1556,7 +1556,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   function pagePaperBackground() {
     var root = document.documentElement;
     var body = document.body;
-    var publisher = document.getElementById('lumi-publisher-background');
+    var publisher = document.getElementById('shufang-publisher-background');
     var candidates = [];
     if (publisher && window.getComputedStyle(publisher).display !== 'none') candidates.push(window.getComputedStyle(publisher));
     candidates.push(window.getComputedStyle(body));
@@ -1573,11 +1573,11 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     });
     if (!color) {
       if (state.readerBackgroundColor) color = state.readerBackgroundColor;
-      else if (root.classList.contains('lumi-night')) color = '#111111';
-      else if (root.classList.contains('lumi-sepia-dark')) color = '#2b2118';
-      else if (root.classList.contains('lumi-green-dark')) color = '#142a1a';
-      else if (root.classList.contains('lumi-sepia')) color = '#f5e6d3';
-      else if (root.classList.contains('lumi-green')) color = '#e8f5e9';
+      else if (root.classList.contains('shufang-night')) color = '#111111';
+      else if (root.classList.contains('shufang-sepia-dark')) color = '#2b2118';
+      else if (root.classList.contains('shufang-green-dark')) color = '#142a1a';
+      else if (root.classList.contains('shufang-sepia')) color = '#f5e6d3';
+      else if (root.classList.contains('shufang-green')) color = '#e8f5e9';
       else color = '#ffffff';
     }
     return {
@@ -2113,13 +2113,13 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   }
 
   function publisherBackgroundLayer() {
-    var layer = document.getElementById('lumi-publisher-background');
+    var layer = document.getElementById('shufang-publisher-background');
     if (layer) return layer;
     layer = document.createElementNS(
       document.documentElement.namespaceURI || 'http://www.w3.org/1999/xhtml',
       'div'
     );
-    layer.id = 'lumi-publisher-background';
+    layer.id = 'shufang-publisher-background';
     layer.setAttribute('aria-hidden', 'true');
     document.documentElement.insertBefore(layer, document.body);
     return layer;
@@ -2145,7 +2145,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
 
   function restorePublisherBackground() {
     var saved = state.publisherBackground;
-    var layer = document.getElementById('lumi-publisher-background');
+    var layer = document.getElementById('shufang-publisher-background');
     if (layer) layer.style.setProperty('display', 'none', 'important');
     if (!saved) return;
     var root = document.documentElement;
@@ -2202,12 +2202,12 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   }
 
   function isMediaOnlyPage() {
-    return document.body.getAttribute('data-lumi-media-only') === 'true';
+    return document.body.getAttribute('data-shufang-media-only') === 'true';
   }
 
   function readerBox() {
-    if (document.body.getAttribute('data-lumi-cover') === 'true' || isMediaOnlyPage() ||
-        document.body.getAttribute('data-lumi-full-window') === 'true') {
+    if (document.body.getAttribute('data-shufang-cover') === 'true' || isMediaOnlyPage() ||
+        document.body.getAttribute('data-shufang-full-window') === 'true') {
       return { top: 0, right: 0, bottom: 0, left: 0 };
     }
     var box = state.publisherBox;
@@ -2235,20 +2235,20 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
 
   // 铺满宽的图需要把「正文列之外的空间」还回去，所以把两侧与顶部留白写成变量给 CSS 用。
   function setInsetVariables(body, inset) {
-    body.style.setProperty('--lumi-inset-left', inset.left + 'px');
-    body.style.setProperty('--lumi-inset-right', inset.right + 'px');
-    body.style.setProperty('--lumi-inset-top', inset.top + 'px');
-    body.style.setProperty('--lumi-inset-bottom', inset.bottom + 'px');
+    body.style.setProperty('--shufang-inset-left', inset.left + 'px');
+    body.style.setProperty('--shufang-inset-right', inset.right + 'px');
+    body.style.setProperty('--shufang-inset-top', inset.top + 'px');
+    body.style.setProperty('--shufang-inset-bottom', inset.bottom + 'px');
   }
 
   // Evaluate the real cascade at the current column width. A small publisher float
   // can keep text wrapping; oversized/unknown floats retain the safe block fallback.
   function fitPublisherFloats() {
-    var floats = document.body.querySelectorAll('[data-lumi-floated-media="true"]');
+    var floats = document.body.querySelectorAll('[data-shufang-floated-media="true"]');
     var box = readerBox();
     var width = Math.max(1, state.viewportWidth - box.left - box.right);
     var height = Math.max(1, state.viewportHeight - box.top - box.bottom);
-    for (var i = 0; i < floats.length; i++) floats[i].setAttribute('data-lumi-bounded-float', 'true');
+    for (var i = 0; i < floats.length; i++) floats[i].setAttribute('data-shufang-bounded-float', 'true');
     for (var j = 0; j < floats.length; j++) {
       var node = floats[j];
       var style = getComputedStyle(node);
@@ -2259,7 +2259,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       var fits = /^(left|right)$/.test(style.cssFloat) && rect.width > 0 &&
         rect.width + marginWidth <= width * 0.55 && rect.height <= height &&
         Math.max(node.scrollHeight, mediaHeight) <= height + 1;
-      if (!fits) node.removeAttribute('data-lumi-bounded-float');
+      if (!fits) node.removeAttribute('data-shufang-bounded-float');
     }
   }
 
@@ -2267,13 +2267,13 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     var inset = readerBox();
     var horizontalInset = Math.min(state.viewportWidth - 1, Math.max(0, inset.left + inset.right));
     clearPublisherRootHorizontalInset();
-    body.style.setProperty('--lumi-page-height', state.viewportHeight + 'px');
+    body.style.setProperty('--shufang-page-height', state.viewportHeight + 'px');
     body.style.setProperty(
-      '--lumi-content-height',
+      '--shufang-content-height',
       Math.max(1, Math.round(state.viewportHeight - inset.top - inset.bottom)) + 'px'
     );
     setInsetVariables(body, inset);
-    body.style.setProperty('--lumi-column-gap', horizontalInset + 'px');
+    body.style.setProperty('--shufang-column-gap', horizontalInset + 'px');
     body.style.boxSizing = 'border-box';
     body.style.margin = '0px';
     body.style.padding = inset.top + 'px ' + inset.right + 'px ' + inset.bottom + 'px ' + inset.left + 'px';
@@ -2292,8 +2292,8 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     inset.bottom += scrollInset.bottom;
     clearPublisherRootHorizontalInset();
     setInsetVariables(body, inset);
-    body.style.removeProperty('--lumi-page-height');
-    body.style.removeProperty('--lumi-column-gap');
+    body.style.removeProperty('--shufang-page-height');
+    body.style.removeProperty('--shufang-column-gap');
     body.style.boxSizing = 'border-box';
     body.style.margin = '0px';
     body.style.padding = inset.top + 'px ' + inset.right + 'px ' + inset.bottom + 'px ' + inset.left + 'px';
@@ -2322,7 +2322,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       });
     });
     scrollHeaderPaint.clear();
-    var existing = document.getElementById('lumi-scroll-viewport-masks');
+    var existing = document.getElementById('shufang-scroll-viewport-masks');
     if (existing) existing.remove();
     var inset = scrollContentInsets();
     if (state.flow !== 'scrolled' || (!inset.top && !inset.bottom)) return;
@@ -2332,7 +2332,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     // up. Fixed copies of the PAPER cover those frames; they never track scrollY.
     // Keep the margin paper above the SVG underline layer as well as the text.
     var masks = document.createElementNS(document.documentElement.namespaceURI, 'div');
-    masks.id = 'lumi-scroll-viewport-masks';
+    masks.id = 'shufang-scroll-viewport-masks';
     masks.setAttribute('aria-hidden', 'true');
     masks.style.cssText = 'position:fixed!important;inset:0!important;pointer-events:none!important;z-index:2147483001!important;';
     var width = state.viewportWidth, height = state.viewportHeight;
@@ -2355,7 +2355,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
         });
         strip.appendChild(paint);
       });
-      ['lumi-reader-background', 'lumi-publisher-background'].forEach(function (id) {
+      ['shufang-reader-background', 'shufang-publisher-background'].forEach(function (id) {
         var source = document.getElementById(id);
         if (!source || getComputedStyle(source).display === 'none') return;
         var copy = source.cloneNode(false);
@@ -2368,9 +2368,9 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     // Keep explicitly authored top-bleed artwork above the margin paper, while
     // ordinary text/highlights stay below it. Original book nodes never move.
     if (!state.fixed) {
-      document.body.querySelectorAll('[data-lumi-bleed="horizontal-top"]').forEach(function (image) {
+      document.body.querySelectorAll('[data-shufang-bleed="horizontal-top"]').forEach(function (image) {
         if (!/^(IMG|SVG)$/i.test(image.tagName || '')) return;
-        var wrapper = image.closest('[data-lumi-media-wrapper="true"]');
+        var wrapper = image.closest('[data-shufang-media-wrapper="true"]');
         var node = wrapper && !wrapper.textContent.trim() ? wrapper : image;
         if (scrollHeaderPaint.has(node)) return;
         scrollHeaderPaint.set(node, ['position','z-index'].map(function (property) {
@@ -2397,8 +2397,8 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       state.viewportHeight = Math.max(1, oldHeight - scrollInset.top - scrollInset.bottom);
       state.page = 0;
       state.pageOffsets = [0];
-      root.classList.remove('lumi-scrolled');
-      root.classList.add('lumi-paginated');
+      root.classList.remove('shufang-scrolled');
+      root.classList.add('shufang-paginated');
       root.style.overflow = 'hidden';
       applyPaginationBox(body);
       fitPublisherFloats();
@@ -2431,7 +2431,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       state.flow = 'scrolled'; state.pageOffsets = oldOffsets;
       state.page = oldPage; state.pageStep = oldStep;
       state.viewportHeight = oldHeight;
-      root.classList.remove('lumi-paginated'); root.classList.add('lumi-scrolled');
+      root.classList.remove('shufang-paginated'); root.classList.add('shufang-scrolled');
       if (bodyStyle === null) body.removeAttribute('style'); else body.setAttribute('style', bodyStyle);
       if (rootStyle === null) root.removeAttribute('style'); else root.setAttribute('style', rootStyle);
     }
@@ -2487,7 +2487,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   ];
 
   function rememberOverflowFit(element) {
-    if (element.__lumiOverflowFitOriginal) return;
+    if (element.__shufangOverflowFitOriginal) return;
     var saved = {};
     overflowFitProperties.forEach(function (name) {
       saved[name] = {
@@ -2495,23 +2495,23 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
         priority: element.style.getPropertyPriority(name)
       };
     });
-    element.__lumiOverflowFitOriginal = saved;
-    element.setAttribute('data-lumi-overflow-fit', 'true');
+    element.__shufangOverflowFitOriginal = saved;
+    element.setAttribute('data-shufang-overflow-fit', 'true');
   }
 
   function clearOverflowFits() {
-    document.querySelectorAll('[data-lumi-overflow-fit="true"]').forEach(function (element) {
-      var saved = element.__lumiOverflowFitOriginal;
+    document.querySelectorAll('[data-shufang-overflow-fit="true"]').forEach(function (element) {
+      var saved = element.__shufangOverflowFitOriginal;
       if (saved) {
         overflowFitProperties.forEach(function (name) {
           var original = saved[name] || { value: '', priority: '' };
           restoreInlineProperty(element.style, name, original.value, original.priority);
         });
       }
-      try { delete element.__lumiOverflowFitOriginal; } catch (_) {
-        element.__lumiOverflowFitOriginal = null;
+      try { delete element.__shufangOverflowFitOriginal; } catch (_) {
+        element.__shufangOverflowFitOriginal = null;
       }
-      element.removeAttribute('data-lumi-overflow-fit');
+      element.removeAttribute('data-shufang-overflow-fit');
     });
   }
 
@@ -2535,9 +2535,9 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   }
 
   function shouldFitOverflowElement(element, style) {
-    if (!element || element === document.body || element.closest('[id^="lumi-"]')) return false;
-    if (element.closest('[data-lumi-bleed]') || element.closest('[data-lumi-cover-container="true"]') ||
-        element.closest('[data-lumi-media-only="true"]')) return false;
+    if (!element || element === document.body || element.closest('[id^="shufang-"]')) return false;
+    if (element.closest('[data-shufang-bleed]') || element.closest('[data-shufang-cover-container="true"]') ||
+        element.closest('[data-shufang-media-only="true"]')) return false;
     if (/^(SCRIPT|STYLE|LINK|META|IMG|SVG|VIDEO|CANVAS|PICTURE|SOURCE|IFRAME|MATH|TABLE|PRE|CODE|KBD|SAMP|TBODY|THEAD|TFOOT|TR|TD|TH)$/.test(
         String(element.tagName || '').toUpperCase())) return false;
     if (style.position === 'absolute' || style.position === 'fixed') return false;
@@ -2548,10 +2548,10 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   function shouldFitOverflowText(element) {
     var current = element;
     while (current && current !== document.body) {
-      if (current.id && String(current.id).indexOf('lumi-') === 0) return false;
-      if (current.hasAttribute('data-lumi-bleed') ||
-          current.hasAttribute('data-lumi-cover-container') ||
-          current.hasAttribute('data-lumi-media-only')) return false;
+      if (current.id && String(current.id).indexOf('shufang-') === 0) return false;
+      if (current.hasAttribute('data-shufang-bleed') ||
+          current.hasAttribute('data-shufang-cover-container') ||
+          current.hasAttribute('data-shufang-media-only')) return false;
       if (/^(SCRIPT|STYLE|NOSCRIPT|PRE|CODE|KBD|SAMP|TABLE|TBODY|THEAD|TFOOT|TR|TD|TH|IMG|SVG|VIDEO|CANVAS|PICTURE|SOURCE|IFRAME|MATH)$/.test(
           String(current.tagName || '').toUpperCase())) return false;
       var style = window.getComputedStyle(current);
@@ -2657,7 +2657,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
 
   function paginate(restoreProgression, insetAnchor) {
     if (state.paginating) return;
-    state.fixed = document.body.getAttribute('data-lumi-layout') === 'pre_paginated';
+    state.fixed = document.body.getAttribute('data-shufang-layout') === 'pre_paginated';
     if (state.fixed && state.nativeViewport &&
         (state.nativeViewport.width < 2 || state.nativeViewport.height < 2)) return;
     if (state.ready && state.flow === 'scrolled' && !state.fixed && !insetAnchor && !state.pendingLocator) {
@@ -2699,14 +2699,14 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       return;
     }
     updateReadingAxis();
-    state.fixed = body.getAttribute('data-lumi-layout') === 'pre_paginated';
+    state.fixed = body.getAttribute('data-shufang-layout') === 'pre_paginated';
     // 固定版式保留出版方设计坐标，由 fixed 分支统一缩放。flow 仍保留用户选择；
     // 只有文档实际被识别为单媒体页时，触摸层才会把跨页手势解释为切换 spine 项。
-    document.documentElement.classList.toggle('lumi-paginated', !state.fixed && state.flow === 'paginated');
-    document.documentElement.classList.toggle('lumi-scrolled', !state.fixed && state.flow === 'scrolled');
-    document.documentElement.classList.toggle('lumi-fixed-layout', state.fixed);
+    document.documentElement.classList.toggle('shufang-paginated', !state.fixed && state.flow === 'paginated');
+    document.documentElement.classList.toggle('shufang-scrolled', !state.fixed && state.flow === 'scrolled');
+    document.documentElement.classList.toggle('shufang-fixed-layout', state.fixed);
     if (isMediaOnlyPage()) {
-      var svgMedia = body.querySelector('[data-lumi-cover-media="true"]');
+      var svgMedia = body.querySelector('[data-shufang-cover-media="true"]');
       if (!svgMedia) svgMedia = body.querySelector('svg');
       if (!state.fixed && svgMedia) {
         var scrollingImage = state.flow === 'scrolled';
@@ -2903,7 +2903,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     publishStableLayout();
     if (location.hash && !state.initialFragmentApplied) {
       state.initialFragmentApplied = true;
-      requestAnimationFrame(function () { window.LumiReader.goToFragment(location.hash); });
+      requestAnimationFrame(function () { window.ShufangReader.goToFragment(location.hash); });
     }
   }
 
@@ -3013,9 +3013,9 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     state.bionicReading = enabled;
 
     if (!enabled) {
-      document.querySelectorAll('span[data-lumi-bionic-source]').forEach(function (span) {
-        if (span.parentNode && span.__lumiSourceNode) {
-          span.parentNode.replaceChild(span.__lumiSourceNode, span);
+      document.querySelectorAll('span[data-shufang-bionic-source]').forEach(function (span) {
+        if (span.parentNode && span.__shufangSourceNode) {
+          span.parentNode.replaceChild(span.__shufangSourceNode, span);
         }
       });
       return;
@@ -3027,7 +3027,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     while ((current = walker.nextNode())) {
       var parent = current.parentElement;
       if (!parent || !current.nodeValue || !current.nodeValue.trim()) continue;
-      if (parent.closest('script,style,noscript,textarea,pre,code,svg,math,[data-lumi-bionic]')) continue;
+      if (parent.closest('script,style,noscript,textarea,pre,code,svg,math,[data-shufang-bionic]')) continue;
       textNodes.push(current);
     }
 
@@ -3048,7 +3048,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
         if (!value) return;
         flushPlainText();
         var span = document.createElement('span');
-        span.setAttribute('data-lumi-bionic', '1');
+        span.setAttribute('data-shufang-bionic', '1');
         span.style.setProperty('font-weight', '700', 'important');
         span.textContent = value;
         fragment.appendChild(span);
@@ -3101,8 +3101,8 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       flushPlainText();
       if (hasFixation) {
         var wrapper = document.createElement('span');
-        wrapper.setAttribute('data-lumi-bionic-source', '1');
-        wrapper.__lumiSourceNode = textNode;
+        wrapper.setAttribute('data-shufang-bionic-source', '1');
+        wrapper.__shufangSourceNode = textNode;
         wrapper.appendChild(fragment);
         textNode.parentNode.replaceChild(wrapper, textNode);
       }
@@ -3133,7 +3133,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   }
 
   function applyReaderTextConversion(config) {
-    var width = document.body.getAttribute('data-lumi-layout') === 'pre_paginated' ?
+    var width = document.body.getAttribute('data-shufang-layout') === 'pre_paginated' ?
       'default' : config.punctuationWidth;
     var key = [config.chineseMode, width, config.bionicReading === true].join('|');
     if (state.textConversionKey === key) return;
@@ -3155,14 +3155,14 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       var parent = current.parentElement;
       if (!parent || !current.nodeValue) continue;
       if (parent.closest('script,style,noscript,textarea,pre,code,svg,math,' +
-          '#lumi-page-stage,#lumi-footnote-popover')) continue;
+          '#shufang-page-stage,#shufang-footnote-popover')) continue;
       textNodes.push(current);
     }
     textNodes.forEach(function (textNode) {
-      if (typeof textNode.__lumiOriginalText !== 'string') {
-        textNode.__lumiOriginalText = textNode.nodeValue || '';
+      if (typeof textNode.__shufangOriginalText !== 'string') {
+        textNode.__shufangOriginalText = textNode.nodeValue || '';
       }
-      var converted = convertChineseText(textNode.__lumiOriginalText, chineseMap);
+      var converted = convertChineseText(textNode.__shufangOriginalText, chineseMap);
       converted = convertChineseText(converted, punctuationMap);
       if (converted !== textNode.nodeValue) textNode.nodeValue = converted;
     });
@@ -3190,7 +3190,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   }
 
   function applyReaderOverrides(config) {
-    var existing = document.getElementById('lumi-reader-overrides');
+    var existing = document.getElementById('shufang-reader-overrides');
     var family = config.fontFamily ? String(config.fontFamily) : '';
     var fontUrl = config.fontUrl ? String(config.fontUrl) : '';
     var bodyFontWeight = Math.max(100, Math.min(900, Number(config.bodyFontWeight) || 400));
@@ -3226,14 +3226,14 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       return;
     }
     var style = existing || document.createElement('style');
-    style.id = 'lumi-reader-overrides';
+    style.id = 'shufang-reader-overrides';
     var rules = '';
     // Only a face with a wght axis may declare a weight range.
     if (fontUrl) {
-      rules += '@font-face{font-family:"Lumi Reader Override";src:url(' + JSON.stringify(fontUrl) + ');font-style:normal;font-weight:' + fontWeightDescriptor + ';font-display:swap;}';
+      rules += '@font-face{font-family:"Shufang Reader Override";src:url(' + JSON.stringify(fontUrl) + ');font-style:normal;font-weight:' + fontWeightDescriptor + ';font-display:swap;}';
     }
     if (config.fontItalicUrl) {
-      rules += '@font-face{font-family:"Lumi Reader Override";src:url(' + JSON.stringify(String(config.fontItalicUrl)) + ');font-style:italic;font-weight:' + fontWeightDescriptor + ';font-display:swap;}';
+      rules += '@font-face{font-family:"Shufang Reader Override";src:url(' + JSON.stringify(String(config.fontItalicUrl)) + ');font-style:italic;font-weight:' + fontWeightDescriptor + ';font-display:swap;}';
     }
     var textSelector = 'body,p,div,section,article,aside,header,footer,nav,h1,h2,h3,h4,h5,h6,' +
       'span,a,li,dt,dd,td,th,blockquote,figcaption,label';
@@ -3259,7 +3259,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     }
     if (hasParagraphSpacing) {
       paragraphSpacingDp = Math.max(0, Math.min(30, paragraphSpacingDp));
-      rules += 'body{--lumi-paragraph-gap:' + paragraphSpacingDp.toFixed(3) + 'px !important;}';
+      rules += 'body{--shufang-paragraph-gap:' + paragraphSpacingDp.toFixed(3) + 'px !important;}';
     }
     if (hasFirstLineIndent) {
       firstLineIndent = Math.max(0, Math.min(4, firstLineIndent));
@@ -3272,13 +3272,13 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       // Synthetic font-weight switches to a single bold face. Stroke adds ink without changing advances.
       var outline = ((bodyFontWeight - 400) / 500 * 0.055).toFixed(5);
       rules += textSelector + '{-webkit-text-stroke:' + outline + 'em currentColor !important;}';
-      rules += 'body [data-lumi-rule-font]{-webkit-text-stroke-width:0 !important;}';
+      rules += 'body [data-shufang-rule-font]{-webkit-text-stroke-width:0 !important;}';
     }
     if (publisherVariable.size) {
       // Set the axis directly so static descendants retain their inherited CSS font-weight.
-      rules += '[data-lumi-publisher-vf]{font-variation-settings:"wght" ' + bodyFontWeight + ' !important;' +
+      rules += '[data-shufang-publisher-vf]{font-variation-settings:"wght" ' + bodyFontWeight + ' !important;' +
         (hasOutline ? '-webkit-text-stroke-width:0 !important;' : '') + '}';
-      rules += 'body [data-lumi-rule-font],body [data-lumi-bionic]{font-variation-settings:normal !important;}';
+      rules += 'body [data-shufang-rule-font],body [data-shufang-bionic]{font-variation-settings:normal !important;}';
     if (legacyAlignment && textAlignment) rules += textSelector + '{text-align:' + textAlignment + ' !important;}';
     }
     if (style.textContent !== rules) style.textContent = rules;
@@ -3287,7 +3287,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   }
 
   function updatePublisherWeightTargets(families) {
-    var marker = 'data-lumi-publisher-vf';
+    var marker = 'data-shufang-publisher-vf';
     if (!families.size) {
       document.querySelectorAll('[' + marker + ']').forEach(function (element) { element.removeAttribute(marker); });
       return;
@@ -3313,7 +3313,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       restoreInlineProperty(element.style, 'color', saved.value, saved.priority);
     });
     overriddenTextColors.clear();
-    var existing = document.getElementById('lumi-reader-auto-text');
+    var existing = document.getElementById('shufang-reader-auto-text');
     if (existing) existing.remove();
   }
 
@@ -3330,7 +3330,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     while ((node = walker.nextNode())) {
       var parent = node.parentElement;
       if (!parent || !node.nodeValue || !node.nodeValue.trim() ||
-          parent.closest('script,style,noscript,svg,math,#lumi-page-stage,#lumi-footnote-popover')) continue;
+          parent.closest('script,style,noscript,svg,math,#shufang-page-stage,#shufang-footnote-popover')) continue;
       elements.add(parent);
     }
     var replacements = [];
@@ -3381,7 +3381,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
    * 让文档层直接铺出底色，body 保持透明以免再叠一层。
    */
   function applyReaderPaperBackground(active) {
-    var existing = document.getElementById('lumi-reader-paper');
+    var existing = document.getElementById('shufang-reader-paper');
     if (active) {
       document.documentElement.style.setProperty('background-color',
         state.readerBackgroundHasImage ? 'transparent' : (state.readerBackgroundColor || '#ffffff'), 'important');
@@ -3399,7 +3399,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       return;
     }
     var style = existing || document.createElement('style');
-    style.id = 'lumi-reader-paper';
+    style.id = 'shufang-reader-paper';
     style.textContent =
       'html{background-color:' + color + ' !important;background-image:none !important;}' +
       'html body{background-color:transparent !important;background-image:none !important;}';
@@ -3426,8 +3426,8 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       if (tag === 'IMG' || tag === 'SVG' || tag === 'VIDEO' || tag === 'CANVAS' ||
           tag === 'PICTURE' || tag === 'IFRAME') continue;
       if (element.closest('svg,picture,video,canvas')) continue;
-      if (element.closest('#lumi-scroll-viewport-masks')) continue;
-      if (element.id && element.id.indexOf('lumi-') === 0) continue;
+      if (element.closest('#shufang-scroll-viewport-masks')) continue;
+      if (element.id && element.id.indexOf('shufang-') === 0) continue;
       var style = window.getComputedStyle(element);
       var image = String(style.backgroundImage || 'none');
       if (state.preservePublisherBackground && image !== 'none' && image !== '') continue;
@@ -3442,7 +3442,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       }
       element.style.setProperty('background-color', 'transparent', 'important');
       if (!state.preservePublisherBackground) element.style.setProperty('background-image', 'none', 'important');
-      element.setAttribute('data-lumi-solid-page-paint', 'true');
+      element.setAttribute('data-shufang-solid-page-paint', 'true');
     }
   }
 
@@ -3451,7 +3451,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       properties.forEach(function (property) {
         restoreInlineProperty(element.style, property[0], property[1], property[2]);
       });
-      element.removeAttribute('data-lumi-solid-page-paint');
+      element.removeAttribute('data-shufang-solid-page-paint');
     });
     overriddenPagePaint.clear();
   }
@@ -3463,7 +3463,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
    * 画在页面里之后，每个页面自带不透明背景，快照与翻页动画也天然一致。
    */
   function applyReaderPageBackgroundLayer(active) {
-    var layer = document.getElementById('lumi-reader-background');
+    var layer = document.getElementById('shufang-reader-background');
     var url = active && !state.readerBackgroundInHost && state.readerBackgroundHasImage && state.readerBackgroundUrl
       ? String(state.readerBackgroundUrl)
       : '';
@@ -3478,7 +3478,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
         document.documentElement.namespaceURI || 'http://www.w3.org/1999/xhtml',
         'div'
       );
-      layer.id = 'lumi-reader-background';
+      layer.id = 'shufang-reader-background';
       layer.setAttribute('aria-hidden', 'true');
       document.documentElement.insertBefore(layer, document.body);
     }
@@ -3506,19 +3506,19 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   // Only paginated covers use an edge color. Scrolling keeps the reader's
   // background continuous, including when switching from paginated mode.
   function applyCoverBackgroundColor() {
-    var existing = document.getElementById('lumi-cover-background');
-    var isCover = document.body && document.body.getAttribute('data-lumi-cover') === 'true';
+    var existing = document.getElementById('shufang-cover-background');
+    var isCover = document.body && document.body.getAttribute('data-shufang-cover') === 'true';
     var color = isCover && state.flow !== 'scrolled' && state.coverBackgroundColor ? String(state.coverBackgroundColor) : '';
     if (!color) {
       if (existing) existing.remove();
       return;
     }
     var style = existing || document.createElement('style');
-    style.id = 'lumi-cover-background';
+    style.id = 'shufang-cover-background';
     style.textContent =
       'html{background-color:' + color + ' !important;background-image:none !important;}' +
       'html body{background-color:' + color + ' !important;background-image:none !important;}' +
-      'body[data-lumi-cover] [data-lumi-cover-container]{background-color:' + color + ' !important;background-image:none !important;}';
+      'body[data-shufang-cover] [data-shufang-cover-container]{background-color:' + color + ' !important;background-image:none !important;}';
     if (!existing) document.head.appendChild(style);
   }
 
@@ -3526,7 +3526,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
   // containing block of fixed publisher backgrounds in scrolling documents.
   // A sibling of body also stays outside fixed-layout scaling and page clones.
   function applyPublisherNightShade(active) {
-    var shade = document.getElementById('lumi-publisher-night-shade');
+    var shade = document.getElementById('shufang-publisher-night-shade');
     if (!active) {
       if (shade) shade.remove();
       return;
@@ -3534,7 +3534,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     if (!shade) {
       shade = document.createElementNS(
         document.documentElement.namespaceURI || 'http://www.w3.org/1999/xhtml', 'div');
-      shade.id = 'lumi-publisher-night-shade';
+      shade.id = 'shufang-publisher-night-shade';
       shade.setAttribute('aria-hidden', 'true');
       document.documentElement.appendChild(shade);
     }
@@ -3660,9 +3660,9 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     }
     restoreSolidPagePaint();
     restoreReaderTextColors();
-    document.documentElement.classList.remove('lumi-night', 'lumi-sepia', 'lumi-green', 'lumi-sepia-dark', 'lumi-green-dark');
+    document.documentElement.classList.remove('shufang-night', 'shufang-sepia', 'shufang-green', 'shufang-sepia-dark', 'shufang-green-dark');
     state.configurationGeneration = Number(config.configurationGeneration) || state.configurationGeneration + 1;
-    state.fixed = document.body.getAttribute('data-lumi-layout') === 'pre_paginated';
+    state.fixed = document.body.getAttribute('data-shufang-layout') === 'pre_paginated';
     state.nativeViewport = config.viewport || null;
     var liveLocator = state.ready && geometryChanged ? currentLocator() : null;
     var liveProgression = state.ready && state.total > 1 ? state.page / (state.total - 1) : undefined;
@@ -3671,7 +3671,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
     state.transition = config.transition === 'fade' ? 'fade' :
       (config.transition === 'none' ? 'none' : (config.transition === 'curl' ? 'curl' : (config.transition === 'wave' ? 'wave' : 'slide')));
     state.visualDurationScale = Number(config.visualDurationScale) > 0 ? Number(config.visualDurationScale) : 1;
-    document.documentElement.style.setProperty('--lumi-motion-scale', String(state.visualDurationScale));
+    document.documentElement.style.setProperty('--shufang-motion-scale', String(state.visualDurationScale));
     state.transitionDurationMs = Math.max(1, Math.min(1200,
       Math.round(Number(config.transitionDurationMs) || (state.transition === 'fade' ? 400 : (state.transition === 'curl' ? 800 : 260)))));
     state.nativePaging = config.nativePaging === true;
@@ -3691,7 +3691,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       config.preservePublisherBackground !== false;
     // 整页图页是否按屏幕比例裁切铺满（默认等比留白）。
     state.imagePageCrop = config.imagePageCrop === true;
-    document.documentElement.classList.toggle('lumi-crop-page-image', state.imagePageCrop);
+    document.documentElement.classList.toggle('shufang-crop-page-image', state.imagePageCrop);
     // 「原排版」套装：阅读器完全不参与配色，原书自己的底色与文字颜色照原样渲染。
     state.publisherPaintOnly = config.publisherPaintOnly === true;
     state.readerBackgroundColor = config.backgroundColor ? String(config.backgroundColor) : null;
@@ -3712,7 +3712,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       (!state.preservePublisherBackground || !state.publisherHasImageBackground);
     state.readerBackgroundActive = readerBackgroundActive;
     document.documentElement.classList.toggle(
-      'lumi-ignore-publisher-background',
+      'shufang-ignore-publisher-background',
       readerBackgroundActive
     );
     applyReaderPaperBackground(readerBackgroundActive);
@@ -3736,11 +3736,11 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       readerBackgroundActive
     );
     if (readerBackgroundActive) {
-      if (config.theme === 'night') document.documentElement.classList.add('lumi-night');
-      if (config.theme === 'sepia') document.documentElement.classList.add('lumi-sepia');
-      if (config.theme === 'green') document.documentElement.classList.add('lumi-green');
-      if (config.theme === 'sepia_dark') document.documentElement.classList.add('lumi-sepia-dark');
-      if (config.theme === 'green_dark') document.documentElement.classList.add('lumi-green-dark');
+      if (config.theme === 'night') document.documentElement.classList.add('shufang-night');
+      if (config.theme === 'sepia') document.documentElement.classList.add('shufang-sepia');
+      if (config.theme === 'green') document.documentElement.classList.add('shufang-green');
+      if (config.theme === 'sepia_dark') document.documentElement.classList.add('shufang-sepia-dark');
+      if (config.theme === 'green_dark') document.documentElement.classList.add('shufang-green-dark');
     }
     startInitialMedia(!state.fixed && state.flow === 'scrolled' && config.deferOffscreenStartImages === true);
     if (geometryChanged && (state.ready || state.mediaSettled)) {
@@ -3808,7 +3808,7 @@ html.lumi-paginated body[data-lumi-layout="reflowable"] [data-lumi-floated-media
       autoReadingObservedY = observedY;
       var selection = window.getSelection && window.getSelection();
       if (autoReadingTouchDown || Date.now() < autoReadingResumeAfter ||
-          (selection && !selection.isCollapsed) || document.getElementById('lumi-footnote-popover')) {
+          (selection && !selection.isCollapsed) || document.getElementById('shufang-footnote-popover')) {
         state.autoScrollLastTime = 0;
         state.autoScrollFrame = requestAnimationFrame(tick);
         return;
@@ -4236,7 +4236,7 @@ private const val READER_SCRIPT_PART_2B = """
     scrollChapterDragDirection = 0;
     scrollChapterDragOffset = 0;
     touchPaging = false;
-    var masks = document.getElementById('lumi-scroll-viewport-masks');
+    var masks = document.getElementById('shufang-scroll-viewport-masks');
     if (masks && !state.fixed && masks.parentNode !== body) {
       var restoreMasks = function () {
         if (masks.isConnected && state.flow === 'scrolled' && !scrollChapterDragOffset) body.appendChild(masks);
@@ -4249,7 +4249,7 @@ private const val READER_SCRIPT_PART_2B = """
   function updateScrolledChapterDrag(offset) {
     var body = document.body;
     if (!body) return;
-    var masks = document.getElementById('lumi-scroll-viewport-masks');
+    var masks = document.getElementById('shufang-scroll-viewport-masks');
     if (masks && masks.parentNode === body) document.documentElement.appendChild(masks);
     var limit = Math.max(96, state.viewportHeight * 0.34);
     var distance = Math.min(Math.abs(offset), limit);
@@ -4292,7 +4292,7 @@ private const val READER_SCRIPT_PART_2B = """
       var height = (rect.bottom - rect.top) / scaleY;
       if (width <= 0 || height <= 0) return;
       var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-      svg.setAttribute('class', 'lumi-underline-block');
+      svg.setAttribute('class', 'shufang-underline-block');
       svg.style.left = ((rect.left - layerRect.left) / scaleX) + 'px';
       svg.style.top = ((rect.top - layerRect.top) / scaleY) + 'px';
       var band = 8 * patternScale;
@@ -4395,7 +4395,7 @@ private const val READER_SCRIPT_PART_3 = """
     merged.forEach(function (rect) {
       if (rect.right <= rect.left || rect.bottom <= rect.top) return;
       var block = document.createElement('span');
-      block.className = 'lumi-highlight-block' + (extraClass ? ' ' + extraClass : '');
+      block.className = 'shufang-highlight-block' + (extraClass ? ' ' + extraClass : '');
       block.style.left = rect.left + 'px';
       block.style.top = rect.top + 'px';
       block.style.width = (rect.right - rect.left) + 'px';
@@ -4426,7 +4426,7 @@ private const val READER_SCRIPT_PART_3 = """
   }
 
   function clearRuleInlineStyles() {
-    Array.from(document.querySelectorAll('[data-lumi-rule-style="true"]')).forEach(function (span) {
+    Array.from(document.querySelectorAll('[data-shufang-rule-style="true"]')).forEach(function (span) {
       var parent = span.parentNode;
       if (!parent) return;
       while (span.firstChild) parent.insertBefore(span.firstChild, span);
@@ -4463,8 +4463,8 @@ private const val READER_SCRIPT_PART_3 = """
       if (segment.end < target.nodeValue.length) target.splitText(segment.end);
       if (segment.start > 0) target = target.splitText(segment.start);
       var span = document.createElement('span');
-      span.setAttribute('data-lumi-rule-style', 'true');
-      if (hasFontFamily || Number(style.fontWeight) >= 600) span.setAttribute('data-lumi-rule-font', '');
+      span.setAttribute('data-shufang-rule-style', 'true');
+      if (hasFontFamily || Number(style.fontWeight) >= 600) span.setAttribute('data-shufang-rule-font', '');
       if (style.fontUrl || Number(style.fontWeight) >= 600) {
         var weight = Math.max(100, Math.min(900, Number(style.fontWeight) || 400));
         span.style.setProperty('font-weight', String(weight), 'important');
@@ -4489,7 +4489,7 @@ private const val READER_SCRIPT_PART_3 = """
     if (!ruleStylesDirty || !document.body) return;
     ruleStylesDirty = false;
     try {
-      var fontStyleElement = document.getElementById('lumi-rule-fonts');
+      var fontStyleElement = document.getElementById('shufang-rule-fonts');
       var fontCss = [];
       var registeredFamilies = new Set();
       (state.highlightItems || []).forEach(function (item) {
@@ -4505,7 +4505,7 @@ private const val READER_SCRIPT_PART_3 = """
       if (fontCss.length) {
         if (!fontStyleElement) {
           fontStyleElement = document.createElement('style');
-          fontStyleElement.id = 'lumi-rule-fonts';
+          fontStyleElement.id = 'shufang-rule-fonts';
           (document.head || document.documentElement).appendChild(fontStyleElement);
         }
         var nextFontCss = fontCss.join('\n');
@@ -4534,14 +4534,14 @@ private const val READER_SCRIPT_PART_3 = """
   function renderHighlightLayer() {
     if (!document.body) return false;
     applyPendingRuleStyles();
-    var layer = annotationLayer('lumi-highlight-layer');
-    var underlineLayer = annotationLayer('lumi-underline-layer');
+    var layer = annotationLayer('shufang-highlight-layer');
+    var underlineLayer = annotationLayer('shufang-underline-layer');
     if (window.CSS && CSS.highlights) {
       Array.from(CSS.highlights.keys()).forEach(function (key) {
-        if (String(key).indexOf('lumi-rule-') === 0) CSS.highlights.delete(key);
+        if (String(key).indexOf('shufang-rule-') === 0) CSS.highlights.delete(key);
       });
     }
-    var oldRuleStyle = document.getElementById('lumi-rule-highlight-styles');
+    var oldRuleStyle = document.getElementById('shufang-rule-highlight-styles');
     if (oldRuleStyle) oldRuleStyle.remove();
     var ruleCss = [];
     (state.highlightItems || []).forEach(function (item, itemIndex) {
@@ -4562,7 +4562,7 @@ private const val READER_SCRIPT_PART_3 = """
           var scale = layer.offsetWidth ? origin.width / layer.offsetWidth : 1;
           var verticalNote = /vertical|sideways/.test(state.writingMode);
           var badge = document.createElement('span');
-          badge.className = 'lumi-highlight-block lumi-note-marker';
+          badge.className = 'shufang-highlight-block shufang-note-marker';
           badge.dataset.noteKey = item.noteKey;
           badge.style.left = ((verticalNote ? last.left : last.right) - origin.left) / (scale || 1) + 'px';
           badge.style.top = ((verticalNote ? last.bottom : last.top) - origin.top) / (scale || 1) + 'px';
@@ -4593,7 +4593,7 @@ private const val READER_SCRIPT_PART_3 = """
             parseInt(rgb.slice(2, 4), 16) + ',' + parseInt(rgb.slice(4, 6), 16) + ',.34)';
         }
         if (window.CSS && CSS.highlights && window.Highlight) {
-          var name = 'lumi-rule-' + itemIndex;
+          var name = 'shufang-rule-' + itemIndex;
           var declarations = [];
           if (ruleColor) declarations.push('color:' + ruleColor);
           if (declarations.length) {
@@ -4627,7 +4627,7 @@ private const val READER_SCRIPT_PART_3 = """
     });
     if (ruleCss.length) {
       var ruleStyleElement = document.createElement('style');
-      ruleStyleElement.id = 'lumi-rule-highlight-styles';
+      ruleStyleElement.id = 'shufang-rule-highlight-styles';
       ruleStyleElement.textContent = ruleCss.join('\n');
       (document.head || document.documentElement).appendChild(ruleStyleElement);
     }
@@ -4635,16 +4635,16 @@ private const val READER_SCRIPT_PART_3 = """
       var tts = state.ttsHighlight;
       var ttsRange = rangeAtOffsets(textIndex(), tts.start, tts.end);
       if (ttsRange && tts.shade) appendHighlightRange(
-        layer, ttsRange, tts.shade, 'lumi-tts-highlight-block', null, null, true, 'focus'
+        layer, ttsRange, tts.shade, 'shufang-tts-highlight-block', null, null, true, 'focus'
       );
       if (ttsRange) appendHighlightRange(
-        layer, ttsRange, tts.color, 'lumi-tts-highlight-block', null, null, true, tts.lineBand
+        layer, ttsRange, tts.color, 'shufang-tts-highlight-block', null, null, true, tts.lineBand
       );
     }
     if (state.searchHighlight && state.searchHighlight.exact) {
       var searchRange = quoteRange(state.searchHighlight);
       if (searchRange) appendHighlightRange(
-        layer, searchRange, 'rgba(255,193,7,.62)', 'lumi-search-highlight-block'
+        layer, searchRange, 'rgba(255,193,7,.62)', 'shufang-search-highlight-block'
       );
     }
     if (state.dictionarySelection) {
@@ -4654,7 +4654,7 @@ private const val READER_SCRIPT_PART_3 = """
         state.dictionarySelection.exact
       );
       if (dictionaryRange) appendHighlightRange(
-        layer, dictionaryRange, 'rgba(255,193,7,.42)', 'lumi-dictionary-selection-block'
+        layer, dictionaryRange, 'rgba(255,193,7,.42)', 'shufang-dictionary-selection-block'
       );
     }
     try { renderGlossLayer(); } catch (_) { post('highlightDiagnostic', { stage: 'gloss', failed: true }); }
@@ -4784,7 +4784,7 @@ private const val READER_SCRIPT_PART_3 = """
     var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode: function (node) {
         if (node.nodeType === Node.TEXT_NODE) return NodeFilter.FILTER_ACCEPT;
-        if (node.matches('script,style,noscript,rt,rp,#lumi-gloss-layer,#lumi-highlight-layer,#lumi-underline-layer')) {
+        if (node.matches('script,style,noscript,rt,rp,#shufang-gloss-layer,#shufang-highlight-layer,#shufang-underline-layer')) {
           return NodeFilter.FILTER_REJECT;
         }
         var display = getComputedStyle(node).display;
@@ -4854,7 +4854,7 @@ private const val READER_SCRIPT_PART_3 = """
   }
 
   function renderGlossLayer() {
-    var old = document.getElementById('lumi-gloss-layer');
+    var old = document.getElementById('shufang-gloss-layer');
     var style = state.glossStyle;
     var forms = state.glossForms;
     var vertical = state.writingMode.indexOf('vertical') === 0 || state.writingMode.indexOf('sideways') === 0;
@@ -4865,7 +4865,7 @@ private const val READER_SCRIPT_PART_3 = """
     var index = glossTextIndex();
     var matches = findGlossMatches(index.text, forms);
     if (!matches.length) { if (old) old.remove(); return; }
-    var layer = annotationLayer('lumi-gloss-layer');
+    var layer = annotationLayer('shufang-gloss-layer');
     var layerRect = layer.getBoundingClientRect();
     var scaleX = layer.offsetWidth > 0 ? layerRect.width / layer.offsetWidth : 1;
     var scaleY = layer.offsetHeight > 0 ? layerRect.height / layer.offsetHeight : scaleX;
@@ -4873,7 +4873,7 @@ private const val READER_SCRIPT_PART_3 = """
     if (!isFinite(scaleY) || scaleY <= 0) scaleY = scaleX;
     // Text zoom also scales overlay text: calibrate canvas measurement against the DOM once.
     var fontPx = Number(style.fontPx) || 10;
-    var probe = document.createElement('lumi-gloss');
+    var probe = document.createElement('shufang-gloss');
     probe.style.fontSize = fontPx + 'px';
     probe.style.visibility = 'hidden';
     probe.textContent = 'Mmmmmmmmmm释义';
@@ -4932,7 +4932,7 @@ private const val READER_SCRIPT_PART_3 = """
       var text = fitGlossText(item.text, available, measure);
       if (!text) return;
       var width = measure(text);
-      var element = document.createElement('lumi-gloss');
+      var element = document.createElement('shufang-gloss');
       element.textContent = text;
       element.style.left = item.left + 'px';
       element.style.top = item.top + 'px';
@@ -4993,7 +4993,7 @@ private const val READER_SCRIPT_PART_3 = """
   // Highlight layers are pointer-transparent. Resolve a short tap back to the
   // saved annotation range so the native reader can open its annotation menu.
   function annotationAtPoint(x, y) {
-    var badges = document.querySelectorAll('.lumi-note-marker');
+    var badges = document.querySelectorAll('.shufang-note-marker');
     var keys = [];
     for (var n = 0; n < badges.length; n++) {
       var bounds = badges[n].getBoundingClientRect();
@@ -5222,7 +5222,7 @@ private const val READER_SCRIPT_PART_3 = """
 
   function previewImageAt(target, x, y) {
     if (!isScrollContentPoint(y) && !(target && target.closest &&
-        target.closest('[data-lumi-bleed="horizontal-top"]'))) return null;
+        target.closest('[data-shufang-bleed="horizontal-top"]'))) return null;
     var image = previewImageFromTarget(target);
     if (image) {
       var bounds = image.getBoundingClientRect();
@@ -5242,7 +5242,7 @@ private const val READER_SCRIPT_PART_3 = """
   function imageFromTarget(target) {
     var image = previewImageFromTarget(target);
     if (!image) return null;
-    var isCoverMedia = image.getAttribute('data-lumi-cover-media') === 'true';
+    var isCoverMedia = image.getAttribute('data-shufang-cover-media') === 'true';
     if ((!isCoverMedia && interactiveFromTarget(image)) || image.hasAttribute('usemap') || image.hasAttribute('ismap')) return null;
     return image;
   }
@@ -5396,7 +5396,7 @@ private const val READER_SCRIPT_PART_3 = """
   }
 
   /**
-   * 给注释引用里的图标打标记，让它们按行内小图排版（CSS 依赖 `data-lumi-footnote-marker`）。
+   * 给注释引用里的图标打标记，让它们按行内小图排版（CSS 依赖 `data-shufang-footnote-marker`）。
    * 出版社把这些"注"字小图当普通插图（常见 72px），页面的块级图片规则会把它们推到单独
    * 一行并放大，表现为"注释图标位置不对"。
    */
@@ -5416,13 +5416,13 @@ private const val READER_SCRIPT_PART_3 = """
     if (!document.body) return;
     var notes = document.body.querySelectorAll('img.duokan-footnote');
     for (var n = 0; n < notes.length; n++) {
-      if (duokanImageNote(notes[n])) notes[n].setAttribute('data-lumi-footnote-marker', 'true');
+      if (duokanImageNote(notes[n])) notes[n].setAttribute('data-shufang-footnote-marker', 'true');
     }
     var markers = document.body.querySelectorAll('span.reader_footer_note[data-wr-footernote]');
     for (var m = 0; m < markers.length; m++) {
       var marker = markers[m];
       if (!weReadFootnote(marker)) continue;
-      marker.setAttribute('data-lumi-footnote-ref', 'true');
+      marker.setAttribute('data-shufang-footnote-ref', 'true');
       marker.setAttribute('role', 'button');
       marker.setAttribute('tabindex', '0');
       if (!marker.hasAttribute('aria-label')) marker.setAttribute('aria-label', 'Note');
@@ -5430,15 +5430,15 @@ private const val READER_SCRIPT_PART_3 = """
     var anchors = document.body.querySelectorAll('a[href]');
     for (var i = 0; i < anchors.length; i++) {
       var anchor = anchors[i];
-      if (anchor.getAttribute('data-lumi-footnote-ref') === 'true') continue;
+      if (anchor.getAttribute('data-shufang-footnote-ref') === 'true') continue;
       if (!isFootnoteReference(anchor)) continue;
-      anchor.setAttribute('data-lumi-footnote-ref', 'true');
+      anchor.setAttribute('data-shufang-footnote-ref', 'true');
       var images = anchor.querySelectorAll('img');
       for (var j = 0; j < images.length; j++) {
-        if (images[j].getAttribute('data-lumi-footnote-illustration') === 'true') {
-          images[j].removeAttribute('data-lumi-footnote-marker');
+        if (images[j].getAttribute('data-shufang-footnote-illustration') === 'true') {
+          images[j].removeAttribute('data-shufang-footnote-marker');
         } else {
-          images[j].setAttribute('data-lumi-footnote-marker', 'true');
+          images[j].setAttribute('data-shufang-footnote-marker', 'true');
         }
       }
     }
@@ -5534,7 +5534,7 @@ private const val READER_SCRIPT_PART_3 = """
         }
         // href 指错或正文缺 id：补配后把引用改写到该正文，气泡才能取到正确内容。
         if (body && fragment !== body.id) {
-          if (!body.id) body.id = 'lumi-footnote-auto-' + (i + 1);
+          if (!body.id) body.id = 'shufang-footnote-auto-' + (i + 1);
           anchor.setAttribute('href', '#' + body.id);
         }
       }
@@ -5545,12 +5545,12 @@ private const val READER_SCRIPT_PART_3 = """
 
   /**
    * 同文档注释正文改由气泡呈现，正文流里不再重复出现（与阅读器排版引擎一致）。
-   * 标记由 CSS `[data-lumi-footnote-body="true"]` 隐藏；气泡克隆内容时会去掉该标记。
+   * 标记由 CSS `[data-shufang-footnote-body="true"]` 隐藏；气泡克隆内容时会去掉该标记。
    */
   function resolveFootnoteBodies() {
     var pairs = pairSameDocumentFootnoteBodies();
     for (var i = 0; i < pairs.length; i++) {
-      pairs[i].body.setAttribute('data-lumi-footnote-body', 'true');
+      pairs[i].body.setAttribute('data-shufang-footnote-body', 'true');
     }
     // Hiding note items alone leaves publisher list padding, borders and even
     // glowing box-shadows at chapter end. Collapse only wrappers made entirely
@@ -5563,11 +5563,11 @@ private const val READER_SCRIPT_PART_3 = """
           if (node.nodeType === Node.COMMENT_NODE) return true;
           if (node.nodeType === Node.TEXT_NODE) return !node.nodeValue.trim();
           return node.nodeType === Node.ELEMENT_NODE &&
-            (node.getAttribute('data-lumi-footnote-body') === 'true' ||
+            (node.getAttribute('data-shufang-footnote-body') === 'true' ||
               /^(script|style)$/.test(node.localName));
         });
         if (!notesOnly) break;
-        wrapper.setAttribute('data-lumi-footnote-body', 'true');
+        wrapper.setAttribute('data-shufang-footnote-body', 'true');
         wrapper = wrapper.parentElement;
       }
     }
@@ -5575,11 +5575,11 @@ private const val READER_SCRIPT_PART_3 = """
 
   function closeFootnotePopover(immediate) {
     footnoteRequestSerial++;
-    var existing = document.getElementById('lumi-footnote-popover');
+    var existing = document.getElementById('shufang-footnote-popover');
     if (!existing) return;
     if (immediate) {
       existing.remove();
-      document.documentElement.classList.remove('lumi-footnote-open');
+      document.documentElement.classList.remove('shufang-footnote-open');
       post('footnotePopover', { visible: false });
       return;
     }
@@ -5592,7 +5592,7 @@ private const val READER_SCRIPT_PART_3 = """
       removed = true;
       if (existing.isConnected) {
         existing.remove();
-        document.documentElement.classList.remove('lumi-footnote-open');
+        document.documentElement.classList.remove('shufang-footnote-open');
         post('footnotePopover', { visible: false });
       }
     };
@@ -5603,13 +5603,13 @@ private const val READER_SCRIPT_PART_3 = """
   function createFootnotePopover(anchor) {
     closeFootnotePopover(true);
     var popover = document.createElement('aside');
-    popover.id = 'lumi-footnote-popover';
+    popover.id = 'shufang-footnote-popover';
     popover.setAttribute('role', 'dialog');
     popover.setAttribute('aria-modal', 'false');
     popover.setAttribute('aria-label', String(anchor.getAttribute('title') || 'Note'));
-    popover.innerHTML = '<div id="lumi-footnote-content"><span id="lumi-footnote-loading" aria-hidden="true"></span></div>';
+    popover.innerHTML = '<div id="shufang-footnote-content"><span id="shufang-footnote-loading" aria-hidden="true"></span></div>';
     document.documentElement.appendChild(popover);
-    document.documentElement.classList.add('lumi-footnote-open');
+    document.documentElement.classList.add('shufang-footnote-open');
     post('footnotePopover', { visible: true });
     positionFootnotePopover(popover, anchor.getBoundingClientRect());
     window.requestAnimationFrame(function () {
@@ -5638,7 +5638,7 @@ private const val READER_SCRIPT_PART_3B = """
     top = Math.max(edge, Math.min(height - popoverHeight - edge, top));
     popover.style.left = Math.round(left) + 'px';
     popover.style.top = Math.round(top) + 'px';
-    popover.style.setProperty('--lumi-footnote-arrow-x', Math.max(18, Math.min(popoverWidth - 18, anchorCenter - left)) + 'px');
+    popover.style.setProperty('--shufang-footnote-arrow-x', Math.max(18, Math.min(popoverWidth - 18, anchorCenter - left)) + 'px');
     popover.setAttribute('data-placement', placeBelow ? 'below' : 'above');
   }
 
@@ -5658,7 +5658,7 @@ private const val READER_SCRIPT_PART_3B = """
       node.removeAttribute('class');
       node.removeAttribute('style');
       node.removeAttribute('hidden');
-      node.removeAttribute('data-lumi-footnote-body');
+      node.removeAttribute('data-shufang-footnote-body');
       node.removeAttribute('aria-hidden');
       node.removeAttribute('href');
       node.removeAttribute('target');
@@ -5724,7 +5724,7 @@ private const val READER_SCRIPT_PART_3B = """
 
   function showPlainFootnote(marker, text) {
     var popover = createFootnotePopover(marker);
-    popover.querySelector('#lumi-footnote-content').textContent = text;
+    popover.querySelector('#shufang-footnote-content').textContent = text;
     positionFootnotePopover(popover, marker.getBoundingClientRect());
   }
 
@@ -5742,7 +5742,7 @@ private const val READER_SCRIPT_PART_3B = """
         if (popover.isConnected) closeFootnotePopover();
         return false;
       }
-      var content = popover.querySelector('#lumi-footnote-content');
+      var content = popover.querySelector('#shufang-footnote-content');
       var sanitized = sanitizeFootnoteContent(body);
       content.textContent = '';
       while (sanitized.firstChild) content.appendChild(sanitized.firstChild);
@@ -5758,11 +5758,11 @@ private const val READER_SCRIPT_PART_3B = """
   var footnoteTouch = null;
   document.addEventListener('touchstart', function (event) {
     if (event.touches.length === 1) footnoteTouch = null;
-    var popover = document.getElementById('lumi-footnote-popover');
+    var popover = document.getElementById('shufang-footnote-popover');
     if (popover && !footnoteTouch && event.touches.length === 1) {
       var noteFinger = event.touches[0];
       var insideNote = popover.contains(event.target);
-      var content = insideNote && event.target.closest('#lumi-footnote-content');
+      var content = insideNote && event.target.closest('#shufang-footnote-content');
       footnoteTouch = {
         popover: popover, inside: insideNote, content: content,
         x: noteFinger.clientX, y: noteFinger.clientY, lastY: noteFinger.clientY,
@@ -5832,7 +5832,7 @@ private const val READER_SCRIPT_PART_3B = """
       }
       return;
     }
-    if (document.getElementById('lumi-footnote-popover')) { event.preventDefault(); return; }
+    if (document.getElementById('shufang-footnote-popover')) { event.preventDefault(); return; }
     if (event.touches.length !== 1) { cancelImageLongPress(); return; }
     var touch = event.touches[0];
     var dx = touch.clientX - touchStartX;
@@ -5950,7 +5950,7 @@ private const val READER_SCRIPT_PART_3B = """
       touchPaging = false;
       return;
     }
-    if (document.getElementById('lumi-footnote-popover')) {
+    if (document.getElementById('shufang-footnote-popover')) {
       event.preventDefault();
       touchPaging = false;
       return;
@@ -6022,7 +6022,7 @@ private const val READER_SCRIPT_PART_3B = """
     var centerImageTap = imageTap && tapRatio >= 0.3 && tapRatio <= 0.7;
     // Plain images share the reader tap zones. Publisher links keep short taps,
     // while the dedicated long-press path can preview linked images as well.
-    var coverImageTap = imageTap && tappedImage.getAttribute('data-lumi-cover-media') === 'true';
+    var coverImageTap = imageTap && tappedImage.getAttribute('data-shufang-cover-media') === 'true';
     var isTap = !footnoteAnchor && !touchPaging && !shouldTurn && (!anchor || coverImageTap) &&
       (!interactiveTarget || coverImageTap) && elapsed < 520 &&
       Math.abs(dx) < 12 && Math.abs(dy) < 12;
@@ -6133,8 +6133,8 @@ private const val READER_SCRIPT_PART_3B = """
       event.stopPropagation();
       return;
     }
-    var activePopover = document.getElementById('lumi-footnote-popover');
-    var insidePopover = event.target && event.target.closest && event.target.closest('#lumi-footnote-popover');
+    var activePopover = document.getElementById('shufang-footnote-popover');
+    var insidePopover = event.target && event.target.closest && event.target.closest('#shufang-footnote-popover');
     if (insidePopover) return;
     if (activePopover) {
       closeFootnotePopover();
@@ -6402,7 +6402,7 @@ private const val READER_SCRIPT_PART_3B = """
 
   document.addEventListener('load', function (event) {
     var target = event.target;
-    if (target && target.closest && target.closest('#lumi-page-stage')) return;
+    if (target && target.closest && target.closest('#shufang-page-stage')) return;
     // Late media paint does not resize a fixed publisher design box.
     if (target && /^(IMG|VIDEO|SVG)$/i.test(target.tagName || '') && !state.fixed) scheduleRepagination('media');
   }, true);
@@ -6417,7 +6417,7 @@ private const val READER_SCRIPT_PART_3B = """
     document.fonts.addEventListener('loadingdone', scheduleRepagination);
   }
 
-  window.LumiReader = {
+  window.ShufangReader = {
     setViewportFrozen: function (frozen) {
       viewportFrozen = !!frozen;
       if (viewportFrozen) {

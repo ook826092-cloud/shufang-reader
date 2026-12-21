@@ -62,20 +62,3 @@ val Typography = Typography(
         letterSpacing = 1.5.sp
     )
 )
-
-// 阅读字体大小选项
-object ReaderFontSizes {
-    val small = 14.sp
-    val medium = 16.sp
-    val large = 18.sp
-    val extraLarge = 20.sp
-    val huge = 24.sp
-}
-
-// 阅读行距选项
-object ReaderLineHeights {
-    val tight = 1.2f
-    val normal = 1.5f
-    val relaxed = 1.8f
-    val loose = 2.0f
-}

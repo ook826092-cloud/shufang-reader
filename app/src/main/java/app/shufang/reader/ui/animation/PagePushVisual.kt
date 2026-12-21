@@ -59,7 +59,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 internal const val PAGE_PUSH_DURATION = 560
 internal const val PAGE_PUSH_FAST_DURATION = 380
-internal const val PAGE_PUSH_TOOLBAR_BUDGET_MS = 50L
 private const val TOOLBAR_BLUR_STEPS = 32
 private const val TOOLBAR_BLUR_MAX_DP = 16f
 internal val PagePushEasing = CubicBezierEasing(0.25f, 0.6f, 0.2f, 1f)
@@ -187,9 +186,9 @@ internal fun Modifier.pagePushToolbarItem(): Modifier = composed {
             if (capture.mode != PagePushToolbarCapture.Mode.CAPTURING) return@collectLatest
             val image = try {
                 val cookie = System.identityHashCode(item)
-                Trace.beginAsyncSection("Lumi.PagePush.toolbarCopy", cookie)
+                Trace.beginAsyncSection("Shufang.PagePush.toolbarCopy", cookie)
                 try { recorder.toImageBitmap() } finally {
-                    Trace.endAsyncSection("Lumi.PagePush.toolbarCopy", cookie)
+                    Trace.endAsyncSection("Shufang.PagePush.toolbarCopy", cookie)
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -224,173 +223,6 @@ internal fun Modifier.pagePushToolbarItem(): Modifier = composed {
                 if (!overlay) drawContent()
             }
         }
-}
-
-@Composable
-internal fun PagePushHost(content: @Composable () -> Unit) {
-    val activity = LocalContext.current.activity()
-    val scene = activity?.let(PagePushTransitions::scene)
-    if (scene == null || LocalPageScene.current != null) {
-        content()
-        return
-    }
-    val hostActivity = scene.activity
-    val motion = LocalMotionEnabled.current
-    val reduceTransparency = LocalReduceTransparency.current
-    val scope = rememberCoroutineScope()
-    val position = remember(scene) { Animatable(scene.progress) }
-    var closing by remember { mutableStateOf(false) }
-    var interactive by remember { mutableStateOf(false) }
-    val gesture = remember(scene) { PagePushGesture { scene.progress = it } }
-    var gestureJob by remember { mutableStateOf<Job?>(null) }
-    val parent = scene.opener?.get()
-
-    suspend fun moveTo(target: Float) {
-        if (!motion || scene.speed == PagePushSpeed.NONE || scene.progress == target) {
-            scene.progress = target
-        } else {
-            position.snapTo(scene.progress)
-            val duration = if (scene.speed == PagePushSpeed.FAST) PAGE_PUSH_FAST_DURATION else PAGE_PUSH_DURATION
-            position.animateTo(target, tween(duration, easing = PagePushEasing)) { scene.progress = value }
-        }
-    }
-
-    suspend fun prepareToolbars() {
-        val capture = scene.toolbarCapture ?: PagePushToolbarCapture(
-            SystemClock.uptimeMillis() + PAGE_PUSH_TOOLBAR_BUDGET_MS
-        ).also { scene.toolbarCapture = it }
-        if (capture.mode != PagePushToolbarCapture.Mode.CAPTURING) return
-        val remaining = capture.deadline - SystemClock.uptimeMillis()
-        val ready = withTimeoutOrNull(remaining) {
-            // Let the first draw register newly composed/laid out controls before sealing the group.
-            withFrameNanos { }
-            snapshotFlow {
-                capture.failed || scene.controls.values.all { it.isReadyFor(capture) } &&
-                    parent?.controls?.values.orEmpty().all { it.isReadyFor(capture) }
-            }.first { it }
-            !capture.failed
-        }
-        capture.complete(ready == true && SystemClock.uptimeMillis() <= capture.deadline)
-    }
-
-    LaunchedEffect(scene, closing, interactive) {
-        if (closing || interactive) return@LaunchedEffect
-        if (scene.moving) {
-            if (motion && scene.speed != PagePushSpeed.NONE) prepareToolbars()
-            moveTo(1f)
-        }
-        scene.moving = false
-        scene.toolbarCapture = null
-    }
-    DisposableEffect(scene, motion) {
-        scene.gestureStart = start@{
-            if (closing || parent == null || !motion || scene.speed == PagePushSpeed.NONE) return@start
-            interactive = true
-            gesture.start(scene.progress)
-            gestureJob = scope.launch {
-                position.stop()
-                if (withTimeoutOrNull(500) {
-                    snapshotFlow { parent.started }.first { it }
-                } != null && interactive) {
-                    parent.coveredBy = scene
-                    scene.moving = true
-                    prepareToolbars()
-                    gesture.ready()
-                }
-            }
-        }
-        scene.gestureProgress = gesture::update
-        scene.gestureCancel = {
-            gestureJob?.cancel()
-            gesture.stop()
-            interactive = false
-        }
-        if (scene.page) scene.close = close@{
-            if (closing) return@close
-            closing = true
-            val gestureWasReady = gesture.stop()
-            scope.launch {
-                gestureJob?.cancel()
-                position.stop()
-                if (parent == null || !motion || scene.speed == PagePushSpeed.NONE) {
-                    hostActivity.finish()
-                    return@launch
-                }
-                // Request the real underlying page before moving either page; never animate a hole.
-                val visible = gestureWasReady || (withTimeoutOrNull(500) {
-                    snapshotFlow { parent.started }.first { it }
-                } != null)
-                if (!visible) {
-                    hostActivity.finish()
-                    return@launch
-                }
-                scene.moving = true
-                parent.coveredBy = scene
-                prepareToolbars()
-                moveTo(0f)
-                parent.coveredBy = null
-                // Keep the outgoing page off screen until its window is removed. Resetting
-                // moving here would draw it at x=0 for a frame while finish() is dispatched.
-                PagePushTransitions.suppress(hostActivity)
-                hostActivity.finish()
-            }
-        }
-        onDispose {
-            scene.close = null
-            scene.gestureStart = null
-            scene.gestureProgress = null
-            scene.gestureCancel = null
-        }
-    }
-    DisposableEffect(scene) {
-        onDispose { scene.toolbarCapture = null }
-    }
-
-    val view = LocalView.current
-    val density = LocalDensity.current
-    var corners by remember(view, density) { mutableStateOf(displayCorners(view, density, parent?.corners)) }
-    val pageColor = AppColors.WindowBg
-    val shadowModifier = if (scene.page) remember(scene, corners) {
-        Modifier.drawWithCache {
-            val shadow = if (size.width > 0f && size.height > 0f) {
-                buildPageShadow(size, corners, 24.dp.toPx())
-            } else null
-            onDrawBehind {
-                if (scene.moving && shadow != null) {
-                    val x = pagePushOffset(scene.progress, covered = false) * size.width
-                    if (x > 0.5f) drawImage(shadow.image, Offset(x - shadow.padding, 0f))
-                }
-            }
-        }
-    } else Modifier
-    Box(Modifier.fillMaxSize().onGloballyPositioned {
-        corners = displayCorners(view, density, parent?.corners)
-        scene.corners = corners
-    }
-        .then(shadowModifier)
-        .drawWithContent {
-            drawContent()
-            val capture = scene.toolbarCapture
-            if (scene.moving && capture?.mode == PagePushToolbarCapture.Mode.OVERLAY) {
-                // Both sets are drawn in this stationary plane, without counter-translation or holes.
-                parent?.takeIf { it.coveredBy === scene }?.let {
-                    drawToolbar(it, capture, 1f - scene.progress, !reduceTransparency)
-                }
-                drawToolbar(scene, capture, scene.progress, !reduceTransparency)
-            }
-        }) {
-        Box(Modifier.fillMaxSize().graphicsLayer {
-            val child = scene.coveredBy
-            val offset = if (child != null) pagePushOffset(child.progress, covered = true)
-                else if (scene.moving) pagePushOffset(scene.progress, covered = false) else 0f
-            translationX = offset * size.width
-            clip = scene.moving && offset > 0.0001f
-            shape = corners
-        }.onPlaced { scene.pageCoordinates = it }
-            .then(if (scene.page) Modifier.background(pageColor) else Modifier)) {
-            CompositionLocalProvider(LocalPageScene provides scene) { content() }
-        }
-    }
 }
 
 internal fun DrawScope.drawToolbar(
@@ -474,19 +306,6 @@ internal data class PageCorners(val topLeft: Float, val topRight: Float, val bot
 
 internal fun resolvedPageRadius(reported: Float?, inherited: Float?, fallback: Float): Float =
     reported?.takeIf { it > 0f } ?: inherited?.takeIf { it > 0f } ?: fallback
-
-private fun displayCorners(view: android.view.View, density: Density, inherited: PageCorners?): PageCorners {
-    val fallback = with(density) { 32.dp.toPx() }
-    fun radius(position: Int, previous: Float?): Float {
-        val reported = reportedScreenCornerPx(view, position)
-        // Some OEMs return a zero-radius corner for secondary translucent windows.
-        return resolvedPageRadius(reported, previous, fallback)
-    }
-    return PageCorners(
-        radius(RoundedCorner.POSITION_TOP_LEFT, inherited?.topLeft), radius(RoundedCorner.POSITION_TOP_RIGHT, inherited?.topRight),
-        radius(RoundedCorner.POSITION_BOTTOM_RIGHT, inherited?.bottomRight), radius(RoundedCorner.POSITION_BOTTOM_LEFT, inherited?.bottomLeft)
-    )
-}
 
 private tailrec fun Context.activity(): Activity? = when (this) {
     is Activity -> this

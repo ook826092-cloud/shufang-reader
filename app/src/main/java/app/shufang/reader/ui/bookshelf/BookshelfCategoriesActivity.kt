@@ -3,10 +3,10 @@ package app.shufang.reader.ui.bookshelf
 import app.shufang.reader.ui.animation.pagePushToolbarItem
 import app.shufang.reader.ui.icons.ControlIcon
 
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import androidx.compose.ui.draw.shadow
-import app.shufang.reader.ui.animation.lumiPressable
-import app.shufang.reader.ui.components.lumiPressTint
+import app.shufang.reader.ui.animation.shufangPressable
+import app.shufang.reader.ui.components.shufangPressTint
 import app.shufang.reader.ui.theme.AppRadius
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -164,7 +164,7 @@ class BookshelfCategoriesActivity : ComponentActivity() {
                 darkTheme = isDark,
                 dynamicColor = effectiveTheme == "material3",
                 appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
-                lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY,
+                shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.LIBRARY,
                 appAccentColor = appAccentColor,
                 liquidGlassTransparency = liquidGlassTransparency,
@@ -740,7 +740,7 @@ private fun CategoryGroup(title: String, content: @Composable androidx.compose.f
         modifier = Modifier.fillMaxWidth()
             .shadow(6.dp, shape, ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
             .clip(shape)
-            .lumiCardSurface(shape = shape)
+            .shufangCardSurface(shape = shape)
     ) {
         CategorySectionTitle(title, Modifier.padding(start = 14.dp, end = 14.dp, top = 10.dp))
         content()
@@ -773,7 +773,7 @@ private fun CategoryRow(
             .padding(start = startIndent)
             .fillMaxWidth()
             .height(compactRowHeight)
-            .lumiPressTint(interaction)
+            .shufangPressTint(interaction)
             .combinedClickable(interactionSource = interaction, indication = null, onClick = onClick, onLongClick = onLongClick)
         CategoryRowContent(title, count, icon, linked, disclosure, reserveDisclosureSpace, rowModifier, compact)
     } else {
@@ -785,11 +785,11 @@ private fun CategoryRow(
                 .padding(start = startIndent)
                 .fillMaxWidth()
                 .height(maxOf(60f, 56f * androidx.compose.ui.platform.LocalDensity.current.fontScale).dp)
-                .lumiPressable(interaction, pressedScale = .98f, pressedAlpha = 1f)
+                .shufangPressable(interaction, pressedScale = .98f, pressedAlpha = 1f)
                 .shadow(6.dp, shape, ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
                 .clip(shape)
-                .lumiCardSurface(shape = shape)
-                .lumiPressTint(interaction)
+                .shufangCardSurface(shape = shape)
+                .shufangPressTint(interaction)
                 .combinedClickable(interactionSource = interaction, indication = null, onClick = onClick, onLongClick = onLongClick)
         ) {
             CategoryRowContent(title, count, icon, linked, disclosure, reserveDisclosureSpace, Modifier.fillMaxSize(), compact)

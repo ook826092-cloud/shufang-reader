@@ -46,10 +46,10 @@ import app.shufang.reader.ui.components.AppSheetHeader
 import app.shufang.reader.ui.components.GroupedCard
 import app.shufang.reader.ui.components.GroupedRowDivider
 import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LumiActionRow
-import app.shufang.reader.ui.components.LumiInlineBanner
-import app.shufang.reader.ui.components.LumiReveal
-import app.shufang.reader.ui.components.LumiRow
+import app.shufang.reader.ui.components.ShufangActionRow
+import app.shufang.reader.ui.components.ShufangInlineBanner
+import app.shufang.reader.ui.components.ShufangReveal
+import app.shufang.reader.ui.components.ShufangRow
 import app.shufang.reader.ui.components.appSheetMaxHeight
 import app.shufang.reader.ui.components.appSheetPadding
 import app.shufang.reader.ui.home.HomeViewModel
@@ -109,7 +109,7 @@ internal fun WebdavSyncStatusSheet(
             SyncStatusHero(status, config?.lastSyncTime ?: 0L, enabled)
 
             if (config != null && !enabled) {
-                LumiInlineBanner(
+                ShufangInlineBanner(
                     message = stringResource(R.string.webdav_status_disabled_body),
                     destructive = false,
                     actionLabel = stringResource(R.string.webdav_status_configure),
@@ -142,7 +142,7 @@ internal fun WebdavSyncStatusSheet(
                             )
                         }
                     }
-                    is WebdavOverviewState.Failed -> LumiInlineBanner(
+                    is WebdavOverviewState.Failed -> ShufangInlineBanner(
                         message = stringResource(R.string.webdav_status_overview_failed, state.message),
                         actionLabel = stringResource(R.string.webdav_status_retry),
                         onAction = viewModel::loadWebdavOverview
@@ -169,7 +169,7 @@ internal fun WebdavSyncStatusSheet(
             GroupedCard(horizontalPadding = 0.dp) {
                 val remoteOnly = (overview as? WebdavOverviewState.Loaded)?.overview?.remoteOnlyBookIds.orEmpty()
                 if (enabled && (remoteOnly.isNotEmpty() || downloadingAll)) {
-                    LumiActionRow(
+                    ShufangActionRow(
                         title = if (downloadingAll) {
                             stringResource(R.string.webdav_status_downloading_all)
                         } else {
@@ -183,7 +183,7 @@ internal fun WebdavSyncStatusSheet(
                     GroupedRowDivider()
                 }
                 if (enabled && supersededCopies.isNotEmpty()) {
-                    LumiActionRow(
+                    ShufangActionRow(
                         title = stringResource(R.string.webdav_status_clean_duplicates, supersededCopies.size),
                         icon = AppIcons.Trash,
                         enabled = status !is WebdavSyncStatus.Running && !library.isBookDeleteInProgress,
@@ -191,13 +191,13 @@ internal fun WebdavSyncStatusSheet(
                     )
                     GroupedRowDivider()
                 }
-                LumiActionRow(
+                ShufangActionRow(
                     title = stringResource(R.string.webdav_status_view_logs),
                     icon = AppIcons.FileText,
                     onClick = onOpenLogs
                 )
                 GroupedRowDivider()
-                LumiActionRow(
+                ShufangActionRow(
                     title = stringResource(R.string.title_webdav),
                     icon = AppIcons.Cloud,
                     onClick = onOpenSettings
@@ -331,28 +331,28 @@ private fun SyncStatusHero(status: WebdavSyncStatus, lastSyncTime: Long, enabled
 private fun BookPlacementCard(overview: WebdavLibraryOverview) {
     var showMissingHelp by remember { mutableStateOf(false) }
     GroupedCard(horizontalPadding = 0.dp) {
-        LumiRow(
+        ShufangRow(
             title = stringResource(R.string.webdav_status_both),
             icon = AppIcons.CheckCircle,
             iconTint = Color(0xFF34C759),
             value = stringResource(R.string.webdav_status_book_count, overview.both)
         )
         GroupedRowDivider(startInset = 60.dp)
-        LumiRow(
+        ShufangRow(
             title = stringResource(R.string.webdav_status_local_only),
             icon = AppIcons.DeviceMobile,
             iconTint = Color(0xFFFF9F0A),
             value = stringResource(R.string.webdav_status_book_count, overview.localOnly)
         )
         GroupedRowDivider(startInset = 60.dp)
-        LumiRow(
+        ShufangRow(
             title = stringResource(R.string.webdav_status_remote_only),
             icon = AppIcons.Cloud,
             iconTint = Color(0xFF0A84FF),
             value = stringResource(R.string.webdav_status_book_count, overview.remoteOnly)
         )
         GroupedRowDivider(startInset = 60.dp)
-        LumiRow(
+        ShufangRow(
             title = stringResource(R.string.webdav_status_missing),
             icon = AppIcons.Warning,
             iconTint = Color(0xFFFF453A),
@@ -366,7 +366,7 @@ private fun BookPlacementCard(overview: WebdavLibraryOverview) {
                 modifier = Modifier.size(18.dp).clip(CircleShape)
             )
         }
-        LumiReveal(showMissingHelp) {
+        ShufangReveal(showMissingHelp) {
             Text(
                 stringResource(R.string.webdav_status_missing_help),
                 color = AppColors.TextSecondary,

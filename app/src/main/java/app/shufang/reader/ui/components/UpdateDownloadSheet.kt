@@ -103,26 +103,3 @@ internal fun UpdateDownloadSheet(
     }
 }
 
-@Composable
-private fun BackupDownloadButton(
-    title: String,
-    modifier: Modifier = Modifier,
-    detail: String? = null,
-    onClick: () -> Unit
-) {
-    LiquidGlassButton(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 64.dp),
-        shape = AppRoundedCornerShape(16.dp),
-        tintedColor = AppColors.BgGray,
-        contentColor = AppColors.TextPrimary,
-        compact = true
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(title, fontSize = AppType.BodySmall, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
-            detail?.let {
-                Text(it, color = AppColors.TextSecondary, fontSize = AppType.Caption, textAlign = TextAlign.Center)
-            }
-        }
-    }
-}

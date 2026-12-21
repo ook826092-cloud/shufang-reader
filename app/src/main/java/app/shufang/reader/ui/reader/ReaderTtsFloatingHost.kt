@@ -40,7 +40,7 @@ import app.shufang.reader.tts.ReaderTtsPosition
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.ui.animation.AppEasing
-import app.shufang.reader.ui.animation.LumiMotion
+import app.shufang.reader.ui.animation.ShufangMotion
 import app.shufang.reader.ui.animation.VisualMotion
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
@@ -137,8 +137,8 @@ internal fun ReaderTtsFloatingHost(
     catalogBoundsInWindow: Rect? = null,
     revealKey: Int = 0,
     horizontalInset: Dp = 24.dp,
-    menuEnterMillis: Int = LumiMotion.MenuEnterMillis,
-    menuExitMillis: Int = LumiMotion.MenuExitMillis,
+    menuEnterMillis: Int = ShufangMotion.MenuEnterMillis,
+    menuExitMillis: Int = ShufangMotion.MenuExitMillis,
     modifier: Modifier = Modifier,
     content: @Composable (ReaderTtsPlacement) -> Unit
 ) {

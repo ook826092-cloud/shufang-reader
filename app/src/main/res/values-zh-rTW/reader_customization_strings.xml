@@ -42,13 +42,11 @@
     <string name="reader_control_more">更多</string>
     <string name="reader_control_menu">打開功能介面</string>
     <string name="reader_control_none">無操作</string>
-    <string name="reader_control_slider_system">系統</string>
     <string name="reader_customization_title">自訂</string>
     <string name="reader_customization_summary">頂欄、底欄與操作區</string>
     <string name="reader_custom_top_title">頂欄自訂</string>
     <string name="reader_custom_bottom_title">底欄自訂</string>
     <string name="reader_custom_taps_title">操作區自訂</string>
-    <string name="reader_custom_hint">單擊任一模組進行設定</string>
     <string name="reader_custom_edit_hint">單擊替換，長按拖動排序，拖動角標調整大小</string>
     <string name="reader_custom_kind_text">文字</string>
     <string name="reader_custom_kind_raster">PDF·漫畫</string>
@@ -63,15 +61,11 @@
     <string name="reader_custom_group_display">顯示</string>
     <string name="reader_custom_group_txt">TXT</string>
     <string name="reader_custom_group_raster">PDF·漫畫</string>
-    <string name="reader_custom_remove">移除</string>
-    <string name="reader_custom_resize">調整大小</string>
     <string name="reader_custom_close">收起</string>
     <string name="reader_custom_taps_hint">中間格固定為打開功能介面</string>
     <string name="reader_custom_preview_title">随身书房</string>
     <string name="reader_custom_preview_chapter">歡迎使用 随身书房</string>
     <string name="reader_custom_group_recommended">推薦</string>
-    <string name="reader_custom_idle_hint">點「編輯」後可增刪、拖動排序和調整大小</string>
-    <string name="reader_custom_exit">退出</string>
     <string name="reader_control_back">返回</string>
     <string name="reader_control_title">書名</string>
 </resources>

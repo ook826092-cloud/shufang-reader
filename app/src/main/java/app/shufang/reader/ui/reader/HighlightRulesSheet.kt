@@ -426,25 +426,6 @@ private fun HighlightScanStatus(
 }
 
 @Composable
-private fun RuleCommandButton(
-    icon: ImageVector,
-    label: String,
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit
-) {
-    LiquidGlassButton(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 44.dp),
-        tintedColor = AppColors.BgGray,
-        contentColor = AppColors.TextPrimary
-    ) {
-        ControlIcon(icon, contentDescription = null, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(7.dp))
-        Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
 private fun HighlightRuleRow(
     rule: HighlightRule,
     canMoveUp: Boolean,

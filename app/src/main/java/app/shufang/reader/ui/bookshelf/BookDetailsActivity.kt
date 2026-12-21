@@ -180,7 +180,7 @@ class BookDetailsActivity : ComponentActivity() {
                 darkTheme = isDark,
                 dynamicColor = resolvedTheme == "material3",
                 appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
-                lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY,
+                shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.LIBRARY,
                 appAccentColor = accent,
                 liquidGlassTransparency = transparency,

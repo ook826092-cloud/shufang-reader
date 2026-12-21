@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import app.shufang.reader.ui.theme.AppSurfaceBackground
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.LocalAppSurfaceBackground
-import app.shufang.reader.ui.theme.LocalLumiBackgroundPresent
+import app.shufang.reader.ui.theme.LocalShufangBackgroundPresent
 import app.shufang.reader.ui.theme.MotionPreference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -76,7 +76,7 @@ class CollapsingSettingsListTest {
         compose.setContent {
             view = LocalView.current
             EBookReaderTheme(appTheme = "lumi", reduceTransparencyEnabled = true, motionPreference = MotionPreference.REDUCED) {
-                CompositionLocalProvider(LocalAppSurfaceBackground provides pageBackground, LocalLumiBackgroundPresent provides true) {
+                CompositionLocalProvider(LocalAppSurfaceBackground provides pageBackground, LocalShufangBackgroundPresent provides true) {
                     Box(Modifier.fillMaxSize()) {
                         pageBackground.Layer(Modifier.matchParentSize())
                         CollapsingSettingsScaffold("Appearance", onBack = {},

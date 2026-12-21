@@ -70,7 +70,7 @@ import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.components.LiquidGlassIconButton
 import app.shufang.reader.ui.components.SwipeRevealItem
 import app.shufang.reader.ui.components.RequestLocalNetworkPermission
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
@@ -218,7 +218,7 @@ private fun RemoteSourceRow(
     val shape = AppRoundedCornerShape(AppRadius.lg)
     SwipeRevealItem(onEdit = onEdit, onDelete = onDelete, onClick = onOpen) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).lumiCardSurface(shape = shape)
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).shufangCardSurface(shape = shape)
                 .padding(start = AppSpace.md, top = AppSpace.sm, bottom = AppSpace.sm, end = AppSpace.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -246,7 +246,7 @@ private fun RemoteSourcesEmptyCard(type: RemoteSourceType) {
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .lumiCardSurface(shape = shape)
+            .shufangCardSurface(shape = shape)
             .padding(horizontal = AppSpace.md, vertical = AppSpace.lg),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppSpace.sm)
@@ -404,7 +404,7 @@ internal fun RemoteSourceFormScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(cardShape)
-                        .lumiCardSurface(shape = cardShape)
+                        .shufangCardSurface(shape = cardShape)
                         .padding(AppSpace.md),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {

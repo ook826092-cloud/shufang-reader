@@ -14,18 +14,18 @@ internal fun epubImageAdjustmentScript(value: ReaderImageAdjustments): String {
         (function() {
           if (!document.documentElement) return;
           var ns = 'http://www.w3.org/2000/svg';
-          var root = document.getElementById('lumi-image-adjustments');
+          var root = document.getElementById('shufang-image-adjustments');
           if (!root) {
             root = document.createElementNS(ns, 'svg');
-            root.id = 'lumi-image-adjustments';
+            root.id = 'shufang-image-adjustments';
             root.setAttribute('width', '0'); root.setAttribute('height', '0');
             root.style.cssText = 'position:absolute;pointer-events:none;overflow:hidden';
             document.documentElement.appendChild(root);
           }
-          root.innerHTML = '<defs><filter id="lumi-image-filter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" kernelMatrix="$matrix" divisor="1" edgeMode="duplicate" preserveAlpha="true"/><feColorMatrix type="matrix" values="$color"/></filter></defs>';
-          var style = document.getElementById('lumi-image-adjustment-style');
-          if (!style) { style = document.createElement('style'); style.id = 'lumi-image-adjustment-style'; document.documentElement.appendChild(style); }
-          style.textContent = ${org.json.JSONObject.quote(if (settings.isNeutral) "" else "img, svg image { filter: url(#lumi-image-filter) !important; }")};
+          root.innerHTML = '<defs><filter id="shufang-image-filter" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feConvolveMatrix order="3" kernelMatrix="$matrix" divisor="1" edgeMode="duplicate" preserveAlpha="true"/><feColorMatrix type="matrix" values="$color"/></filter></defs>';
+          var style = document.getElementById('shufang-image-adjustment-style');
+          if (!style) { style = document.createElement('style'); style.id = 'shufang-image-adjustment-style'; document.documentElement.appendChild(style); }
+          style.textContent = ${org.json.JSONObject.quote(if (settings.isNeutral) "" else "img, svg image { filter: url(#shufang-image-filter) !important; }")};
         })();
     """.trimIndent()
 }

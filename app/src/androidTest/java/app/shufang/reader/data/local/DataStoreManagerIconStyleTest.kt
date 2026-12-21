@@ -31,7 +31,7 @@ class DataStoreManagerIconStyleTest {
     }
 
     @Test
-    fun iconStyleDefaultsToLumi2AndPersistsClassic() = runBlocking {
+    fun iconStyleDefaultsToShufang2AndPersistsClassic() = runBlocking {
         assertEquals("lumi2", manager.appIconStyle.first())
 
         manager.saveAppIconStyle("classic")

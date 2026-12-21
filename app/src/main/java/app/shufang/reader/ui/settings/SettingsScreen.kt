@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.heightIn
 import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.icons.AppIcons
 
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import android.content.Intent
 import android.net.Uri
 import android.widget.Toast

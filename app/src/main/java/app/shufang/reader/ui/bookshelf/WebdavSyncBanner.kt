@@ -48,7 +48,7 @@ import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
-import app.shufang.reader.ui.theme.LocalLumiBackgroundBackdrop
+import app.shufang.reader.ui.theme.LocalShufangBackgroundBackdrop
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import kotlinx.coroutines.delay
 
@@ -144,7 +144,7 @@ private fun WebdavSyncCapsule(
     LiquidGlassSurface(
         shape = CircleShape,
         controlEdge = true,
-        backdrop = LocalLiquidGlassBackdrop.current ?: LocalLumiBackgroundBackdrop.current,
+        backdrop = LocalLiquidGlassBackdrop.current ?: LocalShufangBackgroundBackdrop.current,
         fallbackColor = AppColors.CardBg,
         contentScrimColor = AppColors.CardBg.copy(alpha = if (LocalIsDarkTheme.current) 0.62f else 0.74f),
         onClick = onClick,

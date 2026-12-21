@@ -72,10 +72,10 @@ import app.shufang.reader.ui.animation.VisualMotion.tween
 import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
 import app.shufang.reader.ui.components.LocalCollapsingPageBottomInset
-import app.shufang.reader.ui.components.LumiCheckbox
+import app.shufang.reader.ui.components.ShufangCheckbox
 import app.shufang.reader.ui.home.BookPickerHeader
 import app.shufang.reader.ui.home.BookPickerSelectionBar
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.directionalIcon
 import app.shufang.reader.ui.theme.AppColors
@@ -415,7 +415,7 @@ private fun RemoteFolderRow(folder: RemoteFolder, enabled: Boolean, onClick: () 
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .lumiCardSurface(shape = shape)
+            .shufangCardSurface(shape = shape)
             .combinedClickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(AppSpace.sm),
         verticalAlignment = Alignment.CenterVertically
@@ -498,7 +498,7 @@ private fun RemoteBookRow(
             .fillMaxWidth()
             .border(1.5.dp, AppColors.Accent.copy(alpha = if (selected) 1f else 0f), shape)
             .clip(shape)
-            .lumiCardSurface(shape = shape)
+            .shufangCardSurface(shape = shape)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = {
@@ -662,7 +662,7 @@ private fun RemoteImportedBadge() {
 
 @Composable
 private fun RemoteSelectionIndicator(isSelected: Boolean) {
-    LumiCheckbox(checked = isSelected, onCheckedChange = null, size = 20.dp)
+    ShufangCheckbox(checked = isSelected, onCheckedChange = null, size = 20.dp)
 }
 
 @Composable

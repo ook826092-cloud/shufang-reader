@@ -1,20 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="label_predictive_back">预见性返回</string>
-    <string name="label_entrance_animations">动效 Pro (Beta)</string>
-    <string name="entrance_animations_description">为部分页面添加元素\n动效，这可能会影响性能</string>
     <string name="label_app_theme">主题</string>
     <string name="label_global_font">全局字体</string>
     <string name="label_card_outlines">显示轮廓</string>
     <string name="global_font_default">默认字体</string>
     <string name="global_font_system">系统字体</string>
-    <string name="app_theme_lumi">扁平</string>
+    <string name="app_theme_flat">扁平</string>
     <string name="app_theme_material3">Material 3</string>
     <string name="label_app_accent_color">主题色</string>
     <string name="app_accent_color_dialog_title">设置主题色</string>
     <string name="app_accent_color_hex">颜色值 (#RRGGBB)</string>
     <string name="app_accent_color_invalid">请输入有效的六位十六进制颜色值</string>
-    <string name="app_accent_color_reset">恢复 随身书房 粉</string>
+    <string name="app_accent_color_reset">恢复默认主题色</string>
     <string name="liquid_glass_style">玻璃风格</string>
     <string name="liquid_glass_hdr_highlight">HDR 按压高光</string>
     <string name="app_name">随身书房</string>
@@ -22,39 +20,16 @@
     <!-- 首页 -->
     <string name="home_title">首页</string>
     <string name="import_book">导入书籍</string>
-    <string name="today_reading_time">今日阅读时长</string>
-    <string name="no_books">暂无书籍</string>
-    <string name="import_books_hint">点击导入按钮添加您的电子书</string>
 
     <!-- 统计页 -->
     <string name="statistics_title">统计</string>
-    <string name="stats_finished_books">已读完%1$d本书籍</string>
-    <string name="today_reading">今日阅读</string>
-    <string name="monthly_reading">本月阅读</string>
-    <string name="daily_goal">日目标</string>
-    <string name="goal_progress">目标进度</string>
-    <string name="set_goal">设置目标</string>
-    <string name="reading_minutes">%d 分钟</string>
-    <string name="reading_hours">%1$d 小时 %2$d 分钟</string>
 
     <!-- 阅读器 -->
-    <string name="reader_title">阅读器</string>
-    <string name="chapter_list">目录</string>
-    <string name="font_settings">字体设置</string>
-    <string name="theme_settings">主题设置</string>
     <string name="brightness">亮度</string>
     <string name="reader_dark_mask">遮罩</string>
-    <string name="add_bookmark">添加书签</string>
-    <string name="bookmarks">书签</string>
-    <string name="notes">笔记</string>
     <string name="search">搜索</string>
     <string name="library_search_placeholder">搜索你的书库</string>
     <string name="library_search_results">搜索结果</string>
-    <string name="reading_progress">阅读进度</string>
-    <string name="font_size">字体大小</string>
-    <string name="line_height">行距</string>
-    <string name="letter_spacing">字间距</string>
-    <string name="font_type">字体类型</string>
 
     <!-- 通用 -->
     <string name="confirm">确定</string>
@@ -67,7 +42,6 @@
     <string name="settings">设置</string>
     <string name="loading">加载中...</string>
     <string name="error">错误</string>
-    <string name="success">成功</string>
     <string name="retry">重试</string>
     <string name="close">关闭</string>
     <string name="back">返回</string>
@@ -76,14 +50,11 @@
     <string name="later">稍后</string>
 
     <!-- 格式 -->
-    <string name="format_epub">EPUB</string>
     <string name="format_pdf">PDF</string>
     <string name="format_txt">TXT</string>
     <string name="format_cbz">CBZ</string>
     <string name="cbz_open_failed">无法打开该漫画文件</string>
     <string name="cbz_archive_empty">漫画包中没有可显示的图片</string>
-    <string name="cbz_page_load_failed">第 %1$d 页加载失败</string>
-    <string name="cbz_reading_direction">阅读方向</string>
     <string name="cbz_direction_ltr">从左到右</string>
     <string name="cbz_direction_rtl">从右到左</string>
     <string name="cbz_two_page_spread">双页对开</string>
@@ -99,7 +70,6 @@
     <string name="time_seconds">%d 秒</string>
     <string name="time_minutes">%d 分钟</string>
     <string name="time_hours">%d 小时</string>
-    <string name="time_days">%d 天</string>
 
     <!-- 设置主页 -->
     <string name="settings_title">设置</string>
@@ -110,7 +80,6 @@
     <string name="category_backup">备份与恢复</string>
     <string name="category_about">关于应用</string>
     <string name="category_sponsor">致谢与贡献者</string>
-    <string name="settings_sponsor_note">随身书房 是一款开源、本地优先的阅读器。</string>
     <string name="category_feedback">问题反馈</string>
     <string name="edit_nickname">修改昵称</string>
     <string name="nickname_label">昵称</string>
@@ -124,8 +93,6 @@
     <string name="title_backup">备份与恢复</string>
     <string name="title_changelog">更新日志</string>
     <string name="title_about">关于应用</string>
-    <string name="official_qq_group">反馈与支持</string>
-    <string name="github_discussions">GitHub Discussions</string>
     <string name="github_repository">GitHub 仓库</string>
 
     <!-- 阅读设置 -->
@@ -138,7 +105,6 @@
     <string name="text_alignment_center">居中对齐</string>
     <string name="text_alignment_right">右对齐</string>
     <string name="text_alignment_justify">两端对齐</string>
-    <string name="label_font_type">字体类型</string>
     <string name="label_margin_horiz">左右边距</string>
     <string name="label_margin_vert">上下边距</string>
     <string name="label_margin_left">左边距</string>
@@ -168,7 +134,6 @@
     <string name="goal_minutes">%d 分钟</string>
 
     <!-- 存储管理 -->
-    <string name="label_total_size">总占用空间</string>
     <string name="storage_total_footprint">随身书房 共占用 %1$s</string>
     <string name="storage_app">应用本体</string>
     <string name="storage_cache">缓存文件</string>
@@ -176,7 +141,6 @@
     <string name="storage_books">电子书文件</string>
     <string name="storage_covers">封面图片</string>
     <string name="calculating">计算中...</string>
-    <string name="storage_books_count">电子书文件 (%d本)</string>
     <string name="clear_cache">清除缓存</string>
     <string name="clear_all_data">清除所有数据</string>
     <string name="clear_all_confirm">确定要清除所有数据吗？此操作不可恢复</string>
@@ -187,10 +151,7 @@
     <string name="external_tts_cache_limit_desc">缓存超过此上限时，会自动清理较早的音频。</string>
     <string name="clear_external_tts_cache">清除第三方 TTS 服务音频缓存</string>
     <string name="clear_external_tts_cache_confirm">清除第三方 TTS 服务音频缓存吗？不会影响其他缓存。</string>
-    <string name="storage_group_overview">存储空间</string>
     <string name="storage_group_cleanup">清理</string>
-    <string name="storage_show_all_books">显示全部 %1$d 本</string>
-    <string name="storage_hide_books">收起</string>
     <string name="storage_cleanup_amount">清理缓存 %1$s</string>
     <string name="storage_books_total_summary">%1$d 本 · %2$s</string>
     <string name="storage_books_empty">暂无电子书文件</string>
@@ -214,8 +175,6 @@
     <string name="restore_replace_title">恢复并替换本机数据？</string>
     <string name="restore_replace_message">恢复会完整替换当前书库、阅读数据、可迁移设置和自定义资源。密码、令牌、WebDAV 凭据、目录授权及设备标识会保留。</string>
     <string name="restore_confirm_action">选择备份</string>
-    <string name="select_backup_file">选择备份文件</string>
-    <string name="select_restore_file">选择恢复文件</string>
 
     <!-- 检查更新 -->
     <string name="check_update">检查更新</string>
@@ -242,7 +201,6 @@
     <string name="feedback_desc">欢迎提交 Bug 报告或功能建议，帮助我们做得更好</string>
     <string name="feedback_thanks">感谢您支持随身书房！</string>
     <string name="feedback_github_issues">GitHub Issues</string>
-    <string name="feedback_github_issues_desc">提交问题与建议</string>
     <string name="diagnostic_title">生成诊断包</string>
     <string name="diagnostic_capture_title">抓取日志</string>
     <string name="diagnostic_entry_desc">记录并导出问题相关日志</string>
@@ -288,34 +246,23 @@
     <string name="diagnostic_step_two_desc">复现完成后回来生成诊断包；无法复现时可直接导出最近日志。</string>
 
     <!-- 首页 -->
-    <string name="section_previously_read">之前读过</string>
     <string name="section_recently_read">最近读过</string>
     <string name="import_books">导入</string>
     <string name="home_page">主页</string>
     <string name="avatar">头像</string>
     <string name="home_manage_hint">在此处管理您的本地 PDF 和 EPUB 图书</string>
     <string name="home_pull_to_resume_recent_book">松手以继续阅读最近书籍</string>
-    <string name="book_progress">图书 · %d%%</string>
     <string name="book_read_finished">已读完</string>
     <string name="remove_favorite">取消收藏</string>
     <string name="add_favorite">收藏</string>
     <string name="delete_book">删除</string>
-    <string name="delete_book_title">删除图书</string>
     <string name="delete_selected_books_title">删除所选图书</string>
     <string name="delete_selected_books_confirm">确定要删除所选的 %1$d 本图书吗？此操作不可撤销。</string>
-    <string name="delete_book_confirm">确定要从书库中删除《%s》吗？\n此操作不可撤销。</string>
     <string name="goal_label">（目标 %d 分钟）</string>
     <string name="continue_reading">继续阅读</string>
 
     <!-- 阅读目标 -->
-    <string name="today_reading_label">今日阅读</string>
-    <string name="minutes_label">分钟</string>
-    <string name="goal_minutes_label">目标 %d 分钟</string>
-    <string name="remaining_minutes">还剩 %d 分钟达标</string>
-    <string name="goal_reached">🎉 已达标！</string>
-    <string name="currently_reading">正在阅读</string>
     <string name="streak_days">%d 天</string>
-    <string name="edit_daily_goal">修改每日目标</string>
     <string name="set_daily_goal">设置每日阅读目标</string>
 
     <!-- 书架 -->
@@ -323,14 +270,11 @@
     <string name="bookshelf_library_summary">共%1$d本，已读完%2$d本</string>
     <string name="bookshelf_book_counts_summary">%1$d 本  已读%2$d本</string>
     <string name="filter_all">全部</string>
-    <string name="filter_downloaded">EPUB · MOBI · AZW · AZW3</string>
-    <string name="filter_pdf">PDF</string>
     <string name="filter_favorites">收藏</string>
     <string name="bookshelf_categories_title">分类与标签</string>
     <string name="bookshelf_builtin_categories">分类</string>
     <string name="bookshelf_user_tags">我的标签</string>
     <string name="bookshelf_category_book_count">%1$d 本</string>
-    <string name="batch_add_tags">添加标签</string>
     <string name="selected_books_count">已选择 %1$d 本书</string>
     <string name="edit_book_info">修改书本信息</string>
     <string name="book_title_label">书名</string>
@@ -345,12 +289,10 @@
     <string name="cover_source_pick_image_desc">从本地相册选择图片</string>
     <string name="cover_source_web_search">网络搜索</string>
     <string name="cover_source_web_search_desc">通过多个搜索引擎查找本书封面</string>
-    <string name="cover_search_hint">搜索或输入网址</string>
     <string name="cover_search_engine_bing">Bing</string>
     <string name="cover_search_engine_baidu">百度</string>
     <string name="cover_search_engine_google">Google</string>
     <string name="cover_pick_region">选取封面</string>
-    <string name="cover_updated">封面已更新</string>
     <string name="cover_capture_failed">无法捕获封面区域</string>
     <string name="cover_save_failed">封面保存失败</string>
     <string name="cover_search_query_suffix">封面</string>
@@ -359,8 +301,6 @@
     <string name="book_details">书本详情</string>
     <string name="move_to_folder">移入文件夹</string>
     <string name="book_detail_read">阅读</string>
-    <string name="book_detail_continue">继续阅读</string>
-    <string name="book_detail_start">开始阅读</string>
     <string name="book_detail_progress">进度</string>
     <string name="book_detail_reading_time">总时长</string>
     <string name="book_detail_notes">笔记与高亮</string>
@@ -390,51 +330,17 @@
     <string name="no_content">暂无内容</string>
     <string name="no_bookmarks">暂无书签</string>
     <string name="export_bookmarks">导出书签</string>
-    <string name="export_bookmarks_preparing">正在准备…</string>
     <string name="export_bookmarks_success">导出成功</string>
     <string name="export_bookmarks_failed">导出失败，请重试</string>
-    <string name="tap_to_add_bookmark">阅读时点击书签图标添加</string>
     <string name="chapter_number">第 %d 章</string>
-    <string name="page_number">第 %d 页</string>
 
     <!-- 统计 -->
     <string name="stats_title">统计</string>
     <string name="tab_week">周</string>
     <string name="tab_month">月</string>
     <string name="tab_year">年</string>
-    <string name="days_reading">%d天阅读</string>
-    <string name="monday_short">一</string>
-    <string name="tuesday_short">二</string>
-    <string name="wednesday_short">三</string>
-    <string name="thursday_short">四</string>
-    <string name="friday_short">五</string>
-    <string name="saturday_short">六</string>
-    <string name="sunday_short">日</string>
-    <string name="month_january">一月</string>
-    <string name="month_february">二月</string>
-    <string name="month_march">三月</string>
-    <string name="month_april">四月</string>
-    <string name="month_may">五月</string>
-    <string name="month_june">六月</string>
-    <string name="month_july">七月</string>
-    <string name="month_august">八月</string>
-    <string name="month_september">九月</string>
-    <string name="month_october">十月</string>
-    <string name="month_november">十一月</string>
-    <string name="month_december">十二月</string>
-    <string name="month_format">%1$d月%2$d日 – %3$d月%4$d日</string>
-    <string name="year_format">%d年</string>
-    <string name="reading_time_hours">%1$d小时%2$d分 · %3$d天</string>
-    <string name="reading_time_hours_short">%1$d小时 · %2$d天</string>
-    <string name="heat_low">少</string>
-    <string name="heat_high">多</string>
     <string name="most_read_books">最常阅读的书籍</string>
     <string name="no_reading_records">暂无阅读记录</string>
-    <string name="today_goal">今日目标</string>
-    <string name="goal_progress_format">%1$d/%2$d分钟</string>
-    <string name="monthly_reading_label">本月阅读</string>
-    <string name="monthly_hours_format">%d小时</string>
-    <string name="month_label_format">%d月</string>
 
     <!-- 阅读器 -->
     <string name="reader_back">返回</string>
@@ -445,7 +351,6 @@
     <string name="reader_search_failed">搜索失败</string>
     <string name="epub_search_location_failed">无法定位该搜索结果</string>
     <string name="epub_link_target_missing">未找到链接目标内容</string>
-    <string name="epub_book_layout_search_unsupported">原排版模式下暂不支持</string>
     <string name="reader_theme">主题</string>
     <string name="reader_edit">编辑</string>
     <string name="txt_editor_discard_title">放弃修改？</string>
@@ -461,16 +366,8 @@
     <string name="reader_close">关闭</string>
     <string name="reader_chapter_fallback">第%d章</string>
     <string name="reader_battery_level">电量 %d%%</string>
-    <string name="show_reader_chapter_progress">显示章节进度</string>
-    <string name="show_reader_chapter_progress_hint">当前章节名和全书百分比</string>
-    <string name="show_reader_page_number">显示页码</string>
-    <string name="show_reader_page_number_hint">当前章节页码</string>
-    <string name="show_reader_battery">显示电量</string>
-    <string name="show_reader_battery_hint">电量图标和百分比</string>
-    <string name="volume_key_actions_title">音量键功能</string>
     <string name="volume_action_toggle_tts_session">开始/关闭听书</string>
     <string name="volume_action_toggle_tts_play_pause">播放/暂停</string>
-    <string name="volume_key_actions_hint">分别设置音量上键和下键，也可以选择相同功能</string>
     <string name="volume_key_up">音量上键</string>
     <string name="volume_key_down">音量下键</string>
     <string name="volume_action_system">系统音量</string>
@@ -529,9 +426,6 @@
     <string name="no_highlights">暂无高亮</string>
     <string name="no_underlines">暂无划线</string>
     <string name="no_notes">暂无笔记</string>
-    <string name="highlights_count">高亮 (%d)</string>
-    <string name="notes_count">笔记 (%d)</string>
-    <string name="bookmarks_count">书签 (%d)</string>
 
     <!-- 主题设置 -->
     <string name="theme_settings_title">主题与设置</string>
@@ -551,7 +445,6 @@
     <string name="theme_bundle_copy_name_number">%1$s 副本 %2$d</string>
     <string name="reader_theme_mode_light">浅色</string>
     <string name="reader_theme_mode_dark">深色</string>
-    <string name="reader_theme_mode_settings">%1$s模式设置</string>
     <string name="reader_theme_suite_apply_to_book">只应用到本书</string>
     <string name="reader_increase_button_contrast">增加按钮对比度</string>
     <string name="page_turn_module_label">翻页</string>
@@ -589,8 +482,6 @@
     <string name="advanced_settings">高级设置</string>
     <string name="reader_settings_appearance">阅读外观</string>
     <string name="reader_settings_appearance_summary">背景、文字颜色和亮度</string>
-    <string name="reader_settings_accessibility">辅助功能</string>
-    <string name="reader_settings_accessibility_summary">仿生阅读与辅助阅读选项</string>
     <string name="reader_settings_page_image">页面与图片</string>
     <string name="reader_settings_page_image_summary">漫画模式、页面裁切和图片调整</string>
     <string name="reader_settings_text_layout">文字排版</string>
@@ -615,19 +506,16 @@
     <string name="reader_image_contrast">图片对比度</string>
     <string name="reader_image_sharpen">图片锐化</string>
     <string name="reader_image_adjustment_unavailable">仅图片内容可用</string>
-    <string name="reader_image_adjustment_not_configured">图片调整入口已预留，具体滤镜将在后续版本启用。</string>
     <string name="label_text_color">文字颜色</string>
     <string name="text_color_auto">自动</string>
     <string name="text_color_custom">自定义文字颜色</string>
     <string name="apply_text_color">应用文字颜色</string>
     <string name="reset_reader_settings">还原设置</string>
-    <string name="preview">预览</string>
     <string name="preview_text">落霞与孤鹜齐飞，秋水共长天一色。渔舟唱晚，响穷彭蠡之滨；雁阵惊寒，声断衡阳之浦。</string>
     <string name="font_label">字体</string>
     <string name="font_system">系统</string>
     <string name="font_fangsong">仿宋</string>
     <string name="font_kaiti">楷体</string>
-    <string name="font_custom">自定义</string>
     <string name="font_import">导入</string>
     <string name="font_import_name_title">自定义字体名称</string>
     <string name="font_import_name_hint">输入名称（最多 12 个字）</string>
@@ -637,7 +525,6 @@
     <!-- 欢迎页 -->
     <string name="welcome_title">欢迎使用</string>
     <string name="welcome_update_title">你已更新到新版本</string>
-    <string name="welcome_desc">随身书房 是一款开源、本地优先的图书阅读器。阅读数据默认保存在您的设备中；WebDAV 同步、第三方 TTS 等网络功能均需您主动配置或启用，可能会向对应服务发送书籍、阅读数据或朗读文本。随身书房 不使用分析或广告追踪 SDK。点击"继续"按钮，即表示您已阅读并同意</string>
     <string name="welcome_privacy">《隐私政策》</string>
     <string name="welcome_and">和</string>
     <string name="welcome_terms">《用户协议》</string>
@@ -656,16 +543,13 @@
     <string name="pdf_zoom_unlock">取消锁定缩放比例</string>
     <string name="pdf_toc">目录</string>
     <string name="pdf_toc_thumbnails">缩略图</string>
-    <string name="pdf_close">关闭</string>
     <string name="pdf_page_desc">第%d页</string>
     <string name="pdf_switch_to_horizontal">切换为左右翻页</string>
     <string name="pdf_switch_to_vertical">切换为上下连续滚动</string>
     <string name="pdf_switch_to_vertical_paging">切换为上下分页</string>
     <string name="pdf_convert_action">将 PDF 解析为电子书</string>
     <string name="pdf_convert_running">正在解析 %d%%</string>
-    <string name="pdf_convert_sheet_title">解析为电子书</string>
     <string name="pdf_convert_sheet_body">仅支持带文字层的 PDF。图片、表格、公式和复杂多栏排版可能无法保留，扫描版 PDF 无法解析。转换将在设备本地后台进行，原 PDF 不受影响。</string>
-    <string name="pdf_convert_start">开始解析</string>
     <string name="pdf_convert_existing_title">已有解析后版本</string>
     <string name="pdf_convert_existing_body">你可以打开已有版本，或重新解析并替换。重新解析会重置解析版的阅读进度，并清除其中的书签与笔记。</string>
     <string name="pdf_convert_open_existing">打开已有版本</string>
@@ -680,7 +564,6 @@
     <string name="pdf_convert_error_file_missing">原 PDF 文件不存在或已无法访问。</string>
     <string name="pdf_convert_error_storage">读取 PDF 或写入转换文件时失败，请检查存储空间后重试。</string>
     <string name="pdf_convert_error_unknown">解析时发生未知错误，请稍后重试。</string>
-    <string name="pdf_convert_success">已提取 %1$d / %2$d 页文字</string>
     <string name="pdf_convert_progress_title">正在解析 PDF</string>
     <string name="pdf_convert_progress_pages">第 %1$d / %2$d 页</string>
     <string name="pdf_convert_complete_title">解析完成</string>
@@ -698,16 +581,11 @@
 
     <!-- 其他 -->
     <string name="loading_text">加载中</string>
-    <string name="loading_dots">加载中...</string>
-    <string name="reader_first_open_hint">首次打开书籍时可能需要稍等，完成初始化后，再次打开会明显更快。</string>
     <string name="confirm_action">确认</string>
     <string name="book_author_unknown">未知作者</string>
     <string name="importing">正在导入…</string>
-    <string name="import_complete">导入完成</string>
     <string name="import_failed">导入失败：%s</string>
     <string name="book_not_found">书籍未找到</string>
-    <string name="animation_slide">滑动覆盖</string>
-    <string name="animation_simple">简洁滑动</string>
     <string name="day_monday">一</string>
     <string name="day_tuesday">二</string>
     <string name="day_wednesday">三</string>
@@ -716,10 +594,9 @@
     <string name="day_saturday">六</string>
     <string name="day_sunday">日</string>
     <string name="label_splash_screen">开屏页</string>
-    <string name="splash_screen_description">启动时显示品牌开屏画面</string>
     <string name="splash_setting_next_launch">将在下次启动时生效</string>
     <string name="icon_style_title">图标风格</string>
-    <string name="icon_style_lumi2">随身书房 2</string>
+    <string name="icon_style_shufang2">随身书房 2</string>
     <string name="icon_style_classic">经典</string>
     <string name="icon_style_appearance_auto">自动</string>
     <string name="icon_style_appearance_auto_hint">自动模式使用 Android 系统深浅色资源。桌面图标能否自动刷新取决于系统和桌面的支持。</string>
@@ -733,7 +610,6 @@
     <string name="category_external_tts">第三方 TTS 服务</string>
     <string name="title_external_tts">第三方 TTS 服务</string>
     <string name="title_external_tts_configuration">配置第三方 TTS 服务</string>
-    <string name="external_tts_enabled_status">已启用</string>
     <string name="external_tts_selected_status">当前使用中</string>
     <string name="external_tts_configured_status">已配置</string>
     <string name="external_tts_not_configured">未配置</string>
@@ -837,7 +713,6 @@
     <string name="webdav_error_invalid_response">服务器返回了无法识别的 WebDAV 响应（HTTP %1$s），可能被登录页、反向代理或网关拦截</string>
     <string name="webdav_server_url_help">建议填写 WebDAV 的完整访问地址，例如 https://dav.example.com/dav/，Nextcloud 为 https://主机/remote.php/dav/files/账号/</string>
     <string name="webdav_sync_success">同步完成</string>
-    <string name="webdav_sync_failed">同步失败，请检查网络和服务器状态</string>
     <string name="webdav_disable">停用 WebDAV 同步</string>
     <string name="webdav_clear_config">清除配置</string>
     <string name="webdav_enable">保存并启用</string>
@@ -845,7 +720,6 @@
     <string name="webdav_sync_mode_label">同步方式</string>
     <string name="webdav_sync_mode_auto">自动</string>
     <string name="webdav_sync_mode_manual">手动</string>
-    <string name="webdav_save_configuration">保存配置</string>
     <string name="webdav_last_sync_time">上次同步：%1$s</string>
     <string name="webdav_status_card_title">连接状态</string>
     <string name="webdav_sync_path_hint">同步目录（可选，默认为 随身书房）</string>
@@ -891,7 +765,6 @@
     <string name="epub_image_saved_to_gallery">已保存到相册</string>
     <string name="epub_image_save_failed">图片保存失败</string>
     <string name="epub_image_load_failed">图片加载失败</string>
-    <string name="epub_image_storage_permission_denied">需要存储权限才能保存图片</string>
     <string name="import_dialog_description">你可以一次性选择多本书籍：
 1. 选择文件：书籍将被复制到应用目录下进行读取和编辑，不影响原文件。
 2. 授权书籍文件夹：直接读取该文件夹内的书籍原文件，不复制到应用目录，TXT 编辑也会直接保存到原文件。</string>
@@ -949,7 +822,6 @@
     <string name="e_ink_mode_description">使用高对比浅色界面，关闭界面动效、模糊和 Liquid Glass；翻页支持即时切换、扫过和渐变。</string>
     <string name="e_ink_reader_fixed_theme_hint">电子墨水屏模式下固定使用浅色纸面和深色文字，翻页可选即时切换、扫过或渐变。</string>
     <string name="label_two_page_spread">横屏双页对开</string>
-    <string name="two_page_spread_description">手机或平板横屏且窗口足够宽时，一次显示两页（奇数页居右）；关闭后回退单页。</string>
 
     <string name="reader_switch_encoding">切换编码</string>
     <string name="txt_encoding_first_open_title">TXT 编码提示</string>
@@ -967,7 +839,6 @@
     <string name="txt_encoding_euc_kr">EUC-KR（韩文）</string>
     <string name="txt_encoding_windows_1252">Windows-1252（西文）</string>
 
-    <string name="txt_toc_rule_dialog_title">TXT 目录规则</string>
     <string name="txt_toc_rule_auto_section">自动识别</string>
     <string name="txt_toc_rule_auto_message">根据标题密度和编号连续性选择最合适的内置规则。</string>
     <string name="txt_toc_rule_auto_title">自动选择</string>
@@ -984,7 +855,6 @@
     <string name="txt_toc_rule_match_note">已结合标题密度和编号连续性评估</string>
     <string name="txt_toc_rule_custom_prefix">自定义：%1$s</string>
     <string name="txt_toc_rule_custom_description">使用你保存的正则和标题模板。</string>
-    <string name="txt_toc_rule_custom_section">自定义规则</string>
     <string name="txt_toc_rule_custom_help">每行独立匹配；模板支持 $0、$1 等捕获组。</string>
     <string name="txt_toc_rule_default_name">我的 TXT 目录规则</string>
     <string name="txt_toc_rule_name">规则名称</string>
@@ -992,7 +862,6 @@
     <string name="txt_toc_rule_volume_regex">卷正则（可选）</string>
     <string name="txt_toc_rule_chapter_template">章节标题模板（可选）</string>
     <string name="txt_toc_rule_volume_template">卷标题模板（可选）</string>
-    <string name="txt_toc_rule_save_apply">保存并应用</string>
     <string name="txt_toc_rule_invalid">规则无效</string>
     <string name="txt_toc_rule_selected">已选择</string>
     <string name="txt_toc_rule_example_title">示例：如果 TXT 中有以下行</string>
@@ -1020,15 +889,11 @@
     <string name="txt_toc_help_notes_body">填写卷正则后，先判断卷，再判断章节。卷正则可以写 ^第\\s*[0-9一二三四五六七八九十百千万]+卷.*$；没有卷的 TXT 只填写章节正则即可。保存并应用后，目录和阅读位置会一起更新。</string>
     <string name="txt_toc_help_compat_title">兼容规则是什么？</string>
     <string name="txt_toc_help_compat_body">兼容规则来自第三方阅读 App 的目录规则文件，随身书房 只使用其中的正则，并按整文件匹配的语义执行：每一行会连同上一行和下一行一起匹配，所以规则里的环视写法可以用，但反向引用仍不支持。规则里的脚本净化代码不会被保存也不会执行，只作为原始数据保留。随身书房 不提供任何书籍内容，也不提供在线内容获取服务；兼容规则只用于解析你自己有权访问的本地 TXT 文件。</string>
-    <string name="txt_toc_library_summary">%1$d 条自定义规则，%2$d 条兼容规则</string>
     <string name="txt_toc_compat_section_title">兼容规则（第三方阅读 App 格式）</string>
     <string name="txt_toc_compat_description">按整文件语义匹配，只使用规则里的正则；规则中的脚本净化不会执行。</string>
-    <string name="txt_toc_compat_empty">暂无兼容规则</string>
     <string name="txt_toc_compat_badge_script">含脚本（未执行）</string>
     <string name="txt_toc_compat_import_preset">导入内置兼容预设</string>
     <string name="txt_toc_compat_preset_result">已导入 %1$d 条兼容预设规则</string>
-    <string name="txt_toc_compat_clear">清空兼容规则</string>
-    <string name="txt_toc_compat_cleared">兼容规则已清空</string>
     <string name="txt_toc_compat_notice_title">使用第三方规则前请确认</string>
     <string name="txt_toc_compat_notice_body">随身书房 不提供任何书籍内容，也不提供在线内容获取服务。兼容规则只用于解析你自己有权访问的本地 TXT 文件，规则中的脚本净化代码不会被执行。</string>
     <string name="txt_toc_compat_notice_confirm">我已知悉</string>
@@ -1078,11 +943,8 @@
     <string name="webdav_sync_category_result">%1$s：已同步</string>
     <string name="webdav_sync_assets_result">自定义资源：上传 %1$d，下载 %2$d</string>
     <string name="webdav_sync_content_reading_records">阅读记录</string>
-    <string name="webdav_sync_content_reading_records_description">阅读进度、最后阅读位置和时间</string>
     <string name="webdav_sync_content_bookmarks">书签</string>
-    <string name="webdav_sync_content_bookmarks_description">各书籍中保存的书签</string>
     <string name="webdav_sync_content_notes">笔记</string>
-    <string name="webdav_sync_content_notes_description">划线、批注和笔记内容</string>
     <string name="backup_webdav_prompt">你是否在寻找</string>
     <string name="backup_webdav_link">WebDAV 同步</string>
     <string name="widget_continue_name">继续阅读</string>
@@ -1100,30 +962,11 @@
     <string name="widget_quote_preview_attribution">《书名》 作者</string>
     <string name="bookmark_added_toast">已添加书签</string>
     <string name="bookmark_removed_toast">已移除书签</string>
-    <string name="add_sub_tag">添加子标签</string>
-    <string name="sub_tag_name_hint">子标签名称</string>
-    <string name="tag_group_ungrouped">未分组</string>
-    <string name="delete_primary_tag_title">删除标签「%1$s」？</string>
-    <string name="delete_tag_with_children_desc">该标签下有 %1$d 个子标签</string>
-    <string name="delete_tag_simple_desc">删除后不可恢复</string>
-    <string name="delete_tag_keep_children">保留子标签</string>
-    <string name="delete_tag_cascade">连同删除</string>
     <string name="comic_mode">漫画模式</string>
     <string name="comic_mode_hint">图片按屏宽等比缩放，无缝上下拼接滚动</string>
-    <string name="comic_mode_no_images">本章没有可显示的图片</string>
-    <string name="goal_no_target">不设置目标</string>
-    <string name="goal_no_target_desc">首页只显示今日是否阅读</string>
-    <string name="goal_custom_target">自定义目标</string>
-    <string name="goal_custom_desc">输入 1-1439 分钟</string>
-    <string name="goal_custom_current_desc">当前 %1$d 分钟，可改为 1-1439 分钟</string>
     <string name="add_tag">添加标签</string>
     <string name="apply_to_body_only">排版设置仅作用于正文</string>
-    <string name="apply_to_body_only_desc">开启时字重、间距等设置仅作用于正文，标题等保持原样</string>
     <string name="body_font_weight">正文字重</string>
-    <string name="body_font_weight_desc">开启后正文使用加粗字重</string>
-    <string name="bookmark_edit_title">编辑书签</string>
-    <string name="bookmark_name_label">书签名称</string>
-    <string name="bookmark_name_placeholder">输入书签名称</string>
     <string name="bookshelf_compact_grid">紧凑网格</string>
     <string name="bookshelf_layout">书架布局</string>
     <string name="bookshelf_list_layout">列表</string>
@@ -1132,14 +975,11 @@
     <string name="chinese_original">原文</string>
     <string name="chinese_simplified">简体</string>
     <string name="chinese_traditional">繁体</string>
-    <string name="existing_tags">已有标签</string>
     <string name="font_download_failed">下载失败</string>
     <string name="font_downloading">下载中…</string>
     <string name="font_publisher">书籍原字体</string>
     <string name="highlight_all_palettes">所有色卡</string>
-    <string name="highlight_color_hex">颜色值 (#RRGGBB)</string>
     <string name="highlight_color_palette">高亮颜色色卡</string>
-    <string name="highlight_color_palette_desc">自定义高亮和划线的颜色</string>
     <string name="highlight_color_palette_tip">色卡修改后，浮动菜单和已有标注将使用新颜色。</string>
     <string name="highlight_create_palette">创建新色卡</string>
     <string name="highlight_default_palette">默认色卡</string>
@@ -1147,7 +987,6 @@
     <string name="highlight_palette_name">色卡名称</string>
     <string name="highlight_palette_name_hint">例如：柔和色</string>
     <string name="highlight_palette_set_color">设置颜色</string>
-    <string name="highlight_pick_preset">选择预设颜色</string>
     <string name="label_first_line_indent">首行缩进</string>
     <string name="label_paragraph_spacing">段间距</string>
     <string name="menu_replace">替换</string>
@@ -1172,11 +1011,9 @@
     <string name="replace_with_label">为</string>
     <string name="selection_menu_settings">浮动菜单设置</string>
     <string name="statistics_active_days">活跃天数</string>
-    <string name="statistics_active_days_value">%1$d天</string>
     <string name="statistics_duration_value">%1$d小时%2$d分</string>
     <string name="statistics_reading_time">总时长</string>
     <string name="tag_name_exists">已存在同名标签</string>
-    <string name="tag_name_hint">输入新标签名称</string>
     <string name="tag_name_required">请输入标签名称</string>
     <string name="tag_name_too_long">标签名称最多 %1$d 个字符</string>
     <string name="tag_sheet_title">标签</string>
@@ -1195,7 +1032,6 @@
     <string name="tts_engine_unavailable_error">所选语音引擎不可用，请在阅读设置中重新选择</string>
     <string name="tts_floating_loading">正在朗读...</string>
     <string name="title_floating_subtitle_settings">悬浮窗设置</string>
-    <string name="floating_subtitle_settings_entry_desc">设置悬浮窗字幕的位置、背景和尺寸</string>
     <string name="floating_subtitle_enabled">悬浮窗字幕</string>
     <string name="floating_subtitle_enabled_desc">听书时在其他应用上方显示当前短句</string>
     <string name="floating_subtitle_permission_missing">悬浮窗权限未开启</string>
@@ -1236,9 +1072,7 @@
     <string name="welcome_next">下一步</string>
     <string name="welcome_open_sponsor">查看致谢</string>
     <string name="welcome_policy_punctuation">。</string>
-    <string name="welcome_previous">上一步</string>
     <string name="welcome_privacy_summary">阅读数据默认只保存在你的设备上，随身书房 不做分析或广告追踪。点击“开始使用”，即表示你已阅读并同意</string>
-    <string name="welcome_switching_theme">正在切换</string>
     <string name="selected_books_count_compact">已选 %1$d 本</string>
     <string name="txt_editor_structure_changed_warning">检测到章节结构变化，已保存正文；原有标注定位可能需要重新确认</string>
     <string name="filter_epub_mobi">EPUB · MOBI · AZW · AZW3</string>
@@ -1315,10 +1149,7 @@
     <string name="force_delete_file_cleanup_failed">已从书库删除《%1$s》，但本地文件未能清理</string>
     <!-- 阅读主题套装与翻页动画设置 -->
     <string name="reader_theme_suite_settings_title">主题套装设置</string>
-    <string name="reader_theme_suite_settings_description">管理、排序并预览阅读主题</string>
     <string name="reader_page_animation_settings_title">翻页动画设置</string>
-    <string name="reader_page_animation_settings_description">预览动画并调整翻页速度</string>
-    <string name="reader_page_animation_eink_unavailable">墨水屏模式下不可用</string>
     <string name="theme_suite_default_name">我的主题</string>
     <string name="rename_theme_suite_title">重命名主题套装</string>
     <string name="theme_suite_current">当前主题</string>
@@ -1344,50 +1175,23 @@
     <string name="page_animation_curl_short">仿真</string>
     <string name="page_animation_wave_short">扫过</string>
     <string name="reader_settings_preview_sample">第一章 光落在书页上\n\n清晨的风越过窗台，纸张轻轻翻动。阅读让时间慢下来，也让遥远的声音在此刻变得清晰。</string>
-    <string name="exit_preview">退出预览</string>
     <string name="theme_suite_day_name">默认</string>
     <string name="theme_suite_night_name">夜间</string>
     <string name="theme_suite_sepia_name">羊皮纸</string>
     <string name="theme_suite_green_name">护眼</string>
     <!-- 补齐的本地化资源 -->
-    <string name="highlight_current_colors">当前颜色</string>
-    <string name="highlight_using_default">使用默认颜色</string>
     <string name="highlight_reset_default">恢复默认</string>
-    <string name="highlight_add_color">添加颜色</string>
-    <string name="highlight_edit_color">编辑颜色</string>
     <string name="move_up">上移</string>
     <string name="move_down">下移</string>
-    <string name="use_epub_css">使用书籍 CSS 样式</string>
-    <string name="use_epub_css_hint">加载书籍自带的排版样式，装帧精良的书效果更好</string>
-    <string name="page_transition_label">翻页效果</string>
-    <string name="welcome_brand_name">随身书房</string>
-    <string name="welcome_major_version">2</string>
     <string name="pdf_text_selection_unavailable">当前 PDF 暂不支持文字选择</string>
-    <string name="pdf_notes_hint">长按 PDF 文字即可复制、添加高亮或划线</string>
-    <string name="pdf_search_unavailable">PDF 搜索功能正在接入</string>
-    <string name="pdf_search_placeholder">搜索 PDF 文字</string>
-    <string name="pdf_search_no_results">没有找到匹配内容</string>
-    <string name="pdf_search_page_result">第 %1$d 页</string>
     <string name="webdav_cloud_book_fallback">云端书籍 %1$s</string>
-    <string name="pdf_password_title">输入 PDF 密码</string>
-    <string name="pdf_password_hint">密码</string>
-    <string name="pdf_page_progress">阅读进度</string>
-    <string name="pdf_page_fraction">第 %1$d / %2$d 页</string>
     <string name="pdf_page_number">第 %1$d 页</string>
-    <string name="pdf_jump_to_page">跳转到页码</string>
-    <string name="pdf_no_saved_items">暂无内容</string>
-    <string name="pdf_add_current_page_bookmark">添加当前页书签</string>
-    <string name="pdf_edit_note">编辑笔记</string>
-    <string name="pdf_note_hint">写下笔记</string>
-    <string name="pdf_sdk_extension_required">此设备缺少 PDF 文字选择组件（需要 Android S 系统扩展 13 或更高版本）</string>
     <!-- Localization coverage -->
     <string name="pdf_annotation_tool">批注</string>
     <string name="today_read_status_done">今日已阅读</string>
     <string name="today_read_status_empty">今日未阅读</string>
     <string name="today_read_message_done">今天已经和书页碰面了</string>
     <string name="today_read_message_empty">今天还没留下阅读记录</string>
-    <string name="goal_minutes_input_hint">输入分钟数</string>
-    <string name="goal_minutes_invalid">请输入 1-1439 分钟</string>
     <string name="app_update_required_message">当前版本需要更新后才能继续使用。</string>
     <string name="app_update_available_message">新版本 %1$s 已发布，是否前往下载？</string>
     <string name="app_update_empty_changelog">暂无更新日志。</string>
@@ -1422,7 +1226,6 @@
     <string name="tts_timer_decimal_hours">%1$.1f 小时</string>
     <string name="tts_timer_cancel">取消定时</string>
     <string name="tts_timer_label">定时</string>
-    <string name="tts_listening_position">听书位置</string>
     <string name="tts_auto_page_turn">朗读时自动翻页</string>
     <string name="tts_listen_from_this_page">从本页听</string>
     <string name="tts_return_to_progress">回到进度处</string>
@@ -1440,7 +1243,6 @@
     <string name="webdav_sync_data_summary">%1$s：上传 %2$d 本，下载 %3$d 本%4$s</string>
     <string name="webdav_sync_failed_detail">同步失败：%1$s</string>
     <string name="list_separator">、</string>
-    <string name="chapter_default_content">正文</string>
     <string name="pdf_page_content">PDF 第 %1$d 页 / 共 %2$d 页</string>
     <string name="pdf_page_load_failed">页面加载失败：%1$s</string>
     <string name="bookmark_default_title">第 %1$d 章 第 %2$d 页</string>
@@ -1479,31 +1281,6 @@
     <string name="pdf_annotation_pen">画笔</string>
     <string name="pdf_annotation_highlighter">荧光笔</string>
     <string name="pdf_annotation_eraser">橡皮擦</string>
-    <string name="bookshelf_cover_flow">Cover Flow</string>
-    <string name="bookshelf_spine_shelf">书脊</string>
-    <string name="bookshelf_tiles">磁贴</string>
-    <string name="bookshelf_spine_sharp_covers">封面不模糊</string>
-    <string name="spine_shelf_folder_count">%1$d 本</string>
-    <string name="spine_menu_tags">标签</string>
-    <string name="spine_menu_notes">笔记</string>
-    <string name="spine_menu_pose">书脊摆放</string>
-    <string name="spine_pose_auto">自动</string>
-    <string name="spine_pose_flat">横放</string>
-    <string name="spine_pose_leaning">斜靠</string>
-    <string name="spine_pose_upright">竖立</string>
-    <string name="spine_menu_edit">编辑</string>
-    <string name="spine_menu_cover">封面</string>
-    <string name="spine_menu_restore_cover">原封面</string>
-    <string name="spine_menu_move">移动</string>
-    <string name="spine_menu_hide">隐藏</string>
-    <string name="spine_menu_archive">归档</string>
-    <string name="spine_menu_progress">已读 %1$d%%</string>
-    <string name="spine_menu_unread">未开始</string>
-    <string name="coverflow_open">打开</string>
-    <string name="coverflow_info">信息</string>
-    <string name="coverflow_more">更多</string>
-    <string name="coverflow_previous">上一本</string>
-    <string name="coverflow_next">下一本</string>
     <string name="menu_animation_style_label">展开菜单动画样式</string>
     <string name="menu_animation_style_normal">普通</string>
     <string name="menu_animation_style_liquid">液态</string>
@@ -1511,7 +1288,6 @@
     <string name="highlight_rule_copy_name">%1$s 副本</string>
     <string name="highlight_rule_imported_name">%1$s（导入）</string>
     <string name="highlight_rules_title">随身书房 高亮规则</string>
-    <string name="highlight_rules_subtitle">仅为本地 TXT / EPUB 文本应用视觉样式</string>
     <string name="highlight_rules_note_switch">归纳到笔记</string>
     <string name="highlight_rules_note_switch_hint">开启后扫描整本并生成可导出的规则笔记；默认关闭</string>
     <string name="reader_image_adjustment_saved_hint">仅对当前书籍生效，自动保存。图片调整与解码清晰度分别设置。</string>

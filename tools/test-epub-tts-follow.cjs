@@ -16,13 +16,13 @@ async function verify() {
   const check = (condition, message) => { if (!condition) throw Error(message); };
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   try {
-    const reader = window.LumiReader;
+    const reader = window.ShufangReader;
     reader.configure({ flow: 'scrolled', transition: 'none', canTurnPrevious: false, canTurnNext: false,
       insets: { top: 0, right: 16, bottom: 0, left: 38 } });
     await delay(300);
     const text = document.getElementById('reading').textContent;
     const offset = paragraph => text.indexOf('Paragraph ' + paragraph + ':');
-    const blocks = () => [...document.querySelectorAll('.lumi-tts-highlight-block')];
+    const blocks = () => [...document.querySelectorAll('.shufang-tts-highlight-block')];
     const wrappedStart = offset(119) + 'Paragraph 119: '.length;
     const wrappedEnd = text.indexOf('.', wrappedStart) + 1;
     const wrappedRange = document.createRange();
@@ -70,7 +70,7 @@ async function verify() {
     // Synthetic touch events do not perform a browser drag. Move the viewport as a drag would.
     window.scrollBy(0, -200);
     const browsingY = window.scrollY;
-    check(__lumiMessages.filter(m => m.type === 'manualScroll').length === 1,
+    check(__shufangMessages.filter(m => m.type === 'manualScroll').length === 1,
       'Manual scroll must be reported before finger-up');
     highlight(90);
     await delay(50);
@@ -81,9 +81,9 @@ async function verify() {
     // Synthetic scrolling has no compositor drag in headless Chromium. Deliver its scroll event.
     window.dispatchEvent(new Event('scroll'));
     await delay(25);
-    check(__lumiMessages.some(m => m.type === 'ttsVisibility' && m.payload.start === offset(90) && m.payload.visible === false),
+    check(__shufangMessages.some(m => m.type === 'ttsVisibility' && m.payload.start === offset(90) && m.payload.visible === false),
       'Scrolling must report offscreen speech before finger-up');
-    check(!__lumiMessages.some(m => m.type === 'manualScrollSettled'), 'The offscreen event must precede settling');
+    check(!__shufangMessages.some(m => m.type === 'manualScrollSettled'), 'The offscreen event must precede settling');
     window.scrollTo(0, browsingY);
     touch('touchend', 180);
     highlight(100);
@@ -93,9 +93,9 @@ async function verify() {
     window.scrollBy(0, -30);
     const flungY = window.scrollY;
     await delay(65);
-    check(!__lumiMessages.some(m => m.type === 'manualScrollSettled'), 'Inertial movement must postpone the settled event');
+    check(!__shufangMessages.some(m => m.type === 'manualScrollSettled'), 'Inertial movement must postpone the settled event');
     await delay(100);
-    check(__lumiMessages.filter(m => m.type === 'manualScrollSettled').length === 1, 'A manual drag must report its settled viewport once');
+    check(__shufangMessages.filter(m => m.type === 'manualScrollSettled').length === 1, 'A manual drag must report its settled viewport once');
     check(reader.isTtsRangeVisible(offset(70), offset(70) + 40) === false, 'A spoken range outside the screen must be hidden');
     const spokenRange = document.createRange();
     spokenRange.setStart(document.getElementById('reading').firstChild, offset(70));
@@ -109,7 +109,7 @@ async function verify() {
     touch('touchmove', 180);
     touch('touchend', 180);
     await delay(150);
-    check(__lumiMessages.filter(m => m.type === 'manualScrollSettled').length === 2,
+    check(__shufangMessages.filter(m => m.type === 'manualScrollSettled').length === 2,
       'Dragging again while detached must report a new settled viewport');
     highlight(110);
     await delay(50);
@@ -150,7 +150,7 @@ async function verify() {
   }
 }
 
-const directory = mkdtempSync(join(tmpdir(), 'lumi-epub-tts-follow-'));
+const directory = mkdtempSync(join(tmpdir(), 'shufang-epub-tts-follow-'));
 try {
   let checks = 0;
   for (const size of [18, 30]) {
@@ -160,8 +160,8 @@ try {
       : 'reading text with a stable listening position'}.`).join('\n');
     writeFileSync(file, `<!doctype html><html><head><meta charset="utf-8"><style>${css}</style>
       <style>body{font-size:${size}px!important;line-height:1.7!important}p{white-space:pre-wrap!important}</style></head>
-      <body data-lumi-layout="reflowable"><p id="reading">${text}</p><pre id="result" style="display:none"></pre>
-      <script>window.__lumiMessages=[];window.lumiNative={postMessage:m=>__lumiMessages.push(JSON.parse(m))};</script>
+      <body data-shufang-layout="reflowable"><p id="reading">${text}</p><pre id="result" style="display:none"></pre>
+      <script>window.__shufangMessages=[];window.shufangNative={postMessage:m=>__shufangMessages.push(JSON.parse(m))};</script>
       <script>${script}</script><script>(${verify.toString()})()</script></body></html>`);
     const result = spawnSync(process.env.EPUB_PROBE_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', [
       '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
@@ -180,6 +180,6 @@ try {
 } finally {
   const absolute = resolve(directory);
   assert.equal(dirname(absolute), resolve(tmpdir()));
-  assert.ok(basename(absolute).startsWith('lumi-epub-tts-follow-'));
+  assert.ok(basename(absolute).startsWith('shufang-epub-tts-follow-'));
   rmSync(absolute, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

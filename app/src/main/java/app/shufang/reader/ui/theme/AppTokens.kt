@@ -110,7 +110,7 @@ fun resolveAppFontFamily(defaultFontFamily: FontFamily): FontFamily =
     if (LocalGlobalFontMode.current == GlobalFontMode.SYSTEM) FontFamily.Default else defaultFontFamily
 
 // ─── 颜色（自动适配深色模式）───
-internal val LumiLightWindowBackground = Color(0xFFF2F2F7)
+internal val ShufangLightWindowBackground = Color(0xFFF2F2F7)
 
 object AppColors {
     // 浅色
@@ -155,7 +155,7 @@ object AppColors {
         LocalEInkMode.current -> Color.White
         LocalUseMaterial3Theme.current -> scheme.background
         dark -> DarkWindowBg
-        LocalAppThemeVariant.current == "lumi" -> LumiLightWindowBackground
+        LocalAppThemeVariant.current == "lumi" -> ShufangLightWindowBackground
         else -> LightWindowBg
     }
     /**
@@ -163,7 +163,7 @@ object AppColors {
      * customized background (its visible colour) and otherwise equals [WindowBg].
      */
     val ChromeTint: Color @Composable get() = LocalAppSurfaceBackground.current?.chromeTint?.takeUnless { LocalEInkMode.current } ?: WindowBg
-    val PageBg: Color @Composable get() = if (LocalLumiBackgroundPresent.current) Color.Transparent else WindowBg
+    val PageBg: Color @Composable get() = if (LocalShufangBackgroundPresent.current) Color.Transparent else WindowBg
     val CardBg: Color @Composable get() = cardBackground(LocalIsDarkTheme.current)
     internal @Composable fun cardBackground(dark: Boolean, scheme: androidx.compose.material3.ColorScheme = MaterialTheme.colorScheme): Color = when {
         LocalEInkMode.current -> Color.White

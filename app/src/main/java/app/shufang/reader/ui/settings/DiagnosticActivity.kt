@@ -64,7 +64,7 @@ class DiagnosticActivity : ComponentActivity() {
                 liquidGlassHdrHighlightEnabled = hdr, globalFontMode = fontMode,
                 eInkMode = eInkMode,
                 motionPreference = app.shufang.reader.ui.theme.MotionPreference.fromStoredValue(motion),
-                lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY
+                shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY
             ) {
                 app.shufang.reader.ui.components.ConfigurableActivityBack(predictiveBackEnabled = predictiveBack, onBack = { finishWithPush() })
                 DiagnosticPage(onBack = { finishWithPush() }, diagnosticSessionManager = diagnosticSessionManager, diagnosticLogger = diagnosticLogger)

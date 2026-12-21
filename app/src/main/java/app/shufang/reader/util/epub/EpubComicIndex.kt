@@ -98,7 +98,7 @@ internal object EpubComicIndexer {
             val image = EpubPathResolver.resolve(path, ref) ?: return@forEach
             if (!isBitmap(book, image)) return@forEach
             val anchor = (listOf(element) + element.parents()).firstOrNull { it.id().isNotBlank() }?.id()
-            element.attr("data-lumi-comic-image", EpubComicPosition(path, image, occurrence++, chapter, anchor).encode())
+            element.attr("data-shufang-comic-image", EpubComicPosition(path, image, occurrence++, chapter, anchor).encode())
         }
         return document.outerHtml()
     }

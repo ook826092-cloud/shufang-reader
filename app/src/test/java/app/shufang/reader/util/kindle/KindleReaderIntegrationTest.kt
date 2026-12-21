@@ -35,9 +35,9 @@ class KindleReaderIntegrationTest {
     }
 
     @Test fun userImageBookHas310PagesInOriginalOrderAndSurvivesCacheRebuild() = runBlocking {
-        val source = System.getenv("LUMI_KINDLE_SAMPLE")?.let(::File)
-        assumeTrue("Set LUMI_KINDLE_SAMPLE for the local user-book acceptance check", source?.isFile == true)
-        assumeTrue("Set LUMI_KINDLE_NATIVE_DIR for host JNI validation", System.getenv("LUMI_KINDLE_NATIVE_DIR") != null)
+        val source = System.getenv("SHUFANG_KINDLE_SAMPLE")?.let(::File)
+        assumeTrue("Set SHUFANG_KINDLE_SAMPLE for the local user-book acceptance check", source?.isFile == true)
+        assumeTrue("Set SHUFANG_KINDLE_NATIVE_DIR for host JNI validation", System.getenv("SHUFANG_KINDLE_NATIVE_DIR") != null)
         val context = ApplicationProvider.getApplicationContext<Context>()
         val parser = KindleParser(context)
         try {

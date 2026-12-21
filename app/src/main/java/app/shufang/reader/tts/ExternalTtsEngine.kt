@@ -65,7 +65,7 @@ class ExternalTtsEngine @Inject constructor(
         if (audioInit) return
         synchronized(initLock) {
             if (audioInit) return
-            audioThread = HandlerThread("LumiExternalTtsAudio").apply { start() }
+            audioThread = HandlerThread("ShufangExternalTtsAudio").apply { start() }
             audioHandler = Handler(audioThread.looper)
             engineDispatcher = audioHandler.asCoroutineDispatcher("ExternalTtsEngine")
             audioPlayer = ExternalTtsAudioPlayer(context, audioHandler)

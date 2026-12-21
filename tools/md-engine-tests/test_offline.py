@@ -400,7 +400,7 @@ def main():
         longcode = page.evaluate("""() => [...document.querySelectorAll('.sf-code')].some(b => (b.textContent || '').includes('a'.repeat(100)))""")
         check("§24 超长代码行保留", bool(longcode))
 
-        # 顶部小节提示胶囊：94% 纯白实底 + 当前 H2 实时更新
+        # 顶部小节提示胶囊：100% 不透明纯白实底 + 当前 H2 实时更新
         page.evaluate("""() => {
           const h = [...document.querySelectorAll('.sf-flow h2')].find(x => x.textContent.includes('数学公式'));
           const y = h.getBoundingClientRect().top + window.scrollY;
@@ -414,8 +414,8 @@ def main():
         }""")
         check("顶部提示胶囊实时显示当前 H2 小节名", hint["visible"] and hint["text"].startswith("§") and "数学公式" in hint["text"]
               and "§1" not in hint["text"], hint)
-        # rgba(255,255,255,.94) => computed rgb(255,255,255) with alpha 0.94 may serialize rgba(255, 255, 255, 0.94)
-        check("顶部提示胶囊 94% 纯白实底且无背景模糊", ("0.94" in hint["bg"] or "0.941" in hint["bg"]) and hint["backdrop"] == "none", hint)
+        # #FFFFFF 的计算值是 rgb(255, 255, 255)，不透明且无任何透背。
+        check("顶部提示胶囊 100% 纯白实底且无背景模糊", hint["bg"] == "rgb(255, 255, 255)" and hint["backdrop"] == "none", hint)
 
         # 右侧刻度轨与闪烁锚点
         rail = page.evaluate("""() => ({

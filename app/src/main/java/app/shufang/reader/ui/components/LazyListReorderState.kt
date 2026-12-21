@@ -21,7 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.shufang.reader.ui.animation.AppEasing
-import app.shufang.reader.ui.animation.LumiMotion
+import app.shufang.reader.ui.animation.ShufangMotion
 import app.shufang.reader.ui.animation.VisualMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -56,7 +56,7 @@ internal fun <T : Any> LazyItemScope.reorderableItemMotion(
             if (motionEnabled && !floating) Modifier.animateItem(
                 fadeInSpec = null,
                 fadeOutSpec = null,
-                placementSpec = VisualMotion.tween(LumiMotion.MenuEnterMillis, easing = AppEasing.Smooth)
+                placementSpec = VisualMotion.tween(ShufangMotion.MenuEnterMillis, easing = AppEasing.Smooth)
             ) else Modifier
         )
         .zIndex(if (floating) 1f else 0f)
@@ -153,7 +153,7 @@ internal class LazyListReorderState<T : Any>(
             settleJob = scope.launch {
                 Animatable(1f).animateTo(
                     0f,
-                    VisualMotion.tween(LumiMotion.MenuEnterMillis, easing = AppEasing.Smooth)
+                    VisualMotion.tween(ShufangMotion.MenuEnterMillis, easing = AppEasing.Smooth)
                 ) { settleProgress = value }
                 settlingItem = null
             }

@@ -244,7 +244,7 @@ object OpdsFeedParser {
 
     /** Resolves a URL template without letting HttpUrl percent-encode its `{placeholders}`. */
     private fun resolveTemplate(base: HttpUrl, template: String): String? {
-        val placeholder = "lumisearchterms"
+        val placeholder = "shufangsearchterms"
         // Only {searchTerms} is filled in; optional parameters such as {startPage?} are dropped.
         val prepared = template
             .replace("{searchTerms}", placeholder)

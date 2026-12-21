@@ -50,7 +50,7 @@ internal fun rememberAdaptiveLiquidGlassSamplingQuality(
             onDispose { }
         } else {
             val governor = LiquidGlassSamplingGovernor(selected)
-            val worker = HandlerThread("LumiGlassFrameMetrics").apply { start() }
+            val worker = HandlerThread("ShufangGlassFrameMetrics").apply { start() }
             val workerHandler = Handler(worker.looper)
             val mainHandler = Handler(Looper.getMainLooper())
             val active = AtomicBoolean(true)

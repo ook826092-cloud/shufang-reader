@@ -315,6 +315,6 @@ class BookImportPipeline @Inject constructor(
     }.getOrNull()
 
     companion object {
-        private const val NO_URI = "lumibooks:no-uri"
+        private const val NO_URI = "shufang:no-uri"
     }
 }

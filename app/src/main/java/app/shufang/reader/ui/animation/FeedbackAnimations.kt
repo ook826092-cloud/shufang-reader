@@ -41,7 +41,7 @@ import kotlinx.coroutines.flow.collectLatest
 /**
  * 按钮按压效果（缩小 0.95 + 透明度降低）
  */
-fun Modifier.lumiPressable(
+fun Modifier.shufangPressable(
     interactionSource: MutableInteractionSource? = null,
     pressedScale: Float = 0.97f,
     pressedAlpha: Float = 0.88f
@@ -60,13 +60,13 @@ fun Modifier.lumiPressable(
     }
     val scale by animateFloatAsState(
         targetValue = if (motionEnabled && pressed) pressedScale else 1f,
-        animationSpec = tween(LumiMotion.PressMillis, easing = AppEasing.Standard),
-        label = "lumiPressableScale"
+        animationSpec = tween(ShufangMotion.PressMillis, easing = AppEasing.Standard),
+        label = "shufangPressableScale"
     )
     val alpha by animateFloatAsState(
         targetValue = if (pressed) pressedAlpha else 1f,
-        animationSpec = tween(LumiMotion.PressMillis),
-        label = "lumiPressableAlpha"
+        animationSpec = tween(ShufangMotion.PressMillis),
+        label = "shufangPressableAlpha"
     )
 
     this
@@ -77,37 +77,13 @@ fun Modifier.lumiPressable(
         }
 }
 
-fun Modifier.pressEffect(): Modifier = composed {
-    val interactionSource = remember { MutableInteractionSource() }
-    this
-        .lumiPressable(
-            interactionSource,
-            pressedScale = 0.95f,
-            pressedAlpha = 0.8f
-        )
-        .pointerInput(Unit) {
-            awaitPointerEventScope {
-                while (true) {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val press = PressInteraction.Press(down.position)
-                    interactionSource.tryEmit(press)
-                    val up = waitForUpOrCancellation()
-                    interactionSource.tryEmit(
-                        if (up != null) PressInteraction.Release(press)
-                        else PressInteraction.Cancel(press)
-                    )
-                }
-            }
-        }
-}
-
 /**
  * 卡片按下效果（缩小 0.96）
  */
 fun Modifier.cardPressEffect(): Modifier = composed {
     val interactionSource = remember { MutableInteractionSource() }
     this
-        .lumiPressable(
+        .shufangPressable(
             interactionSource,
             pressedScale = 0.96f,
             pressedAlpha = 1f
@@ -150,15 +126,6 @@ private fun shimmerPosition(): androidx.compose.runtime.State<Float> =
         ),
         label = "shimmerX"
     )
-
-/**
- * 骨架屏微光扫过效果
- */
-@Composable
-fun shimmerBrush(): Brush {
-    val translateX by shimmerPosition()
-    return shimmerGradient(translateX)
-}
 
 /**
  * 骨架屏占位块

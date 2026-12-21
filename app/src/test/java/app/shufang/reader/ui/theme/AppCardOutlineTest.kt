@@ -19,7 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -42,8 +42,8 @@ class AppCardOutlineTest {
             view = LocalView.current
             CompositionLocalProvider(LocalCardOutlinesEnabled provides outlines.value, LocalAppTheme provides theme.value) {
                 Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(60.dp).testTag("card").lumiCardSurface(Color.White))
-                    Box(Modifier.size(60.dp).testTag("control").lumiCardSurface(Color.White, role = AppSurfaceRole.Control))
+                    Box(Modifier.size(60.dp).testTag("card").shufangCardSurface(Color.White))
+                    Box(Modifier.size(60.dp).testTag("control").shufangCardSurface(Color.White, role = AppSurfaceRole.Control))
                 }
             }
         }

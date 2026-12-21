@@ -37,7 +37,7 @@ import app.shufang.reader.ui.components.AppSheetHeader
 import app.shufang.reader.ui.components.LiquidGlassAlertDialog
 import app.shufang.reader.ui.components.LiquidGlassIconButton
 import app.shufang.reader.ui.components.LiquidGlassTextButton
-import app.shufang.reader.ui.components.LumiTextField
+import app.shufang.reader.ui.components.ShufangTextField
 import app.shufang.reader.ui.components.appSheetMaxHeight
 import app.shufang.reader.ui.components.appSheetPadding
 import app.shufang.reader.ui.icons.AppIcons
@@ -78,7 +78,7 @@ private fun PersonalDictionaryManager(viewModel: DictionaryViewModel, onDismiss:
                 verticalArrangement = Arrangement.spacedBy(AppSpace.sm)
             ) {
                 AppSheetHeader(stringResource(R.string.personal_dictionary_title), onClose = onDismiss)
-                LumiTextField(
+                ShufangTextField(
                     value = search,
                     onValueChange = { search = it },
                     modifier = Modifier.fillMaxWidth(),
@@ -211,7 +211,7 @@ private fun PersonalDictionaryEditorContent(
             onBack = onBack
         )
         Text(headword, color = AppColors.TextPrimary, fontSize = AppType.Section, fontWeight = FontWeight.SemiBold)
-        LumiTextField(
+        ShufangTextField(
             value = definition,
             onValueChange = { definition = it; saveFailed = false },
             modifier = Modifier.fillMaxWidth().testTag("personal-dictionary-definition"),

@@ -81,13 +81,13 @@ class EpubPageTextInstrumentedTest {
                 webView.evaluateJavascript(
                     "document.body.style.writingMode='$writingMode';" +
                         "document.body.style.direction='$direction';" +
-                        "window.LumiReader.configure({flow:'paginated',progression:'$direction'," +
+                        "window.ShufangReader.configure({flow:'paginated',progression:'$direction'," +
                         "theme:'day',insets:{top:0,right:0,bottom:0,left:0}});"
                 ) {
                     webView.postDelayed({
                         webView.evaluateJavascript(
-                            "(function(){var first=window.LumiReader.pageText(0),pages=[];" +
-                                "for(var i=0;i<first.pageCount;i++)pages.push(window.LumiReader.pageText(i));" +
+                            "(function(){var first=window.ShufangReader.pageText(0),pages=[];" +
+                                "for(var i=0;i<first.pageCount;i++)pages.push(window.ShufangReader.pageText(i));" +
                                 "return JSON.stringify({chapterText:first.chapterText,pages:pages});})()"
                         ) { encoded ->
                             val decoded = runCatching { JSONArray("[$encoded]").optString(0) }

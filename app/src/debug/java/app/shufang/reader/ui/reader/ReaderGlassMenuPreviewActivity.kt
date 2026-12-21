@@ -66,7 +66,7 @@ class ReaderGlassMenuPreviewActivity : ComponentActivity() {
                                     }
                                     Column(Modifier.fillMaxSize().statusBarsPadding().padding(20.dp),
                                         verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                                        repeat(24) { Text("第 ${it + 1} 段 · Lumi / abc 0123456789",
+                                        repeat(24) { Text("第 ${it + 1} 段 · Shufang / abc 0123456789",
                                             color = Color.Black.copy(alpha = 0.68f), fontSize = 17.sp) }
                                     }
                                 }

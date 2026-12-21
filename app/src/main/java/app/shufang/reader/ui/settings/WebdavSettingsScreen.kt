@@ -2,11 +2,11 @@ package app.shufang.reader.ui.settings
 
 import app.shufang.reader.ui.components.LumiMorphText
 import app.shufang.reader.ui.icons.ControlIcon
-import app.shufang.reader.ui.components.lumiGroupedSurface
+import app.shufang.reader.ui.components.shufangGroupedSurface
 import androidx.compose.foundation.layout.heightIn
 import app.shufang.reader.ui.icons.AppIcons
 
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -103,7 +103,7 @@ fun WebdavSettingsDetail(
             )
         }
 
-        app.shufang.reader.ui.components.LumiReveal(isEnabled && hasToken) {
+        app.shufang.reader.ui.components.ShufangReveal(isEnabled && hasToken) {
             WebdavSectionCard {
                 WebdavSyncModeSelector(
                     selectedMode = config.syncMode,
@@ -117,7 +117,7 @@ fun WebdavSettingsDetail(
             }
         }
 
-        app.shufang.reader.ui.components.LumiReveal(isEnabled) {
+        app.shufang.reader.ui.components.ShufangReveal(isEnabled) {
             WebdavSectionCard {
                 if (hasToken) {
                     WebdavSecondaryButton(
@@ -258,7 +258,7 @@ fun WebdavConfigurationDetail(
     ) {
         WebdavSectionCard {
         // Server URL
-        app.shufang.reader.ui.components.LumiTextField(
+        app.shufang.reader.ui.components.ShufangTextField(
             value = draftServerUrl,
             onValueChange = { draftServerUrl = it; serverUrlError = false },
             label = { Text(stringResource(R.string.webdav_server_url_label)) },
@@ -271,7 +271,7 @@ fun WebdavConfigurationDetail(
         )
 
         // Username
-        app.shufang.reader.ui.components.LumiTextField(
+        app.shufang.reader.ui.components.ShufangTextField(
             value = draftUsername,
             onValueChange = { draftUsername = it; usernameError = false },
             label = { Text(stringResource(R.string.webdav_username_label)) },
@@ -282,7 +282,7 @@ fun WebdavConfigurationDetail(
         )
 
         // Password
-        app.shufang.reader.ui.components.LumiTextField(
+        app.shufang.reader.ui.components.ShufangTextField(
             value = password,
             onValueChange = { password = it },
             label = { Text(stringResource(R.string.webdav_password_label)) },
@@ -309,7 +309,7 @@ fun WebdavConfigurationDetail(
         )
 
         // Sync path (optional)
-        app.shufang.reader.ui.components.LumiTextField(
+        app.shufang.reader.ui.components.ShufangTextField(
             value = draftSyncPath,
             onValueChange = { draftSyncPath = it },
             label = { Text(stringResource(R.string.webdav_sync_path_hint)) },
@@ -343,7 +343,7 @@ private fun WebdavSectionCard(content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .lumiGroupedSurface()
+            .shufangGroupedSurface()
             .padding(AppSpace.md),
         verticalArrangement = Arrangement.spacedBy(AppSpace.sm),
         content = content
@@ -360,7 +360,7 @@ private fun WebdavStatusCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .lumiGroupedSurface()
+            .shufangGroupedSurface()
             .padding(AppSpace.md)
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -528,7 +528,7 @@ private fun WebdavSyncModeSelector(
         Spacer(Modifier.height(AppSpace.sm))
         // Two-way mode choice uses the app-wide segmented control.
         val modes = listOf("auto", "manual")
-        app.shufang.reader.ui.components.LumiSegmentedControl(
+        app.shufang.reader.ui.components.ShufangSegmentedControl(
             labels = listOf(stringResource(R.string.webdav_sync_mode_auto), stringResource(R.string.webdav_sync_mode_manual)),
             selectedIndex = modes.indexOf(selectedMode).coerceAtLeast(0),
             onSelect = { onModeChange(modes[it]) }
@@ -663,32 +663,3 @@ private fun WebdavSyncContentRow(
     }
 }
 
-@Composable
-private fun WebdavModePill(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .clip(AppRoundedCornerShape(25.dp))
-            .background(
-                if (selected) AppColors.Accent else AppColors.BgGray
-            )
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick
-            )
-            .padding(vertical = 10.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = label,
-            fontSize = AppType.BodySmall,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) Color.White else AppColors.TextSecondary
-        )
-    }
-}

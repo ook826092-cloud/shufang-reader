@@ -480,8 +480,8 @@ object ReaderThemeSuiteCodec {
     }
 }
 
-/** Portable, explicitly LUMI-owned theme bundle codec. */
-object LumiThemeBundleCodec {
+/** Portable, explicitly Shufang-owned theme bundle codec. */
+object ShufangThemeBundleCodec {
     const val FORMAT = "lumi-theme-bundle"
     const val VERSION = 1
 

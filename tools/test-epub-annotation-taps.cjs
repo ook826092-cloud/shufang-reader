@@ -17,7 +17,7 @@ async function verify(flow) {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   try {
     const viewportWidth = Math.round(window.visualViewport?.width || window.outerWidth || window.innerWidth);
-    const configure = nativePaging => window.LumiReader.configure({ flow, nativePaging, transition: 'none',
+    const configure = nativePaging => window.ShufangReader.configure({ flow, nativePaging, transition: 'none',
       viewport: { width: viewportWidth, height: window.innerHeight },
       insets: { top: 0, right: 0, bottom: 0, left: 0 } });
     const tap = (element, x, y, input) => {
@@ -50,7 +50,7 @@ async function verify(flow) {
       ['overlapping rule then manual', [generated, manual], true],
       ['overlapping manual then rule', [manual, generated], true],
     ]) {
-      window.LumiReader.setHighlights(items);
+      window.ShufangReader.setHighlights(items);
       for (const input of ['click', 'touch']) {
         await wait(470); // Let the previous touch/click suppression expire.
         const range = document.createRange();
@@ -78,7 +78,7 @@ async function verify(flow) {
       }
     }
     // A real text selection (as produced by long press/drag) still reaches the menu.
-    window.LumiReader.setHighlights([generated]);
+    window.ShufangReader.setHighlights([generated]);
     window.messages.length = 0;
     const range = document.createRange();
     range.selectNodeContents(target);
@@ -90,7 +90,7 @@ async function verify(flow) {
       'Text selection over a rule highlight must still open the selection menu');
     checks++;
     window.getSelection().removeAllRanges();
-    window.LumiReader.setHighlights([]);
+    window.ShufangReader.setHighlights([]);
 
     const startTextTouch = () => {
       const touch = new Touch({ identifier: 1, target, clientX: 15, clientY: 15 });
@@ -152,7 +152,7 @@ async function verify(flow) {
   }
 }
 
-const directory = mkdtempSync(join(tmpdir(), 'lumi-epub-annotation-taps-'));
+const directory = mkdtempSync(join(tmpdir(), 'shufang-epub-annotation-taps-'));
 try {
   let checks = 0;
   for (const layout of ['reflowable', 'pre_paginated'])
@@ -160,8 +160,8 @@ try {
     const file = join(directory, `taps-${layout}-${vertical}-${flow}.html`);
     writeFileSync(file, `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=480,height=700"><style>${css}</style>
       <style>body{writing-mode:${vertical ? 'vertical-rl' : 'horizontal-tb'};font-size:22px!important;line-height:1.7!important;margin:0!important;padding:0!important}p{margin:0!important}</style></head>
-      <body data-lumi-layout="${layout}"><p><span id="marked">规则文字测试</span></p><pre id="result" style="display:none"></pre>
-      <script>window.messages=[];window.lumiNative={postMessage:value=>window.messages.push(JSON.parse(value))};</script>
+      <body data-shufang-layout="${layout}"><p><span id="marked">规则文字测试</span></p><pre id="result" style="display:none"></pre>
+      <script>window.messages=[];window.shufangNative={postMessage:value=>window.messages.push(JSON.parse(value))};</script>
       <script>${script}</script><script>(${verify.toString()})(${JSON.stringify(flow)})</script></body></html>`);
     const result = spawnSync(process.env.EPUB_PROBE_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', [
       '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
@@ -180,6 +180,6 @@ try {
 } finally {
   const absolute = resolve(directory);
   assert.equal(dirname(absolute), resolve(tmpdir()));
-  assert.ok(basename(absolute).startsWith('lumi-epub-annotation-taps-'));
+  assert.ok(basename(absolute).startsWith('shufang-epub-annotation-taps-'));
   rmSync(absolute, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

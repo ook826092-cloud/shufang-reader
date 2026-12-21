@@ -28,7 +28,7 @@ class EpubRenderSessionTest {
             )
             assertNotNull(chapterResponse)
             val chapter = chapterResponse!!.data.bufferedReader().use { it.readText() }
-            assertTrue(chapter.contains("window.LumiReader"))
+            assertTrue(chapter.contains("window.ShufangReader"))
             assertEquals("application/xhtml+xml", chapterResponse.mimeType)
 
             val cssUrl = "https://" + EpubRenderSession.ASSET_DOMAIN + "/epub/" + session.sessionToken + "/OPS/style.css"

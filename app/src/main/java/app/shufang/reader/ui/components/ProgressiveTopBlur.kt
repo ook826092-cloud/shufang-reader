@@ -25,7 +25,7 @@ import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
 import app.shufang.reader.ui.theme.LocalLiquidGlassSamplingQuality
-import app.shufang.reader.ui.theme.LocalLumiBackgroundBackdrop
+import app.shufang.reader.ui.theme.LocalShufangBackgroundBackdrop
 import app.shufang.reader.ui.theme.LocalProgressiveBlurBackgroundBackdrop
 import app.shufang.reader.ui.theme.LocalReduceTransparency
 import com.kyant.backdrop.Backdrop
@@ -193,7 +193,7 @@ internal fun ProgressiveSurface(
     val fallbackTint = (tint ?: AppColors.ChromeTint).copy(alpha = 1f)
     // PageBg is intentionally transparent for artwork themes; making it opaque would be black.
     val pageBackground = AppColors.ChromeTint.copy(alpha = 1f)
-    val artworkBackdrop = LocalProgressiveBlurBackgroundBackdrop.current ?: LocalLumiBackgroundBackdrop.current
+    val artworkBackdrop = LocalProgressiveBlurBackgroundBackdrop.current ?: LocalShufangBackgroundBackdrop.current
     val activeBackdrop = if (artworkBackdrop != null && backdrop != null && artworkBackdrop !== backdrop)
         rememberCombinedBackdrop(artworkBackdrop, backdrop) else backdrop
     val fallbackBrush = remember(fallbackTint, direction, solidFraction) {

@@ -166,7 +166,7 @@ private suspend fun measureEpubChapter(
         val generation = web.documentLifecycle.configurationGeneration
         while (!web.destroyed) {
             val count = suspendCancellableCoroutine { continuation ->
-                web.evaluateJavascript("window.LumiReader&&window.LumiReader.paginationMeasurement($generation)") {
+                web.evaluateJavascript("window.ShufangReader&&window.ShufangReader.paginationMeasurement($generation)") {
                     if (continuation.isActive) continuation.resume(it.toIntOrNull())
                 }
             }

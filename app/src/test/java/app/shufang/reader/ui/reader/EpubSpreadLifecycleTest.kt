@@ -462,7 +462,7 @@ class EpubSpreadLifecycleTest {
         dispatch(MotionEvent.ACTION_DOWN, 350f)
         dispatch(MotionEvent.ACTION_MOVE, 250f)
         dispatch(MotionEvent.ACTION_UP, 250f)
-        assertEquals("if (window.LumiReader) window.LumiReader.dismissFootnote();", shadowOf(owner).lastEvaluatedJavascript)
+        assertEquals("if (window.ShufangReader) window.ShufangReader.dismissFootnote();", shadowOf(owner).lastEvaluatedJavascript)
         assertTrue(events.isEmpty())
 
         owner.footnotePopoverVisible = false
