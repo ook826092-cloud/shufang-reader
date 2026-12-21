@@ -1488,8 +1488,6 @@
     <string name="log_clear_confirm">清空</string>
     <string name="log_clear_all">清空全部日志</string>
     <string name="home_continue_reading">继续阅读</string>
-    <string name="home_read_time_left_hours">约 %1$d 小时读完</string>
-    <string name="home_read_time_left_minutes">约 %1$d 分钟读完</string>
     <string name="home_goal_caption">今日已读 %1$d 分钟 · 目标 %2$d 分钟</string>
     <string name="home_goal_caption_no_goal">今日已读 %1$d 分钟 · 未设目标</string>
     <string name="home_finished">已读完</string>
@@ -1545,4 +1543,5 @@
     <string name="reader_markdown_engine_fallback">离线内核暂不可用，已切回原生渲染</string>
     <string name="pdf_convert_short">转文字</string>
     <string name="tts_timer_minutes_option">%1$d 分钟</string>
+    <string name="home_empty_library">书架还是空的</string>
 </resources>

@@ -1631,8 +1631,6 @@
     <string name="log_clear_confirm">Clear</string>
     <string name="log_clear_all">Clear all logs</string>
     <string name="home_continue_reading">Continue Reading</string>
-    <string name="home_read_time_left_hours">~%1$dh left</string>
-    <string name="home_read_time_left_minutes">~%1$d min left</string>
     <string name="home_goal_caption">%1$d min today · goal %2$d min</string>
     <string name="home_goal_caption_no_goal">%1$d min today · no goal set</string>
     <string name="home_finished">Finished</string>
@@ -1688,4 +1686,5 @@
     <string name="reader_markdown_engine_fallback">Offline engine unavailable. Switched to native rendering.</string>
     <string name="pdf_convert_short">To text</string>
     <string name="tts_timer_minutes_option">%1$d min</string>
+    <string name="home_empty_library">Your library is empty</string>
 </resources>

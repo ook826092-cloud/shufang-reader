@@ -16,10 +16,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
+import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.ui.animation.OverscrollBounceState
-import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.AppType
+import ui.feice.mochi.theme.MochiTheme
 
 /**
  * 首页顶部下拉「松手继续阅读」。
@@ -64,6 +64,7 @@ internal fun HomePullToResumeHint(
     val thresholdPx = with(LocalDensity.current) { PULL_TO_RESUME_THRESHOLD_DP.dp.toPx() }
     val progress = pullToResumeProgress(bounceState.offset, thresholdPx)
     if (progress <= 0f) return
+    val colors = ShufangTheme.colors
 
     Box(
         modifier = modifier
@@ -80,8 +81,8 @@ internal fun HomePullToResumeHint(
             modifier = Modifier
                 .padding(horizontal = AppSpace.lg)
                 .testTag(HOME_PULL_TO_RESUME_HINT_TAG),
-            fontSize = AppType.BodySmall,
-            color = AppColors.TextSecondary,
+            style = MochiTheme.textStyles.footnote,
+            color = colors.textSecondary,
             textAlign = TextAlign.Center,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis

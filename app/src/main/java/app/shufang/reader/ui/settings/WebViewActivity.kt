@@ -188,8 +188,16 @@ internal fun BundledDocumentView(
                         false
                     }
                 }
-                settings.javaScriptEnabled = true
-                settings.defaultTextEncodingName = "UTF-8"
+                settings.apply {
+                    // CodeQL hardening: bundled policy pages are static HTML (no <script>); keep every
+                    // optional WebView capability off and only load file:///android_asset documents.
+                    javaScriptEnabled = false
+                    allowContentAccess = false
+                    allowFileAccess = false
+                    allowFileAccessFromFileURLs = false
+                    allowUniversalAccessFromFileURLs = false
+                    defaultTextEncodingName = "UTF-8"
+                }
 
                 loadDocument(assetFile)
             }
