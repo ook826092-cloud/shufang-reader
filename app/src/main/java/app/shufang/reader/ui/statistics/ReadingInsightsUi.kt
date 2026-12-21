@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -62,6 +63,7 @@ import app.shufang.reader.ui.components.*
 import app.shufang.reader.ui.animation.VisualMotion
 import app.shufang.reader.ui.animation.VisualMotion.tween
 import app.shufang.reader.ui.animation.shufangPressable
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixBottomSheet
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.*
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -78,6 +80,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.*
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiEmptyState
 
 // ---------------------------------------------------------------------------------------------
 // Cards and labels
@@ -139,8 +143,8 @@ internal fun periodLabel(period: StatisticsPeriod): String {
         .then(if (eInk) Modifier.border(1.dp, Color.Black, shape) else Modifier)
         .background(if (eInk) Color.White else AppColors.BgGray), Alignment.Center) {
         if (book.coverPath.isNullOrBlank()) {
-            Box(Modifier.fillMaxSize().then(if (eInk) Modifier
-                else Modifier.background(Brush.linearGradient(listOf(base.copy(alpha = .85f), base.copy(alpha = .55f))))), Alignment.Center) {
+            // 无封面占位：纯色主题色底（遵守 mochi 规范，不用渐变填充）。
+            Box(Modifier.fillMaxSize().background(if (eInk) Color.White else base.copy(alpha = .85f)), Alignment.Center) {
                 Text(book.title, modifier = Modifier.padding(5.dp), color = if (eInk) Color.Black else Color.White,
                     fontSize = AppType.Caption2, fontWeight = FontWeight.SemiBold, fontFamily = resolveAppFontFamily(KaiTi),
                     maxLines = 4, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
@@ -542,47 +546,90 @@ internal class ReadingDayViewModel @Inject constructor(private val repository: R
     LaunchedEffect(date, bookId) { model.load(date, bookId) }
     val entries by model.entries.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    AppBottomSheet(onDismiss) { ProvideInsightsMotion {
-        androidx.compose.foundation.lazy.LazyColumn(Modifier.fillMaxWidth().heightIn(max = insightsSheetMaxHeight()),
-            contentPadding = insightsSheetPadding(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { AppSheetHeader(dayTitle(date), onDismiss) }
-            item {
-                val reading = entries.sumOf { it.activity.readingDuration }
-                val listening = entries.sumOf { it.activity.listeningDuration }
-                Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    InsightLabel(stringResource(R.string.statistics_reading_time))
-                    LumiMorphText(styledFigure(insightsDuration(reading + listening), 34.sp, 16.sp), maxLines = 1)
-                    Text(stringResource(R.string.activity_duration_breakdown, insightsDuration(reading), insightsDuration(listening)),
-                        color = AppColors.TextSecondary, fontSize = AppType.Footnote)
-                }
+    val reading = entries.sumOf { it.activity.readingDuration }
+    val listening = entries.sumOf { it.activity.listeningDuration }
+    // 收起时先播完半弹层退场动画，再由 onDismissFinished 通知外层卸载。
+    var sheetShown by remember { mutableStateOf(true) }
+    // 紧凑自适应高度半弹层（miuix OverlayBottomSheet）：内容多高就占多高，最高到状态栏下沿；
+    // 空日期只显示紧凑空态，绝不再用整屏 Large Sheet 撑出一整屏大白板。
+    ShufangMiuixBottomSheet(
+        show = sheetShown,
+        onDismissRequest = { sheetShown = false },
+        onDismissFinished = onDismiss,
+        title = dayTitle(date),
+        startAction = {
+            MochiBarIconButton(onClick = onDismiss) {
+                ControlIcon(AppIcons.X, stringResource(R.string.close), Modifier.size(20.dp), AppColors.TextPrimary)
             }
-            if (entries.isEmpty()) item { InsightLabel(stringResource(R.string.no_reading_records), Modifier.padding(horizontal = 4.dp)) }
-            items(entries.size, key = { entries[it].book.id }) { index ->
-                val entry = entries[index]
-                InsightsAppear(index) {
-                    Column(Modifier.fillMaxWidth().insightsCardSurface(18.dp, 4.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            InsightsBookCover(entry.book, Modifier.size(44.dp, 64.dp))
-                            Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(entry.book.title, color = AppColors.TextPrimary, fontSize = AppType.Subhead, fontWeight = FontWeight.SemiBold,
-                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(stringResource(R.string.activity_duration_breakdown,
-                                    insightsDuration(entry.activity.readingDuration), insightsDuration(entry.activity.listeningDuration)),
-                                    color = AppColors.TextSecondary, fontSize = AppType.Caption)
-                                val marks = entry.annotations.let { it.highlights + it.underlines + it.notes + it.bookmarks }
-                                if (marks > 0) InsightsPill(stringResource(R.string.insights_marks_count, marks), InsightsHue.Yellow, icon = AppIcons.PencilSimple)
-                            }
+        }
+    ) {
+        ProvideInsightsMotion {
+            if (entries.isEmpty()) {
+                Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
+                    MochiEmptyState(
+                        title = stringResource(R.string.insights_day_empty_title),
+                        message = stringResource(R.string.insights_day_empty_message),
+                        icon = {
+                            ControlIcon(AppIcons.BookOpen, null, Modifier.size(40.dp), AppColors.TextSecondary)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            InsightsCapsuleButton(stringResource(R.string.book_details), { BookDetailsActivity.start(context, entry.book.id) },
-                                Modifier.weight(1f), icon = AppIcons.BookOpen)
-                            InsightsCapsuleButton(stringResource(R.string.insights_check_in), { BookShareActivity.start(context, entry.book.id, date) },
-                                Modifier.weight(1f), primary = true, enabled = entry.activity.totalDuration > 0, icon = AppIcons.CheckCircle)
+                    )
+                }
+            } else {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        InsightLabel(stringResource(R.string.statistics_reading_time))
+                        LumiMorphText(styledFigure(insightsDuration(reading + listening), 34.sp, 16.sp), maxLines = 1)
+                        Text(
+                            stringResource(R.string.activity_duration_breakdown, insightsDuration(reading), insightsDuration(listening)),
+                            color = AppColors.TextSecondary,
+                            fontSize = AppType.Footnote
+                        )
+                    }
+                    entries.forEachIndexed { index, entry ->
+                        key(entry.book.id) {
+                            InsightsAppear(index) {
+                                ReadingDayEntryCard(
+                                    entry = entry,
+                                    onOpenDetails = { BookDetailsActivity.start(context, entry.book.id) },
+                                    onCheckIn = { BookShareActivity.start(context, entry.book.id, date) }
+                                )
+                            }
                         }
                     }
                 }
             }
         }
-    } }
+    }
+}
+
+@Suppress("FunctionNaming")
+@Composable
+private fun ReadingDayEntryCard(entry: DayBook, onOpenDetails: () -> Unit, onCheckIn: () -> Unit) {
+    Column(Modifier.fillMaxWidth().insightsCardSurface(18.dp, 4.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            InsightsBookCover(entry.book, Modifier.size(44.dp, 64.dp))
+            Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(entry.book.title, color = AppColors.TextPrimary, fontSize = AppType.Subhead, fontWeight = FontWeight.SemiBold,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(R.string.activity_duration_breakdown,
+                    insightsDuration(entry.activity.readingDuration), insightsDuration(entry.activity.listeningDuration)),
+                    color = AppColors.TextSecondary, fontSize = AppType.Caption)
+                val marks = entry.annotations.let { it.highlights + it.underlines + it.notes + it.bookmarks }
+                if (marks > 0) InsightsPill(stringResource(R.string.insights_marks_count, marks), InsightsHue.Yellow, icon = AppIcons.PencilSimple)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            InsightsCapsuleButton(stringResource(R.string.book_details), onOpenDetails,
+                Modifier.weight(1f), icon = AppIcons.BookOpen)
+            InsightsCapsuleButton(stringResource(R.string.insights_check_in), onCheckIn,
+                Modifier.weight(1f), primary = true, enabled = entry.activity.totalDuration > 0, icon = AppIcons.CheckCircle)
+        }
+    }
 }

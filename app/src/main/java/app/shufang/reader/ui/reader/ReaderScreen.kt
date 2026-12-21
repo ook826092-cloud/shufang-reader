@@ -11488,10 +11488,10 @@ internal fun SearchSheet(
         color = AppColors.CardBg,
         grabber = true
     ) {
+            // MochiSheet 已按 keyboardPadding 逐帧扣减正文高度，这里绝不能再叠 imePadding（会双倍扣成 0 高空白）。
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .imePadding()
                     .navigationBarsPadding()
                     .padding(horizontal = 24.dp, vertical = 16.dp)
             ) {

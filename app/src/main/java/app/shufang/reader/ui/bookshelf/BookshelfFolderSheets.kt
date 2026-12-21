@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -108,7 +107,8 @@ internal fun BookshelfMochiSheet(
                 }
             }
         )
-        MochiSheetContent(modifier = Modifier.imePadding()) {
+        // MochiSheet 已按键盘高度收窄正文并滚动避让，不能再叠 imePadding。
+        MochiSheetContent {
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
