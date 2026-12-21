@@ -16,7 +16,7 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Toast
+import app.shufang.reader.ui.components.AppToastBus
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -707,5 +707,5 @@ private fun copyMarkdownText(context: Context, text: String) {
     if (text.isEmpty()) return
     val manager = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
     manager?.setPrimaryClip(ClipData.newPlainText("Shufang", text))
-    Toast.makeText(context, "已复制", Toast.LENGTH_SHORT).show()
+    AppToastBus.show(context.getString(app.shufang.reader.R.string.markdown_text_copied))
 }
