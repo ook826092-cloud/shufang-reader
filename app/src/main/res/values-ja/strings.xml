@@ -1493,4 +1493,23 @@
     <string name="log_center_title">ダブルログ診断センター</string>
     <string name="log_center_entry_desc">リクエストログとアプリのエラーを確認し、保持ポリシーで保存して JSON / TXT / Markdown で書き出します</string>
     <string name="about_license_attribution">上流の著作権表示と Apache-2.0 帰属表示を含みます</string>
+    <string name="oss_licenses_search_placeholder">ライブラリやライセンスを検索</string>
+    <string name="oss_licenses_section_dependencies">オープンソース依存ライブラリ（%1$d）</string>
+    <string name="oss_licenses_section_external">追加の表示義務と同梱コンポーネント（%1$d）</string>
+    <string name="oss_licenses_result_count">%1$d 件見つかりました</string>
+    <string name="oss_licenses_empty_title">一致するライブラリがありません</string>
+    <string name="oss_licenses_empty_message">ライブラリ名、作者、ライセンスのキーワードでお試しください</string>
+    <string name="oss_licenses_version">バージョン</string>
+    <string name="oss_licenses_project">プロジェクト</string>
+    <string name="oss_licenses_author">作者</string>
+    <string name="oss_licenses_organization">組織</string>
+    <string name="oss_licenses_coordinate">座標</string>
+    <string name="oss_licenses_description">概要</string>
+    <string name="oss_licenses_attribution">表示義務と変更点</string>
+    <string name="oss_licenses_full_text">ライセンス全文</string>
+    <string name="oss_licenses_no_text">ライセンス全文を埋め込めませんでした。上のライセンスリンクから原文をご確認ください。</string>
+    <string name="oss_licenses_dictionary_note">完全なライセンス、表示義務、出典、上流バージョン、変更内容は辞書パッケージ内の licenses.txt に含まれています。</string>
+    <string name="oss_licenses_footer">依存関係リストは AboutLibraries によりビルド時に自動生成されます。ビルドツールとテスト用依存関係は含まれません。</string>
+    <string name="oss_licenses_no_license">ライセンス表記なし</string>
+    <string name="oss_licenses_no_dependencies">表示できるオープンソース依存関係リストはまだありません</string>
 </resources>

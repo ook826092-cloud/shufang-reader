@@ -1,0 +1,235 @@
+{
+  "formatVersion": 1,
+  "entries": [
+    {
+      "id": "external:shufang-app",
+      "name": "随身书房（应用本体）",
+      "category": "应用",
+      "coordinate": "app.shufang.reader",
+      "authors": [
+        "Copyright 2026 Huangder（上游 Lumi_Books，Apache-2.0 归属保留）",
+        "随身书房 contributors"
+      ],
+      "description": "基于 Apache-2.0 上游 Lumi_Books 合规二改的 Android 阅读器，原创代码与修改均以 Apache License 2.0 发布。",
+      "website": "https://github.com/ook826092-cloud/shufang-reader",
+      "licenses": [
+        {
+          "name": "Apache License 2.0",
+          "spdxId": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0",
+          "asset": "licenses/apache-2.0.txt"
+        }
+      ]
+    },
+    {
+      "id": "external:paper-curl-txt-presets",
+      "name": "随身书房 Paper Curl / TXT Heading Presets",
+      "category": "应用原创功能",
+      "coordinate": "独立实现的阅读纸面卷曲与原创 TXT 目录预设",
+      "authors": [
+        "Copyright 2026 Huangder（上游 Lumi_Books，Apache-2.0 归属保留）"
+      ],
+      "licenses": [
+        {
+          "name": "Apache License 2.0",
+          "spdxId": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0",
+          "asset": "licenses/apache-2.0.txt"
+        }
+      ]
+    },
+    {
+      "id": "external:backdrop",
+      "name": "AndroidLiquidGlass / Backdrop",
+      "category": "内置组件",
+      "coordinate": "project :third_party:backdrop（基于 io.github.kyant0:backdrop:1.0.6）",
+      "version": "1.0.6",
+      "authors": [
+        "Copyright 2025 Kyant"
+      ],
+      "description": "随包内置上游源码的采样补丁版 Backdrop 模块，替代同名 Maven 传递依赖以避免重复类。",
+      "website": "https://github.com/Kyant0/AndroidLiquidGlass",
+      "notice": "Apache License 2.0 · Copyright 2025 Kyant · 随身书房 sampling patch（源码随 :third_party:backdrop 模块内置）。",
+      "licenses": [
+        {
+          "name": "Apache License 2.0",
+          "spdxId": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0",
+          "asset": "licenses/android-liquid-glass-apache-2.0.txt"
+        }
+      ]
+    },
+    {
+      "id": "external:miuix-blur",
+      "name": "Miuix · 渐进模糊",
+      "category": "内置组件",
+      "coordinate": "miuix-blur Android 合成管线适配",
+      "version": "上游 4873fc739287",
+      "authors": [
+        "Copyright 2026, compose-miuix-ui contributors"
+      ],
+      "description": "Miuix 渐进模糊的 Android 合成管线适配，用于顶栏模糊与界面层次。",
+      "website": "https://github.com/compose-miuix-ui/miuix",
+      "notice": "Apache License 2.0 · Copyright 2026, compose-miuix-ui contributors。",
+      "licenses": [
+        {
+          "name": "来源与修改说明（Apache License 2.0）",
+          "spdxId": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0",
+          "asset": "licenses/miuix-progressive-blur-notice.txt"
+        }
+      ]
+    },
+    {
+      "id": "external:fluentui-system-icons",
+      "name": "Fluent UI System Icons",
+      "category": "内置图标子集",
+      "coordinate": "随包内置子集（源自 io.github.niyajali:fluentui-system-icons:1.0.1）",
+      "version": "1.0.1",
+      "authors": [
+        "Microsoft Corporation"
+      ],
+      "description": "随包内置的 Fluent UI System Icons 矢量图标子集（只用到的图标）。",
+      "website": "https://github.com/niyajali/fluentui-system-icons",
+      "licenses": [
+        {
+          "name": "MIT License",
+          "spdxId": "MIT",
+          "url": "https://opensource.org/license/mit",
+          "asset": "licenses/fluentui-system-icons-mit.txt"
+        }
+      ]
+    },
+    {
+      "id": "external:lxgw-wenkai",
+      "name": "LXGW WenKai（霞鹜文楷）",
+      "category": "内置字体",
+      "coordinate": "内置字体 res/font/lxgw_wenkai.ttf",
+      "authors": [
+        "Copyright 2021-2026 LXGW / Klee Project Authors",
+        "Reserved Font Names: 霞鹜、霞鶩、落霞孤鹜、落霞孤鶩、LXGW"
+      ],
+      "description": "阅读正文默认中文字体。",
+      "website": "https://github.com/lxgw/LxgwWenKai",
+      "licenses": [
+        {
+          "name": "SIL Open Font License 1.1（含上游附加保留名称许可）",
+          "spdxId": "OFL-1.1",
+          "url": "https://openfontlicense.org",
+          "asset": "licenses/lxgw-wenkai-ofl-1.1.txt"
+        }
+      ]
+    },
+    {
+      "id": "external:source-serif4",
+      "name": "Source Serif 4",
+      "category": "内置字体",
+      "coordinate": "内置正体与斜体可变字体",
+      "authors": [
+        "Source Serif 4 Project Authors / Adobe"
+      ],
+      "description": "内置西文正体与斜体可变字体。",
+      "website": "https://github.com/adobe-fonts/source-serif",
+      "licenses": [
+        {
+          "name": "SIL Open Font License 1.1",
+          "spdxId": "OFL-1.1",
+          "url": "https://openfontlicense.org",
+          "asset": "licenses/source-serif4-ofl-1.1.txt"
+        }
+      ]
+    },
+    {
+      "id": "external:subsampling-scale-image-view",
+      "name": "Subsampling Scale Image View",
+      "category": "内置组件",
+      "coordinate": "project :third_party:subsampling-scale-image-view · KotatsuApp fork · revision 376930523c",
+      "authors": [
+        "Dave Morrissey and contributors"
+      ],
+      "description": "用于高清大图分块采样与缩放的视图组件，以 Gradle 模块源码随包内置。",
+      "website": "https://github.com/KotatsuApp/subsampling-scale-image-view",
+      "licenses": [
+        {
+          "name": "Apache License 2.0",
+          "spdxId": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0",
+          "asset": "licenses/apache-2.0.txt"
+        }
+      ]
+    },
+    {
+      "id": "external:libmobi",
+      "name": "libmobi",
+      "category": "内置原生库",
+      "coordinate": "third_party/libmobi · libmobi.so",
+      "version": "0.12",
+      "authors": [
+        "Copyright 2014-2022 Bartek Fabiszewski and contributors"
+      ],
+      "description": "解析 MOBI / AZW3 等 Kindle 格式的原生库，以独立 libmobi.so 随包构建。",
+      "website": "https://github.com/bfabiszewski/libmobi",
+      "notice": "GNU LGPL v3 或更高版本；内置 miniz 为公有领域（Unlicense）。上游源码未改动（v0.12 / 85dcfe803fc2a21020ddcf15c3eb66b93d388add），构建配置与分配钩子位于应用公开源码仓库。",
+      "licenses": [
+        {
+          "name": "GNU Lesser General Public License v3.0 or later",
+          "spdxId": "LGPL-3.0-or-later",
+          "url": "https://www.gnu.org/licenses/lgpl-3.0.html",
+          "asset": "licenses/libmobi/libmobi-LGPL-3.0.txt"
+        },
+        {
+          "name": "GNU General Public License v3.0",
+          "spdxId": "GPL-3.0",
+          "url": "https://www.gnu.org/licenses/gpl-3.0.html",
+          "asset": "licenses/libmobi/GPL-3.0.txt"
+        },
+        {
+          "name": "miniz · Unlicense",
+          "spdxId": "Unlicense",
+          "url": "https://unlicense.org/",
+          "asset": "licenses/libmobi/miniz-UNLICENSE.txt"
+        }
+      ]
+    },
+    {
+      "id": "external:opencc-tool",
+      "name": "词典处理工具 · OpenCC",
+      "category": "词库构建工具",
+      "coordinate": "仅用于维基词典派生数据的简繁转换",
+      "description": "词库包构建阶段用于简繁转换的处理工具，完整许可证随词库包中的 licenses.txt 提供。",
+      "website": "https://github.com/BYVoid/OpenCC",
+      "licenses": [
+        {
+          "name": "Apache License 2.0",
+          "spdxId": "Apache-2.0",
+          "url": "https://www.apache.org/licenses/LICENSE-2.0",
+          "asset": "licenses/apache-2.0.txt"
+        }
+      ]
+    },
+    {
+      "id": "external:markdown-native",
+      "name": "Markwon / Prism4j / JLatexMath Android",
+      "category": "许可例外说明",
+      "coordinate": "Markwon 4.6.2 · Prism4j 2.0.0 · JLatexMath Android 0.2.0",
+      "authors": [
+        "Markwon / Prism4j Contributors",
+        "JLatexMath Android Contributors"
+      ],
+      "description": "本地 Markdown 渲染使用的数学公式与代码高亮组件；相关字体保留各自许可。",
+      "notice": "Markwon / Prism4j 使用 Apache License 2.0；JLatexMath Android 使用 GPL-2.0-or-later，并附独立模块链接例外。",
+      "licenses": [
+        {
+          "name": "JLatexMath 完整许可证与链接例外",
+          "spdxId": "GPL-2.0-or-later WITH Classpath-exception-2.0",
+          "asset": "licenses/markdown-native/JLatexMath-LICENSE.txt"
+        },
+        {
+          "name": "Markwon · Apache License 2.0",
+          "spdxId": "Apache-2.0",
+          "asset": "licenses/markdown-native/Markwon-LICENSE.txt"
+        }
+      ]
+    }
+  ]
+}

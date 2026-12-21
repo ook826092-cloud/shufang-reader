@@ -8,4 +8,6 @@ plugins {
     id("com.google.dagger.hilt.android") version "2.58" apply false
     id("com.google.devtools.ksp") version "2.3.10" apply false
     id("androidx.baselineprofile") version "1.4.1" apply false
+    // M2：开源许可清单 —— 兼容 Kotlin 2.3.x / AGP 8.x / Gradle 8.14 的 14.2.1（15.x 需 Kotlin 2.4）。
+    id("com.mikepenz.aboutlibraries.plugin.android") version "14.2.1" apply false
 }
