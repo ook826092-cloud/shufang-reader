@@ -243,6 +243,8 @@ fun ImportBooksActionSheet(
     onOpenFolderBooks: () -> Unit,
     onImportWebdav: () -> Unit,
     onImportOpds: () -> Unit,
+    onCreateMarkdown: () -> Unit,
+    onOpenMarkdown: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     ImportSheetFrame(
@@ -269,15 +271,47 @@ fun ImportBooksActionSheet(
                     bottom = 12.dp
                 )
             )
-            ImportActionRow(AppIcons.BookOpen, stringResource(R.string.import_select_files), !isPreparing, onSelectFiles)
-            ShelfHairline(startInset = ImportActionTextInset)
-            ImportActionRow(AppIcons.FolderPlus, stringResource(R.string.import_authorize_directory), !isPreparing, onAuthorizeDirectory)
-            ShelfHairline(startInset = ImportActionTextInset)
-            ImportActionRow(AppIcons.FolderOpen, stringResource(R.string.import_select_folder_books), !isPreparing, onOpenFolderBooks)
-            ShelfHairline(startInset = ImportActionTextInset)
-            ImportActionRow(AppIcons.Cloud, stringResource(R.string.import_webdav), !isPreparing, onImportWebdav)
-            ShelfHairline(startInset = ImportActionTextInset)
-            ImportActionRow(AppIcons.Link, stringResource(R.string.import_opds), !isPreparing, onImportOpds)
+            // 入口清单统一由 ImportBooksEntryPolicy 提供：原 5 项导入方式 + 「Markdown 文档」独立分组。
+            ImportBooksEntryPolicy.sections.forEachIndexed { sectionIndex, section ->
+                if (sectionIndex > 0) {
+                    ShelfHairline(startInset = ImportActionTextInset)
+                }
+                section.headerRes?.let { headerRes ->
+                    Text(
+                        text = stringResource(headerRes),
+                        color = AppColors.TextSecondary,
+                        fontSize = AppType.Footnote,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.padding(
+                            start = ImportSheetHorizontalPadding,
+                            end = ImportSheetHorizontalPadding,
+                            top = 14.dp,
+                            bottom = 4.dp
+                        )
+                    )
+                }
+                section.entries.forEachIndexed { entryIndex, entry ->
+                    if (entryIndex > 0) {
+                        ShelfHairline(startInset = ImportActionTextInset)
+                    }
+                    ImportActionRow(
+                        icon = importEntryIcon(entry.id),
+                        title = stringResource(entry.labelRes),
+                        enabled = !isPreparing,
+                        onClick = {
+                            when (entry.id) {
+                                ImportSheetEntryId.SELECT_FILES -> onSelectFiles()
+                                ImportSheetEntryId.AUTHORIZE_DIRECTORY -> onAuthorizeDirectory()
+                                ImportSheetEntryId.FOLDER_BOOKS -> onOpenFolderBooks()
+                                ImportSheetEntryId.WEBDAV -> onImportWebdav()
+                                ImportSheetEntryId.OPDS -> onImportOpds()
+                                ImportSheetEntryId.MARKDOWN_NEW -> onCreateMarkdown()
+                                ImportSheetEntryId.MARKDOWN_OPEN -> onOpenMarkdown()
+                            }
+                        }
+                    )
+                }
+            }
             if (isPreparing) {
                 ShelfHairline(startInset = ImportActionTextInset)
                 Row(
@@ -433,6 +467,17 @@ private fun ImportSheetFrame(
         content(this)
     }
 }
+
+private fun importEntryIcon(id: ImportSheetEntryId): androidx.compose.ui.graphics.vector.ImageVector =
+    when (id) {
+        ImportSheetEntryId.SELECT_FILES -> AppIcons.BookOpen
+        ImportSheetEntryId.AUTHORIZE_DIRECTORY -> AppIcons.FolderPlus
+        ImportSheetEntryId.FOLDER_BOOKS -> AppIcons.FolderOpen
+        ImportSheetEntryId.WEBDAV -> AppIcons.Cloud
+        ImportSheetEntryId.OPDS -> AppIcons.Link
+        ImportSheetEntryId.MARKDOWN_NEW -> AppIcons.FileText
+        ImportSheetEntryId.MARKDOWN_OPEN -> AppIcons.PencilSimple
+    }
 
 @Composable
 private fun ImportActionRow(

@@ -1,3 +1,12 @@
+@file:Suppress(
+    "CyclomaticComplexMethod",
+    "FunctionNaming",
+    "LongMethod",
+    "LongParameterList",
+    "MagicNumber",
+    "MaxLineLength"
+)
+
 package app.shufang.reader.ui.reader
 
 import android.annotation.SuppressLint
@@ -16,9 +25,14 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import app.shufang.reader.R
 import app.shufang.reader.ui.components.AppToastBus
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -30,15 +44,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.webkit.WebViewAssetLoader
 import app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
+import app.shufang.reader.shufang.feature.markdowneditor.MarkdownEditEntry
+import app.shufang.reader.shufang.feature.markdowneditor.MarkdownEditMode
 import app.shufang.reader.shufang.net.SsrfGuard
 import app.shufang.reader.shufang.net.SsrfUrlSafetyResult
+import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.util.epub.BookRenderSession
 import app.shufang.reader.util.markdown.MarkdownEnginePolicy
+import app.shufang.reader.util.markdown.MarkdownSnapshotStore
 import app.shufang.reader.util.markdown.MarkdownTaskStateStore
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -694,7 +717,73 @@ internal fun MarkdownEngineReader(
                 modifier = Modifier.fillMaxSize()
             )
         }
+        // 书内中频入口：一键回到原生 Markdown 编辑器（书为可写源则就地保存，否则编辑后另存）。
+        MarkdownReaderEditButton(
+            bookId = bookId,
+            documentPath = documentPath,
+            dark = dark,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(end = 16.dp, bottom = 92.dp)
+        )
     }
+}
+
+@Composable
+private fun MarkdownReaderEditButton(
+    bookId: String,
+    documentPath: String,
+    dark: Boolean,
+    modifier: Modifier = Modifier,
+    readerViewModel: ReaderViewModel = hiltViewModel()
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val editLabel = stringResource(R.string.md_editor_entry_edit)
+    val openFailedMessage = stringResource(R.string.md_editor_open_failed)
+    var pendingInPlaceSource by remember { mutableStateOf<String?>(null) }
+    val editLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) { _ ->
+        val sourceUri = pendingInPlaceSource
+        pendingInPlaceSource = null
+        if (sourceUri != null) {
+            scope.launch {
+                val changed = withContext(Dispatchers.IO) {
+                    runCatching {
+                        MarkdownSnapshotStore.sourceChanged(context, File(documentPath), sourceUri)
+                    }.getOrDefault(false)
+                }
+                if (changed) readerViewModel.updateMarkdownSource()
+            }
+        }
+    }
+    val paper = if (dark) ComposeColor.Black else ComposeColor.White
+    ReaderChromeCircleButton(
+        icon = AppIcons.PencilSimple,
+        contentDescription = editLabel,
+        onClick = {
+            scope.launch {
+                val book = MarkdownEditEntry.loadBook(context, bookId)
+                val title = book?.title?.takeIf { it.isNotBlank() }
+                    ?: MarkdownEditEntry.displayTitle(documentPath, "")
+                val plan = withContext(Dispatchers.IO) {
+                    MarkdownEditEntry.buildPlan(context, title, book?.sourceUri, documentPath)
+                }
+                val intent = plan.intent
+                if (intent == null) {
+                    AppToastBus.show(openFailedMessage)
+                } else {
+                    pendingInPlaceSource = book?.sourceUri?.takeIf { plan.mode == MarkdownEditMode.IN_PLACE }
+                    editLauncher.launch(intent)
+                }
+            }
+        },
+        container = readerChromeFill(paper = paper),
+        contentColor = readerChromeContent(paper = paper),
+        modifier = modifier
+    )
 }
 
 private fun blockedResponse(status: Int, reason: String): WebResourceResponse =

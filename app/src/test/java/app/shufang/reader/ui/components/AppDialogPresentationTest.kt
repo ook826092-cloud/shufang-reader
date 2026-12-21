@@ -170,6 +170,8 @@ class AppDialogPresentationTest {
         val preparing = mutableStateOf(false)
         var selections = 0
         var cancellations = 0
+        var markdownCreates = 0
+        var markdownOpens = 0
         val context = ApplicationProvider.getApplicationContext<Application>()
         val closeDescription = context.getString(R.string.close)
         compose.setContent {
@@ -185,7 +187,8 @@ class AppDialogPresentationTest {
                         isPreparing = preparing.value, authorizedDirectoryUris = emptyList(),
                         onDismiss = { cancellations++; showing.value = false },
                         onSelectFiles = { selections++ }, onAuthorizeDirectory = {},
-                        onOpenFolderBooks = {}, onImportWebdav = {}, onImportOpds = {}
+                        onOpenFolderBooks = {}, onImportWebdav = {}, onImportOpds = {},
+                        onCreateMarkdown = { markdownCreates++ }, onOpenMarkdown = { markdownOpens++ }
                     )
                 }
             }
@@ -197,8 +200,15 @@ class AppDialogPresentationTest {
         assertEquals(1, selections)
         assertEquals(0, cancellations)
         assertTrue(showing.value)
+        val markdownNew = context.getString(R.string.import_markdown_new)
+        val markdownOpen = context.getString(R.string.import_markdown_open)
+        compose.onNodeWithText(markdownNew).performScrollTo().performClick()
+        compose.onNodeWithText(markdownOpen).performScrollTo().performClick()
+        assertEquals(1, markdownCreates)
+        assertEquals(1, markdownOpens)
         compose.runOnIdle { preparing.value = true }
         compose.onNodeWithText(files).assertIsNotEnabled()
+        compose.onNodeWithText(markdownNew).assertIsNotEnabled()
         // A successful external picker result moves to the confirmation page, rather than cancelling.
         compose.runOnIdle { showing.value = false }
         compose.waitForIdle()

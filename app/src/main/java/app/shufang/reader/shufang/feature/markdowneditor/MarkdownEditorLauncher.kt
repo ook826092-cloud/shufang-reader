@@ -20,6 +20,14 @@ object MarkdownEditorLauncher {
     const val EXTRA_RESULT_TEXT = "md_editor_result_text"
     const val EXTRA_RESULT_URI = "md_editor_result_uri"
 
+    /** 打开 .md 时交给系统文件选择器的 MIME 过滤（部分文件管理器将 .md 标成 text/plain 或 octet-stream）。 */
+    val OPEN_DOCUMENT_MIME_TYPES: Array<String> = arrayOf(
+        "text/markdown",
+        "text/x-markdown",
+        "text/plain",
+        "application/octet-stream"
+    )
+
     private const val PREFIX_NEW = "new:"
     private const val PREFIX_URI = "uri:"
     private const val PREFIX_IMPORT = "import:"

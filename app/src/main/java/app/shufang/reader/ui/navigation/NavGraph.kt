@@ -96,6 +96,7 @@ import app.shufang.reader.ui.components.LocalPredictiveBackEnabled
 import app.shufang.reader.ui.components.LiquidGlassMenuHost
 import app.shufang.reader.ui.home.HomeScreen
 import app.shufang.reader.ui.home.ImportBooksActionSheet
+import app.shufang.reader.shufang.feature.markdowneditor.MarkdownEditorLauncher
 import app.shufang.reader.ui.home.ImportBooksConfirmationSheet
 import app.shufang.reader.ui.home.AuthorizedFolderBooksActivity
 import app.shufang.reader.ui.home.toSelectedImportBook
@@ -731,6 +732,14 @@ fun MainNavGraph(
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris: List<Uri> -> handleImportSelection(uris) }
+    // 「打开并编辑 .md」：先走 SAF 选文件，再交原生 Markdown 编辑器就地读写。
+    val markdownEditLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            context.startActivity(MarkdownEditorLauncher.openDocumentIntent(context, uri))
+        }
+    }
     val directoryLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
     ) { uri: Uri? ->
@@ -1082,6 +1091,7 @@ fun MainNavGraph(
     }
 
     val archiveLocationHint = stringResource(R.string.archive_book_location_hint)
+    val markdownEditorOpenFailedMessage = stringResource(R.string.md_editor_open_failed)
     LaunchedEffect(snackbarMessage) {
         val message = snackbarMessage ?: return@LaunchedEffect
         val archiveNotice = homeUiState.archiveNoticePending && homeUiState.importMessage == message
@@ -2082,7 +2092,17 @@ fun MainNavGraph(
                     }
                 },
                 onImportWebdav = { openRemoteLibrary(app.shufang.reader.data.remote.RemoteSourceType.WEBDAV) },
-                onImportOpds = { openRemoteLibrary(app.shufang.reader.data.remote.RemoteSourceType.OPDS) }
+                onImportOpds = { openRemoteLibrary(app.shufang.reader.data.remote.RemoteSourceType.OPDS) },
+                onCreateMarkdown = {
+                    context.startActivity(MarkdownEditorLauncher.newDocumentIntent(context))
+                },
+                onOpenMarkdown = {
+                    runCatching {
+                        markdownEditLauncher.launch(MarkdownEditorLauncher.OPEN_DOCUMENT_MIME_TYPES)
+                    }.onFailure {
+                        transientMessage = markdownEditorOpenFailedMessage
+                    }
+                }
             )
         }
 
