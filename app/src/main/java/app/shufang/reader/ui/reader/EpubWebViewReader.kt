@@ -540,7 +540,7 @@ private data class EpubPreparedPage(
 
 private data class EpubNavigationInFlight(
     val request: EpubNavigationRequest,
-    val view: EpubContentWebView,
+    val viewRef: WebViewHolder<EpubContentWebView>,
     val slot: EpubPageTurnHost.PreloadSlot?,
     val generation: Int,
     val requestedTarget: EpubPageTarget,
@@ -886,8 +886,8 @@ internal fun EpubWebViewReaderContent(
     val latestPageTextProviderReady = rememberUpdatedState(onPageTextProviderReady)
     val latestStopAutoScrollReady = rememberUpdatedState(onStopAutoScrollReady)
     val latestPageTurnHandlerReady = rememberUpdatedState(onPageTurnHandlerReady)
-    val webViewState = remember(session) { mutableStateOf<WebView?>(null) }
-    val ttsPageViewByChapter = remember(session) { mutableStateOf<Map<Int, WebView>>(emptyMap()) }
+    val webViewRef = remember(session) { WebViewHolder<WebView>() }
+    val ttsPageViewByChapter = remember(session) { mutableStateOf<Map<Int, WebViewHolder<WebView>>>(emptyMap()) }
     LaunchedEffect(layoutPreviewActive, pageTurnHostState.value) {
         val host = pageTurnHostState.value ?: return@LaunchedEffect
         if (layoutPreviewActive) host.invalidatePreloads("typography_preview")
@@ -903,7 +903,7 @@ internal fun EpubWebViewReaderContent(
         val host = pageTurnHostState.value ?: return@LaunchedEffect
         val speed = if (continuousScroll && autoScrollRunning) (32f * autoScrollSpeed).coerceAtLeast(1f) else 0f
         repeat(12) {
-            val view = host.activeWebView
+            val view = host.activeRef.value
             view.evaluateJavascript("window.ShufangReader&&window.ShufangReader.setAutoScrollSpeed($speed);", null)
             kotlinx.coroutines.delay(100)
         }
@@ -1003,7 +1003,7 @@ internal fun EpubWebViewReaderContent(
                 val minimumActivePageSerialByView = mutableMapOf<EpubContentWebView, Long>()
                 val activePageHandoffByView = mutableMapOf<EpubContentWebView, EpubPageHandoff>()
                 val preloadConfigurationByView = mutableMapOf<EpubContentWebView, String>()
-                val readyTtsPageViewByChapter = mutableMapOf<Int, EpubContentWebView>()
+                val readyTtsPageViewByChapter = mutableMapOf<Int, WebViewHolder<WebView>>()
                 val navigationTracker = EpubNavigationOperationTracker()
                 var navigationInFlight: EpubNavigationInFlight? = null
                 var nextPreloadGeneration = 0
@@ -1054,7 +1054,7 @@ internal fun EpubWebViewReaderContent(
                 }
 
                 fun forgetTtsPageView(view: EpubContentWebView) {
-                    if (readyTtsPageViewByChapter.entries.removeAll { it.value === view }) {
+                    if (readyTtsPageViewByChapter.entries.removeAll { it.value.value === view }) {
                         publishTtsPageViews()
                     }
                 }
@@ -1079,14 +1079,14 @@ internal fun EpubWebViewReaderContent(
                         appearance = latestTtsHighlight.value,
                         follow = latestTtsFollowEnabled.value && latestContinuousScroll.value &&
                             latestTtsCurrentSentence.value != latestTtsManualResumeSentence.value &&
-                            pageTurnHost.activeWebView === view
+                            pageTurnHost.activeRef.value === view
                     )
                 }
 
                 fun restoreActiveHighlights(view: EpubContentWebView, target: EpubPageTarget) {
                     fun isCurrentActivePage(): Boolean {
                         val expectedUrl = session.chapterUrl(target.chapterIndex).substringBefore('#')
-                        return pageTurnHost.activeWebView === view &&
+                        return pageTurnHost.activeRef.value === view &&
                             pageTurnHost.roleOf(view) == EpubPageTurnHost.WebViewRole.ACTIVE &&
                             view.isAttachedToWindow &&
                             loadedChapterByView[view] == target.chapterIndex &&
@@ -1322,7 +1322,7 @@ internal fun EpubWebViewReaderContent(
                     if (view.released || preloadRequestByView[view] !== request ||
                         pageTurnHost.preloadSlotOf(view) == null ||
                         loadedChapterByView[view] != target.chapterIndex ||
-                        navigationInFlight?.view === view
+                        navigationInFlight?.viewRef?.value === view
                     ) return
                     if (view.deferForRuleHighlights(ruleScope, latestRuleHighlights, target.chapterIndex) {
                             configurePreloadReader(view, request)
@@ -1416,7 +1416,7 @@ internal fun EpubWebViewReaderContent(
                 }
 
                 fun adoptMatchingWarmPage(slot: EpubPageTurnHost.PreloadSlot, target: EpubPageTarget): Boolean {
-                    val warm = pageTurnHost.warmWebView ?: return false
+                    val warm = pageTurnHost.warmViewRef()?.value ?: return false
                     return slot != EpubPageTurnHost.PreloadSlot.WARM &&
                         preloadRequestByView[warm]?.configurationKey == preloadConfigurationKey(target.chapterIndex) &&
                         !pageTurnHost.hasPreparedPage(slot, target) && pageTurnHost.adoptWarmPage(slot, target)
@@ -1428,9 +1428,9 @@ internal fun EpubWebViewReaderContent(
                 ) {
                     if (pageTurnHost.released) return
                     if (target != null && adoptMatchingWarmPage(slot, target)) return
-                    val view = (if (target == null) pageTurnHost.preloadView(slot)
-                        else pageTurnHost.ensurePreloadView(slot)) ?: return
-                    if (pageTurnHost.ownsPage(view) || navigationInFlight?.view === view) return
+                    val view = (if (target == null) pageTurnHost.preloadRef(slot)?.value
+                        else pageTurnHost.ensurePreloadRef(slot)?.value) ?: return
+                    if (pageTurnHost.ownsPage(view) || navigationInFlight?.viewRef?.value === view) return
                     val existingRequest = preloadRequestByView[view]
                     val configurationKey = target?.let { preloadConfigurationKey(it.chapterIndex) }
                     // After promotion the old active sheet is already a ready
@@ -1491,12 +1491,12 @@ internal fun EpubWebViewReaderContent(
                 fun warmStagingChapter(): Int? {
                     val slot = if (recentTurnDirection < 0) EpubPageTurnHost.PreloadSlot.NEXT
                         else EpubPageTurnHost.PreloadSlot.PREVIOUS
-                    val view = pageTurnHost.preloadView(slot) ?: return null
+                    val view = pageTurnHost.preloadRef(slot)?.value ?: return null
                     return loadingChapterByView[view] ?: loadedChapterByView[view]
                 }
 
                 fun canReusePreloadDocument(slot: EpubPageTurnHost.PreloadSlot, chapter: Int): Boolean {
-                    val view = pageTurnHost.preloadView(slot) ?: return false
+                    val view = pageTurnHost.preloadRef(slot)?.value ?: return false
                     return loadedChapterByView[view] == chapter && loadingChapterByView[view] == null &&
                         preloadConfigurationByView[view] == preloadConfigurationKey(chapter) &&
                         view.documentLifecycle.let { it.isStable(it.configurationGeneration, it.layoutRevision) }
@@ -1507,7 +1507,7 @@ internal fun EpubWebViewReaderContent(
                     val slots = listOf(EpubPageTurnHost.PreloadSlot.PREVIOUS, EpubPageTurnHost.PreloadSlot.NEXT)
                     if (latestPageTransition.value == "curl" && !latestContinuousScroll.value) {
                         val ahead = warmAheadSlot()
-                        val view = pageTurnHost.preloadView(ahead)
+                        val view = pageTurnHost.preloadRef(ahead)?.value
                         val request = view?.let(preloadRequestByView::get)
                         val count = request?.reportedLayout?.let { (generation, revision) ->
                             request.reportedPageCount.takeIf {
@@ -1558,7 +1558,7 @@ internal fun EpubWebViewReaderContent(
                         if (!pageTurnHost.canPrepareWarmPage(warmAheadSlot(),
                                 allowUnreadyAhead = curlLookahead && target != null &&
                                     aheadPagePrepared(warmAheadSlot())) ||
-                            !pageTurnHost.activeWebView.documentLifecycle.let {
+                            !pageTurnHost.activeRef.value.documentLifecycle.let {
                                 it.isStable(it.configurationGeneration, it.layoutRevision) }) {
                             // Keep an in-flight warm document until the new ahead slot is
                             // known: it may be adopted instead of loading the chapter again.
@@ -1590,7 +1590,7 @@ internal fun EpubWebViewReaderContent(
                         !pageTurnHost.released && navigationInFlight == null &&
                             latestAheadPreparationEnabled.value && !latestLayoutPreviewActive.value &&
                             pageTurnHost.canPrepareAdjacentPage() &&
-                            pageTurnHost.activeWebView.documentLifecycle.let {
+                            pageTurnHost.activeRef.value.documentLifecycle.let {
                                 it.isStable(it.configurationGeneration, it.layoutRevision)
                             }
                     },
@@ -1661,11 +1661,11 @@ internal fun EpubWebViewReaderContent(
                     webChapterPreparationTarget = null
                     adjacentPreloads.cancel()
                     EpubTurnTrace.log("preload_reset",
-                        "prevLoaded" to pageTurnHost.preloadView(EpubPageTurnHost.PreloadSlot.PREVIOUS)
+                        "prevLoaded" to pageTurnHost.preloadRef(EpubPageTurnHost.PreloadSlot.PREVIOUS)?.value
                             ?.let(loadedChapterByView::get),
-                        "nextLoaded" to pageTurnHost.preloadView(EpubPageTurnHost.PreloadSlot.NEXT)
+                        "nextLoaded" to pageTurnHost.preloadRef(EpubPageTurnHost.PreloadSlot.NEXT)?.value
                             ?.let(loadedChapterByView::get),
-                        "warm" to if (pageTurnHost.warmWebView != null) 1 else 0)
+                        "warm" to if (pageTurnHost.warmViewRef()?.value != null) 1 else 0)
                     pageTurnHost.removeCallbacks(warmWork)
                     pageTurnHost.discardWarmPage()
                     updatePreload(EpubPageTurnHost.PreloadSlot.PREVIOUS, null)
@@ -1685,31 +1685,31 @@ internal fun EpubWebViewReaderContent(
 
                 fun clearNavigationPreparation(inFlight: EpubNavigationInFlight) {
                     if (inFlight.slot != null) {
-                        inFlight.view.stopLoading()
-                        loadedChapterByView.remove(inFlight.view)
-                        loadingChapterByView.remove(inFlight.view)
-                        preloadRequestByView.remove(inFlight.view)
-                        preparedPageByView.remove(inFlight.view)
+                        inFlight.viewRef.value.stopLoading()
+                        loadedChapterByView.remove(inFlight.viewRef.value)
+                        loadingChapterByView.remove(inFlight.viewRef.value)
+                        preloadRequestByView.remove(inFlight.viewRef.value)
+                        preparedPageByView.remove(inFlight.viewRef.value)
                         pageTurnHost.markPreloadFailed(
                             inFlight.slot,
                             inFlight.requestedTarget,
                             inFlight.generation
                         )
                     } else {
-                        activeVisualRequestByView[inFlight.view] =
-                            (activeVisualRequestByView[inFlight.view] ?: 0L) + 1L
+                        activeVisualRequestByView[inFlight.viewRef.value] =
+                            (activeVisualRequestByView[inFlight.viewRef.value] ?: 0L) + 1L
                         if (!inFlight.request.restoreSourceOnCancel || !inFlight.destinationApplied) {
-                            activePageHandoffByView.remove(inFlight.view)
+                            activePageHandoffByView.remove(inFlight.viewRef.value)
                             return
                         }
                         if (inFlight.request.origin == EpubNavigationOrigin.TTS && !latestTtsFollowEnabled.value) {
-                            activePageHandoffByView.remove(inFlight.view)
+                            activePageHandoffByView.remove(inFlight.viewRef.value)
                             return
                         }
-                        activePageHandoffByView[inFlight.view] = EpubPageHandoff(
+                        activePageHandoffByView[inFlight.viewRef.value] = EpubPageHandoff(
                             EpubPageTarget(inFlight.request.sourceChapterIndex, inFlight.request.sourcePageIndex.coerceAtLeast(0))
                         )
-                        inFlight.view.evaluateJavascript(
+                        inFlight.viewRef.value.evaluateJavascript(
                             "window.ShufangReader&&window.ShufangReader.goToPage(" +
                                 inFlight.request.sourcePageIndex.coerceAtLeast(0) + ");",
                             null
@@ -1727,7 +1727,7 @@ internal fun EpubWebViewReaderContent(
                         result = if (replaced) "replaced" else "cancelled"
                     )
                     navigationInFlight = null
-                    pageTurnHost.activeWebView.evaluateJavascript(
+                    pageTurnHost.activeRef.value.evaluateJavascript(
                         "window.ShufangReader&&window.ShufangReader.cancelChapterTurn();", null)
                     clearNavigationPreparation(inFlight)
                     restoreAdjacentPreloads()
@@ -1757,7 +1757,7 @@ internal fun EpubWebViewReaderContent(
                     )
                     navigationInFlight = null
                     pageTurnHost.cancelPendingInput("nav_failed")
-                    pageTurnHost.activeWebView.evaluateJavascript(
+                    pageTurnHost.activeRef.value.evaluateJavascript(
                         "window.ShufangReader&&window.ShufangReader.cancelChapterTurn();", null)
                     clearNavigationPreparation(inFlight)
                     restoreAdjacentPreloads()
@@ -1777,33 +1777,33 @@ internal fun EpubWebViewReaderContent(
                     if (pageTurnHost.released || navigationInFlight !== inFlight ||
                         !navigationTracker.accepts(inFlight.request.operationId) ||
                         inFlight.commitPending ||
-                        loadedChapterByView[inFlight.view] !=
+                        loadedChapterByView[inFlight.viewRef.value] !=
                             inFlight.request.targetChapterIndex ||
-                        loadingChapterByView[inFlight.view] != null ||
+                        loadingChapterByView[inFlight.viewRef.value] != null ||
                         !epubDocumentMessageMatches(
-                            inFlight.view.url,
+                            inFlight.viewRef.value.url,
                             inFlight.expectedDocumentUrl
                         )
                     ) return
                     inFlight.commitPending = true
-                    val generation = inFlight.view.documentLifecycle.configurationGeneration
-                    val revision = inFlight.view.documentLifecycle.layoutRevision
-                    fun currentLayout(): Boolean = !inFlight.view.released &&
-                        inFlight.view.documentLifecycle.isStable(generation, revision) &&
+                    val generation = inFlight.viewRef.value.documentLifecycle.configurationGeneration
+                    val revision = inFlight.viewRef.value.documentLifecycle.layoutRevision
+                    fun currentLayout(): Boolean = !inFlight.viewRef.value.released &&
+                        inFlight.viewRef.value.documentLifecycle.isStable(generation, revision) &&
                         navigationInFlight === inFlight
                     val requestId = System.nanoTime()
                     latestNavigationStage.value(
                         inFlight.request.operationId,
                         EpubNavigationStage.WAITING_FOR_FRAME
                     )
-                    inFlight.view.postVisualStateCallback(
+                    inFlight.viewRef.value.postVisualStateCallback(
                         requestId,
                         object : WebView.VisualStateCallback() {
                             override fun onComplete(completedRequestId: Long) {
                                 if (!currentLayout()) {
                                     inFlight.commitPending = false
                                     inFlight.destinationApplied = false
-                                    if (navigationInFlight === inFlight) inFlight.view.evaluateJavascript(
+                                    if (navigationInFlight === inFlight) inFlight.viewRef.value.evaluateJavascript(
                                         "window.ShufangReader&&window.ShufangReader.reportLayoutStatus();", null)
                                     return
                                 }
@@ -1811,21 +1811,21 @@ internal fun EpubWebViewReaderContent(
                                     navigationInFlight !== inFlight ||
                                     !navigationTracker.accepts(inFlight.request.operationId)
                                 ) return
-                                inFlight.view.runAfterNextDraw {
+                                inFlight.viewRef.value.runAfterNextDraw {
                                     if (!currentLayout()) {
                                         inFlight.commitPending = false
                                         inFlight.destinationApplied = false
-                                        if (navigationInFlight === inFlight) inFlight.view.evaluateJavascript(
+                                        if (navigationInFlight === inFlight) inFlight.viewRef.value.evaluateJavascript(
                                             "window.ShufangReader&&window.ShufangReader.reportLayoutStatus();", null)
                                         return@runAfterNextDraw
                                     }
                                     if (navigationInFlight !== inFlight ||
                                         !navigationTracker.accepts(inFlight.request.operationId) ||
-                                        loadedChapterByView[inFlight.view] !=
+                                        loadedChapterByView[inFlight.viewRef.value] !=
                                             inFlight.request.targetChapterIndex ||
-                                        loadingChapterByView[inFlight.view] != null ||
+                                        loadingChapterByView[inFlight.viewRef.value] != null ||
                                         !epubDocumentMessageMatches(
-                                            inFlight.view.url,
+                                            inFlight.viewRef.value.url,
                                             inFlight.expectedDocumentUrl
                                         )
                                     ) return@runAfterNextDraw
@@ -1835,7 +1835,7 @@ internal fun EpubWebViewReaderContent(
                                         result = "ready"
                                     )
 
-                                    val outgoingView = pageTurnHost.activeWebView
+                                    val outgoingView = pageTurnHost.activeRef.value
                                     fun finishNavigation() {
                                         if (!currentLayout() || pageTurnHost.released ||
                                             !navigationTracker.accepts(inFlight.request.operationId)
@@ -1847,7 +1847,7 @@ internal fun EpubWebViewReaderContent(
                                                 inFlight.generation,
                                                 pageIndex,
                                                 pageCount,
-                                                inFlight.view
+                                                inFlight.viewRef.value
                                             )
                                             val promoted = pageTurnHost.promotePreparedPage(
                                                 inFlight.slot,
@@ -1881,7 +1881,7 @@ internal fun EpubWebViewReaderContent(
                                             result = "success"
                                         )
                                         navigationInFlight = null
-                                        val activeView = pageTurnHost.activeWebView
+                                        val activeView = pageTurnHost.activeRef.value
                                         pageTurnHost.endLayoutPreview()
                                         if (outgoingView !== activeView && latestContinuousScroll.value) {
                                             outgoingView.evaluateJavascript(
@@ -1907,8 +1907,8 @@ internal fun EpubWebViewReaderContent(
                                             minimumActivePageSerialByView[activeView] = it
                                         } ?: minimumActivePageSerialByView.remove(activeView)
                                         pageTurnHost.setReverseAxis(reverseAxis)
-                                        webViewState.value = activeView
-                                        readyTtsPageViewByChapter[inFlight.request.targetChapterIndex] = activeView
+                                        webViewRef.value = activeView
+                                        readyTtsPageViewByChapter[inFlight.request.targetChapterIndex] = WebViewHolder<WebView>(activeView)
                                         publishTtsPageViews()
                                         restoreActiveHighlights(
                                             activeView,
@@ -1947,7 +1947,7 @@ internal fun EpubWebViewReaderContent(
                                     ) {
                                         pageTurnHost.markPreloadReady(inFlight.slot,
                                             inFlight.requestedTarget, inFlight.generation,
-                                            pageIndex, pageCount, inFlight.view)
+                                            pageIndex, pageCount, inFlight.viewRef.value)
                                         latestNavigationStage.value(
                                             inFlight.request.operationId,
                                             EpubNavigationStage.ANIMATING
@@ -2011,7 +2011,7 @@ internal fun EpubWebViewReaderContent(
                         inFlight.request.operationId,
                         EpubNavigationStage.CONFIGURING
                     )
-                    inFlight.view.evaluateJavascript(
+                    inFlight.viewRef.value.evaluateJavascript(
                         "(function(){var reader=window.ShufangReader;" +
                             "if(!reader||!reader.currentPosition)" +
                             "return JSON.stringify({result:'not_ready'});try{" + command +
@@ -2076,7 +2076,7 @@ internal fun EpubWebViewReaderContent(
                     messageDocumentUrl: String
                 ): Boolean {
                     val inFlight = navigationInFlight ?: return false
-                    if (inFlight.view !== view ||
+                    if (inFlight.viewRef.value !== view ||
                         !navigationTracker.accepts(inFlight.request.operationId) ||
                         !epubDocumentMessageMatches(
                             messageDocumentUrl,
@@ -2101,7 +2101,7 @@ internal fun EpubWebViewReaderContent(
 
                 fun configureNavigationView(inFlight: EpubNavigationInFlight) {
                     if (navigationInFlight !== inFlight) return
-                    if (inFlight.view.deferForRuleHighlights(ruleScope, latestRuleHighlights,
+                    if (inFlight.viewRef.value.deferForRuleHighlights(ruleScope, latestRuleHighlights,
                             inFlight.request.targetChapterIndex) { configureNavigationView(inFlight) }
                     ) return
                     latestNavigationStage.value(
@@ -2118,9 +2118,9 @@ internal fun EpubWebViewReaderContent(
                         renditionLayout,
                         session.isMediaOnlyPage(inFlight.request.targetChapterIndex)
                     )
-                    inFlight.view.settings.textZoom = epubTextZoom(latestFontSizeSp.value, renditionLayout)
+                    inFlight.viewRef.value.settings.textZoom = epubTextZoom(latestFontSizeSp.value, renditionLayout)
                     configureReader(
-                        view = inFlight.view,
+                        view = inFlight.viewRef.value,
                         paginationSignature = latestPaginationSignature.value,
                         session = session,
                         chapterIndex = inFlight.request.targetChapterIndex,
@@ -2168,7 +2168,7 @@ internal fun EpubWebViewReaderContent(
                             if (!configured && navigationInFlight === inFlight) {
                                 failNavigation(
                                     inFlight,
-                                    when (inFlight.view.configurationFailureReason) {
+                                    when (inFlight.viewRef.value.configurationFailureReason) {
                                         EpubInitialLoadFailureReason.SCRIPT_EXECUTION_ERROR -> EpubNavigationFailureReason.SCRIPT_EXECUTION_ERROR
                                         EpubInitialLoadFailureReason.MAIN_FRAME_ERROR -> EpubNavigationFailureReason.DOCUMENT_ERROR
                                         else -> EpubNavigationFailureReason.SCRIPT_NOT_READY
@@ -2205,7 +2205,7 @@ internal fun EpubWebViewReaderContent(
                         return
                     }
                     navigationTracker.begin(request.operationId)
-                    val activeView = pageTurnHost.activeWebView
+                    val activeView = pageTurnHost.activeRef.value
                     val activeLifecycle = activeView.documentLifecycle
                     // loadedChapter is assigned when loading starts, not when the document
                     // and its current configuration are ready. Cold restores must use the
@@ -2224,7 +2224,7 @@ internal fun EpubWebViewReaderContent(
                             EpubPageTurnHost.PreloadSlot.NEXT,
                             EpubPageTurnHost.PreloadSlot.PREVIOUS
                         ).firstOrNull { candidate ->
-                            val candidateView = pageTurnHost.preloadView(candidate) ?: return@firstOrNull false
+                            val candidateView = pageTurnHost.preloadRef(candidate)?.value ?: return@firstOrNull false
                             (loadedChapterByView[candidateView] == request.targetChapterIndex ||
                                 loadingChapterByView[candidateView] == request.targetChapterIndex) &&
                                 epubDocumentMessageMatches(
@@ -2233,7 +2233,7 @@ internal fun EpubWebViewReaderContent(
                                 )
                         } ?: EpubPageTurnHost.PreloadSlot.NEXT
                     }
-                    val view = if (slot == null) activeView else pageTurnHost.ensurePreloadView(slot) ?: return
+                    val view = if (slot == null) activeView else pageTurnHost.ensurePreloadRef(slot)?.value ?: return
                     val generation = ++nextPreloadGeneration
                     val requestedTarget = EpubPageTarget(
                         request.targetChapterIndex,
@@ -2242,7 +2242,7 @@ internal fun EpubWebViewReaderContent(
                     val expectedUrl = session.chapterUrl(request.targetChapterIndex).substringBefore('#')
                     val inFlight = EpubNavigationInFlight(
                         request = request,
-                        view = view,
+                        viewRef = WebViewHolder(view),
                         slot = slot,
                         generation = generation,
                         requestedTarget = requestedTarget,
@@ -2462,7 +2462,7 @@ internal fun EpubWebViewReaderContent(
                                         view
                                     )
                                     adjacentPreloads.onPrepared()
-                                    readyTtsPageViewByChapter[target.chapterIndex] = view
+                                    readyTtsPageViewByChapter[target.chapterIndex] = WebViewHolder<WebView>(view)
                                     publishTtsPageViews()
                                     if (latestPageTransition.value != "curl") applyCurrentTtsHighlight(view, target.chapterIndex)
                                 }
@@ -2525,7 +2525,7 @@ internal fun EpubWebViewReaderContent(
                         "ttsVisibility" -> {
                             val generation = latestTtsViewportGeneration.value
                             val sentence = latestTtsCurrentSentence.value
-                            if (generation != null && sentence != null && pageTurnHost.activeWebView === view &&
+                            if (generation != null && sentence != null && pageTurnHost.activeRef.value === view &&
                                 sentence.chapterIndex == messageChapterIndex &&
                                 sentence.startOffset == payload.optInt("start", -1) &&
                                 sentence.endOffset == payload.optInt("end", -1) && payload.has("visible")) {
@@ -2659,7 +2659,7 @@ internal fun EpubWebViewReaderContent(
                                 }
                             )
                             if (type == "layoutStable") {
-                                readyTtsPageViewByChapter[messageChapterIndex] = view
+                                readyTtsPageViewByChapter[messageChapterIndex] = WebViewHolder<WebView>(view)
                                 publishTtsPageViews()
                                 applyCurrentTtsHighlight(view, messageChapterIndex)
                                 readyChapter.value = messageChapterIndex
@@ -2935,7 +2935,7 @@ internal fun EpubWebViewReaderContent(
                                     } else if (type == "layoutStable" &&
                                         pageTurnHost.preloadSlotOf(contentView) != null &&
                                         !pageTurnHost.ownsPage(contentView) &&
-                                        navigationInFlight?.view !== contentView
+                                        navigationInFlight?.viewRef?.value !== contentView
                                     ) {
                                         preloadRequestFor(contentView)?.let { (slot, request) ->
                                             val lifecycle = contentView.documentLifecycle
@@ -3010,7 +3010,7 @@ internal fun EpubWebViewReaderContent(
                             if (request.isForMainFrame) {
                                 (sourceView as? EpubContentWebView)?.post {
                                     val inFlight = navigationInFlight
-                                    if (inFlight?.view === sourceView &&
+                                    if (inFlight?.viewRef?.value === sourceView &&
                                         navigationTracker.accepts(inFlight.request.operationId)
                                     ) {
                                         logNavigation(
@@ -3069,7 +3069,7 @@ internal fun EpubWebViewReaderContent(
                             }
                             val contentView = sourceView as? EpubContentWebView ?: return
                             val navigation = navigationInFlight
-                            if (navigation?.view === contentView) {
+                            if (navigation?.viewRef?.value === contentView) {
                                 failNavigation(
                                     navigation,
                                     EpubNavigationFailureReason.DOCUMENT_ERROR
@@ -3112,7 +3112,7 @@ internal fun EpubWebViewReaderContent(
                             }
                             val contentView = sourceView as? EpubContentWebView ?: return
                             val navigation = navigationInFlight
-                            if (navigation?.view === contentView) {
+                            if (navigation?.viewRef?.value === contentView) {
                                 failNavigation(
                                     navigation,
                                     EpubNavigationFailureReason.HTTP_ERROR
@@ -3172,7 +3172,7 @@ internal fun EpubWebViewReaderContent(
                             activePageHandoffByView.clear()
                             pageTurnHost.release()
                             if (pageTurnHostState.value === pageTurnHost) {
-                                webViewState.value = null
+                                webViewRef.value = null
                                 pageTurnHostState.value = null
                             }
                             pageTurnHost.post { if (!disposed[0]) latestRenderUnavailable.value(EpubRenderFailure(
@@ -3203,7 +3203,7 @@ internal fun EpubWebViewReaderContent(
                             loadedChapterByView[contentView] = finishedChapter
                             loadingChapterByView.remove(contentView)
                             val navigation = navigationInFlight
-                            if (navigation?.view === contentView && navigation.slot != null) {
+                            if (navigation?.viewRef?.value === contentView && navigation.slot != null) {
                                 if (url.orEmpty().substringBefore('#') ==
                                     navigation.expectedDocumentUrl
                                 ) {
@@ -3236,7 +3236,7 @@ internal fun EpubWebViewReaderContent(
                             val expected = session.chapterUrl(chapter).substringBefore('#')
                             if (earlyConfiguredChapter != null || latestBackgroundPreparationEnabled.value ||
                                 navigationInFlight != null || contentView.currentStartedRecoverableLoad(chapter) == null ||
-                                pageTurnHost.activeWebView !== contentView || loadedChapter.value != chapter ||
+                                pageTurnHost.activeRef.value !== contentView || loadedChapter.value != chapter ||
                                 loadingChapterByView[contentView] != chapter || contentView.width <= 0 ||
                                 !epubDocumentMessageMatches(messageUrl, expected) ||
                                 contentView.url.orEmpty().substringBefore('#') != expected
@@ -3257,7 +3257,7 @@ internal fun EpubWebViewReaderContent(
                         ) {
                             val expectedUrl = session.chapterUrl(sourceChapter).substringBefore('#')
                             if (pageTurnHost.released || contentView.released ||
-                                pageTurnHost.activeWebView !== contentView ||
+                                pageTurnHost.activeRef.value !== contentView ||
                                 loadedChapter.value != sourceChapter ||
                                 loadedChapterByView[contentView] != sourceChapter ||
                                 contentView.url.orEmpty().substringBefore('#') != expectedUrl
@@ -3433,7 +3433,7 @@ internal fun EpubWebViewReaderContent(
                     latestBookmarkPullFinished.value(commit)
                 }
                 pageTurnHost.onPageCommit = { _, target, hostPageCount ->
-                    val activeView = pageTurnHost.activeWebView
+                    val activeView = pageTurnHost.activeRef.value
                     activeView.documentLifecycle.markPresented()
                     val request = preloadRequestByView[activeView]
                     val prepared = preparedPageByView[activeView]
@@ -3553,14 +3553,14 @@ internal fun EpubWebViewReaderContent(
                 navigationStartHandler.value = ::startNavigation
                 navigationCancelHandler.value = ::cancelNavigation
 
-                webViewState.value = activeWebView
+                webViewRef.value = activeRef.value
                 pageTurnHostState.value = pageTurnHost
             }
         },
         update = { pageTurnHost ->
             if (pageTurnHost.released) return@AndroidView
-            val webView = pageTurnHost.activeWebView
-            webViewState.value = webView
+            val webView = pageTurnHost.activeRef.value
+            webViewRef.value = webView
             if (isStaleEpubChapterParameter(chapterIndex, lastRequestedChapter[0], loadedChapter.value)) {
                 // The host committed a chapter turn; the new chapter parameter arrives with
                 // the next composition. Reloading or reconfiguring here blanks the new page.
@@ -3815,7 +3815,7 @@ internal fun EpubWebViewReaderContent(
                         }
                         applyTtsHighlight(view, viewChapter, ttsCurrentSentence, ttsHighlight,
                             follow = ttsFollowEnabled && continuousScroll && ttsCurrentSentence != ttsManualResumeSentence &&
-                                pageTurnHost.activeWebView === view)
+                                pageTurnHost.activeRef.value === view)
                         view.postInvalidateOnAnimation()
                     }
                 }
@@ -3875,7 +3875,7 @@ internal fun EpubWebViewReaderContent(
     LaunchedEffect(dictionarySelection, pageTurnHostState.value) {
         val host = pageTurnHostState.value ?: return@LaunchedEffect
         host.allWebViews().forEach { view ->
-            val selection = dictionarySelection.takeIf { view === host.activeWebView }
+            val selection = dictionarySelection.takeIf { view === host.activeRef.value }
             val script = if (selection == null) {
                 "window.ShufangReader&&window.ShufangReader.setDictionarySelection(null,null,null);"
             } else {
@@ -3922,7 +3922,7 @@ internal fun EpubWebViewReaderContent(
             ) ?: return@forEach
             applyTtsHighlight(view, viewChapter, ttsCurrentSentence, ttsHighlight,
                 follow = ttsFollowEnabled && continuousScroll && ttsCurrentSentence != ttsManualResumeSentence &&
-                    host.activeWebView === view)
+                    host.activeRef.value === view)
             view.postInvalidateOnAnimation()
         }
     }
@@ -3933,7 +3933,7 @@ internal fun EpubWebViewReaderContent(
         val generation = ttsViewportGeneration ?: return@LaunchedEffect
         val sentence = ttsCurrentSentence ?: return@LaunchedEffect
         val host = pageTurnHostState.value ?: return@LaunchedEffect
-        val view = host.activeWebView ?: return@LaunchedEffect
+        val view = host.activeRef.value ?: return@LaunchedEffect
         val url = view.url.orEmpty().substringBefore('#')
         val activeChapter = session.chapterIndexForUrl(url) ?: return@LaunchedEffect
         if (activeChapter != chapterIndex) return@LaunchedEffect
@@ -3953,7 +3953,7 @@ internal fun EpubWebViewReaderContent(
                     })
                 }
             }
-            if (host.activeWebView !== view || view.url.orEmpty().substringBefore('#') != url) return@LaunchedEffect
+            if (host.activeRef.value !== view || view.url.orEmpty().substringBefore('#') != url) return@LaunchedEffect
             if (visible != null) {
                 latestTtsVisibility.value(generation, sentence, visible)
                 return@LaunchedEffect
@@ -3976,7 +3976,7 @@ internal fun EpubWebViewReaderContent(
             return@LaunchedEffect
         }
         val host = pageTurnHostState.value ?: return@LaunchedEffect
-        val view = host.activeWebView
+        val view = host.activeRef.value
         if (view.url.orEmpty().substringBefore('#') !=
             session.chapterUrl(chapterIndex).substringBefore('#')
         ) return@LaunchedEffect
@@ -3996,7 +3996,7 @@ internal fun EpubWebViewReaderContent(
         val pending = latestSearchRequest.value
         if (pending?.token == request.token &&
             pending.chapterIndex == chapterIndex &&
-            pageTurnHostState.value?.activeWebView === view
+            pageTurnHostState.value?.activeRef?.value === view
         ) {
             latestSearchResolved.value(request.token, false)
         }
@@ -4005,7 +4005,7 @@ internal fun EpubWebViewReaderContent(
     DisposableEffect(session) {
         latestStopAutoScrollReady.value stop@{
             val host = pageTurnHostState.value ?: return@stop null
-            val view = host.activeWebView ?: return@stop null
+            val view = host.activeRef.value ?: return@stop null
             val url = view.url.orEmpty().substringBefore('#')
             val chapter = session.chapterIndexForUrl(url) ?: return@stop null
             if (readyChapter.value != chapter) return@stop null
@@ -4013,7 +4013,7 @@ internal fun EpubWebViewReaderContent(
                 suspendCancellableCoroutine { continuation ->
                     view.evaluateJavascript("window.ShufangReader && window.ShufangReader.stopAutoScroll();") { result ->
                         if (continuation.isActive) {
-                            val position = if (host.activeWebView === view &&
+                            val position = if (host.activeRef.value === view &&
                                 view.url.orEmpty().substringBefore('#') == url) {
                                 runCatching {
                                     val payload = JSONObject(result)
@@ -4038,7 +4038,7 @@ internal fun EpubWebViewReaderContent(
         }
         latestPageTextProviderReady.value { requestedChapter, requestedPage ->
             requestPageText(
-                view = ttsPageViewByChapter.value[requestedChapter],
+                view = ttsPageViewByChapter.value[requestedChapter]?.value,
                 loadedChapter = requestedChapter,
                 requestedChapter = requestedChapter,
                 requestedPage = requestedPage,
@@ -4047,7 +4047,8 @@ internal fun EpubWebViewReaderContent(
         }
         latestPageTurnHandlerReady.value pageTurn@{ direction ->
             if (direction == 0) return@pageTurn false
-            val view = webViewState.value ?: return@pageTurn false
+            val view: WebView? = webViewRef.value
+            if (view == null) return@pageTurn false
             if (pageTurnHostState.value?.requestTurn(direction) == true) return@pageTurn true
             EpubTurnTrace.log("api_fallback_js", "dir" to direction)
             view.turnEpubPage(
@@ -4069,7 +4070,7 @@ internal fun EpubWebViewReaderContent(
             latestReleaseHandlerReady.value(null)
             latestGlassSnapshotProviderReady.value(null)
             pageTurnHostState.value?.release()
-            webViewState.value = null
+            webViewRef.value = null
             ttsPageViewByChapter.value = emptyMap()
             pageTurnHostState.value = null
         }
@@ -4678,10 +4679,12 @@ internal fun configureEpubWebViewSettings(view: WebView) {
     view.isVerticalScrollBarEnabled = false
     view.isHorizontalScrollBarEnabled = false
     view.overScrollMode = WebView.OVER_SCROLL_NEVER
-    view.settings.apply {
+    val settings = view.settings
+    // CodeQL 数据流要求关闭 content:///file:// 的调用直接落在该 WebView 取出的 WebSettings 上。
+    settings.setAllowContentAccess(false)
+    settings.setAllowFileAccess(false)
+    settings.apply {
         javaScriptEnabled = true
-        allowFileAccess = false
-        allowContentAccess = false
         allowFileAccessFromFileURLs = false
         allowUniversalAccessFromFileURLs = false
         mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW

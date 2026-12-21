@@ -295,7 +295,7 @@ internal fun EpubSpreadContent(
                             focus(view, start.withChapterHref(session.chapterHref(chapter)).toString())
                             view.updateReaderSelectionHandles(payload)
                             val page = state?.let { listOfNotNull(it.first, it.second) }
-                                ?.firstOrNull { readyView(it.target) === view }
+                                ?.firstOrNull { readyViewSlot(it.target)?.value === view }
                             latest.value.selection(epubSpreadSelection(view, chapter, page?.target?.pageIndex,
                                 payload, session.chapterHref(chapter)))
                         }
@@ -383,7 +383,7 @@ internal fun EpubSpreadContent(
         if (navigationRequest != null) return@LaunchedEffect
         val focused = state?.focused?.takeIf { it.target.chapterIndex == request.chapterIndex }
             ?: return@LaunchedEffect
-        val view = host?.readyView(focused.target) ?: return@LaunchedEffect
+        val view = host?.readyViewSlot(focused.target)?.value ?: return@LaunchedEffect
         lastSearch = request.token
         host?.allWebViews()?.forEach { it.evaluateJavascript("window.ShufangReader&&window.ShufangReader.clearSearchHighlight();", null) }
         view.evaluateJavascript("window.ShufangReader&&window.ShufangReader.findText(${request.locator.toJson()},${request.token});", null)
@@ -393,12 +393,19 @@ internal fun EpubSpreadContent(
     val latestReleaseReady = rememberUpdatedState(onReleaseHandlerReady)
     val latestGlassReady = rememberUpdatedState(onGlassSnapshotProviderReady)
     DisposableEffect(session) {
-        latestTextReady.value { chapter, page -> requestPageText(host?.readyView(EpubPageTarget(chapter, page))
-            ?: host?.allWebViews()?.firstOrNull {
-                session.chapterIndexForUrl(it.url.orEmpty()) == chapter &&
-                    it.documentLifecycle.isStable(it.documentLifecycle.configurationGeneration, it.documentLifecycle.layoutRevision)
-            },
-            chapter, chapter, page, session.chapterUrl(chapter).substringBefore('#')) }
+        latestTextReady.value { chapter, page ->
+            val direct = host?.readyViewSlot(EpubPageTarget(chapter, page))?.value
+            val fallback = if (direct != null) null else host?.allViewSlots()?.firstOrNull { slot ->
+                val candidate = slot.value
+                session.chapterIndexForUrl(candidate.url.orEmpty()) == chapter &&
+                    candidate.documentLifecycle.isStable(
+                        candidate.documentLifecycle.configurationGeneration,
+                        candidate.documentLifecycle.layoutRevision
+                    )
+            }?.value
+            requestPageText(direct ?: fallback,
+                chapter, chapter, page, session.chapterUrl(chapter).substringBefore('#'))
+        }
         latestTurnReady.value { direction -> host?.turn(direction) == true }
         latestReleaseReady.value { released -> host?.release(released) ?: released() }
         latestGlassReady.value { quality -> host?.captureGlassBackdrop(quality) }
