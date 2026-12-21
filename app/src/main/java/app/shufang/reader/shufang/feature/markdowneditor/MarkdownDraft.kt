@@ -1,0 +1,146 @@
+@file:Suppress("MagicNumber", "ReturnCount")
+
+package app.shufang.reader.shufang.feature.markdowneditor
+
+import android.content.Context
+import java.io.File
+import java.security.MessageDigest
+import org.json.JSONException
+import org.json.JSONObject
+
+/** 自动草稿：记录文稿键、当前文本、保存基线、选区与写入时间。 */
+data class MarkdownDraft(
+    val documentKey: String,
+    val text: String,
+    val savedText: String,
+    val selectionStart: Int,
+    val selectionEnd: Int,
+    val updatedAtMillis: Long
+)
+
+/** 文件名规范化（纯逻辑，可单测）：去掉路径分隔符与控制字符并补齐 `.md` 后缀。 */
+object MarkdownFileNames {
+    private const val MAX_FILE_NAME_LENGTH = 120
+    private const val MARKDOWN_SUFFIX = ".md"
+
+    fun suggestedFileName(title: String): String {
+        val base = title.trim()
+            .replace('/', '-')
+            .replace('\\', '-')
+            .filter { !it.isISOControl() }
+            .trim()
+            .ifBlank { "untitled" }
+        val withSuffix = if (base.endsWith(MARKDOWN_SUFFIX, ignoreCase = true)) base else base + MARKDOWN_SUFFIX
+        return if (withSuffix.length <= MAX_FILE_NAME_LENGTH) {
+            withSuffix
+        } else {
+            withSuffix.take(MAX_FILE_NAME_LENGTH - MARKDOWN_SUFFIX.length) + MARKDOWN_SUFFIX
+        }
+    }
+}
+
+/** 草稿 JSON 编解码（纯逻辑，损坏数据返回 null 而不抛异常）。 */
+object MarkdownDraftCodec {
+    private const val KEY_DOCUMENT = "documentKey"
+    private const val KEY_TEXT = "text"
+    private const val KEY_SAVED_TEXT = "savedText"
+    private const val KEY_SELECTION_START = "selectionStart"
+    private const val KEY_SELECTION_END = "selectionEnd"
+    private const val KEY_UPDATED_AT = "updatedAtMillis"
+
+    fun encode(draft: MarkdownDraft): String = JSONObject()
+        .put(KEY_DOCUMENT, draft.documentKey)
+        .put(KEY_TEXT, draft.text)
+        .put(KEY_SAVED_TEXT, draft.savedText)
+        .put(KEY_SELECTION_START, draft.selectionStart)
+        .put(KEY_SELECTION_END, draft.selectionEnd)
+        .put(KEY_UPDATED_AT, draft.updatedAtMillis)
+        .toString()
+
+    fun decode(raw: String): MarkdownDraft? {
+        if (raw.isBlank()) return null
+        return try {
+            val obj = JSONObject(raw)
+            val key = obj.optString(KEY_DOCUMENT)
+            if (key.isEmpty() || !obj.has(KEY_TEXT)) return null
+            MarkdownDraft(
+                documentKey = key,
+                text = obj.optString(KEY_TEXT),
+                savedText = obj.optString(KEY_SAVED_TEXT),
+                selectionStart = obj.optInt(KEY_SELECTION_START, 0),
+                selectionEnd = obj.optInt(KEY_SELECTION_END, 0),
+                updatedAtMillis = obj.optLong(KEY_UPDATED_AT, 0L)
+            )
+        } catch (ignored: JSONException) {
+            null
+        }
+    }
+}
+
+/** 草稿恢复策略（纯函数，可单测）。 */
+object MarkdownDraftPolicy {
+    /** 只有草稿确实含有与保存基线不同的内容、且与当前已加载内容不同，才提示恢复。 */
+    fun shouldOfferRestore(draft: MarkdownDraft?, currentSavedText: String): Boolean =
+        draft != null && draft.text.isNotEmpty() && draft.text != draft.savedText && draft.text != currentSavedText
+
+    /** 仅在有未保存改动时自动写草稿；保存后应删除草稿文件。 */
+    fun shouldAutoSave(text: String, savedText: String): Boolean = text != savedText
+}
+
+/**
+ * 本地草稿文件仓库：`filesDir/md_editor_drafts/<sha256(documentKey)>.json`。
+ * 写入采用「先写临时文件再替换」，避免进程被杀时留下半截 JSON。
+ */
+class MarkdownDraftStore(private val directory: File) {
+
+    constructor(context: Context) : this(File(context.applicationContext.filesDir, DIRECTORY_NAME))
+
+    fun fileFor(documentKey: String): File = File(directory, keyToken(documentKey) + FILE_SUFFIX)
+
+    fun save(draft: MarkdownDraft): Boolean {
+        return runCatching {
+            if (!directory.isDirectory && !directory.mkdirs()) return false
+            val target = fileFor(draft.documentKey)
+            val temp = File(directory, target.name + TEMP_SUFFIX)
+            temp.writeText(MarkdownDraftCodec.encode(draft), Charsets.UTF_8)
+            if (target.exists()) target.delete()
+            val renamed = temp.renameTo(target)
+            if (!renamed) temp.delete()
+            renamed
+        }.getOrDefault(false)
+    }
+
+    fun load(documentKey: String): MarkdownDraft? {
+        return runCatching {
+            val file = fileFor(documentKey)
+            if (!file.isFile) return null
+            MarkdownDraftCodec.decode(file.readText(Charsets.UTF_8))
+        }.getOrNull()
+    }
+
+    fun delete(documentKey: String): Boolean {
+        return runCatching {
+            val file = fileFor(documentKey)
+            !file.exists() || file.delete()
+        }.getOrDefault(false)
+    }
+
+    companion object {
+        private const val DIRECTORY_NAME = "md_editor_drafts"
+        private const val FILE_SUFFIX = ".json"
+        private const val TEMP_SUFFIX = ".tmp"
+        private const val HEX_CHARS = "0123456789abcdef"
+
+        /** 把任意文稿键（URI / 新文档 UUID）映射为安全的文件名（SHA-256 十六进制）。 */
+        fun keyToken(documentKey: String): String {
+            val digest = MessageDigest.getInstance("SHA-256").digest(documentKey.toByteArray(Charsets.UTF_8))
+            val output = StringBuilder(digest.size * 2)
+            digest.forEach { byte ->
+                val value = byte.toInt() and 0xFF
+                output.append(HEX_CHARS[value ushr 4])
+                output.append(HEX_CHARS[value and 0x0F])
+            }
+            return output.toString()
+        }
+    }
+}

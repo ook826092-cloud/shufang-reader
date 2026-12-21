@@ -93,6 +93,46 @@
     <string name="cbz_chapter_label">第 %1$d 话</string>
     <string name="cbz_page_title">第 %1$d 页</string>
     <string name="cbz_page_title_in_chapter">%1$s · 第 %2$d 页</string>
+    <!-- 原生 Markdown 编辑器（M3 第二枪，md_editor_* 独立区段） -->
+    <string translatable="false" name="md_editor_untitled">未命名.md</string>
+    <string translatable="false" name="md_editor_mode_edit">编辑</string>
+    <string translatable="false" name="md_editor_mode_preview">预览</string>
+    <string translatable="false" name="md_editor_menu">更多操作</string>
+    <string translatable="false" name="md_editor_menu_title">文件</string>
+    <string translatable="false" name="md_editor_menu_new">新建文稿</string>
+    <string translatable="false" name="md_editor_menu_open">打开 .md 文件</string>
+    <string translatable="false" name="md_editor_menu_export">另存为 / 导出 .md</string>
+    <string translatable="false" name="md_editor_placeholder">在这里开始写 Markdown…</string>
+    <string translatable="false" name="md_editor_toolbar_heading">标题</string>
+    <string translatable="false" name="md_editor_toolbar_bold">加粗</string>
+    <string translatable="false" name="md_editor_toolbar_italic">斜体</string>
+    <string translatable="false" name="md_editor_toolbar_code">行内代码</string>
+    <string translatable="false" name="md_editor_toolbar_quote">引用</string>
+    <string translatable="false" name="md_editor_toolbar_bullet_list">无序列表</string>
+    <string translatable="false" name="md_editor_toolbar_task_list">任务清单</string>
+    <string translatable="false" name="md_editor_toolbar_link">链接</string>
+    <string translatable="false" name="md_editor_toolbar_undo">撤销</string>
+    <string translatable="false" name="md_editor_toolbar_redo">重做</string>
+    <string translatable="false" name="md_editor_stats">%1$s 字 · %2$s 行</string>
+    <string translatable="false" name="md_editor_status_saved">已保存</string>
+    <string translatable="false" name="md_editor_status_unsaved">未保存</string>
+    <string translatable="false" name="md_editor_status_draft">草稿已自动保存</string>
+    <string translatable="false" name="md_editor_saved_toast">已保存</string>
+    <string translatable="false" name="md_editor_exported_toast">已导出 %1$s</string>
+    <string translatable="false" name="md_editor_open_failed">无法打开该文件</string>
+    <string translatable="false" name="md_editor_save_failed">保存失败</string>
+    <string translatable="false" name="md_editor_preview_empty">还没有可预览的内容</string>
+    <string translatable="false" name="md_editor_preview_failed">预览加载失败</string>
+    <string translatable="false" name="md_editor_preview_link_blocked">预览态只读，已拦截外链</string>
+    <string translatable="false" name="md_editor_copied">已复制</string>
+    <string translatable="false" name="md_editor_unsaved_title">保存修改？</string>
+    <string translatable="false" name="md_editor_unsaved_message">这份文稿有未保存的修改，要保存吗？</string>
+    <string translatable="false" name="md_editor_discard">不保存</string>
+    <string translatable="false" name="md_editor_draft_title">发现未保存的草稿</string>
+    <string translatable="false" name="md_editor_draft_message">上次编辑的内容还没有保存，要恢复吗？</string>
+    <string translatable="false" name="md_editor_draft_restore">恢复</string>
+    <string translatable="false" name="md_editor_draft_discard">丢弃</string>
+    <string translatable="false" name="md_editor_loading">正在打开…</string>
 
     <!-- 时间 -->
     <string name="time_seconds">%d 秒</string>
