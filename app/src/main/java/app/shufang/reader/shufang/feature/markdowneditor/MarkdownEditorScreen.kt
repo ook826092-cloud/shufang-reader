@@ -249,10 +249,12 @@ internal fun MarkdownEditorScreen(
                     if (returnResult) onResult(engine.state.text, uri)
                 }
                 var addedNow = false
-                if (kind == SaveKind.SAVE && addToLibrary && !addedToLibrary && onAddSavedDocument != null) {
+                val shouldAddToLibrary = kind == SaveKind.SAVE && addToLibrary && !addedToLibrary
+                val addDocument = onAddSavedDocument
+                if (shouldAddToLibrary && addDocument != null) {
                     val shelfTitle = displayTitle
                     addedNow = withContext(Dispatchers.IO) {
-                        runCatching { onAddSavedDocument(uri, shelfTitle) }.getOrDefault(false)
+                        runCatching { addDocument(uri, shelfTitle) }.getOrDefault(false)
                     }
                     if (addedNow) addedToLibrary = true
                 }

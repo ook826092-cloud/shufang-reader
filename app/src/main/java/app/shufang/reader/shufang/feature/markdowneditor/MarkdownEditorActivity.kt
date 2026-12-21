@@ -110,30 +110,31 @@ class MarkdownEditorActivity : ComponentActivity() {
                             )
                         },
                         addToLibrary = addToLibrary,
-                        onAddSavedDocument = { uri, title ->
-                            val savedName = MarkdownDocumentIo.displayName(this@MarkdownEditorActivity, uri)
-                                ?: MarkdownFileNames.suggestedFileName(title)
-                            val result = bookImportPipeline.import(
-                                context = this@MarkdownEditorActivity,
-                                documents = listOf(
-                                    BookImportPipeline.Document(
-                                        uri = uri,
-                                        name = savedName,
-                                        persistSourceUri = false,
-                                        titleOverride = title.takeIf { it.isNotBlank() }
-                                    )
-                                ),
-                                copyIntoApp = true,
-                                targetFolderId = null,
-                                groupByAuthorizedSource = false
-                            )
-                            val status = result.outcomes.firstOrNull()?.status
-                            status == BookImportPipeline.Status.IMPORTED ||
-                                status == BookImportPipeline.Status.DUPLICATE
-                        }
+                        onAddSavedDocument = ::addSavedDocumentToLibrary
                     )
                 }
             }
         }
+    }
+
+    private suspend fun addSavedDocumentToLibrary(uri: android.net.Uri, title: String): Boolean {
+        val savedName = MarkdownDocumentIo.displayName(this, uri)
+            ?: MarkdownFileNames.suggestedFileName(title)
+        val result = bookImportPipeline.import(
+            context = this,
+            documents = listOf(
+                BookImportPipeline.Document(
+                    uri = uri,
+                    name = savedName,
+                    persistSourceUri = false,
+                    titleOverride = title.takeIf { it.isNotBlank() }
+                )
+            ),
+            copyIntoApp = true,
+            targetFolderId = null,
+            groupByAuthorizedSource = false
+        )
+        val status = result.outcomes.firstOrNull()?.status
+        return status == BookImportPipeline.Status.IMPORTED || status == BookImportPipeline.Status.DUPLICATE
     }
 }

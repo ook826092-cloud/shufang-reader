@@ -1,4 +1,4 @@
-@file:Suppress("LongMethod", "FunctionNaming", "MagicNumber")
+@file:Suppress("LongMethod", "FunctionNaming", "MagicNumber", "CyclomaticComplexMethod")
 package app.shufang.reader.ui.components
 
 import androidx.activity.compose.BackHandler
