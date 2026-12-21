@@ -1,3 +1,17 @@
+# CodeQL 安全漏洞扫描（javascript-typescript + java-kotlin）
+#
+# 缓存与耗时优化（零漏扫安全红线：本文件不启用 Gradle Build Cache）：
+#   - 依赖缓存统一对齐 ci.yml 的共享 key `gradle-deps-${os}-${gradle 文件哈希}`，
+#     restore-keys 优先复用 ci.yml static-checks 写出的 `gradle-deps-*`，再回退历史
+#     `gradle-codeql-*` / `gradle-lint-*` / `gradle-test-*` / `gradle-detekt-*` / `gradle-*`；
+#     PR 事件只读不写入，非 PR 仅在精确 key 未命中时兜底写入（continue-on-error 防并发冲突）。
+#   - 去掉多余的 `./gradlew -q help` 预热：合并为单次 `:app:compileReleaseKotlin`，
+#     仅在配置 / 依赖解析阶段失败（日志尚未出现 `> Task :`）时最多重试 3 次，
+#     进入任务执行阶段失败立即退出、绝不重试。
+#   - 【安全死线】严禁对 `:app:compileReleaseKotlin` 添加 `--build-cache`：
+#     CodeQL `java-kotlin` 手动构建模式依赖 autobuilder tracer 实际观测 kotlinc / javac 的
+#     编译调用来提取源码 AST；若 Gradle Build Cache 让编译任务 FROM-CACHE 跳过真实编译，
+#     tracer 抓不到编译器调用，CodeQL 会静默漏扫（门禁形同虚设）。
 name: CodeQL 安全漏洞扫描
 
 on:
@@ -46,7 +60,7 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: 还原 Gradle 缓存（仅 java-kotlin）
+      - name: 还原 Gradle 依赖缓存（仅 java-kotlin · 优先复用 ci.yml 的 gradle-deps key）
         if: matrix.language == 'java-kotlin'
         id: gradle-cache
         uses: actions/cache/restore@v4
@@ -54,27 +68,14 @@ jobs:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-codeql-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-deps-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
+            gradle-deps-${{ runner.os }}-
+            gradle-codeql-${{ runner.os }}-
             gradle-lint-${{ runner.os }}-
             gradle-test-${{ runner.os }}-
+            gradle-detekt-${{ runner.os }}-
             gradle-${{ runner.os }}-
-
-      - name: 预热 Gradle 插件解析（仅 java-kotlin，瞬时网络抖动最多重试 3 次）
-        if: matrix.language == 'java-kotlin'
-        run: |
-          set -uo pipefail
-          chmod +x ./gradlew
-          ok=0
-          for attempt in 1 2 3; do
-            echo "gradle warm-up attempt ${attempt}/3"
-            if ./gradlew --no-daemon -q help; then ok=1; break; fi
-            sleep $((attempt * 15))
-          done
-          if [ "$ok" -ne 1 ]; then
-            echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
-            exit 1
-          fi
 
       - name: 初始化 CodeQL
         uses: github/codeql-action/init@v3
@@ -83,19 +84,37 @@ jobs:
           build-mode: ${{ matrix.language == 'java-kotlin' && 'manual' || 'none' }}
           queries: security-extended
 
-      - name: 手动编译 Kotlin/Java（仅 java-kotlin）
+      - name: 手动编译 Kotlin/Java（仅 java-kotlin；严禁 --build-cache 以免 CodeQL 漏扫；配置期抖动最多重试 3 次）
         if: matrix.language == 'java-kotlin'
         run: |
+          set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew :app:compileReleaseKotlin --no-daemon --stacktrace
+          LOG="$RUNNER_TEMP/gradle-codeql.log"
+          for attempt in 1 2 3; do
+            echo "gradle codeql compile attempt ${attempt}/3"
+            if ./gradlew :app:compileReleaseKotlin --no-daemon --stacktrace 2>&1 | tee "$LOG"; then
+              exit 0
+            else
+              code=${PIPESTATUS[0]}
+            fi
+            if grep -qE '^> Task :' "$LOG"; then
+              echo "::error::Gradle 执行阶段失败（非配置 / 依赖解析抖动），不重试"
+              exit "$code"
+            fi
+            echo "Gradle 配置 / 插件解析失败（attempt ${attempt}/3）"
+            sleep $((attempt * 15))
+          done
+          echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
+          exit 1
 
       - name: 执行 CodeQL 分析并上传结果
         uses: github/codeql-action/analyze@v3
         with:
           category: "/language:${{ matrix.language }}"
 
-      - name: 保存 Gradle 缓存（仅 java-kotlin，成败均保存）
-        if: always() && matrix.language == 'java-kotlin' && steps.gradle-cache.outputs.cache-hit != 'true'
+      - name: 保存 Gradle 依赖缓存（仅 java-kotlin 兜底；PR 只读不写入；已有同名缓存则跳过）
+        if: always() && matrix.language == 'java-kotlin' && github.event_name != 'pull_request' && steps.gradle-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: |

@@ -17,6 +17,20 @@
 #     中与发布 tag 对应的版本章节，未匹配时取最新章节）；
 #   - 触发方式：push `v*` tag（tag 即发布版本），或 workflow_dispatch 并可选填写 `tag` 输入
 #     （留空则自动取 app/build.gradle.kts 的 versionName 加 `v` 前缀）。
+#
+# 缓存与耗时优化（与 ci.yml PR #25 同款策略；零放松：任务、签名、产物与门禁完全不变）：
+#   - Gradle 依赖缓存：改用与 ci.yml 全 job 共用的 key `gradle-deps-${os}-${gradle 文件哈希}`，
+#     通过 restore-keys 优先复用 ci.yml static-checks 写出的依赖缓存（其在本 workflow_call 中
+#     先于本 job 运行并完成写入），再回退历史 `gradle-release-*` / `gradle-lint-*` /
+#     `gradle-test-*` / `gradle-detekt-*` / `gradle-*` 前缀；同名缓存已存在（cache-hit）则跳过写入。
+#   - Gradle Build Cache（--build-cache）：build-release 与 ci.yml static-checks 使用同一类别键
+#     `bcache-${os}-release-${构建输入内容哈希}`（源码 / 资源 / Gradle 脚本 / 依赖版本 / 基线等），
+#     同一 commit 内容哈希一致，因此 compileReleaseKotlin / kspReleaseKotlin 等 @CacheableTask
+#     可直接 FROM-CACHE，只真实执行打包 / 签名 / R8 等缓存未命中的任务；仅当同名缓存不存在时
+#     才写入（continue-on-error，避免缓存服务偶发冲突误伤发布），不覆盖已有缓存。
+#   - 去掉多余预热：原“先 ./gradlew -q help 预热 3 次 + 再正式构建”合并为单次
+#     `./gradlew :app:assembleRelease --build-cache`；仅在配置 / 依赖解析阶段失败
+#     （日志尚未出现 `> Task :`）时最多重试 3 次，一旦进入任务执行阶段失败立即退出、绝不重试。
 name: Release · 只编 release APK
 
 on:
@@ -86,17 +100,38 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: 还原 Gradle 缓存（release 构建）
+      - name: 还原 Gradle 依赖缓存（release 构建 · 与 ci.yml 共用 gradle-deps key）
         id: gradle-cache
         uses: actions/cache/restore@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: gradle-release-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
+          key: gradle-deps-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
+            gradle-deps-${{ runner.os }}-
             gradle-release-${{ runner.os }}-
+            gradle-lint-${{ runner.os }}-
+            gradle-test-${{ runner.os }}-
+            gradle-detekt-${{ runner.os }}-
             gradle-${{ runner.os }}-
+
+      - name: 计算构建输入内容哈希（Build Cache 跨 run 复用键）
+        id: content-hash
+        run: |
+          set -euo pipefail
+          HASH="${{ hashFiles('app/src/**', 'app/build.gradle.kts', 'app/lint-baseline.xml', 'app/proguard-rules.pro', 'app/libs/**', 'build.gradle.kts', 'settings.gradle.kts', 'gradle.properties', 'gradle/wrapper/gradle-wrapper.properties', 'third_party/**', 'benchmark/**', 'config/**') }}"
+          echo "value=$HASH" >> "$GITHUB_OUTPUT"
+          echo "Build Cache 输入内容哈希：$HASH"
+
+      - name: 还原 Gradle Build Cache（与 ci.yml static-checks 同键 release 类别）
+        id: build-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: bcache-${{ runner.os }}-release-${{ steps.content-hash.outputs.value }}
+          restore-keys: |
+            bcache-${{ runner.os }}-release-
 
       - name: 还原 release keystore 到 runner 临时目录
         env:
@@ -108,26 +143,7 @@ jobs:
           chmod 600 "$KS_PATH"
           echo "SIGNING_KEYSTORE_PATH=$KS_PATH" >> "$GITHUB_ENV"
 
-      - name: 预热 Gradle 配置与插件解析（瞬时网络抖动最多重试 3 次）
-        env:
-          SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
-          SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
-          SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
-        run: |
-          set -uo pipefail
-          chmod +x ./gradlew
-          ok=0
-          for attempt in 1 2 3; do
-            echo "gradle warm-up attempt ${attempt}/3"
-            if ./gradlew --no-daemon -q help; then ok=1; break; fi
-            sleep $((attempt * 15))
-          done
-          if [ "$ok" -ne 1 ]; then
-            echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
-            exit 1
-          fi
-
-      - name: 编译 release APK（严格只执行 :app:assembleRelease）
+      - name: 编译 release APK（严格只执行 :app:assembleRelease；配置期瞬时抖动最多重试 3 次）
         env:
           SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
           SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
@@ -135,7 +151,23 @@ jobs:
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          ./gradlew :app:assembleRelease --no-daemon --stacktrace
+          LOG="$RUNNER_TEMP/gradle-release.log"
+          for attempt in 1 2 3; do
+            echo "gradle release build attempt ${attempt}/3"
+            if ./gradlew :app:assembleRelease --no-daemon --stacktrace --build-cache 2>&1 | tee "$LOG"; then
+              exit 0
+            else
+              code=${PIPESTATUS[0]}
+            fi
+            if grep -qE '^> Task :' "$LOG"; then
+              echo "::error::Gradle 执行阶段失败（非配置 / 依赖解析抖动），不重试"
+              exit "$code"
+            fi
+            echo "Gradle 配置 / 插件解析失败（attempt ${attempt}/3）"
+            sleep $((attempt * 15))
+          done
+          echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
+          exit 1
 
       - name: 校验已签名并整理产物
         run: |
@@ -293,7 +325,36 @@ jobs:
           rm -f "${SIGNING_KEYSTORE_PATH:-$RUNNER_TEMP/shufang-release.jks}"
           rm -f "$RUNNER_TEMP"/*.jks
 
-      - name: 保存 Gradle 缓存（release 构建，成败均保存）
+      - name: 诊断 · Gradle Build Cache 体积与命中摘要
+        if: always()
+        run: |
+          set -uo pipefail
+          BC_DIR="$HOME/.gradle/caches/build-cache-1"
+          if [ -d "$BC_DIR" ]; then
+            echo "Build Cache 目录：$BC_DIR"
+            du -sh "$BC_DIR" || true
+            echo "Build Cache 条目数：$(find "$BC_DIR" -type f | wc -l)"
+          else
+            echo "未生成本地 Build Cache 目录"
+          fi
+          LOG="$RUNNER_TEMP/gradle-release.log"
+          if [ -f "$LOG" ]; then
+            echo "=== Gradle 任务执行结果摘要 ==="
+            echo "任务总数：$(grep -c '^> Task :' "$LOG" || true)"
+            echo "FROM-CACHE：$(grep -c '^> Task .* FROM-CACHE$' "$LOG" || true)"
+            echo "UP-TO-DATE：$(grep -c '^> Task .* UP-TO-DATE$' "$LOG" || true)"
+            grep -E '^> Task .* FROM-CACHE$' "$LOG" | head -40 || true
+          fi
+
+      - name: 保存 Gradle Build Cache（release 构建，成败均保存；已有同名缓存则跳过）
+        if: always() && steps.build-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.gradle/caches/build-cache-1
+          key: ${{ steps.build-cache.outputs.cache-primary-key }}
+
+      - name: 保存 Gradle 依赖缓存（release 构建兜底；通常复用 ci.yml 已写入的同名缓存）
         if: always() && steps.gradle-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
