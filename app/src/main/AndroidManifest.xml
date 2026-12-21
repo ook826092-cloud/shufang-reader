@@ -406,6 +406,13 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".shufang.feature.toolbox.ToolboxActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|layoutDirection|locale|mcc|navigation|smallestScreenSize|touchscreen|uiMode"
+            android:theme="@style/Theme.EBookReader.Page"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name=".ui.reader.TxtEditorActivity"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|mnc|colorMode|density|fontScale|fontWeightAdjustment|keyboard|layoutDirection|locale|mcc|navigation|smallestScreenSize|touchscreen|uiMode"
             android:theme="@style/Theme.EBookReader.Page"
