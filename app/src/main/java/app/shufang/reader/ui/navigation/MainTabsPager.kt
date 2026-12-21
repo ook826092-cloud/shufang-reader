@@ -65,7 +65,7 @@ import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 
-internal val mainTabRoutes = listOf(Screen.Home.route, Screen.Bookshelf.route, Screen.Statistics.route)
+internal val mainTabRoutes = listOf(Screen.Home.route, Screen.Bookshelf.route, Screen.Favorites.route, Screen.Statistics.route)
 
 internal class MainTabBackground(
     val backdrop: LayerBackdrop,

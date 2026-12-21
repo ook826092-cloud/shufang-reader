@@ -22,12 +22,7 @@ internal enum class BundledPolicy(
                     .putExtra("file", file)
             )
         } else {
-            val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
-            try {
-                context.startActivity(intent)
-            } catch (_: android.content.ActivityNotFoundException) {
-                android.widget.Toast.makeText(context, R.string.network_error, android.widget.Toast.LENGTH_SHORT).show()
-            }
+            app.shufang.reader.util.AppBrowser.open(context, url)
         }
     }
 }

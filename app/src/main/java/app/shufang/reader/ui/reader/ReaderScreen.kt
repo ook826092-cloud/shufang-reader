@@ -3483,7 +3483,8 @@ private fun ReaderScreenContent(
         }
     }
     val liveReaderGlassBackdrop = readerGlassBackdrop.takeIf { isLiquidGlass && !nativeGlassReader }
-    val activeReaderGlassBackdrop: Backdrop? = if (nativeGlassReader) nativeGlassSnapshot.backdrop else liveReaderGlassBackdrop
+    // M2-A：内置实时折射玻璃已在阅读器禁用，所有浮层走实底/磨砂防透字。
+    val activeReaderGlassBackdrop: Backdrop? = null
     val forceNativeGlassFallback = nativeGlassReader && activeReaderGlassBackdrop == null
     // NavHost keeps the outgoing reader composed during pop animations; it must not
     // overwrite the home screen's system-bar style after navigation has switched.
@@ -7234,7 +7235,10 @@ private fun openExternalBookLink(context: Context, href: String): Boolean {
     val uri = runCatching { android.net.Uri.parse(href.trim()) }.getOrNull() ?: return false
     val scheme = uri.scheme?.lowercase() ?: return false
     if (scheme !in setOf("http", "https", "mailto", "tel")) return false
-
+    if (scheme == "http" || scheme == "https") {
+        app.shufang.reader.util.AppBrowser.open(context, uri.toString())
+        return true
+    }
     return runCatching {
         context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, uri))
     }.isSuccess
@@ -7578,12 +7582,12 @@ internal fun ReaderTopBar(
     onTocRuleClick: () -> Unit = {}
 ) {
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
-    val controlBackground = if (forceSolidButtons) {
-        if (contentColor == Color.White) Color(0xFF3A3A3C) else Color(0xFFF2F2F7)
-    } else if (contentColor == Color.White) {
-        Color.Black.copy(alpha = 0.28f)
+    // M2-A 防透字死线：阅读器所有浮层改用高可读磨砂实底（浅色 white 92% / 深色 #1C1C1E 94%），
+    // 不再使用半透明暗板或实时折射玻璃。
+    val controlBackground = if (contentColor == Color.White) {
+        Color(0xF01C1C1E)
     } else {
-        Color(0xFFF2F2F7).copy(alpha = 0.8f)
+        Color(0xEBFFFFFF)
     }
     if (customLayout != null && customBottomLayout != null && controlBinding != null) {
         ReaderCustomTopBar(

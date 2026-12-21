@@ -29,6 +29,13 @@ fun effectiveAppTheme(appTheme: String, capability: LiquidGlassCapability): Stri
     else if (appTheme == "lumi_chan") "liquid_glass"
     else appTheme
 
+/**
+ * M2-A 全 App 主题归一：旧四主题中的 lumi_chan / liquid_glass 统一归一为随身书房冷灰白扁平主题，
+ * 仅保留可选的 Material You；所有线上 Activity 传主题前先过本函数，页面级实时折射玻璃因此全部关闭。
+ */
+fun normalizeShufangAppTheme(appTheme: String): String =
+    if (appTheme == "material3") "material3" else "lumi"
+
 fun detectLiquidGlassCapability(view: View, eInkMode: Boolean = false): LiquidGlassCapability {
     if (eInkMode) {
         return LiquidGlassCapability(supported = false, hdrSupported = false)

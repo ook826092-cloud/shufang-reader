@@ -51,10 +51,9 @@ fun AppUpdateDialog(
             isBeta = isBeta,
             onDismiss = { choosingChannel = false },
             onOpenChannel = { url ->
-                val opened = url.isNotBlank() && runCatching {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                }.isSuccess
+                val opened = url.isNotBlank()
                 if (opened) {
+                    app.shufang.reader.util.AppBrowser.open(context, url)
                     choosingChannel = false
                     onDownloadStarted()
                 } else {

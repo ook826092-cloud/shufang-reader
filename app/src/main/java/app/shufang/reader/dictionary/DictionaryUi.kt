@@ -233,7 +233,7 @@ fun DictionarySourceDialog(descriptors: List<DictionaryDescriptor>, repository: 
                         Text("${d.source}\n${d.attribution}\n${d.license}\n${d.upstreamVersion}", fontSize = AppType.BodySmall)
                         Text(d.modifications, fontSize = AppType.BodySmall)
                         Text(d.sourceUrl, color = AppColors.TextSecondary, fontSize = AppType.Caption, modifier = Modifier.clickable {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(d.sourceUrl))) }
+                            app.shufang.reader.util.AppBrowser.open(context, d.sourceUrl)
                         })
                     }
                 }

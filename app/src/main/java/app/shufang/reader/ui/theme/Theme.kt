@@ -261,6 +261,14 @@ fun EBookReaderTheme(
         LocalCardOutlinesEnabled provides (cardOutlinesEnabled ?: rememberedCardOutlinesEnabled()),
         LocalCoverReadingProgressEnabled provides coverReadingProgressEnabled
     ) {
+        // M2 主题归一：所有使用 EBookReaderTheme 的 Activity / 阅读器路由同时进入随身书房
+        // （ShufangTheme + MochiTheme）令牌子树：冷灰白 #F2F2F7 / 纯白卡片 / OLED 纯黑。
+        val shufangThemeMode = when {
+            eInkMode -> app.shufang.reader.shufang.design.ShufangThemeMode.MORNING_WHITE
+            effectiveDarkTheme -> app.shufang.reader.shufang.design.ShufangThemeMode.OLED_BLACK
+            else -> app.shufang.reader.shufang.design.ShufangThemeMode.COOL_GRAY
+        }
+        app.shufang.reader.shufang.design.ShufangTheme(mode = shufangThemeMode) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = Typography,
@@ -280,6 +288,7 @@ fun EBookReaderTheme(
                     }
                 }
             }
+        }
         }
     }
 }

@@ -33,7 +33,9 @@ import app.shufang.reader.data.local.dao.HighlightRuleDao
 import app.shufang.reader.data.local.dao.ReadingJournalDao
 import app.shufang.reader.data.local.entity.ReadingJournalEventEntity
 import app.shufang.reader.data.local.dao.VocabularyDao
+import app.shufang.reader.data.local.dao.WebBookmarkDao
 import app.shufang.reader.data.local.entity.VocabularyWordEntity
+import app.shufang.reader.shufang.feature.webbookmark.WebBookmarkEntity
 
 @Database(
     entities = [
@@ -55,9 +57,10 @@ import app.shufang.reader.data.local.entity.VocabularyWordEntity
         HighlightRuleExclusionEntity::class,
         ReadingJournalEventEntity::class,
         VocabularyWordEntity::class,
-        PersonalDictionaryEntryEntity::class
+        PersonalDictionaryEntryEntity::class,
+        WebBookmarkEntity::class
     ],
-    version = 34,
+    version = 35,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -74,4 +77,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun readingJournalDao(): ReadingJournalDao
     abstract fun vocabularyDao(): VocabularyDao
     abstract fun personalDictionaryDao(): PersonalDictionaryDao
+    abstract fun webBookmarkDao(): WebBookmarkDao
 }

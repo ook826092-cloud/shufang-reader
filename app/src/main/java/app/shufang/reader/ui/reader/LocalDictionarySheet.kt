@@ -345,7 +345,7 @@ internal fun DictionaryEntryContent(entry: DictionaryEntry, numberSenses: Boolea
         if (entry.partiallyFiltered) Text(stringResource(R.string.dictionary_partial_filtered), fontSize = AppType.Caption, color = AppColors.TextSecondary)
         if (entry.sourceUrl.startsWith("https://")) Text(stringResource(R.string.dictionary_entry_source),
             modifier = Modifier.clickable {
-                runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(entry.sourceUrl))) }
+                app.shufang.reader.util.AppBrowser.open(context, entry.sourceUrl)
             }.padding(vertical = 10.dp), fontSize = AppType.Caption, color = AppColors.TextSecondary)
         HorizontalDivider(color = AppColors.Divider)
     }

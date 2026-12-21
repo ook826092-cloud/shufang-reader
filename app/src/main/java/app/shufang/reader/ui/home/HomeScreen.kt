@@ -21,6 +21,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import app.shufang.reader.ui.components.lumiRowClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -244,7 +245,7 @@ fun HomeScreen(
                 .then(if (isLiquidGlass || useDefaultCoverGlass) Modifier.layerBackdrop(avatarBackdrop) else Modifier)
                 .background(AppColors.PageBg)) {
                 // Modified by 随身书房 (2026-12-20): 浅色默认页保持纯净冷灰白 #F2F2F7，不再铺彩色氛围光晕。
-                if (LocalIsDarkTheme.current) {
+                if (false && LocalIsDarkTheme.current) {
                     AmbientGlow(rememberCoverColors(lastReadBook?.coverPath), scrollOffset = {
                         if (listState.firstVisibleItemIndex > 0) Float.MAX_VALUE else listState.firstVisibleItemScrollOffset.toFloat()
                     })
@@ -370,7 +371,7 @@ fun HomeScreen(
                                 text = stringResource(R.string.title_reading_goal),
                                 fontSize = AppType.Section,
                                 fontWeight = FontWeight.Bold,
-                                fontFamily = resolveAppFontFamily(if (isMaterial3) SansSerif else KaiTi),
+                                fontFamily = SansSerif,
                                 color = AppColors.TextPrimary,
                                 modifier = Modifier.weight(1f)
                             )
@@ -468,33 +469,15 @@ private fun HomeHeader(
     onToReadClick: (() -> Unit)? = null,
     onAvatarClick: () -> Unit = {}
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
-    val avatarSize = if (isLiquidGlass) 32.dp else 36.dp
-    val isDark = LocalIsDarkTheme.current
     MainTabHeader(eyebrow = eyebrow, title = { MainTabTitle(stringResource(R.string.home_page)) }, trailing = {
         if (onToReadClick != null) {
             Box(Modifier.pagePushToolbarItem()) {
-                LiquidGlassSurface(
-                    shape = CircleShape,
-                    backdrop = avatarBackdrop,
-                    fallbackColor = if (isLiquidGlass) AppColors.CardBg else AppColors.BgGray,
-                    contentScrimColor = if (isLiquidGlass) {
-                        AppColors.CardBg.copy(alpha = if (isDark) 0.60f else 0.72f)
-                    } else Color.Transparent,
-                    forceFallback = !isLiquidGlass,
-                    controlEdge = isLiquidGlass,
-                    interactive = isLiquidGlass,
-                    pressFeedbackEnabled = isLiquidGlass,
+                app.shufang.reader.ui.components.ShufangCircleIconButton(
+                    imageVector = AppIcons.ListBullets,
+                    contentDescription = stringResource(R.string.section_to_read),
                     onClick = onToReadClick,
-                    modifier = Modifier.size(if (isLiquidGlass) 40.dp else 36.dp)
-                ) {
-                    ControlIcon(
-                        imageVector = AppIcons.ListBullets,
-                        contentDescription = stringResource(R.string.section_to_read),
-                        tint = AppColors.TextPrimary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
+                    size = 40.dp
+                )
                 if (toReadCount > 0) {
                     Box(
                         Modifier.align(Alignment.TopEnd).offset(x = 3.dp, y = (-3).dp)
@@ -511,27 +494,23 @@ private fun HomeHeader(
             }
             Spacer(Modifier.width(10.dp))
         }
-        // 头像（点击进入设置页）
-        LiquidGlassSurface(
-            shape = CircleShape,
-            backdrop = avatarBackdrop,
-            fallbackColor = if (isLiquidGlass) AppColors.CardBg else AppColors.BgGray,
-            contentScrimColor = if (isLiquidGlass) {
-                AppColors.CardBg.copy(alpha = if (isDark) 0.60f else 0.72f)
-            } else Color.Transparent,
-            forceFallback = !isLiquidGlass,
-            controlEdge = isLiquidGlass,
-            interactive = isLiquidGlass,
-            pressFeedbackEnabled = isLiquidGlass,
-            onClick = onAvatarClick,
-            modifier = Modifier.pagePushToolbarItem().size(if (isLiquidGlass) 40.dp else 36.dp)
+        // 头像（点击进入设置页）：白底细线圆钮，无玻璃折射。
+        Box(
+            modifier = Modifier
+                .pagePushToolbarItem()
+                .size(40.dp)
+                .clip(CircleShape)
+                .background(AppColors.CardBg)
+                .border(0.5.dp, AppColors.Divider, CircleShape)
+                .lumiRowClickable(onClick = onAvatarClick),
+            contentAlignment = Alignment.Center
         ) {
             if (avatarUri != null) {
                 AsyncImage(
                     model = java.io.File(avatarUri),
                     contentDescription = stringResource(R.string.avatar),
                     modifier = Modifier
-                        .size(avatarSize)
+                        .size(36.dp)
                         .clip(CircleShape),
                     contentScale = ContentScale.Crop
                 )
@@ -540,7 +519,7 @@ private fun HomeHeader(
                     imageVector = AppIcons.UserCircle,
                     contentDescription = stringResource(R.string.settings),
                     tint = AppColors.TextSecondary,
-                    modifier = Modifier.size(avatarSize)
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }
@@ -551,25 +530,33 @@ private fun HomeHeader(
 
 @Composable
 private fun ImportHint(onImportClick: () -> Unit) {
-    val shape = AppRoundedCornerShape(AppRadius.md)
+    val shape = AppRoundedCornerShape(20.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpace.lg)
             .clip(shape)
-            .background(AppColors.BgGray)
-            .cardOutline(shape, includeLiquidGlass = true)
+            .background(AppColors.CardBg)
+            .border(0.5.dp, AppColors.Divider, shape)
             .clickable(onClick = onImportClick)
             .padding(horizontal = AppSpace.lg, vertical = AppSpace.xl),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            AppIcons.Book,
-            contentDescription = null,
-            tint = AppColors.TextSecondary,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(Modifier.height(AppSpace.sm))
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(AppColors.Accent.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                AppIcons.Book,
+                contentDescription = null,
+                tint = AppColors.Accent,
+                modifier = Modifier.size(26.dp)
+            )
+        }
+        Spacer(Modifier.height(AppSpace.md))
         Text(
             text = stringResource(R.string.home_manage_hint),
             fontSize = AppType.BodySmall,
@@ -578,12 +565,19 @@ private fun ImportHint(onImportClick: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(AppSpace.md))
-        Text(
-            text = stringResource(R.string.import_books),
-            fontSize = AppType.Body,
-            fontWeight = FontWeight.SemiBold,
-            color = AppColors.Accent
-        )
+        Box(
+            modifier = Modifier
+                .clip(AppRoundedCornerShape(AppRadius.capsule))
+                .background(AppColors.Accent)
+                .padding(horizontal = 22.dp, vertical = 10.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.import_books),
+                fontSize = AppType.Body,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White
+            )
+        }
     }
 }
 

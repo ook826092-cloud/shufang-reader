@@ -235,7 +235,7 @@ fun BookshelfScreen(
         app.shufang.reader.edition.rememberTileBookshelfAvailable()
     val tileGate = app.shufang.reader.edition.rememberTileBookshelfGate()
     // A saved tile layout shows as the grid where tiles are unavailable; the preference stays.
-    val effectiveLayoutMode = BookshelfLayout.displayed(
+    val rawLayoutMode = BookshelfLayout.displayed(
         if (uiState.bookshelfLayoutModeLoaded) {
             uiState.bookshelfLayoutMode
         } else {
@@ -243,6 +243,11 @@ fun BookshelfScreen(
         },
         tilesAvailable
     )
+    // M2-A：书架只保留 Apple Books 风 2 列无字大书封（Grid）/ 紧凑网格 / 列表；旧 CoverFlow、木书架 Spine、
+    // Tiles 实验布局全部下线并回落为 Grid，用户不会再进入旧视觉页面。
+    val effectiveLayoutMode = if (rawLayoutMode == BookshelfLayout.CoverFlow ||
+        rawLayoutMode == BookshelfLayout.Spine || rawLayoutMode == BookshelfLayout.Tiles
+    ) BookshelfLayout.Grid else rawLayoutMode
     /** Tiles draw their own scrolling title and floating capsules: no fixed header, no blur band. */
     val tilesActive = effectiveLayoutMode == BookshelfLayout.Tiles
     val collapsibleHeader = effectiveLayoutMode in BookshelfLayout.List..BookshelfLayout.CompactGrid
@@ -1105,12 +1110,7 @@ fun BookshelfScreen(
                 .graphicsLayer { renderEffect = contentBlur.at(contentBlurRadius()) }
                 .then(pageBackground)
         ) {
-            if (mainTabBackground == null && LocalIsDarkTheme.current) {
-                val glowAccent = AppColors.Accent
-                app.shufang.reader.ui.components.AmbientGlow(
-                    remember(glowAccent) { listOf(glowAccent, glowAccent.shiftHue(32f), glowAccent.shiftHue(-28f)) },
-                    intensity = .55f, height = 360.dp)
-            }
+            // M2-A：书架统一冷灰白 / OLED 纯黑实底，不再铺任何氛围光晕。
             OverscrollBounce(
                 modifier = Modifier.fillMaxSize(),
                 state = shelfBounceState,
@@ -2505,7 +2505,7 @@ private fun BookshelfTitle(
                 text = folder.name,
                 fontSize = AppType.Section,
                 fontWeight = FontWeight.Bold,
-                fontFamily = resolveAppFontFamily(KaiTi),
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Default,
                 color = if (index == path.lastIndex) AppColors.TextPrimary else AppColors.TextSecondary,
                 maxLines = 1,
                 modifier = Modifier.clickable(
@@ -2659,44 +2659,7 @@ private fun rememberBookshelfMoreMenu(
                                 onClick = { onLayoutModeChange(1) }
                             )
                         )
-                        add(
-                            LiquidGlassMenuItem(
-                                label = coverFlowLabel,
-                                icon = AppIcons.Cards,
-                                selected = layoutMode == BookshelfLayout.CoverFlow,
-                                onClick = { onLayoutModeChange(BookshelfLayout.CoverFlow) }
-                            )
-                        )
-                        add(
-                            LiquidGlassMenuItem(
-                                label = spineShelfLabel,
-                                icon = AppIcons.Books,
-                                selected = layoutMode == BookshelfLayout.Spine,
-                                onClick = { onLayoutModeChange(BookshelfLayout.Spine) }
-                            )
-                        )
-                        if (tileOptions?.showLayout == true) add(
-                            LiquidGlassMenuItem(
-                                label = tilesLabel,
-                                icon = AppIcons.SquaresFour,
-                                selected = layoutMode == BookshelfLayout.Tiles,
-                                onClick = { onLayoutModeChange(BookshelfLayout.Tiles) }
-                            )
-                        )
-                        if (layoutMode == BookshelfLayout.Spine) add(
-                            LiquidGlassMenuItem(
-                                label = spineSharpLabel,
-                                icon = AppIcons.Image,
-                                selected = spineSharpCovers,
-                                dividerBefore = true,
-                                onClick = { onSpineSharpCoversChange(!spineSharpCovers) }
-                            )
-                        )
-                        if (layoutMode == BookshelfLayout.Tiles) {
-                            tileOptions?.extraItems?.forEachIndexed { index, item ->
-                                add(if (index == 0) item.copy(dividerBefore = true) else item)
-                            }
-                        }
+                        // M2-A：旧 Cover Flow / 木书架 Spine / Tiles 布局入口已下线，仅保留上述三种布局。
                     }
                 )
             )
@@ -3021,7 +2984,7 @@ private fun BookshelfCapsuleHeader(
                             contentColor = Color.White,
                             normalContainerColor = AppColors.Destructive,
                             liquidContainerColor = AppColors.Destructive,
-                            liquidScrimColor = Color(0xB8D92D3A)
+                            liquidScrimColor = Color(0xB8007AFF)
                         )
                         LiquidGlassIconButton(
                             imageVector = AppIcons.Tag,
@@ -3940,47 +3903,40 @@ private fun FolderGridItem(
 
 @Composable
 private fun AddBookListItem(onClick: () -> Unit) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val shape = AppRoundedCornerShape(if (isLiquidGlass) 24.dp else 16.dp)
-    LiquidGlassSurface(
-        shape = shape,
-        fallbackColor = AppColors.CardBg,
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.76f),
-        onClick = onClick,
-        effectPadding = 1.dp,
-        decorationModifier = Modifier,
+    // M2-A：纯白圆角卡片 + 0.5dp 细线 + Apple 蓝圆钮，移除旧 LiquidGlass 壳。
+    val shape = AppRoundedCornerShape(18.dp)
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(84.dp)
+            .clip(shape)
+            .background(AppColors.CardBg)
+            .border(0.5.dp, AppColors.Divider, shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 18.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .size(46.dp)
+                .clip(CircleShape)
+                .background(AppColors.Accent),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(46.dp)
-                    .clip(CircleShape)
-                    .background(AppColors.Accent),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = AppIcons.PlusFilled,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-            Spacer(Modifier.width(16.dp))
-            Text(
-                text = stringResource(R.string.import_book),
-                color = AppColors.TextPrimary,
-                fontSize = AppType.Section,
-                fontWeight = FontWeight.SemiBold
+            Icon(
+                imageVector = AppIcons.PlusFilled,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(22.dp)
             )
         }
+        Spacer(Modifier.width(16.dp))
+        Text(
+            text = stringResource(R.string.import_book),
+            color = AppColors.TextPrimary,
+            fontSize = AppType.Section,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }
 

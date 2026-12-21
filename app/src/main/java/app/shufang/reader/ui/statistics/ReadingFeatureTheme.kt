@@ -18,7 +18,7 @@ import app.shufang.reader.util.LaunchThemeController
     EBookReaderTheme(
         liquidGlassSamplingQuality = theme.liquidGlassSamplingQuality,
         liquidGlassStyle = theme.liquidGlassStyle, reduceTransparencyEnabled = theme.reduceTransparencyEnabled,
-        darkTheme = dark, dynamicColor = theme.appTheme == "material3", appTheme = theme.appTheme,
+        darkTheme = dark, dynamicColor = theme.appTheme == "material3", appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(theme.appTheme),
         appUiIconStyle = AppUiIconStyle.fromStoredValue(appUiIconStyle),
         appAccentColor = theme.appAccentColor, appFontSize = theme.appFontSize, globalFontMode = theme.globalFontMode,
         liquidGlassTransparency = theme.liquidGlassTransparency, liquidGlassHdrHighlightEnabled = theme.liquidGlassHdrHighlightEnabled,

@@ -2879,7 +2879,8 @@ private fun PdfTopBar(
             ReaderTitleCapsule(
                 title = title,
                 contentColor = if (isLiquidGlass) Color.White else AppColors.TextSecondary.copy(alpha = 0.7f),
-                fallbackColor = if (isLiquidGlass) Color(0xFF303033) else AppColors.BgGray.copy(alpha = 0.8f),
+                // M2-A 防透字：PDF 顶栏浮层使用高可读磨砂实底。
+                fallbackColor = if (isLiquidGlass || LocalIsDarkTheme.current) Color(0xF01C1C1E) else Color(0xEBFFFFFF),
                 glassContentScrimColor = if (isLiquidGlass) Color.Black.copy(alpha = 0.8f)
                     else glassContentScrimColor,
                 isLiquidGlass = isLiquidGlass,

@@ -954,7 +954,7 @@ private fun PolicyBottomSheet(
                     text = title,
                     fontSize = AppType.Section,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = resolveAppFontFamily(KaiTi),
+                    fontFamily = app.shufang.reader.ui.theme.SansSerif,
                     color = textPrimary
                 )
 

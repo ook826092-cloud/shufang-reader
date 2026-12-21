@@ -1,80 +1,55 @@
 package app.shufang.reader.ui.home
-import app.shufang.reader.ui.icons.AppIcons
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.ScrollState
+// Modified by 随身书房 (2026-12-21): M2-A —— 阅读目标面板改用 mochi-compose MochiSheet +
+// 冷灰白卡片 + MochiProgressRing + MochiChip，移除旧 LiquidGlass 壳与手绘动效。
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
-import app.shufang.reader.R
 import app.shufang.reader.domain.model.Book
-import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
-import app.shufang.reader.ui.components.FinishedReadingIndicator
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassColumnSheetContainer
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassSurface
-import app.shufang.reader.ui.components.animateBottomSheetIn
-import app.shufang.reader.ui.components.animateBottomSheetOut
-import app.shufang.reader.ui.components.materialBottomSheetMotion
-import app.shufang.reader.ui.components.adaptiveSheetFrame
-import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.KaiTi
-import app.shufang.reader.ui.theme.LocalAppTheme
-import app.shufang.reader.ui.theme.LocalIsDarkTheme
-import app.shufang.reader.ui.theme.resolveAppFontFamily
-import app.shufang.reader.ui.theme.AppType
-import java.util.Calendar
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import app.shufang.reader.ui.theme.AppPresentation
+import app.shufang.reader.shufang.design.ShufangTheme
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiProgressRing
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetContent
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.rememberMochiSheetState
+import ui.feice.mochi.theme.MochiTheme
+
+private val GoalOptions = listOf(15, 30, 45, 60, 90, 120)
+private val GoalCardShape = RoundedCornerShape(20.dp)
 
 @Composable
 fun ReadingGoalSheet(
@@ -87,651 +62,205 @@ fun ReadingGoalSheet(
     onDismiss: () -> Unit,
     onSaveGoal: (Int) -> Unit
 ) {
-    val isDark = LocalIsDarkTheme.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val summaryOffsetY = remember { Animatable(1f) }
-    val pickerOffsetY = remember { Animatable(1f) }
-    val scope = rememberCoroutineScope()
-    val summaryScrollState = rememberScrollState()
-    val pickerScrollState = rememberScrollState()
-    val maxSheetHeight = (LocalConfiguration.current.screenHeightDp * 0.84f).dp
-    var showGoalPicker by remember { mutableStateOf(false) }
+    val colors = ShufangTheme.colors
+    val textStyles = MochiTheme.textStyles
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    var selectedGoal by remember(dailyGoal) { mutableIntStateOf(dailyGoal) }
 
     LaunchedEffect(visible) {
-        if (visible) {
-            showGoalPicker = false
-            pickerOffsetY.snapTo(1f)
-            summaryOffsetY.snapTo(1f)
-            summaryOffsetY.animateBottomSheetIn()
-        } else {
-            coroutineScope {
-                launch { summaryOffsetY.animateBottomSheetOut() }
-                launch { pickerOffsetY.animateBottomSheetOut() }
-            }
-            showGoalPicker = false
-        }
+        if (visible) sheetState.show() else sheetState.hide()
     }
 
-    fun openGoalPicker() {
-        if (showGoalPicker) return
-        showGoalPicker = true
-        scope.launch {
-            pickerScrollState.scrollTo(0)
-            pickerOffsetY.snapTo(1f)
-            if (isLiquidGlass) {
-                coroutineScope {
-                    launch { summaryOffsetY.animateBottomSheetOut() }
-                    launch { pickerOffsetY.animateBottomSheetIn() }
-                }
-            } else {
-                pickerOffsetY.animateBottomSheetIn()
-            }
-        }
-    }
-
-    fun closeGoalPicker(minutesToSave: Int? = null) {
-        if (!showGoalPicker) return
-        scope.launch {
-            minutesToSave?.let(onSaveGoal)
-            summaryScrollState.scrollTo(0)
-            if (isLiquidGlass) {
-                summaryOffsetY.snapTo(1f)
-                coroutineScope {
-                    launch { pickerOffsetY.animateBottomSheetOut() }
-                    launch { summaryOffsetY.animateBottomSheetIn() }
-                }
-            } else {
-                pickerOffsetY.animateBottomSheetOut()
-            }
-            showGoalPicker = false
-        }
-    }
-
-    fun closeTopContainer() {
-        if (showGoalPicker) closeGoalPicker() else onDismiss()
-    }
-
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler(
-        enabled = visible || summaryOffsetY.value < 1f || pickerOffsetY.value < 1f
-    ) { closeTopContainer() }
-
-    if (!visible && summaryOffsetY.value >= 1f && pickerOffsetY.value >= 1f) return
-
-    val totalMinutes = (todayReadingTime / 1000 / 60).toInt()
-    val hasGoal = dailyGoal > 0
-    val goalMs = if (hasGoal) dailyGoal * 60 * 1000L else 0L
-    val progress = if (hasGoal) (todayReadingTime.toFloat() / goalMs).coerceIn(0f, 1f) else 0f
-    val remaining = if (hasGoal) ((goalMs - todayReadingTime) / 1000 / 60).coerceAtLeast(0).toInt() else 0
-    val scrimProgress = (
-        2f - summaryOffsetY.value.coerceIn(0f, 1f) - pickerOffsetY.value.coerceIn(0f, 1f)
-    ).coerceIn(0f, 1f)
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Color.Black.copy(alpha = (if (isDark) 0.28f else 0.18f) * scrimProgress)
-                )
-                .pointerInput(showGoalPicker, visible) {
-                    detectTapGestures { closeTopContainer() }
-                }
-        )
-
-        if (!isLiquidGlass || !showGoalPicker || summaryOffsetY.value < 1f) {
-            ReadingGoalContainer(
-                entryOffset = summaryOffsetY.value,
-                predictiveBackProgress = if (showGoalPicker) 0f else predictiveBackProgress,
-                maxSheetHeight = maxSheetHeight,
-                scrollState = summaryScrollState,
-                onClose = onDismiss,
-                modifier = adaptiveSheetFrame(maxHeight = maxSheetHeight)
-            ) {
-                TodayReadingContent(
-                    totalMinutes = totalMinutes,
-                    dailyGoal = dailyGoal,
-                    progress = progress,
-                    remaining = remaining,
-                    currentBook = currentBook,
-                    weeklyData = weeklyData,
-                    streakDays = streakDays,
-                    onChangeGoal = ::openGoalPicker
-                )
-            }
-        }
-
-        if (showGoalPicker || pickerOffsetY.value < 1f) {
-            ReadingGoalContainer(
-                entryOffset = pickerOffsetY.value,
-                predictiveBackProgress = if (showGoalPicker) predictiveBackProgress else 0f,
-                maxSheetHeight = maxSheetHeight,
-                scrollState = pickerScrollState,
-                onClose = { closeGoalPicker() },
-                modifier = adaptiveSheetFrame(maxHeight = maxSheetHeight)
-            ) {
-                GoalPicker(
-                    currentMinutes = dailyGoal,
-                    onConfirm = { minutes -> closeGoalPicker(minutes) },
-                    onCancel = { closeGoalPicker() }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReadingGoalContainer(
-    entryOffset: Float,
-    predictiveBackProgress: Float,
-    maxSheetHeight: Dp,
-    scrollState: ScrollState,
-    onClose: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    LiquidGlassColumnSheetContainer(
-        fallbackColor = AppColors.CardBg,
-        shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner),
-        // The caller's adaptiveSheetFrame positions and sizes the sheet (card on tablets).
-        modifier = modifier
-            .materialBottomSheetMotion(entryOffset, predictiveBackProgress),
-        contentModifier = Modifier
-            .then(
-                if (isLiquidGlass) {
-                    Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
-                } else {
-                    Modifier
-                }
-            )
-            .imePadding()
-            .navigationBarsPadding()
-            .verticalScroll(scrollState)
-            .padding(24.dp)
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = colors.canvas
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            LiquidGlassIconButton(
-                imageVector = AppIcons.X,
-                contentDescription = stringResource(R.string.close),
-                onClick = onClose,
-                size = 44.dp,
-                iconSize = 20.dp,
-                contentColor = AppColors.TextPrimary,
-                normalContainerColor = AppColors.BgGray
-            )
-            Spacer(modifier = Modifier.weight(1f))
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-        content()
-    }
-}
-
-@Composable
-private fun TodayReadingContent(
-    totalMinutes: Int,
-    dailyGoal: Int,
-    progress: Float,
-    remaining: Int,
-    currentBook: Book?,
-    weeklyData: List<DailyReading>,
-    streakDays: Int,
-    onChangeGoal: () -> Unit
-) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val textPrimary = AppColors.TextPrimary
-    val textSecondary = AppColors.TextSecondary
-    val bgGray = AppColors.BgGray
-    val dividerColor = AppColors.Divider
-    val hasGoal = dailyGoal > 0
-    val hasReadToday = totalMinutes > 0
-    val todayStatusText = stringResource(
-        if (hasReadToday) R.string.today_read_status_done else R.string.today_read_status_empty
-    )
-    val todayEmoji = if (hasReadToday) "📖 ✅ 🌿" else "🌙 ☕ 📚"
-
-    Text(
-        text = if (hasGoal) stringResource(R.string.today_reading_label) else todayStatusText,
-        fontSize = AppType.Section,
-        fontWeight = FontWeight.Bold,
-        fontFamily = resolveAppFontFamily(KaiTi),
-        color = textPrimary
-    )
-
-    Text(stringResource(R.string.activity_includes_listening), fontSize = AppType.Caption, color = textSecondary)
-
-    Spacer(modifier = Modifier.height(32.dp))
-
-    if (hasGoal) {
-        Row(
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.Center,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text(
-                text = "$totalMinutes",
-                fontSize = 56.sp,
-                fontWeight = FontWeight.Bold,
-                color = AppColors.Accent
-            )
-            Spacer(modifier = Modifier.width(4.dp))
-            Text(
-                text = stringResource(R.string.minutes_label),
-                fontSize = AppType.Body,
-                color = textSecondary,
-                modifier = Modifier.padding(bottom = 10.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.goal_minutes_label, dailyGoal),
-            fontSize = AppType.BodySmall,
-            color = textSecondary,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center
-        )
-
-        Spacer(modifier = Modifier.height(24.dp))
-        LinearProgressIndicator(
-            progress = { progress },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(AppRoundedCornerShape(3.dp)),
-            color = AppColors.Accent,
-            trackColor = bgGray
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = if (remaining > 0) {
-                stringResource(R.string.remaining_minutes, remaining)
-            } else {
-                stringResource(R.string.goal_reached)
-            },
-            fontSize = AppType.Caption,
-            color = textSecondary,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center
-        )
-    } else {
-        Text(
-            text = todayEmoji,
-            fontSize = 40.sp,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Text(
-            text = todayStatusText,
-            fontSize = AppType.Display,
-            fontWeight = FontWeight.Bold,
-            color = textPrimary,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Text(
-            text = stringResource(
-                if (hasReadToday) R.string.today_read_message_done else R.string.today_read_message_empty
-            ),
-            fontSize = AppType.Footnote,
-            color = textSecondary,
-            modifier = Modifier.fillMaxWidth(),
-            textAlign = TextAlign.Center
-        )
-    }
-
-    Spacer(modifier = Modifier.height(24.dp))
-
-    if (currentBook != null) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(AppRoundedCornerShape(16.dp))
-                .background(bgGray)
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = currentBook.title,
-                    fontSize = AppType.Body,
-                    fontWeight = FontWeight.SemiBold,
-                    color = textPrimary
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                if (currentBook.isReadingFinished) {
-                    FinishedReadingIndicator()
-                } else {
-                    Text(
-                        text = "${(currentBook.readingProgress * 100).toInt()}%",
-                        fontSize = AppType.Footnote,
-                        color = textSecondary
+        MochiSheetHeader(
+            title = "阅读目标",
+            navigationIcon = {
+                MochiBarIconButton(onClick = onDismiss) {
+                    ControlIcon(
+                        imageVector = AppIcons.X,
+                        contentDescription = "关闭",
+                        modifier = Modifier.size(20.dp),
+                        tint = colors.textPrimary
                     )
                 }
             }
-        }
-        Spacer(modifier = Modifier.height(16.dp))
-    }
-
-    WeeklyCheckIn(weeklyData, dailyGoal, dividerColor, streakDays)
-
-    Spacer(modifier = Modifier.height(16.dp))
-
-    LiquidGlassButton(
-        onClick = onChangeGoal,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp),
-        shape = AppRoundedCornerShape(28.dp),
-        tintedColor = bgGray.takeUnless { isLiquidGlass },
-        contentColor = textPrimary
-    ) {
-        Text(
-            text = stringResource(R.string.edit_daily_goal),
-            fontSize = AppType.BodySmall,
-            fontWeight = FontWeight.SemiBold,
-            color = textPrimary,
-            maxLines = 1,
-            softWrap = false,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
         )
-    }
+        MochiSheetContent {
+            val totalMinutes = (todayReadingTime / 60_000L).toInt().coerceAtLeast(0)
+            val hasGoal = dailyGoal > 0
+            val goalMs = dailyGoal * 60_000L
+            val progress = if (hasGoal) (todayReadingTime.toFloat() / goalMs).coerceIn(0f, 1f) else 0f
+            val remaining = if (hasGoal) ((goalMs - todayReadingTime) / 60_000L).coerceAtLeast(0L).toInt() else 0
 
-    Spacer(modifier = Modifier.height(16.dp))
-}
-
-@Composable
-private fun WeeklyCheckIn(
-    weeklyData: List<DailyReading>,
-    dailyGoal: Int,
-    dividerColor: Color,
-    streakDays: Int
-) {
-    val textSecondary = AppColors.TextSecondary
-    val todayIndex = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1
-    val goalMs = dailyGoal * 60 * 1000L
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        weeklyData.forEachIndexed { index, data ->
-            val goalMet = if (dailyGoal > 0) data.duration >= goalMs else data.duration > 0L
-            val achieved = if (dailyGoal > 0) goalMet || index == todayIndex else goalMet
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(if (achieved) AppColors.Accent else Color.Transparent)
-                        .border(1.dp, if (achieved) AppColors.Accent else dividerColor, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (achieved) {
-                        Text("✓", fontSize = AppType.BodySmall, fontWeight = FontWeight.Bold, color = Color.White)
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(GoalCardShape)
+                    .background(colors.card)
+                    .border(0.5.dp, colors.separator, GoalCardShape)
+                    .padding(18.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("今日已读", style = textStyles.footnote, color = colors.textSecondary)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = formatGoalMinutes(totalMinutes),
+                            style = textStyles.headlineLarge.copy(
+                                fontSize = 28.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = colors.textPrimary
+                            )
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = when {
+                                !hasGoal -> "还没有设置每日目标"
+                                remaining > 0 -> "距离目标还差 $remaining 分钟"
+                                else -> "今天的阅读目标已达成"
+                            },
+                            style = textStyles.footnote,
+                            color = colors.textSecondary
+                        )
                     }
-                }
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(text = data.dayLabel, fontSize = AppType.Caption2, color = textSecondary)
-            }
-        }
-    }
-
-    Spacer(modifier = Modifier.height(14.dp))
-    Text(
-        text = stringResource(R.string.streak_days, streakDays),
-        fontSize = AppType.BodySmall,
-        fontWeight = FontWeight.SemiBold,
-        color = textSecondary,
-        modifier = Modifier.fillMaxWidth(),
-        textAlign = TextAlign.End
-    )
-}
-
-@Composable
-private fun GoalPicker(
-    currentMinutes: Int,
-    onConfirm: (Int) -> Unit,
-    onCancel: () -> Unit
-) {
-    val textPrimary = AppColors.TextPrimary
-    val textSecondary = AppColors.TextSecondary
-    val bgGray = AppColors.BgGray
-    var customMode by remember { mutableStateOf(false) }
-    var customMinutesText by remember(currentMinutes) {
-        mutableStateOf(if (currentMinutes > 0) currentMinutes.toString() else "")
-    }
-    val customMinutes = customMinutesText.toIntOrNull()
-    val isCustomValid = customMinutes != null && customMinutes in 1..1439
-
-    Text(
-        text = stringResource(R.string.set_daily_goal),
-        fontSize = AppType.Section,
-        fontWeight = FontWeight.Bold,
-        fontFamily = resolveAppFontFamily(KaiTi),
-        color = textPrimary
-    )
-
-    Spacer(modifier = Modifier.height(32.dp))
-
-    GoalOptionButton(
-        title = stringResource(R.string.goal_no_target),
-        subtitle = stringResource(R.string.goal_no_target_desc),
-        onClick = { onConfirm(0) }
-    )
-
-    Spacer(modifier = Modifier.height(12.dp))
-
-    if (customMode) {
-        CustomGoalInputPanel(
-            value = customMinutesText,
-            onValueChange = { raw ->
-                customMinutesText = raw.filter { it.isDigit() }.take(4)
-            },
-            isValid = isCustomValid,
-            onConfirm = { customMinutes?.let(onConfirm) }
-        )
-    } else {
-        GoalOptionButton(
-            title = stringResource(R.string.goal_custom_target),
-            subtitle = if (currentMinutes > 0) {
-                stringResource(R.string.goal_custom_current_desc, currentMinutes)
-            } else {
-                stringResource(R.string.goal_custom_desc)
-            },
-            onClick = { customMode = true }
-        )
-    }
-
-    Spacer(modifier = Modifier.height(24.dp))
-
-    LiquidGlassButton(
-        onClick = onCancel,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp),
-        shape = AppRoundedCornerShape(28.dp),
-        tintedColor = bgGray.takeUnless { LocalAppTheme.current == "liquid_glass" },
-        contentColor = textSecondary
-    ) {
-        Text(stringResource(R.string.cancel), fontSize = AppType.Body, color = textSecondary, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-private fun CustomGoalInputPanel(
-    value: String,
-    onValueChange: (String) -> Unit,
-    isValid: Boolean,
-    onConfirm: () -> Unit
-) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val textPrimary = AppColors.TextPrimary
-    val textSecondary = AppColors.TextSecondary
-    val bgGray = AppColors.BgGray
-    val shape = AppRoundedCornerShape(18.dp)
-    val panelContent: @Composable ColumnScope.() -> Unit = {
-        Text(
-            text = stringResource(R.string.goal_custom_target),
-            fontSize = AppType.BodySmall,
-            fontWeight = FontWeight.SemiBold,
-            color = textPrimary
-        )
-        Spacer(modifier = Modifier.height(10.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                singleLine = true,
-                textStyle = TextStyle(
-                    fontSize = 22.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = textPrimary
-                ),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { if (isValid) onConfirm() }
-                ),
-                modifier = Modifier.weight(1f),
-                decorationBox = { innerTextField ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        if (value.isBlank()) {
-                            Text(stringResource(R.string.goal_minutes_input_hint), fontSize = AppType.Body, color = textSecondary)
+                    MochiProgressRing(
+                        progress = progress,
+                        size = 78.dp,
+                        strokeWidth = 8.dp,
+                        color = colors.pillButton,
+                        content = {
+                            Text(
+                                text = "${(progress * 100).toInt()}%",
+                                style = textStyles.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                color = colors.textPrimary
+                            )
                         }
-                        innerTextField()
+                    )
+                }
+                if (streakDays > 0) {
+                    Spacer(Modifier.height(12.dp))
+                    Text(
+                        text = "已连续阅读 $streakDays 天",
+                        style = textStyles.footnote,
+                        color = colors.textSecondary
+                    )
+                }
+                currentBook?.let { book ->
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        text = "正在读《${book.title}》",
+                        style = textStyles.footnote,
+                        color = colors.textSecondary,
+                        maxLines = 1
+                    )
+                }
+            }
+
+            if (weeklyData.isNotEmpty()) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(GoalCardShape)
+                        .background(colors.card)
+                        .border(0.5.dp, colors.separator, GoalCardShape)
+                        .padding(18.dp)
+                ) {
+                    Text("本周打卡", style = textStyles.titleSmall, color = colors.textPrimary)
+                    Spacer(Modifier.height(12.dp))
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceEvenly
+                    ) {
+                        weeklyData.forEach { data ->
+                            val met = dailyGoal > 0 && data.duration >= goalMs
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(32.dp)
+                                        .clip(CircleShape)
+                                        .background(if (met) colors.pillButton else colors.groupedBackground),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = data.dayLabel,
+                                        style = textStyles.footnote.copy(fontWeight = FontWeight.Medium),
+                                        color = if (met) colors.onPillButton else colors.textSecondary
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
-            )
-            Text(
-                text = stringResource(R.string.minutes_label),
-                fontSize = AppType.BodySmall,
-                color = textSecondary
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            LiquidGlassButton(
-                onClick = onConfirm,
-                enabled = isValid,
-                modifier = Modifier.heightIn(min = 36.dp),
-                shape = AppRoundedCornerShape(18.dp),
-                tintedColor = if (isValid) AppColors.Accent else bgGray,
-                contentColor = if (isValid) AppColors.OnAccent else textSecondary
+            }
+
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(GoalCardShape)
+                    .background(colors.card)
+                    .border(0.5.dp, colors.separator, GoalCardShape)
+                    .padding(18.dp)
+            ) {
+                Text("每日目标", style = textStyles.titleSmall, color = colors.textPrimary)
+                Spacer(Modifier.height(12.dp))
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    GoalOptions.forEach { minutes ->
+                        Box(Modifier.weight(1f)) {
+                            MochiChip(
+                                label = "$minutes",
+                                selected = selectedGoal == minutes,
+                                onClick = { selectedGoal = minutes },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = "选择每日阅读时长（分钟）",
+                    style = textStyles.footnote,
+                    color = colors.textSecondary
+                )
+            }
+
+            MochiButton(
+                onClick = {
+                    if (selectedGoal > 0) {
+                        onSaveGoal(selectedGoal)
+                        onDismiss()
+                    }
+                },
+                enabled = selectedGoal > 0 && selectedGoal != dailyGoal,
+                style = MochiButtonStyle.Filled,
+                modifier = Modifier.fillMaxWidth(),
+                minHeight = 50.dp
             ) {
                 Text(
-                    text = stringResource(R.string.confirm),
-                    fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isValid) AppColors.OnAccent else textSecondary,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                    text = if (selectedGoal == dailyGoal) "当前目标 ${dailyGoal} 分钟" else "保存为每日 ${selectedGoal} 分钟",
+                    style = textStyles.labelLarge
                 )
             }
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = stringResource(R.string.goal_minutes_invalid),
-            fontSize = AppType.Caption,
-            color = if (value.isBlank() || isValid) textSecondary else AppColors.Accent
-        )
-    }
-
-    if (isLiquidGlass) {
-        LiquidGlassSurface(
-            role = app.shufang.reader.ui.theme.AppSurfaceRole.Content,
-            shape = shape,
-            fallbackColor = bgGray,
-            contentScrimColor = bgGray.copy(alpha = 0.34f),
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.TopStart
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                content = panelContent
-            )
-        }
-    } else {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(bgGray)
-                .border(1.dp, AppColors.Divider, shape)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            content = panelContent
-        )
     }
 }
 
-@Composable
-private fun GoalOptionButton(
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit
-) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val textPrimary = AppColors.TextPrimary
-    val textSecondary = AppColors.TextSecondary
-    val bgGray = AppColors.BgGray
-    val dividerColor = AppColors.Divider
-
-    val shape = AppRoundedCornerShape(18.dp)
-    val content: @Composable () -> Unit = {
-        Column(Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
-            Text(
-                text = title,
-                fontSize = AppType.Body,
-                fontWeight = FontWeight.SemiBold,
-                color = textPrimary
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = subtitle,
-                fontSize = AppType.Caption,
-                color = textSecondary
-            )
-        }
-    }
-
-    if (isLiquidGlass) {
-        LiquidGlassSurface(
-            shape = shape,
-            fallbackColor = bgGray,
-            contentScrimColor = bgGray.copy(alpha = 0.34f),
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            content()
-        }
-    } else {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(shape)
-                .background(bgGray)
-                .border(1.dp, dividerColor, shape)
-                .clickable(onClick = onClick)
-        ) {
-            content()
-        }
+private fun formatGoalMinutes(totalMinutes: Int): String {
+    if (totalMinutes <= 0) return "0 分钟"
+    val hours = totalMinutes / 60
+    val minutes = totalMinutes % 60
+    return when {
+        hours > 0 && minutes > 0 -> "${hours} 小时 ${minutes} 分"
+        hours > 0 -> "${hours} 小时"
+        else -> "${minutes} 分钟"
     }
 }

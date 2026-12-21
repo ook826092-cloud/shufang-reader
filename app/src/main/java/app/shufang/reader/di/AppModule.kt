@@ -12,6 +12,7 @@ import app.shufang.reader.data.local.dao.PersonalDictionaryDao
 import app.shufang.reader.data.local.dao.ReadingRecordDao
 import app.shufang.reader.data.local.dao.TagDao
 import app.shufang.reader.data.local.dao.SyncStateDao
+import app.shufang.reader.data.local.dao.WebBookmarkDao
 import app.shufang.reader.data.local.dao.HighlightRuleDao
 import app.shufang.reader.data.local.database.AppDatabase
 import app.shufang.reader.data.local.database.DatabaseMigrations
@@ -92,7 +93,8 @@ object AppModule {
             DatabaseMigrations.MIGRATION_30_31,
             DatabaseMigrations.MIGRATION_31_32,
             DatabaseMigrations.MIGRATION_32_33,
-            DatabaseMigrations.MIGRATION_33_34
+            DatabaseMigrations.MIGRATION_33_34,
+            DatabaseMigrations.MIGRATION_34_35
         )
             .build()
     }
@@ -162,6 +164,29 @@ object AppModule {
     @Provides
     @Singleton
     fun provideFolderDao(database: AppDatabase): FolderDao = database.folderDao()
+
+    @Provides
+    @Singleton
+    fun provideWebBookmarkDao(database: AppDatabase): WebBookmarkDao = database.webBookmarkDao()
+
+    @Provides
+    @Singleton
+    fun provideSsrfGuard(): app.shufang.reader.shufang.net.SsrfGuard =
+        app.shufang.reader.shufang.net.SsrfGuard()
+
+    @Provides
+    @Singleton
+    fun provideOpenGraphFetcher(
+        guard: app.shufang.reader.shufang.net.SsrfGuard
+    ): app.shufang.reader.shufang.feature.webbookmark.OpenGraphFetcher =
+        app.shufang.reader.shufang.feature.webbookmark.OpenGraphFetcher(guard)
+
+    @Provides
+    @Singleton
+    fun provideWebClipperService(
+        guard: app.shufang.reader.shufang.net.SsrfGuard
+    ): app.shufang.reader.shufang.feature.webclipper.WebClipperService =
+        app.shufang.reader.shufang.feature.webclipper.WebClipperService(guard = guard)
 
     @Provides
     @Singleton

@@ -1017,14 +1017,11 @@ fun DisplayDetail(viewModel: SettingsViewModel) {
     var showAccentColorDialog by rememberSaveable { mutableStateOf(false) }
     val liquidGlassCapability = LocalLiquidGlassCapability.current
     val liquidGlassSupported = liquidGlassCapability.supported
+    // M2-A：移除旧四主题（lumi_chan 彩蛋 / liquid_glass 液态玻璃）入口，只保留随身书房冷灰白与 Material You。
     val appThemeOptions = listOf(
-        "lumi" to stringResource(R.string.app_theme_lumi),
-        "material3" to stringResource(R.string.app_theme_material3)
-    ) + (if (uiState.eInkModeEnabled || !liquidGlassSupported) {
-        emptyList()
-    } else {
-        listOf("liquid_glass" to stringResource(R.string.app_theme_liquid_glass))
-    }) + listOf("lumi_chan" to "？")
+        "lumi" to "随身书房 · 冷灰白",
+        "material3" to "Material You"
+    )
     val globalFontOptions = listOf(
         "default" to stringResource(R.string.global_font_default),
         "system" to stringResource(R.string.global_font_system)
@@ -1047,7 +1044,7 @@ fun DisplayDetail(viewModel: SettingsViewModel) {
     SettingsSectionTitle(stringResource(R.string.settings_section_app_appearance), "display_appearance")
     DetailCard {
         AppThemeGridSettingRow(label = stringResource(R.string.label_app_theme), options = appThemeOptions,
-            selected = if ((uiState.eInkModeEnabled || !liquidGlassSupported) && uiState.appTheme == "liquid_glass") "lumi" else uiState.appTheme,
+            selected = if (uiState.appTheme == "material3") "material3" else "lumi",
             onSelect = viewModel::saveAppTheme)
         if (uiState.appTheme != "material3" && !uiState.eInkModeEnabled) {
             SettingsDivider()
@@ -1065,7 +1062,6 @@ fun DisplayDetail(viewModel: SettingsViewModel) {
         SettingsNavigationRow(
             label = stringResource(R.string.icon_style_title),
             supportingText = when (uiState.appIconStyle) {
-                AppIconStyle.LUMI_CHAN.storedValue -> stringResource(R.string.icon_style_lumi_chan)
                 AppIconStyle.CLASSIC.storedValue -> stringResource(R.string.icon_style_classic)
                 AppIconStyle.LUMI_2_DARK.storedValue ->
                     stringResource(R.string.icon_style_lumi2) + " · " + stringResource(R.string.dark_mode_dark)
@@ -1471,8 +1467,8 @@ private val SegmentColors = listOf(
     Color(0xFF4A90D9),  // 应用本体 - 蓝
     Color(0xFF9B9B9B),  // 缓存文件 - 灰
     Color(0xFFAF52DE),  // 第三方 TTS 缓存 - 紫
-    Color(0xFFE85D5D),  // 电子书文件 - 主题红
-    Color(0xFFF5A623),  // 封面图片 - 橙黄
+    Color(0xFF007AFF),  // 电子书文件 - Apple 蓝
+    Color(0xFF5856D6),  // 封面图片 - 靛蓝
 )
 
 /** 墨水屏下的分段灰阶（保持图例各段可区分） */
@@ -1489,8 +1485,8 @@ private val EInkSegmentGrays = listOf(
 /** 格式标签颜色 */
 private val FormatColors = mapOf(
     "EPUB" to Color(0xFF4CAF50),
-    "PDF" to Color(0xFFE85D5D),
-    "CBZ" to Color(0xFFC98A3C),
+    "PDF" to Color(0xFF007AFF),
+    "CBZ" to Color(0xFF34C759),
     "TXT" to Color(0xFF9B9B9B)
 )
 
@@ -1535,7 +1531,7 @@ fun StorageDetail(viewModel: SettingsViewModel, onOpenBooks: () -> Unit) {
             Color(0xFF8A909E),
             Color(0xFF3B91E8),
             Color(0xFF31C58B),
-            Color(0xFFFFB23F),
+            Color(0xFF32ADE6),
             Color(0xFF9B76C8),
             Color(0xFF5FB8C6)
         )
@@ -2461,12 +2457,7 @@ fun AboutDetail(viewModel: SettingsViewModel) {
     }
 
     fun openUrl(url: String) {
-        val opened = runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-        }.isSuccess
-        if (!opened) {
-            Toast.makeText(context, R.string.network_error, Toast.LENGTH_LONG).show()
-        }
+        app.shufang.reader.util.AppBrowser.open(context, url)
     }
 
     // ── 条款/政策更新 Dialog ──
@@ -2586,10 +2577,6 @@ fun AboutDetail(viewModel: SettingsViewModel) {
         SettingsDivider()
         ActionRow(label = stringResource(R.string.terms_of_service), searchLabel = R.string.terms_of_service) {
             openDoc(context.getString(R.string.terms_of_service), "terms.html")
-        }
-        SettingsDivider()
-        ActionRow(label = stringResource(R.string.official_qq_group)) {
-            openUrl("https://github.com/ook826092-cloud/shufang-reader/issues")
         }
     }
 

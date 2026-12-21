@@ -324,6 +324,43 @@ internal fun BookshelfSearchOverlay(
                         )
                     )
 
+                    // 必应轻搜：搜索圆钮提交后的首行，一击在 MochiBrowserSheet 中搜网页。
+                    val searchContext = androidx.compose.ui.platform.LocalContext.current
+                    val bingUrl = remember(query) {
+                        app.shufang.reader.shufang.feature.webbookmark.BingSearchHelper.buildSearchUrl(query)
+                    }
+                    if (bingUrl != null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp)
+                                .padding(bottom = 10.dp)
+                                .clip(AppRoundedCornerShape(16.dp))
+                                .background(AppColors.CardBg)
+                                .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(16.dp))
+                                .clickable {
+                                    app.shufang.reader.util.AppBrowser.open(searchContext, bingUrl)
+                                }
+                                .padding(horizontal = 16.dp, vertical = 13.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            ControlIcon(
+                                imageVector = AppIcons.MagnifyingGlass,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                                tint = AppColors.Accent
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Text(
+                                text = "在必应搜索「${query.trim()}」",
+                                color = AppColors.TextPrimary,
+                                fontSize = AppType.Body,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+
                     if (results.isEmpty()) {
                         Box(
                             modifier = Modifier
@@ -621,7 +658,7 @@ private fun BookshelfSearchResultCard(
 ) {
     val context = LocalContext.current
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val favoritePink = if (LocalIsDarkTheme.current) Color(0xFFFF8A80) else Color(0xFFE85D5D)
+    val favoritePink = if (LocalIsDarkTheme.current) Color(0xFF0A84FF) else Color(0xFF007AFF)
     val shape = AppRoundedCornerShape(if (isLiquidGlass) 24.dp else 16.dp)
     LiquidGlassSurface(
         shape = shape,
@@ -800,7 +837,7 @@ private fun SearchResultActionRow(
     val hasCustomCover = FileUtils.isCustomCover(book.coverPath)
     // Hidden books leave favourites, tags and folders alone until they return to the shelf.
     val organise = !book.isHidden
-    val favoritePink = if (LocalIsDarkTheme.current) Color(0xFFFF8A80) else Color(0xFFE85D5D)
+    val favoritePink = if (LocalIsDarkTheme.current) Color(0xFF0A84FF) else Color(0xFF007AFF)
     val gap = 4.dp
     // List items sit inside the shelf's 14.dp list padding; let the actions scroll to the screen edge.
     HorizontalOverscrollBounce(modifier = Modifier.horizontalBleed(14.dp).fillMaxWidth()) {

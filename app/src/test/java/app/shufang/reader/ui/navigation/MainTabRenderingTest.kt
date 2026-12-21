@@ -54,7 +54,7 @@ class MainTabRenderingTest {
     fun homeGlowStaysFixedAcrossBothSwipeBoundaries() {
         lateinit var view: View
         lateinit var pager: PagerState
-        val markerColors = listOf(Color.Red, Color.Green, Color.Blue)
+        val markerColors = listOf(Color.Red, Color.Green, Color.Blue, Color.Yellow)
         compose.setContent {
             view = LocalView.current
             pager = rememberPagerState { mainTabRoutes.size }
@@ -79,7 +79,7 @@ class MainTabRenderingTest {
         val home = sampleFrame()
         val glowRow = home.dropLast(2)
         assertNotEquals("Home glow must be visible", glowRow[0], glowRow[glowRow.size / 2])
-        for (page in 0..1) {
+        for (page in 0 until mainTabRoutes.lastIndex) {
             compose.runOnIdle { pager.requestScrollToPage(page, 0.25f) }
             val duringSwipe = sampleFrame()
             assertEquals("Glow pixels must stay fixed during swipe from page $page", glowRow, duringSwipe.dropLast(2))

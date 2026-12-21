@@ -121,7 +121,7 @@ class ExcerptActivity : ComponentActivity() {
                 reduceTransparencyEnabled = theme.reduceTransparencyEnabled,
                 darkTheme = dark,
                 dynamicColor = theme.appTheme == "material3",
-                appTheme = theme.appTheme,
+                appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(theme.appTheme),
                 appAccentColor = theme.appAccentColor,
                 appFontSize = theme.appFontSize,
                 globalFontMode = theme.globalFontMode,

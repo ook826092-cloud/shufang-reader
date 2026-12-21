@@ -79,7 +79,7 @@ internal fun ComponentActivity.RemoteThemedContent(
         menuAnimationStyle = app.shufang.reader.domain.model.MenuAnimationStyle.fromStoredValue(menuAnimationStyleValue),
         darkTheme = isDark,
         dynamicColor = effectiveTheme == "material3",
-        appTheme = appTheme,
+        appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
         lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY,
         appAccentColor = appAccentColor,
         liquidGlassTransparency = liquidGlassTransparency,

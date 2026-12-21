@@ -1,6 +1,7 @@
 package app.shufang.reader.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -42,8 +43,10 @@ internal fun GroupedCard(
 ) {
     val shape = AppRoundedCornerShape(AppRadius.lg)
     val frame = modifier.fillMaxWidth().padding(horizontal = horizontalPadding)
-        .shadow(8.dp, shape, ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
+        // M2-A：白卡片 + 0.5dp 细分隔线，零阴影。
         .clip(shape)
+        .background(AppColors.CardBg, shape)
+        .border(0.5.dp, AppColors.Divider, shape)
     LumiCardWithControlBackdrop(frame, shape) { contentModifier ->
         Column(contentModifier.fillMaxWidth(), content = content)
     }

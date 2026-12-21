@@ -22,9 +22,14 @@ internal enum class CoverSearchEngine(
     }
 
     fun buildWebSearchUrl(query: String): String {
+        // 网页搜索统一收敛到 BingSearchHelper（cn.bing.com，与收藏页必应轻搜同一入口）。
+        if (this == BING) {
+            app.shufang.reader.shufang.feature.webbookmark.BingSearchHelper.buildSearchUrl(query)
+                ?.let { return it }
+        }
         val encodedQuery = URLEncoder.encode(query, StandardCharsets.UTF_8.name())
         return when (this) {
-            BING -> "https://www.bing.com/search?q=$encodedQuery"
+            BING -> "https://cn.bing.com/search?q=$encodedQuery"
             BAIDU -> "https://m.baidu.com/s?word=$encodedQuery"
             GOOGLE -> "https://www.google.com/search?q=$encodedQuery"
         }
