@@ -32,7 +32,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -65,6 +64,7 @@ import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiProgressBar
 
 /**
  * In-reader web search drawer. Pure-white top-rounded bottom sheet with a centred title,
@@ -271,11 +271,12 @@ internal fun NetworkSearchSheet(
                 ) {
                     AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
                     if (isLoading) {
-                        LinearProgressIndicator(
-                            progress = { pageProgress / 100f },
-                            modifier = Modifier.fillMaxWidth().height(2.dp),
+                        MochiProgressBar(
+                            progress = pageProgress / 100f,
+                            modifier = Modifier.fillMaxWidth(),
                             color = AppColors.Accent,
-                            trackColor = Color.Transparent
+                            trackColor = Color.Transparent,
+                            height = 3.dp
                         )
                     }
                 }

@@ -3,8 +3,6 @@ package app.shufang.reader.ui.home
 import app.shufang.reader.ui.icons.ControlIcon
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
@@ -33,6 +31,7 @@ import app.shufang.reader.R
 import app.shufang.reader.ui.components.AppLoadingIndicator
 import app.shufang.reader.ui.components.LiquidGlassIconButton
 import app.shufang.reader.ui.components.LiquidGlassSurface
+import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.*
 
@@ -221,12 +220,9 @@ private fun BookPickerSearchPill(
                 if (displayedQuery.isNotEmpty()) {
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(44.dp)
                             .clip(CircleShape)
-                            .clickable(
-                                indication = null,
-                                interactionSource = remember { MutableInteractionSource() }
-                            ) { onQueryChange("") },
+                            .lumiRowClickable { onQueryChange("") },
                         contentAlignment = Alignment.Center
                     ) {
                         ControlIcon(

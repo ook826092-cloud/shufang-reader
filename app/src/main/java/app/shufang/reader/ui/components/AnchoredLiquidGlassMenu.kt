@@ -46,7 +46,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -1654,13 +1653,16 @@ private fun AnchoredLiquidGlassMenu(
                     }
                     spec.items.forEachIndexed { index, item ->
                         if (index > 0 && (item.dividerBefore || item.groupTitle != null)) {
-                            HorizontalDivider(
-                                Modifier.padding(horizontal = 12.dp, vertical = 3.dp),
-                                thickness = 0.5.dp, color = textColor.copy(alpha = 0.12f)
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 3.dp)
+                                    .height(0.5.dp)
+                                    .background(textColor.copy(alpha = 0.12f))
                             )
                         }
                         if (item.groupTitle != null) {
-                            Text(item.groupTitle, color = textColor.copy(alpha = 0.55f), fontSize = AppType.Caption2, lineHeight = 14.sp,
+                            Text(item.groupTitle, color = textColor.copy(alpha = 0.72f), fontSize = AppType.Caption2, lineHeight = 14.sp,
                                 modifier = Modifier.padding(start = 12.dp, top = 3.dp, bottom = 3.dp))
                         }
                         LiquidGlassMenuRow(

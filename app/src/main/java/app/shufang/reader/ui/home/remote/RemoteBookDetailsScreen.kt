@@ -15,7 +15,6 @@ import app.shufang.reader.ui.components.CollapsingPageScaffold
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,9 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -57,12 +54,14 @@ import app.shufang.reader.data.remote.RemoteDownloadState
 import app.shufang.reader.data.remote.RemoteFormat
 import app.shufang.reader.data.remote.RemoteSourceType
 import app.shufang.reader.ui.components.shufangCardSurface
+import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.util.FileUtils
+import ui.feice.mochi.basic.MochiProgressBar
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import java.text.DateFormat
@@ -204,7 +203,7 @@ internal fun RemoteBookDetailsScreen(
                             lineHeight = AppType.BodySmall * 1.55f,
                             maxLines = if (summaryExpanded) Int.MAX_VALUE else 6,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.clickable { summaryExpanded = !summaryExpanded }
+                            modifier = Modifier.lumiRowClickable { summaryExpanded = !summaryExpanded }
                         )
                     }
                 } else if (source?.type == RemoteSourceType.WEBDAV &&
@@ -272,11 +271,12 @@ private fun DownloadBar(
                     fontSize = AppType.Caption
                 )
                 if (progress != null) {
-                    LinearProgressIndicator(
-                        progress = { progress },
-                        modifier = Modifier.fillMaxWidth().height(4.dp).clip(CircleShape),
+                    MochiProgressBar(
+                        progress = progress,
+                        modifier = Modifier.fillMaxWidth(),
                         color = AppColors.Accent,
-                        trackColor = AppColors.BgGray
+                        trackColor = AppColors.BgGray,
+                        height = 3.dp
                     )
                 } else {
                     AppLoadingIndicator(size = 28.dp, background = AppColors.CardBg)
@@ -390,12 +390,12 @@ private fun FormatChip(label: String, selected: Boolean, onClick: () -> Unit) {
     val shape = AppRoundedCornerShape(AppRadius.full)
     Box(
         modifier = Modifier
-            .heightIn(min = 36.dp)
+            .heightIn(min = 44.dp)
             .clip(shape)
             // Plain fill: shufangCardSurface swaps colour for the scene glass, which would hide the selection.
             .background(if (selected) AppColors.Accent else AppColors.BgGray, shape)
-            .border(BorderStroke(1.dp, if (selected) AppColors.Accent else AppColors.Divider), shape)
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .border(BorderStroke(0.5.dp, if (selected) AppColors.Accent else AppColors.Divider), shape)
+            .lumiRowClickable(role = Role.RadioButton, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = AppSpace.md, vertical = AppSpace.sm),
         contentAlignment = Alignment.Center

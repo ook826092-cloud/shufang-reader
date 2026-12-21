@@ -30,7 +30,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -71,6 +70,7 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiProgressBar
 
 /**
  * Foreign-language mode hooks of the dictionary sheet. [autoRecord] adds every looked-up word
@@ -290,8 +290,12 @@ internal fun LocalDictionarySheetContent(query: String, result: DictionaryLookup
                 Spacer(Modifier.height(8.dp))
                 if (detailId == null) vocabularyBar?.invoke()
                 if (result == null) {
-                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = AppColors.Accent,
-                        trackColor = AppColors.BgGray)
+                    MochiProgressBar(
+                        modifier = Modifier.fillMaxWidth(),
+                        color = AppColors.Accent,
+                        trackColor = AppColors.BgGray,
+                        height = 3.dp
+                    )
                     Spacer(Modifier.height(6.dp))
                 }
                 AnimatedContent(

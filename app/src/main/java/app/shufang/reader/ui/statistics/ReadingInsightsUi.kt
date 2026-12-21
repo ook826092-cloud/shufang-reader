@@ -518,15 +518,15 @@ internal class ReadingDayViewModel @Inject constructor(private val repository: R
     val interaction = remember { MutableInteractionSource() }
     val container = when {
         eInk -> if (primary) Color.Black else Color.White
-        primary -> AppColors.Accent
+        primary -> AppColors.TextPrimary
         else -> AppColors.BgGray
     }
     val content = when {
         eInk -> if (primary) Color.White else Color.Black
-        primary -> AppColors.OnAccent
+        primary -> AppColors.CardBg
         else -> AppColors.TextPrimary
     }
-    Row(modifier.heightIn(min = 40.dp).shufangPressable(interaction, pressedScale = .95f).clip(shape)
+    Row(modifier.heightIn(min = 44.dp).shufangPressable(interaction, pressedScale = .95f).clip(shape)
         .then(if (eInk && !primary) Modifier.border(1.dp, Color.Black, shape) else Modifier)
         .background(container).graphicsLayer { alpha = if (enabled) 1f else .45f }
         .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)

@@ -9,7 +9,6 @@ import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.components.shufangCardSurface
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,11 +25,8 @@ import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.cardOutline
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -53,11 +49,16 @@ import app.shufang.reader.R
 import app.shufang.reader.domain.model.WebdavConfig
 import app.shufang.reader.domain.model.WebdavSyncContent
 import app.shufang.reader.ui.components.LiquidGlassButton
+import app.shufang.reader.ui.components.lumiRowClickable
+import app.shufang.reader.ui.components.shufangPressTint
 import app.shufang.reader.ui.components.RequestLocalNetworkPermission
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -290,7 +291,11 @@ fun WebdavConfigurationDetail(
             visualTransformation = if (passwordVisible) VisualTransformation.None
                 else PasswordVisualTransformation(),
             trailingIcon = {
-                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                MochiIconButton(
+                    onClick = { passwordVisible = !passwordVisible },
+                    style = MochiButtonStyle.Text,
+                    size = 44.dp
+                ) {
                     ControlIcon(
                         imageVector = if (passwordVisible) AppIcons.EyeSlash
                             else AppIcons.Eye,
@@ -383,12 +388,10 @@ private fun WebdavStatusCard(
                 )
             }
             if (isSyncing) {
-                CircularProgressIndicator(
-                    color = AppColors.Accent,
-                    strokeWidth = 2.dp,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .size(18.dp)
+                MochiActivityIndicator(
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                    size = 18.dp,
+                    color = AppColors.Accent
                 )
             }
         }
@@ -453,12 +456,7 @@ private fun WebdavSecondaryButton(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(
-                enabled = enabled,
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick
-            )
+            .lumiRowClickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = AppSpace.md, vertical = AppSpace.md + 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -606,12 +604,14 @@ private fun WebdavSyncContentRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .shufangPressTint(interaction)
             .toggleable(
                 value = checked,
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interaction,
                 indication = null,
                 role = Role.Checkbox,
                 onValueChange = onCheckedChange

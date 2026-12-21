@@ -27,7 +27,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
+import ui.feice.mochi.basic.MochiActivityIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -225,10 +225,9 @@ internal fun EpubImagePreviewOverlay(
                     modifier = Modifier.fillMaxSize()
                 )
             } else if (!loadFinished) {
-                CircularProgressIndicator(
+                MochiActivityIndicator(
                     color = Color(0xFFFF5A63),
-                    strokeWidth = 2.5.dp,
-                    modifier = Modifier.size(34.dp)
+                    size = 34.dp
                 )
             } else {
                 ControlIcon(
@@ -252,16 +251,15 @@ internal fun EpubImagePreviewOverlay(
                 .size(58.dp)
                 .clip(CircleShape)
                 .background(Color.White)
-                .clickable(enabled = resource != null && !saving) {
+                .pressClickable(enabled = resource != null && !saving) {
                     saveRequestToken++
                 },
             contentAlignment = Alignment.Center
         ) {
             if (saving) {
-                CircularProgressIndicator(
+                MochiActivityIndicator(
                     color = Color(0xFFFF5A63),
-                    strokeWidth = 2.5.dp,
-                    modifier = Modifier.size(25.dp)
+                    size = 25.dp
                 )
             } else {
                 ControlIcon(

@@ -101,15 +101,15 @@ internal fun InsightsLikeCapsule(text: String, onClick: () -> Unit, modifier: Mo
     val shape = AppRoundedCornerShape(AppRadius.full)
     val container = when {
         eInk -> if (primary) Color.Black else Color.White
-        primary -> AppColors.Accent
+        primary -> AppColors.TextPrimary
         else -> AppColors.BgGray
     }
     val content = when {
         eInk -> if (primary) Color.White else Color.Black
-        primary -> AppColors.OnAccent
+        primary -> AppColors.CardBg
         else -> AppColors.TextPrimary
     }
-    Box(modifier.heightIn(min = 36.dp).clip(shape)
+    Box(modifier.heightIn(min = 44.dp).clip(shape)
         .then(if (eInk && !primary) Modifier.border(1.dp, Color.Black, shape) else Modifier)
         .background(container)
         .lumiRowClickable(onClick = onClick)

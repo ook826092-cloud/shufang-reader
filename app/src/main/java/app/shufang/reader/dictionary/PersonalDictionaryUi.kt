@@ -1,8 +1,11 @@
 package app.shufang.reader.dictionary
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
@@ -12,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -146,30 +148,32 @@ private fun PersonalDictionaryManager(viewModel: DictionaryViewModel, onDismiss:
 
 @Composable
 private fun PersonalDictionaryRow(entry: PersonalDictionaryEntryEntity, onEdit: () -> Unit, onDelete: () -> Unit) {
-    Row(
-        Modifier.fillMaxWidth().padding(vertical = AppSpace.sm),
-        horizontalArrangement = Arrangement.spacedBy(AppSpace.sm),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpace.xs)) {
-            Text(entry.headword, color = AppColors.TextPrimary, fontSize = AppType.Body, fontWeight = FontWeight.SemiBold)
-            Text(entry.definition, color = AppColors.TextSecondary, fontSize = AppType.BodySmall,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(vertical = AppSpace.sm),
+            horizontalArrangement = Arrangement.spacedBy(AppSpace.sm),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpace.xs)) {
+                Text(entry.headword, color = AppColors.TextPrimary, fontSize = AppType.Body, fontWeight = FontWeight.SemiBold)
+                Text(entry.definition, color = AppColors.TextSecondary, fontSize = AppType.BodySmall,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            LiquidGlassIconButton(
+                imageVector = AppIcons.PencilSimple,
+                contentDescription = stringResource(R.string.personal_dictionary_edit),
+                onClick = onEdit,
+                size = 44.dp
+            )
+            LiquidGlassIconButton(
+                imageVector = AppIcons.Trash,
+                contentDescription = stringResource(R.string.personal_dictionary_delete),
+                onClick = onDelete,
+                size = 44.dp
+            )
         }
-        LiquidGlassIconButton(
-            imageVector = AppIcons.PencilSimple,
-            contentDescription = stringResource(R.string.personal_dictionary_edit),
-            onClick = onEdit,
-            size = 44.dp
-        )
-        LiquidGlassIconButton(
-            imageVector = AppIcons.Trash,
-            contentDescription = stringResource(R.string.personal_dictionary_delete),
-            onClick = onDelete,
-            size = 44.dp
-        )
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(AppColors.Divider))
     }
-    HorizontalDivider(color = AppColors.Divider)
 }
 
 @Composable

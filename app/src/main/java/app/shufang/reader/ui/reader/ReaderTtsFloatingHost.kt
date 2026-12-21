@@ -47,6 +47,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.hypot
 
+private const val COMPACT_CAPSULE_WIDTH_DP = 44f
+private const val FULL_CAPSULE_WIDTH_DP = 140f
+private const val CAPSULE_HEIGHT_DP = 52f
+private const val CATALOG_CLEARANCE_DP = 12f
+
 internal data class ReaderTtsPlacement(
     val capsuleX: Dp,
     val capsuleWidth: Dp,
@@ -70,9 +75,9 @@ internal data class ReaderTtsSafeArea(
     val scale: Float,
     val compact: Boolean = false
 ) {
-    val capsuleWidth get() = (if (compact) 40f else 128f) * scale
+    val capsuleWidth get() = (if (compact) COMPACT_CAPSULE_WIDTH_DP else FULL_CAPSULE_WIDTH_DP) * scale
     val maxX get() = (width - capsuleWidth).coerceAtLeast(0f)
-    val maxY get() = (bottom - 48f * scale).coerceAtLeast(top)
+    val maxY get() = (bottom - CAPSULE_HEIGHT_DP * scale).coerceAtLeast(top)
     val minY get() = (top + if (compact) 0f else 58f * scale).coerceAtMost(maxY)
     fun point(position: ReaderTtsPosition): Offset {
         val value = position.normalized()
@@ -106,8 +111,8 @@ internal data class ReaderTtsSafeArea(
         val expanded = copy(compact = false)
         val current = expanded.constrain(point)
         val catalogTop = bounds.top - windowOrigin.y
-        if (current.y + 48f * scale <= catalogTop) return current
-        return expanded.constrain(Offset(bounds.left - windowOrigin.x, catalogTop - 60f * scale))
+        if (current.y + CAPSULE_HEIGHT_DP * scale <= catalogTop + 1f) return current
+        return expanded.constrain(Offset(bounds.left - windowOrigin.x, catalogTop - (CATALOG_CLEARANCE_DP + CAPSULE_HEIGHT_DP) * scale))
     }
 
     fun restoreHandle(point: Offset): Offset {
@@ -197,7 +202,7 @@ internal fun ReaderTtsFloatingHost(
             tween(if (eInk) 0 else if (motion) 240 else 100), label = "readerTtsDock")
         // Keep the capsule full width when restoring. Only the handle's layout box shrinks;
         // the buttons never squeeze together or grow out of the left edge.
-        val coreWidth = with(density) { if (dock == ReaderTtsDock.NONE) 128.dp.toPx() else 40.dp.toPx() }
+        val coreWidth = with(density) { if (dock == ReaderTtsDock.NONE) TtsCapsuleWidth.toPx() else 44.dp.toPx() }
         val positionSpec = tween<Offset>(
             durationMillis = if (eInk || dragPoint != null) 0 else if (motion) 240 else 100,
             easing = if (motion && !eInk && dragPoint == null) LinearEasing else LinearOutSlowInEasing
@@ -212,7 +217,7 @@ internal fun ReaderTtsFloatingHost(
         // The capsule width changes as soon as a docked handle is restored.  The
         // position animation still starts at the handle's old point, so clamp the
         // transient frame to the current width's rails. Docked handles need their
-        // own 40dp rails so the right handle can reach the screen edge; restoring
+        // own 44dp rails so the right handle can reach the screen edge; restoring
         // switches to the full capsule's rails immediately to keep it visible.
         val animatedX = animatedPosition.x.coerceIn(
             0f,
@@ -293,7 +298,7 @@ internal fun ReaderTtsFloatingHost(
         val placement = ReaderTtsPlacement(
             with(density) { animatedX.toDp() },
             with(density) { coreWidth.toDp() },
-            // Three 48dp circles match the 48dp capsule height.
+            // Three 44dp touch targets sit centered inside the 52dp capsule height.
             point.x > area.maxX / 2f,
             dock, progress, collapseKey, dragPoint != null, horizontalInset,
             if (readerMenuVisible) Modifier else dragModifier,
@@ -308,10 +313,10 @@ internal fun ReaderTtsFloatingHost(
             Layout(content = capsule, modifier = Modifier.fillMaxSize()) { measurables, constraints ->
                 val child = measurables.singleOrNull()?.measure(Constraints(
                     maxWidth = constraints.maxWidth,
-                    maxHeight = (area.bottom - area.top).roundToInt().coerceAtLeast(48)))
+                    maxHeight = (area.bottom - area.top).roundToInt().coerceAtLeast(CAPSULE_HEIGHT_DP.toInt())))
                 layout(constraints.maxWidth, constraints.maxHeight) {
                     // Expanding adds height above the capsule, keeping the play button stationary.
-                    child?.place(0, (y + 48f * density.density - child.height).roundToInt())
+                    child?.place(0, (y + TtsCapsuleHeight.value * density.density - child.height).roundToInt())
                 }
             }
         }
@@ -351,7 +356,7 @@ internal fun ReaderTtsFloatingHost(
             ) {
                 content(placement.copy(
                     capsuleX = with(density) { menuPoint.x.toDp() },
-                    capsuleWidth = 128.dp,
+                    capsuleWidth = TtsCapsuleWidth,
                     expandLeft = menuPoint.x > area.copy(compact = false).maxX / 2f,
                     dock = ReaderTtsDock.NONE,
                     dockProgress = 0f,

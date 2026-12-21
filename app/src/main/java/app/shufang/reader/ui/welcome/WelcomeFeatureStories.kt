@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -81,6 +82,7 @@ import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.theme.MochiTheme
+import app.shufang.reader.ui.components.lumiRowClickable
 
 private const val OnboardingPageCount = 4
 
@@ -176,8 +178,9 @@ internal fun WelcomeFeatureStoriesPage(
                 }
                 Box(
                     modifier = Modifier
+                        .heightIn(min = 44.dp)
                         .clip(RoundedCornerShape(50))
-                        .clickable(onClick = onSkip)
+                        .lumiRowClickable(onClick = onSkip)
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                         .testTag("welcome-onboarding-skip"),
                     contentAlignment = Alignment.Center
@@ -632,7 +635,7 @@ private fun ShelfIllustration(
                 text = "···",
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Bold,
-                color = colors.textSecondary.copy(alpha = 0.55f)
+                color = colors.textSecondary
             )
         }
     }
@@ -793,7 +796,7 @@ private fun DocsIllustration(
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = "MD",
-                    fontSize = 9.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = colors.textSecondary
                 )
@@ -827,7 +830,7 @@ private fun DocsIllustration(
                 Spacer(Modifier.weight(1f))
                 Text(
                     text = "KaTeX",
-                    fontSize = 8.sp,
+                    fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = accent
                 )
@@ -938,7 +941,7 @@ private fun DocsIllustration(
                     ) {
                         Text(
                             text = node,
-                            fontSize = 9.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (index == 2) accent else colors.textSecondary
                         )
@@ -951,7 +954,7 @@ private fun DocsIllustration(
                 modifier = Modifier
                     .fillMaxWidth()
                     .graphicsLayer { alpha = if (step >= 6) 1f else 0f },
-                fontSize = 8.5.sp,
+                fontSize = 11.sp,
                 fontWeight = FontWeight.Medium,
                 color = colors.textSecondary.copy(alpha = 0.85f),
                 textAlign = TextAlign.Center,
@@ -1039,7 +1042,7 @@ private fun SaveIllustration(
                 Spacer(Modifier.width(6.dp))
                 Text(
                     text = stringResource(R.string.welcome_onboarding_url_hint),
-                    fontSize = 9.5.sp,
+                    fontSize = 11.sp,
                     color = colors.textSecondary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1116,12 +1119,12 @@ private fun SaveIllustration(
                             .background(accent.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("✦", fontSize = 8.sp, color = accent)
+                        Text("✦", fontSize = 11.sp, color = accent)
                     }
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = "example.com",
-                        fontSize = 9.sp,
+                        fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                         color = colors.textSecondary,
                         maxLines = 1
@@ -1156,7 +1159,7 @@ private fun SaveIllustration(
                                 if (clipped) R.string.welcome_onboarding_clipped
                                 else R.string.welcome_onboarding_clip_action
                             ),
-                            fontSize = 9.5.sp,
+                            fontSize = 11.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Color.White,
                             maxLines = 1

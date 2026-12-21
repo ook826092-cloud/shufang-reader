@@ -19,8 +19,6 @@ import app.shufang.reader.ui.animation.VisualMotion.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,11 +42,9 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
@@ -86,6 +82,9 @@ import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
+import app.shufang.reader.ui.components.lumiRowClickable
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
 import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.components.LiquidGlassMenuItem
@@ -411,7 +410,11 @@ fun ExternalTtsConfigurationDetail(
             shape = AppRoundedCornerShape(AppRadius.md),
             visualTransformation = if (tokenVisible) VisualTransformation.None else PasswordVisualTransformation(),
             trailingIcon = {
-                IconButton(onClick = { tokenVisible = !tokenVisible }) {
+                MochiIconButton(
+                    onClick = { tokenVisible = !tokenVisible },
+                    style = MochiButtonStyle.Text,
+                    size = 44.dp
+                ) {
                     ControlIcon(
                         if (tokenVisible) AppIcons.EyeSlash else AppIcons.Eye,
                         contentDescription = stringResource(
@@ -427,9 +430,7 @@ fun ExternalTtsConfigurationDetail(
                 .fillMaxWidth()
                 .clip(AppRoundedCornerShape(AppRadius.md))
                 .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() },
+                .lumiRowClickable(
                     onClick = {
                         if (!draftAllowHttp) {
                             showHttpWarning = true
@@ -556,7 +557,7 @@ private fun ExternalTtsVoiceSelection(
                         .background(AppColors.WindowBg)
                         .border(1.dp, AppColors.Divider, AppRoundedCornerShape(14.dp))
                         .onGloballyPositioned { menuAnchorBounds = it.boundsInRoot() }
-                        .clickable(
+                        .lumiRowClickable(
                             role = Role.Button,
                             onClick = {
                                 if (liquidMenuHost != null && menuAnchorBounds != Rect.Zero) {
@@ -701,11 +702,7 @@ private fun ExternalTtsStatusCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(
-                role = Role.Button,
-                onClickLabel = stringResource(R.string.external_tts_configure),
-                onClick = onConfigure
-            )
+            .lumiRowClickable(role = Role.Button, onClick = onConfigure)
             .heightIn(min = 48.dp)
             .padding(AppSpace.md),
         verticalAlignment = Alignment.CenterVertically
@@ -763,11 +760,7 @@ private fun ExternalTtsProtocolCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = onClick
-            )
+            .lumiRowClickable(onClick = onClick)
             .padding(vertical = AppSpace.sm),
         verticalAlignment = Alignment.Top
     ) {
@@ -989,7 +982,8 @@ private fun ExternalTtsConsentSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { confirmed = !confirmed }
+                    .heightIn(min = 44.dp)
+                    .lumiRowClickable { confirmed = !confirmed }
                     .padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -1079,7 +1073,8 @@ private fun ExternalTtsHttpWarningSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { confirmed = !confirmed }
+                    .heightIn(min = 44.dp)
+                    .lumiRowClickable { confirmed = !confirmed }
                     .padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {

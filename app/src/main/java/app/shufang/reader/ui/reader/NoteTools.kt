@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -54,6 +53,8 @@ import kotlinx.coroutines.*
 import java.io.File
 import java.security.DigestOutputStream
 import java.security.MessageDigest
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
 
 internal class NoteDraft(private val context: Context, private val original: Note?) {
     private val prefs = context.getSharedPreferences("note_style", Context.MODE_PRIVATE)
@@ -218,13 +219,13 @@ internal fun NoteTools(draft: NoteDraft, forceSolid: Boolean = false, onTags: ()
                         val active = draft.type == key || (draft.type == "note" && key == "highlight")
                         Box(Modifier.weight(1f).heightIn(min = 44.dp).clip(shape)
                             .background(if (active) AppColors.Accent.copy(alpha = .12f) else Color.Transparent)
-                            .semantics { selected = active }.clickable(enabled = !draft.busy) {
+                            .semantics { selected = active }.pressClickable(enabled = !draft.busy) {
                                 draft.type = key
                                 draft.color = readerHighlightColorReference(slot ?: 0, key)
                             }, contentAlignment = Alignment.Center) {
                             val mark = AppRoundedCornerShape(5.dp)
                             Text(stringResource(label), when (key) {
-                                "frame" -> Modifier.border(1.dp, tint, mark).background(tint.copy(alpha = .1f), mark)
+                                "frame" -> Modifier.border(0.5.dp, tint, mark).background(tint.copy(alpha = .1f), mark)
                                 "highlight" -> Modifier.background(tint.copy(alpha = .35f), mark)
                                 else -> Modifier
                             }.padding(horizontal = 6.dp, vertical = 2.dp), fontSize = AppType.BodySmall, color = ink,
@@ -238,9 +239,9 @@ internal fun NoteTools(draft: NoteDraft, forceSolid: Boolean = false, onTags: ()
                         Box(Modifier.size(44.dp).clip(CircleShape).semantics {
                             contentDescription = label
                             selected = slot == index
-                        }.clickable(enabled = !draft.busy) { draft.color = readerHighlightColorReference(index, draft.type) },
+                        }.pressClickable(enabled = !draft.busy) { draft.color = readerHighlightColorReference(index, draft.type) },
                             contentAlignment = Alignment.Center) {
-                            Box(Modifier.size(30.dp).then(if (slot == index) Modifier.border(1.5.dp, ink, CircleShape) else Modifier)
+                            Box(Modifier.size(30.dp).then(if (slot == index) Modifier.border(2.dp, ink, CircleShape) else Modifier)
                                 .padding(4.dp).background(pair.second.copy(alpha = 1f), CircleShape))
                         }
                     }
@@ -283,12 +284,13 @@ internal fun NotePhotoStrip(photos: List<String>, draft: NoteDraft? = null) {
             key(id) {
                 var missing by remember { mutableStateOf(false) }
                 Box(Modifier.size(if (draft == null) 60.dp else 80.dp).clip(AppRoundedCornerShape(12.dp))
-                    .background(AppColors.BgGray).clickable { preview = i }, contentAlignment = Alignment.Center) {
+                    .background(AppColors.BgGray).pressClickable { preview = i }, contentAlignment = Alignment.Center) {
                     AsyncImage(file(id), "$label ${i+1}", Modifier.fillMaxSize(), contentScale = ContentScale.Crop,
                         onError = { missing = true }, onSuccess = { missing = false })
                     if (missing) Icon(AppIcons.ImageBroken, stringResource(R.string.note_tool_missing), tint = AppColors.TextSecondary)
-                    if (draft != null) IconButton({ draft.photos = photos - id }, Modifier.align(Alignment.TopEnd).size(44.dp),
-                        enabled = !draft.busy) {
+                    if (draft != null) MochiIconButton({ draft.photos = photos - id },
+                        Modifier.align(Alignment.TopEnd).size(44.dp),
+                        enabled = !draft.busy, style = MochiButtonStyle.Text, size = 44.dp) {
                         Icon(AppIcons.X, stringResource(R.string.delete), Modifier.size(24.dp)
                             .background(Color.Black.copy(alpha = .58f), CircleShape).padding(4.dp), tint = Color.White)
                     }
@@ -319,7 +321,8 @@ internal fun NotePhotoStrip(photos: List<String>, draft: NoteDraft? = null) {
                     if (missing) Text(stringResource(R.string.note_tool_missing), color = Color.White)
                 }
             }
-            IconButton({ preview = -1 }, Modifier.align(Alignment.TopEnd).statusBarsPadding()) {
+            MochiIconButton({ preview = -1 }, Modifier.align(Alignment.TopEnd).statusBarsPadding(),
+                style = MochiButtonStyle.Text, size = 48.dp) {
                 Icon(AppIcons.X, stringResource(R.string.close), tint = Color.White)
             }
             Text("${pager.currentPage + 1} / ${photos.size}", Modifier.align(Alignment.BottomCenter)
