@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -60,6 +59,7 @@ import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.components.LocalLiquidGlassBackdrop
 import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.reader.HighlightRuleEditorSheet
 import app.shufang.reader.ui.reader.TxtTocRuleHelpActivity
 import app.shufang.reader.ui.reader.ReplacementRuleHelpActivity
@@ -76,6 +76,8 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
 
 /** DetailActivity categories of the three rule management pages. */
 internal object RuleManagement {
@@ -409,9 +411,17 @@ private fun ManagedRuleRow(
         }
         if (!selecting) {
             Box(Modifier.padding(end = AppSpace.xs)) {
-                IconButton(onClick = { menuVisible = true }) {
-                    Icon(AppIcons.DotsThreeVertical, stringResource(R.string.rules_item_actions, rule.title),
-                        tint = AppColors.TextSecondary)
+                MochiIconButton(
+                    onClick = { menuVisible = true },
+                    style = MochiButtonStyle.Text,
+                    size = 44.dp
+                ) {
+                    ControlIcon(
+                        AppIcons.DotsThreeVertical,
+                        stringResource(R.string.rules_item_actions, rule.title),
+                        tint = AppColors.TextSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
                 }
                 AppDropdownMenu(expanded = menuVisible, onDismissRequest = { menuVisible = false }) {
                     DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, onClick = {

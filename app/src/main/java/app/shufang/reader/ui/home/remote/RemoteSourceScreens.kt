@@ -41,7 +41,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -85,6 +84,8 @@ import kotlinx.coroutines.launch
 import app.shufang.reader.ui.components.AppBottomSheet
 import app.shufang.reader.ui.components.DisclosureChevron
 import app.shufang.reader.ui.components.EmptyState
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
 
 @Composable
 internal fun RemoteSourceListScreen(
@@ -469,7 +470,11 @@ internal fun RemoteSourceFormScreen(
                             stringResource(R.string.remote_library_password_saved)
                         } else null,
                         trailingContent = {
-                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                            MochiIconButton(
+                                onClick = { passwordVisible = !passwordVisible },
+                                style = MochiButtonStyle.Text,
+                                size = 44.dp
+                            ) {
                                 ControlIcon(
                                     imageVector = if (passwordVisible) AppIcons.EyeSlash else AppIcons.Eye,
                                     contentDescription = stringResource(

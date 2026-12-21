@@ -92,7 +92,7 @@ class ReaderMenuLayoutTest {
                             position = app.shufang.reader.tts.ReaderTtsPosition(),
                             onPositionChange = {}, catalogBoundsInWindow = catalogBounds
                         ) { placement ->
-                            Box(Modifier.offset(x = placement.capsuleX).width(128.dp).height(48.dp)
+                            Box(Modifier.offset(x = placement.capsuleX).width(placement.capsuleWidth).height(52.dp)
                                 .testTag("menu-listening-slot"))
                         }
                     }

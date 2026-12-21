@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -34,6 +33,8 @@ import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppType
 import com.kyant.backdrop.Backdrop
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
 
 @Stable
 internal class ReaderSearchResults {
@@ -130,7 +131,13 @@ private fun SearchNavigationButton(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
+    MochiIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.size(48.dp),
+        style = MochiButtonStyle.Text,
+        size = 48.dp
+    ) {
         ControlIcon(icon, contentDescription = label, tint = color.copy(alpha = if (enabled) 1f else 0.38f),
             modifier = Modifier.size(20.dp))
     }

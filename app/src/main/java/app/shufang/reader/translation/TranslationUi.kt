@@ -7,7 +7,6 @@ import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -24,6 +23,7 @@ import app.shufang.reader.ui.components.LiquidGlassTextButton
 import app.shufang.reader.ui.settings.DetailActivity
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
+import ui.feice.mochi.basic.MochiActivityIndicator
 
 fun openTranslationSettings(context: Context) {
     context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "ai_translation"))
@@ -54,8 +54,11 @@ fun TranslationResultCard(state: TranslationState, onRetry: () -> Unit) {
             Text(title, fontSize = AppType.Section, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary)
             if (state == TranslationState.Loading) {
                 val loading = stringResource(R.string.translation_loading)
-                CircularProgressIndicator(Modifier.size(14.dp).semantics { contentDescription = loading },
-                    strokeWidth = 1.5.dp, color = AppColors.TextSecondary)
+                MochiActivityIndicator(
+                    modifier = Modifier.semantics { contentDescription = loading },
+                    size = 14.dp,
+                    color = AppColors.TextSecondary
+                )
             }
         }
         when (state) {

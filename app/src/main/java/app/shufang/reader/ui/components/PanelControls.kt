@@ -85,7 +85,7 @@ internal fun ReaderControlCapsule(
     )
     LiquidGlassSurface(
         controlEdge = true,
-        modifier = modifier.heightIn(min = 42.dp),
+        modifier = modifier.heightIn(min = 44.dp),
         shape = AppRoundedCornerShape(AppRadius.full),
         fallbackColor = animatedContainer,
         contentScrimColor = animatedContainer.copy(alpha = 0.86f),

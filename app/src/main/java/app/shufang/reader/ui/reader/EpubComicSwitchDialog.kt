@@ -5,7 +5,6 @@ import app.shufang.reader.ui.components.AppDialogActionRole
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -18,6 +17,7 @@ import app.shufang.reader.ui.components.LiquidGlassAlertDialog
 import app.shufang.reader.ui.components.LiquidGlassTextButton
 import app.shufang.reader.ui.theme.AppColors
 import com.kyant.backdrop.Backdrop
+import ui.feice.mochi.basic.MochiActivityIndicator
 
 @Composable
 internal fun EpubComicSwitchDialog(viewModel: ReaderViewModel, backdrop: Backdrop? = null) {
@@ -29,7 +29,7 @@ internal fun EpubComicSwitchDialog(viewModel: ReaderViewModel, backdrop: Backdro
         titleText = stringResource(R.string.epub_comic_switch),
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (state.epubComicPreparing) CircularProgressIndicator(color = AppColors.Accent)
+                if (state.epubComicPreparing) MochiActivityIndicator(color = AppColors.Accent)
                 Text(state.epubComicError ?: stringResource(
                     if (state.epubComicPreparing) R.string.epub_comic_preparing else R.string.epub_comic_images_only),
                     color = AppColors.TextSecondary, lineHeight = 22.sp)

@@ -36,7 +36,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -89,6 +88,7 @@ import app.shufang.reader.ui.reader.engine.readerFileFont
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppType
+import ui.feice.mochi.basic.MochiProgressBar
 import app.shufang.reader.ui.theme.KaiTi
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
@@ -315,11 +315,12 @@ private fun HighlightScanStatus(
                     fontSize = AppType.Caption
                 )
                 Spacer(Modifier.height(6.dp))
-                LinearProgressIndicator(
-                    progress = { progress.coerceIn(0f, 1f) },
+                MochiProgressBar(
+                    progress = progress.coerceIn(0f, 1f),
                     modifier = Modifier.fillMaxWidth(),
                     color = AppColors.Accent,
-                    trackColor = AppColors.BgGray
+                    trackColor = AppColors.BgGray,
+                    height = 3.dp
                 )
                 Spacer(Modifier.height(8.dp))
                 MochiButton(

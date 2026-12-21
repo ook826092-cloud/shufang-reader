@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -54,6 +53,7 @@ import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
 import com.kyant.backdrop.Backdrop
+import ui.feice.mochi.basic.MochiProgressBar
 
 /**
  * Note / highlight text sheet with optional tag chips and a draft photo strip.
@@ -254,7 +254,7 @@ private fun NoteInputSheetContent(
                     }
                 }
                 if (draft != null) {
-                    if (draft.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = AppColors.Accent)
+                    if (draft.busy) MochiProgressBar(Modifier.fillMaxWidth(), color = AppColors.Accent, height = 3.dp)
                     NoteTools(draft, forceSolid) { showTagSheet = true }
                 }
             }

@@ -4,12 +4,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.text.format.Formatter
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -29,10 +27,12 @@ import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.components.LiquidGlassTextButton
 import app.shufang.reader.ui.components.LiquidGlassSwitch
 import app.shufang.reader.ui.components.ShufangCardWithControlBackdrop
+import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.settings.DetailActivity
 import app.shufang.reader.ui.settings.FeedbackActivity
 import app.shufang.reader.ui.theme.*
 import com.kyant.backdrop.Backdrop
+import ui.feice.mochi.basic.MochiProgressBar
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -47,9 +47,13 @@ fun DictionaryDisclaimerFooter(onSources: () -> Unit) {
     val context = LocalContext.current
     Column(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(stringResource(R.string.dictionary_disclaimer_short), fontSize = AppType.Caption, color = AppColors.TextSecondary)
-        Text(stringResource(R.string.dictionary_sources), modifier = Modifier.clickable(onClick = onSources).padding(vertical = 8.dp),
+        Text(stringResource(R.string.dictionary_sources),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                .lumiRowClickable(onClick = onSources).padding(vertical = 8.dp),
             fontSize = AppType.Caption, color = AppColors.TextSecondary)
-        Text(stringResource(R.string.dictionary_feedback), modifier = Modifier.clickable { openDictionaryFeedback(context) }.padding(vertical = 8.dp),
+        Text(stringResource(R.string.dictionary_feedback),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                .lumiRowClickable { openDictionaryFeedback(context) }.padding(vertical = 8.dp),
             fontSize = AppType.Caption, color = AppColors.TextSecondary)
     }
 }
@@ -77,7 +81,14 @@ fun LocalDictionarySettings(viewModel: DictionaryViewModel = hiltViewModel()) {
                     personalButton = { modifier -> PersonalDictionarySettings(viewModel, modifier) }
                 )
             }
-            if (state.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
+            if (state.refreshing) {
+                MochiProgressBar(
+                    Modifier.fillMaxWidth(),
+                    color = AppColors.Accent,
+                    trackColor = AppColors.BgGray,
+                    height = 3.dp
+                )
+            }
             (error ?: state.error)?.let { Text(it, color = AppColors.TextSecondary, fontSize = AppType.BodySmall) }
         }
         DictionarySectionCard {
@@ -100,10 +111,29 @@ fun LocalDictionarySettings(viewModel: DictionaryViewModel = hiltViewModel()) {
                 item.download?.let { download ->
                     when (download.phase) {
                         DictionaryDownloadPhase.DOWNLOADING, DictionaryDownloadPhase.PAUSED -> {
-                            LinearProgressIndicator(progress = { if (download.total > 0) (download.bytes.toFloat() / download.total).coerceIn(0f, 1f) else 0f }, modifier = Modifier.fillMaxWidth())
+                            val progress = if (download.total > 0) {
+                                (download.bytes.toFloat() / download.total).coerceIn(0f, 1f)
+                            } else {
+                                0f
+                            }
+                            MochiProgressBar(
+                                progress = progress,
+                                modifier = Modifier.fillMaxWidth(),
+                                color = AppColors.Accent,
+                                trackColor = AppColors.BgGray,
+                                height = 3.dp
+                            )
                             Text(if (download.phase == DictionaryDownloadPhase.PAUSED) stringResource(R.string.dictionary_download_paused) else Formatter.formatFileSize(context, download.bytes), fontSize = AppType.Caption, color = AppColors.TextSecondary)
                         }
-                        DictionaryDownloadPhase.INSTALLING -> { LinearProgressIndicator(Modifier.fillMaxWidth()); Text(stringResource(R.string.dictionary_installing), color = AppColors.TextSecondary) }
+                        DictionaryDownloadPhase.INSTALLING -> {
+                            MochiProgressBar(
+                                Modifier.fillMaxWidth(),
+                                color = AppColors.Accent,
+                                trackColor = AppColors.BgGray,
+                                height = 3.dp
+                            )
+                            Text(stringResource(R.string.dictionary_installing), color = AppColors.TextSecondary)
+                        }
                         DictionaryDownloadPhase.FAILED -> Text(download.error.orEmpty(), fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
                     }
                 }
@@ -125,7 +155,7 @@ fun LocalDictionarySettings(viewModel: DictionaryViewModel = hiltViewModel()) {
                     }
                 }
             }
-            HorizontalDivider(color = AppColors.Divider)
+            Box(Modifier.fillMaxWidth().height(0.5.dp).background(AppColors.Divider))
         }
         }
         DictionarySectionCard {
@@ -233,13 +263,14 @@ fun DictionarySourceDialog(descriptors: List<DictionaryDescriptor>, repository: 
                     d.id != PERSONAL_DICTIONARY_ID -> {
                         Text("${d.source}\n${d.attribution}\n${d.license}\n${d.upstreamVersion}", fontSize = AppType.BodySmall)
                         Text(d.modifications, fontSize = AppType.BodySmall)
-                        Text(d.sourceUrl, color = AppColors.TextSecondary, fontSize = AppType.Caption, modifier = Modifier.clickable {
-                            app.shufang.reader.util.AppBrowser.open(context, d.sourceUrl)
-                        })
+                        Text(d.sourceUrl, color = AppColors.TextSecondary, fontSize = AppType.Caption,
+                            modifier = Modifier.heightIn(min = 44.dp).lumiRowClickable {
+                                app.shufang.reader.util.AppBrowser.open(context, d.sourceUrl)
+                            })
                     }
                 }
                 licenses[d.id]?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = AppType.Caption) }
-                if (listed.size > 1) HorizontalDivider(color = AppColors.Divider)
+                if (listed.size > 1) Box(Modifier.fillMaxWidth().height(0.5.dp).background(AppColors.Divider))
             }
             Text(stringResource(R.string.dictionary_disclaimer_full), fontSize = AppType.BodySmall)
         } }, confirmButton = { LiquidGlassTextButton(stringResource(R.string.close), onDismiss) })

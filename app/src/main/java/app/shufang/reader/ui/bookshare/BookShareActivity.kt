@@ -28,7 +28,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -61,6 +60,7 @@ import app.shufang.reader.ui.components.*
 import app.shufang.reader.ui.excerpt.*
 import app.shufang.reader.ui.statistics.*
 import app.shufang.reader.ui.theme.*
+import ui.feice.mochi.basic.MochiActivityIndicator
 import app.shufang.reader.util.LocaleHelper
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -186,7 +186,7 @@ internal class BookShareViewModel @Inject constructor(
                             BookShareExportBadge(activeStyle)
                         }
                         LiquidGlassButton(onClick = { permission(activeStyle) { export(false) } }, enabled = canExport, modifier = Modifier.weight(1f), tintedColor = AppColors.Accent) {
-                            if (busy) CircularProgressIndicator(Modifier.size(16.dp), color = AppColors.OnAccent, strokeWidth = 2.dp)
+                            if (busy) MochiActivityIndicator(size = 16.dp, color = AppColors.OnAccent)
                             else ControlIcon(AppIcons.DownloadSimple, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(R.string.insights_save_image), fontWeight = FontWeight.SemiBold)
@@ -260,9 +260,9 @@ private sealed interface ShareView {
     val accent = if (eInk) Color.Black else AppColors.Accent
     val interaction = remember { MutableInteractionSource() }
     val swatch = when (style) {
-        BookShareStyle.SIMPLE -> listOf(Color(0xFFF7F4EE), Color(0xFFE6E0D4))
-        BookShareStyle.COVER -> listOf(Color(0xFF4E7165), Color(0xFF2B3F38))
-        BookShareStyle.TICKET -> listOf(Color(0xFFF2D7A0), Color(0xFFC9955B))
+        BookShareStyle.SIMPLE -> Color(0xFFF7F4EE)
+        BookShareStyle.COVER -> Color(0xFF4E7165)
+        BookShareStyle.TICKET -> Color(0xFFF2D7A0)
     }
     Row(modifier.heightIn(min = 40.dp).shufangPressable(interaction, pressedScale = .95f).clip(shape)
         .background(if (selected) accent.copy(alpha = .14f) else AppColors.BgGray)
@@ -270,7 +270,7 @@ private sealed interface ShareView {
         .selectable(selected, enabled = enabled, role = Role.RadioButton, interactionSource = interaction, indication = null, onClick = onClick)
         .padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center) {
-        Box(Modifier.size(20.dp).clip(CircleShape).background(Brush.linearGradient(swatch)).border(.5.dp, AppColors.Divider, CircleShape))
+        Box(Modifier.size(20.dp).clip(CircleShape).background(swatch).border(.5.dp, AppColors.Divider, CircleShape))
         Spacer(Modifier.width(6.dp))
         Text(stringResource(when (style) { BookShareStyle.SIMPLE -> R.string.insights_style_simple; BookShareStyle.COVER -> R.string.insights_style_cover; BookShareStyle.TICKET -> R.string.insights_style_ticket }),
             color = if (selected) accent else AppColors.TextPrimary, fontSize = AppType.BodySmall,

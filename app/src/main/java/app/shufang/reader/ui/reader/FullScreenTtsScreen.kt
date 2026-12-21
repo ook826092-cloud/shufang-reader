@@ -309,7 +309,7 @@ internal fun FullScreenTtsScreen(
                     .then(layer(0)).zIndex(1f).testTag("listening-cover").onGloballyPositioned { coverBounds = it.boundsInRoot() }
                     .clip(AppRoundedCornerShape(8.dp)).background(coverPlaceholder)
                     .border(ReaderChromeTokens.Hairline, foreground.copy(alpha = 0.10f), AppRoundedCornerShape(8.dp))
-                    .clickable(enabled = !closing, indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                    .pressClickable(enabled = !closing) {
                         touch(); actions.toggleMode()
                     }) {
                     if (state.cover != null) AsyncImage(state.cover, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

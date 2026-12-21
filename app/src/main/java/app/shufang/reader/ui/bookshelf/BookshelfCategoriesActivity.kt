@@ -1,18 +1,15 @@
-@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod", "MatchingDeclarationName")
 
 package app.shufang.reader.ui.bookshelf
 
 // Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 分类浏览 / 分类书单：
 // 纯白分组卡 + 0.5dp 左缩进细线 + 56dp 紧凑行；去掉 LiquidGlass*、shadow(、楷体标题、1dp 描边的卡片流。
+// R3 长尾清零：整页 BookshelfCategoriesActivity 死壳已删除（全仓零调用），本文件只保留
+// 分类菜单/分类书单共用内容（BookshelfCategoryTarget / BookshelfCategoriesMenuContent 等）。
 
 import android.content.Intent
-import android.content.res.Configuration
 import android.net.Uri
-import android.os.Bundle
-import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -32,14 +29,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,167 +46,42 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.shufang.reader.R
-import app.shufang.reader.data.local.DataStoreManager
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.domain.model.BookDeleteMode
 import app.shufang.reader.domain.model.BookFormat
 import app.shufang.reader.domain.model.FolderMoveResult
 import app.shufang.reader.domain.model.LibraryFolder
 import app.shufang.reader.domain.model.LibraryTag
-import app.shufang.reader.ui.animation.VisualMotion.spring
 import app.shufang.reader.ui.animation.VisualMotion.tween
-import app.shufang.reader.ui.animation.finishWithPush
-import app.shufang.reader.ui.components.AppMochiToastHost
 import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.ui.components.CloudAwareBookDeleteDialog
-import app.shufang.reader.ui.components.ConfigurableActivityBack
 import app.shufang.reader.ui.components.ConfigurableBackHandler
 import app.shufang.reader.ui.home.HomeViewModel
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.icons.directionalIcon
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.LocalMotionEnabled
-import app.shufang.reader.ui.theme.MotionPreference
-import app.shufang.reader.ui.theme.effectiveAppTheme
-import app.shufang.reader.ui.theme.normalizeShufangAppTheme
-import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
-import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.first
 import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.basic.MochiTextField
-import javax.inject.Inject
-
-@AndroidEntryPoint
-class BookshelfCategoriesActivity : ComponentActivity() {
-    private var systemDarkMode by mutableStateOf(false)
-
-    @Inject
-    lateinit var dataStoreManager: DataStoreManager
-
-    override fun attachBaseContext(newBase: android.content.Context) {
-        super.attachBaseContext(app.shufang.reader.util.LocaleHelper.applyLanguage(newBase))
-    }
-
-    override fun onCreate(savedInstanceState: Bundle?) {
-        enableEdgeToEdge()
-        super.onCreate(savedInstanceState)
-        systemDarkMode = resources.configuration.isNightModeEnabled()
-
-        val launchTheme = app.shufang.reader.util.LaunchThemeController.themeSnapshot(this)
-        setContent {
-            val appTheme by dataStoreManager.appTheme.collectAsState(initial = launchTheme.appTheme)
-            val appAccentColor by dataStoreManager.appAccentColor.collectAsState(initial = launchTheme.appAccentColor)
-            val appFontSize by dataStoreManager.appFontSize.collectAsState(initial = launchTheme.appFontSize)
-            val globalFontMode by dataStoreManager.globalFontMode.collectAsState(initial = launchTheme.globalFontMode)
-            val liquidGlassTransparency by dataStoreManager.liquidGlassTransparency.collectAsState(initial = launchTheme.liquidGlassTransparency)
-            val liquidGlassHdrHighlightEnabled by dataStoreManager.liquidGlassHdrHighlightEnabled.collectAsState(initial = launchTheme.liquidGlassHdrHighlightEnabled)
-            val darkMode by dataStoreManager.darkMode.collectAsState(initial = launchTheme.darkMode)
-            val eInkMode by dataStoreManager.eInkModeEnabled.collectAsState(initial = launchTheme.eInkModeEnabled)
-            val predictiveBackEnabled by dataStoreManager.predictiveBackEnabled.collectAsState(initial = launchTheme.predictiveBackEnabled)
-            val isDark = if (eInkMode) false else when (darkMode) {
-                "dark" -> true
-                "light" -> false
-                else -> systemDarkMode
-            }
-            val capability = rememberLiquidGlassCapability(eInkMode, LocalView.current)
-            val effectiveTheme = effectiveAppTheme(appTheme, capability)
-            val motion by dataStoreManager.motionPreference.collectAsState(initial = launchTheme.motionPreference)
-            val menuAnimationStyleValue by dataStoreManager.menuAnimationStyle.collectAsState(initial = launchTheme.menuAnimationStyle)
-            val liquidGlassStyle by dataStoreManager.liquidGlassStyle.collectAsState(initial = launchTheme.liquidGlassStyle)
-            val liquidGlassSamplingQuality by dataStoreManager.liquidGlassSamplingQuality.collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
-            val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled.collectAsState(initial = launchTheme.reduceTransparencyEnabled)
-            EBookReaderTheme(
-                liquidGlassStyle = liquidGlassStyle,
-                liquidGlassSamplingQuality = liquidGlassSamplingQuality,
-                reduceTransparencyEnabled = reduceTransparencyEnabled,
-                menuAnimationStyle = app.shufang.reader.domain.model.MenuAnimationStyle.fromStoredValue(menuAnimationStyleValue),
-                motionPreference = MotionPreference.fromStoredValue(motion),
-                darkTheme = isDark,
-                dynamicColor = effectiveTheme == "material3",
-                appTheme = normalizeShufangAppTheme(appTheme),
-                shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY,
-                themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.LIBRARY,
-                appAccentColor = appAccentColor,
-                liquidGlassTransparency = liquidGlassTransparency,
-                liquidGlassHdrHighlightEnabled = liquidGlassHdrHighlightEnabled && !eInkMode,
-                eInkMode = eInkMode,
-                appFontSize = appFontSize,
-                globalFontMode = globalFontMode
-            ) {
-                AppMochiToastHost()
-                ConfigurableActivityBack(
-                    predictiveBackEnabled = predictiveBackEnabled,
-                    onBack = { finishWithPush() }
-                )
-                Box(Modifier.fillMaxSize().background(AppColors.PageBg)) {
-                    BookshelfCategoriesScreen(
-                        onTargetSelected = { target ->
-                            startActivity(
-                                BookshelfCategoryBooksActivity.createIntent(
-                                    this@BookshelfCategoriesActivity,
-                                    target
-                                )
-                            )
-                        },
-                        onFolderSelected = { folder ->
-                            startActivity(
-                                Intent(
-                                    this@BookshelfCategoriesActivity,
-                                    app.shufang.reader.MainActivity::class.java
-                                )
-                                    .putExtra(
-                                        app.shufang.reader.MainActivity.EXTRA_OPEN_DESTINATION,
-                                        app.shufang.reader.MainActivity.DESTINATION_BOOKSHELF
-                                    )
-                                    .putExtra(
-                                        app.shufang.reader.MainActivity.EXTRA_OPEN_FOLDER_ID,
-                                        folder.id
-                                    )
-                                    .addFlags(
-                                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
-                                            Intent.FLAG_ACTIVITY_SINGLE_TOP
-                                    )
-                            )
-                            finish()
-                        },
-                        onBack = { finishWithPush() }
-                    )
-                }
-            }
-        }
-    }
-
-    override fun onConfigurationChanged(newConfig: Configuration) {
-        super.onConfigurationChanged(newConfig)
-        systemDarkMode = newConfig.isNightModeEnabled()
-    }
-
-    private fun Configuration.isNightModeEnabled(): Boolean =
-        (uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-}
 
 internal sealed interface BookshelfCategoryTarget {
     val title: String

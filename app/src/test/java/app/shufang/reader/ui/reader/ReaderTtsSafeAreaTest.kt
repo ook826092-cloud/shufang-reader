@@ -12,7 +12,7 @@ class ReaderTtsSafeAreaTest {
     @Test fun defaultCapsuleClearsFooterAndReservesExpansionAbove() {
         val point = area.point(ReaderTtsPosition())
         assertEquals(24f, point.x, .01f)
-        assertEquals(570f, point.y + 48f, .01f)
+        assertEquals(570f, point.y + 52f, .01f)
         assertTrue(area.constrain(Offset(24f, -100f)).y - 58f >= area.top)
     }
 
@@ -21,8 +21,8 @@ class ReaderTtsSafeAreaTest {
         assertEquals(Offset(140f, 300f), area.point(saved))
         val rotated = ReaderTtsSafeArea(640f, 24f, 280f, 24f, 1f)
         val point = rotated.point(saved)
-        assertTrue(point.x >= 0 && point.x + 128f <= rotated.width)
-        assertTrue(point.y + 48f <= rotated.bottom)
+        assertTrue(point.x >= 0 && point.x + 140f <= rotated.width)
+        assertTrue(point.y + 52f <= rotated.bottom)
         assertEquals(saved.xFraction, point.x / rotated.maxX, .0001f)
     }
 

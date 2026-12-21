@@ -547,10 +547,10 @@ class TtsPlayerPanelTest {
         control(R.string.tts_restore_reader_controls).performSemanticsAction(SemanticsActions.OnClick) { it() }
         advance(64)
         val capsule = compose.onNodeWithTag("reader-tts-capsule").fetchSemanticsNode().boundsInRoot
-        assertEquals(128f, capsule.width, .01f)
+        assertEquals(140f, capsule.width, .01f)
         assertTrue(capsule.left >= 0f && capsule.right <= 360f)
         assertTrue("Right restore must reveal the capsule from its final right-side position", capsule.left > 180f)
-        // M2：控制改为 MochiIconButton（图标语义节点），三个圆钮仍须各在自己 40dp 槽内、互不挤压。
+        // M2：控制改为 MochiIconButton（图标语义节点），三个 44dp 圆钮仍须各在自己槽内、互不挤压。
         val buttons = listOf(R.string.tts_play, R.string.tts_fullscreen, R.string.tts_expand_controls)
             .map { control(it).fetchSemanticsNode().boundsInRoot }
         for (button in buttons) {

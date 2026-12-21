@@ -42,7 +42,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -90,8 +89,15 @@ import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.ui.animation.AppEasing
+import app.shufang.reader.ui.animation.shufangPressable
 import app.shufang.reader.ui.animation.ShufangMotion
+import ui.feice.mochi.basic.MochiActivityIndicator
 import java.util.Locale
+
+/** 迷你播放卡统一几何：140×52dp 胶囊，内嵌 3 颗 44dp 热区圆钮。 */
+internal val TtsCapsuleWidth = 140.dp
+internal val TtsCapsuleHeight = 52.dp
+private val TtsCapsuleCorner = 26.dp
 
 @Composable
 internal fun TtsPlayerOverlay(
@@ -325,7 +331,7 @@ internal fun TtsPlayerPanel(
         ) {
 
 
-            BoxWithConstraints(Modifier.fillMaxWidth().height(48.dp)) {
+            BoxWithConstraints(Modifier.fillMaxWidth().height(TtsCapsuleHeight)) {
             val availableWidth = maxWidth
             val anchorX = placement?.capsuleX ?: 0.dp
             val dockProgress = placement?.dockProgress ?: 0f
@@ -337,7 +343,7 @@ internal fun TtsPlayerPanel(
             val actionReach = actionWidth * 3 + 16.dp
             val fittedX = if (!actionsExpanded || dock != ReaderTtsDock.NONE) anchorX
                 else if (expandLeft) anchorX.coerceAtLeast(inset + actionReach)
-                else anchorX.coerceAtMost((availableWidth - inset - 128.dp - actionReach).coerceAtLeast(0.dp))
+                else anchorX.coerceAtMost((availableWidth - inset - TtsCapsuleWidth - actionReach).coerceAtLeast(0.dp))
             // Keep the menu handoff on one vector path.  A second anchor animation
             // made the capsule travel in two visible segments when it moved above
             // the catalog or made room for the action buttons.
@@ -374,10 +380,10 @@ internal fun TtsPlayerPanel(
                         onClick = onStartFromCurrentPage,
                         enabled = show,
                         style = MochiButtonStyle.Tonal,
-                        cornerRadius = 24.dp,
+                        cornerRadius = TtsCapsuleCorner,
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp),
-                        minHeight = 48.dp,
-                        modifier = Modifier.size(buttonWidth, 48.dp).testTag("reader-tts-from-current-page")
+                        minHeight = TtsCapsuleHeight,
+                        modifier = Modifier.size(buttonWidth, TtsCapsuleHeight).testTag("reader-tts-from-current-page")
                             .semantics { contentDescription = label }
                     ) {
                         Text(label, color = panelContentColor,
@@ -390,9 +396,9 @@ internal fun TtsPlayerPanel(
                 visible = actionsExpanded && dock == ReaderTtsDock.NONE,
                 enter = if (motionEnabled) fadeIn(tween(180)) + scaleIn(tween(180), initialScale = .9f) else EnterTransition.None,
                 exit = if (motionEnabled) fadeOut(tween(140)) else ExitTransition.None,
-                modifier = Modifier.offset(x = if (expandLeft) capsuleX - actionReach else capsuleX + 136.dp)
+                modifier = Modifier.offset(x = if (expandLeft) capsuleX - actionReach else capsuleX + TtsCapsuleWidth + 8.dp)
             ) {
-                Row(Modifier.height(48.dp), horizontalArrangement = Arrangement.spacedBy(4.dp),
+                Row(Modifier.height(TtsCapsuleHeight), horizontalArrangement = Arrangement.spacedBy(4.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     listOf(
                         Triple(AppIcons.SkipBackFilled, R.string.tts_previous_sentence, onSkipBackward),
@@ -405,18 +411,18 @@ internal fun TtsPlayerPanel(
                     }
                 }
             }
-            Box(Modifier.offset(x = capsuleX).width(placement?.capsuleWidth ?: 128.dp).height(48.dp)
+            Box(Modifier.offset(x = capsuleX).width(placement?.capsuleWidth ?: TtsCapsuleWidth).height(TtsCapsuleHeight)
                 .then(placement?.dragModifier ?: Modifier)) {
             val handleRight = capsuleX > availableWidth / 2
             if (dockProgress < 1f) Box(
                 modifier = Modifier
                     .wrapContentSize(Alignment.TopStart, unbounded = true)
-                    .width(128.dp)
-                    .height(48.dp)
+                    .width(TtsCapsuleWidth)
+                    .height(TtsCapsuleHeight)
                     .graphicsLayer { alpha = 1f - dockProgress; clip = true }
-                    .clip(AppRoundedCornerShape(24.dp))
+                    .clip(AppRoundedCornerShape(TtsCapsuleCorner))
                     .background(panelFallbackColor)
-                    .border(0.5.dp, panelBorderColor, AppRoundedCornerShape(24.dp))
+                    .border(0.5.dp, panelBorderColor, AppRoundedCornerShape(TtsCapsuleCorner))
                     .testTag("reader-tts-capsule")
                     .semantics { stateDescription = chapterTitle },
                 contentAlignment = Alignment.Center
@@ -430,10 +436,10 @@ internal fun TtsPlayerPanel(
                         onClick = onPlayPause,
                         enabled = playbackState != TtsPlaybackState.INITIALIZING && dock == ReaderTtsDock.NONE,
                         style = MochiButtonStyle.Filled,
-                        size = 40.dp
+                        size = 44.dp
                     ) {
                         if (playbackState == TtsPlaybackState.INITIALIZING) {
-                            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = panelContentColor)
+                            MochiActivityIndicator(size = 20.dp, color = panelContentColor)
                         } else {
                             ControlIcon(
                                 if (playbackState == TtsPlaybackState.PLAYING) AppIcons.PauseFilled else AppIcons.PlayFilled,
@@ -447,7 +453,7 @@ internal fun TtsPlayerPanel(
                         onClick = { menuHost?.dismiss(); onOpenFullscreen() },
                         enabled = playbackState != TtsPlaybackState.IDLE && dock == ReaderTtsDock.NONE,
                         style = MochiButtonStyle.Tonal,
-                        size = 40.dp
+                        size = 44.dp
                     ) {
                         ControlIcon(AppIcons.CornersOut, stringResource(R.string.tts_fullscreen),
                             tint = panelContentColor, modifier = Modifier.size(18.dp))
@@ -455,12 +461,14 @@ internal fun TtsPlayerPanel(
                     val toggleActions = { toggleControls() }
                     val exitLabel = stringResource(R.string.tts_stop)
                     val moreLabel = stringResource(if (actionsExpanded) R.string.tts_collapse_controls else R.string.tts_expand_controls)
+                    val moreInteraction = remember { MutableInteractionSource() }
                     Box(
-                        modifier = Modifier.size(40.dp)
+                        modifier = Modifier.size(44.dp)
                             .liquidGlassMenuAnchor(moreId, LiquidGlassMenuAnchorKind.Embedded)
+                            .shufangPressable(moreInteraction, pressedScale = 0.94f, pressedAlpha = 1f)
                             .combinedClickable(
                                 enabled = dock == ReaderTtsDock.NONE,
-                                interactionSource = remember { MutableInteractionSource() },
+                                interactionSource = moreInteraction,
                                 indication = null,
                                 role = Role.Button,
                                 onClick = toggleActions,
@@ -490,10 +498,12 @@ internal fun TtsPlayerPanel(
             }
             if (dockProgress > 0f) {
                 val restoreLabel = stringResource(R.string.tts_restore_reader_controls)
+                val handleInteraction = remember { MutableInteractionSource() }
                 Canvas(Modifier.align(if (handleRight) Alignment.CenterEnd else Alignment.CenterStart)
-                    .size(40.dp, 48.dp)
+                    .size(44.dp, TtsCapsuleHeight)
                     .testTag("reader-tts-edge-handle")
-                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null,
+                    .shufangPressable(handleInteraction, pressedScale = 0.95f, pressedAlpha = 1f)
+                    .clickable(interactionSource = handleInteraction, indication = null,
                         role = Role.Button, onClickLabel = restoreLabel) { placement?.onRestore?.invoke() }
                     .semantics { contentDescription = restoreLabel }) {
                     val right = handleRight
