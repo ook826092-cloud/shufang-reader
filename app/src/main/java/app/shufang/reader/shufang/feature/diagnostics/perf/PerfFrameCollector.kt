@@ -19,11 +19,15 @@ class PerfFrameCollector(private val monitor: PerfMonitor) {
     private var frameThread: HandlerThread? = null
     private var refreshProvider: (() -> Float)? = null
     private var attached = false
+    private val deduplicator = PerfFrameDeduplicator()
 
     private val listener = Window.OnFrameMetricsAvailableListener { _, metrics, _ ->
         if (!monitor.isRecording) return@OnFrameMetricsAvailableListener
         val durationNs = metrics.getMetric(FrameMetrics.TOTAL_DURATION)
         if (durationNs <= 0L) return@OnFrameMetricsAvailableListener
+        // 同一帧在部分 ROM 上会重复回调：按 INTENDED_VSYNC_TIMESTAMP 去重，避免帧数翻倍。
+        val frameStampNs = metrics.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP)
+        if (!deduplicator.accept(frameStampNs)) return@OnFrameMetricsAvailableListener
         val hz = refreshProvider?.invoke() ?: PerfStatistics.DEFAULT_REFRESH_HZ
         monitor.recordFrame(durationNs / NANOS_PER_MILLI, hz)
     }
@@ -45,6 +49,7 @@ class PerfFrameCollector(private val monitor: PerfMonitor) {
         boundWindow = window
         frameThread = thread
         attached = true
+        deduplicator.reset()
     }
 
     fun detach() {
@@ -60,6 +65,7 @@ class PerfFrameCollector(private val monitor: PerfMonitor) {
         boundWindow = null
         refreshProvider = null
         attached = false
+        deduplicator.reset()
     }
 
     private fun readRefreshHz(activity: Activity): Float = try {

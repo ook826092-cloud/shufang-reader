@@ -39,6 +39,40 @@ layout.buildDirectory.set(layout.projectDirectory.dir(
     "build/${if (premiumEdition) "official" else "oss"}${buildTag?.let { "/$it" }.orEmpty()}"
 ))
 
+// 版本号注入：优先 Gradle property（shufang.versionName / shufang.versionCode 或 SHUFANG_VERSION_*），
+// 其次环境变量 SHUFANG_VERSION_NAME / SHUFANG_VERSION_CODE（release.yml 按触发 tag 注入），
+// 未传时使用默认版本名并按 主*1_000_000 + 次*10_000 + 修*100 + 里程碑 自动推导 versionCode。
+val shufangDefaultVersionName = "0.5.0-m3"
+fun shufangVersionCodeFor(versionName: String): Int {
+    val match = Regex("^(\\d+)\\.(\\d+)\\.(\\d+)(?:-m(\\d+))?").find(versionName) ?: return 0
+    val (major, minor, patch) = match.destructured
+    val milestone = match.groupValues[4].toIntOrNull() ?: 0
+    return major.toInt() * 1_000_000 + minor.toInt() * 10_000 + patch.toInt() * 100 + milestone
+}
+val shufangInjectedVersionName = (
+    providers.gradleProperty("shufang.versionName").orNull
+        ?: providers.gradleProperty("SHUFANG_VERSION_NAME").orNull
+        ?: providers.environmentVariable("SHUFANG_VERSION_NAME").orNull
+    )?.trim()?.removePrefix("v")?.takeIf { it.isNotEmpty() }
+val shufangAppVersionName = shufangInjectedVersionName ?: shufangDefaultVersionName
+require(shufangAppVersionName.matches(Regex("[A-Za-z0-9][A-Za-z0-9._+-]*"))) {
+    "Invalid version name: $shufangAppVersionName"
+}
+val shufangInjectedVersionCode = (
+    providers.gradleProperty("shufang.versionCode").orNull
+        ?: providers.gradleProperty("SHUFANG_VERSION_CODE").orNull
+        ?: providers.environmentVariable("SHUFANG_VERSION_CODE").orNull
+    )?.trim()?.takeIf { it.isNotEmpty() }
+val shufangAppVersionCode = if (shufangInjectedVersionCode == null) {
+    shufangVersionCodeFor(shufangAppVersionName).also {
+        require(it > 0) { "Cannot derive versionCode from version name: $shufangAppVersionName" }
+    }
+} else {
+    requireNotNull(shufangInjectedVersionCode.toIntOrNull()?.takeIf { it > 0 }) {
+        "Invalid version code: $shufangInjectedVersionCode"
+    }
+}
+
 android {
     namespace = "app.shufang.reader"
     ndkVersion = "28.0.13004108"
@@ -58,8 +92,8 @@ android {
         applicationId = "app.shufang.reader"
         minSdk = 34
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.2.0-m1"
+        versionCode = shufangAppVersionCode
+        versionName = shufangAppVersionName
 
         buildConfigField("boolean", "DIAGNOSTIC_BUILD", "false")
         buildConfigField("boolean", "STARTUP_TRACE_ENABLED", "false")

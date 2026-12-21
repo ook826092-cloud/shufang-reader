@@ -17,9 +17,9 @@ package app.shufang.reader.shufang.feature.diagnostics.perf
 class PerfBookOpenTrace private constructor(
     private val monitor: PerfMonitor,
     private val format: BookFormat,
-    private val fileSizeBytes: Long,
-    private val wordCount: Long,
-    private val webViewState: WebViewState,
+    private var fileSizeBytes: Long,
+    private var wordCount: Long,
+    private var webViewState: WebViewState,
     private val bookIdHash: String?,
     private val nanoClock: () -> Long
 ) {
@@ -47,6 +47,21 @@ class PerfBookOpenTrace private constructor(
 
     fun markFirstVisibleDone(): PerfBookOpenTrace {
         firstVisibleMs = elapsedSinceLastMark()
+        return this
+    }
+
+    fun updateFileSizeBytes(fileSizeBytes: Long): PerfBookOpenTrace {
+        this.fileSizeBytes = fileSizeBytes.coerceAtLeast(0L)
+        return this
+    }
+
+    fun updateWordCount(wordCount: Long): PerfBookOpenTrace {
+        this.wordCount = wordCount.coerceAtLeast(0L)
+        return this
+    }
+
+    fun updateWebViewState(webViewState: WebViewState): PerfBookOpenTrace {
+        this.webViewState = webViewState
         return this
     }
 
