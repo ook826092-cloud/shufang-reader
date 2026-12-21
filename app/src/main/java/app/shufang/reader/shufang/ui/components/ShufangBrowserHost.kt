@@ -1,3 +1,4 @@
+@file:Suppress("FunctionNaming", "LongMethod")
 package app.shufang.reader.shufang.ui
 
 // Modified by 随身书房 (2026-12-21): M2-A —— 全 App 唯一内置浏览器宿主（MochiBrowserSheet）。
@@ -19,9 +20,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.shufang.reader.R
 import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.shufang.feature.webclipper.WebClipOutcome
 import app.shufang.reader.shufang.feature.webclipper.WebClipViewModel
@@ -51,6 +55,7 @@ fun ShufangBrowserHost(
     clipViewModel: WebClipViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val colors = ShufangTheme.colors
     val toastState = rememberMochiToastState()
     val clipping by clipViewModel.clipping.collectAsStateWithLifecycle()
@@ -60,9 +65,9 @@ fun ShufangBrowserHost(
         val current = outcome ?: return@LaunchedEffect
         val (title, subtitle) = when (current) {
             is WebClipOutcome.Success ->
-                if (current.imported) "已存入书架" to current.title
-                else "书库里已有这篇文章" to current.title
-            is WebClipOutcome.Failure -> "剪藏失败" to current.message
+                if (current.imported) resources.getString(R.string.browser_clip_saved) to current.title
+                else resources.getString(R.string.browser_clip_exists) to current.title
+            is WebClipOutcome.Failure -> resources.getString(R.string.browser_clip_failed) to current.message
         }
         toastState.show(title = title, subtitle = subtitle, durationMillis = 2600)
         clipViewModel.consumeOutcome()
@@ -122,7 +127,9 @@ fun ShufangBrowserHost(
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp)
                 ) {
                     Text(
-                        text = if (clipping) "正在剪藏…" else "存为离线文章",
+                        text = stringResource(
+                            if (clipping) R.string.browser_clip_in_progress else R.string.browser_clip_offline
+                        ),
                         style = ui.feice.mochi.theme.MochiTheme.textStyles.labelLarge
                     )
                 }

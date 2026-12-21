@@ -16,7 +16,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import app.shufang.reader.ui.components.FloatingTabBar
 import app.shufang.reader.ui.components.adaptiveSheetFrame
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import org.junit.Assert.assertEquals
@@ -50,7 +49,6 @@ class AdaptiveWindowRotationTest {
                 EBookReaderTheme(appTheme = "lumi", darkTheme = false) {
                     AdaptiveWindowLayout(Modifier.size(frame).testTag("root")) {
                         observed = currentAdaptiveWindowInfo()
-                        FloatingTabBar(selectedIndex = 0, onTabSelected = {}, vertical = observed.usesSideChrome)
                     }
                 }
             }
@@ -91,7 +89,6 @@ class AdaptiveWindowRotationTest {
                     observed = currentAdaptiveWindowInfo()
                     Box(Modifier.size(window.containerDpSize).testTag("root")) {
                         Box(adaptiveSheetFrame(heightFraction = 0.3f).testTag("sheet"))
-                        FloatingTabBar(selectedIndex = 0, onTabSelected = {}, vertical = observed.usesSideChrome)
                     }
                 }
             }
@@ -103,7 +100,6 @@ class AdaptiveWindowRotationTest {
             assertFalse(observed.usesCardSheets)
         }
         assertEquals(bounds("root").bottom, bounds("sheet").bottom, 1f)
-        assertTrue(bounds("home_tab").center.x < bounds("statistics_tab").center.x)
 
         compose.runOnIdle { window.containerDpSize = DpSize(900.dp, 400.dp) }
         compose.waitForIdle()
@@ -113,7 +109,6 @@ class AdaptiveWindowRotationTest {
             assertTrue(observed.usesCardSheets)
         }
         assertEquals(bounds("root").center.y, bounds("sheet").center.y, 1f)
-        assertTrue(bounds("home_tab").center.y < bounds("statistics_tab").center.y)
 
         compose.runOnIdle { window.containerDpSize = DpSize(400.dp, 900.dp) }
         compose.waitForIdle()
@@ -123,6 +118,5 @@ class AdaptiveWindowRotationTest {
             assertFalse(observed.usesCardSheets)
         }
         assertEquals(bounds("root").bottom, bounds("sheet").bottom, 1f)
-        assertTrue(bounds("home_tab").center.x < bounds("statistics_tab").center.x)
     }
 }

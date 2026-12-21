@@ -33,18 +33,14 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
@@ -59,10 +55,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -89,9 +83,6 @@ import kotlinx.coroutines.launch
 import app.shufang.reader.R
 import app.shufang.reader.ui.bookshelf.BookshelfScreen
 import app.shufang.reader.ui.components.BookTransitionOverlay
-import app.shufang.reader.ui.components.currentFloatingBarMaterial
-import app.shufang.reader.ui.listening.ListeningMiniPlayer
-import app.shufang.reader.ui.listening.ListeningMiniPlayerHeight
 import app.shufang.reader.ui.listening.ListeningMiniPlayerViewModel
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import app.shufang.reader.ui.components.LiquidGlassDialogHost
@@ -132,24 +123,9 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.unit.LayoutDirection
 import app.shufang.reader.ui.layout.currentAdaptiveWindowInfo
 import app.shufang.reader.ui.components.LocalMainNavigationInsets
 import app.shufang.reader.ui.components.MainNavigationInsets
-import app.shufang.reader.ui.components.VERTICAL_TAB_RAIL_START_PADDING
-import app.shufang.reader.ui.components.verticalTabRailReserve
 import app.shufang.reader.ui.animation.rememberBookReaderTransitionState
 import app.shufang.reader.ui.reader.EpubComicSwitchDialog
 import app.shufang.reader.ui.reader.RasterReaderScreen
@@ -160,13 +136,13 @@ import app.shufang.reader.ui.reader.ReaderScreen
 import app.shufang.reader.ui.reader.ReaderViewModel
 import app.shufang.reader.ui.statistics.StatisticsScreen
 import app.shufang.reader.ui.statistics.StatisticsViewModel
-import app.shufang.reader.edition.rememberEditionStatisticsShortcuts
 import app.shufang.reader.domain.model.BookFormat
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.shufang.ui.ShufangBottomDock
 import app.shufang.reader.shufang.ui.ShufangBrowserHost
 import app.shufang.reader.shufang.ui.ShufangDockAccessory
+import app.shufang.reader.shufang.ui.ShufangDockDefaults
 import app.shufang.reader.shufang.ui.ShufangDockTab
 import app.shufang.reader.shufang.feature.webbookmark.WebBookmarksScreen
 import app.shufang.reader.ui.theme.LocalAppTheme
@@ -177,7 +153,6 @@ import app.shufang.reader.ui.theme.LocalGlobalFontMode
 import app.shufang.reader.ui.theme.LocalLiquidGlassTransparency
 import app.shufang.reader.ui.theme.LocalLiquidGlassHdrHighlightEnabled
 import app.shufang.reader.ui.theme.LocalReduceMainTabGlassSampling
-import app.shufang.reader.domain.model.LiquidGlassSamplingQuality
 import com.kyant.backdrop.LocalBackdropSamplingScale
 import app.shufang.reader.ui.theme.LocalMotionPreference
 import app.shufang.reader.ui.theme.LocalMotionEnabled
@@ -192,7 +167,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberCombinedBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import ui.feice.mochi.basic.rememberMochiBrowserState
 import ui.feice.mochi.effect.glass.mochiBackdropSource
@@ -624,9 +598,9 @@ fun MainNavGraph(
     if (zipPick != null) {
         app.shufang.reader.ui.components.LiquidGlassAlertDialog(
             onDismissRequest = { markdownZipPick = null },
-            titleText = "选择 Markdown 主入口",
+            titleText = stringResource(R.string.markdown_pick_entry_title),
             text = {
-                Text("ZIP 内有多个 Markdown 文件，请选择要作为正文的入口文件（相对路径图片会随主入口一起解析）：")
+                Text(stringResource(R.string.markdown_pick_entry_message))
             },
             actions = zipPick.candidates.map { candidate ->
                 app.shufang.reader.ui.components.AppDialogAction(candidate.entryName, {
@@ -642,7 +616,7 @@ fun MainNavGraph(
                     )
                 })
             } + app.shufang.reader.ui.components.AppDialogAction(
-                "取消",
+                stringResource(R.string.cancel),
                 { markdownZipPick = null },
                 app.shufang.reader.ui.components.AppDialogActionRole.Cancel
             )
@@ -662,16 +636,6 @@ fun MainNavGraph(
             MainTabScrollActivity(tabNavigationScope)
         } else null
     }
-    // Landscape windows (where height is scarce) move the tabs to a start-edge rail,
-    // following the iPhone Duo landscape layout; portrait tablets keep the bottom capsule.
-    val useSideNavigation = currentAdaptiveWindowInfo().usesSideChrome
-    val layoutDirection = LocalLayoutDirection.current
-    val sideNavigationReserve = if (useSideNavigation) {
-        WindowInsets.safeDrawing.asPaddingValues().calculateStartPadding(layoutDirection) +
-            verticalTabRailReserve()
-    } else {
-        0.dp
-    }
     // Listening mini player: shown with the main tabs while a book is read aloud. Inside the
     // app it replaces the cross-app subtitle window, which now appears only after leaving the app.
     val listeningMiniPlayerViewModel: ListeningMiniPlayerViewModel = hiltViewModel()
@@ -685,7 +649,7 @@ fun MainNavGraph(
     val hiddenBookIds = homeUiState.hiddenBookIds
     val listeningPlayer = currentListeningPlayer?.takeIf { hiddenUnlocked || (!it.isHidden && it.bookId !in hiddenBookIds) }
     val homeBarCollapseState = rememberHomeBarCollapseState()
-    androidx.compose.runtime.SideEffect { homeBarCollapseState.enabled = listeningPlayer != null && !useSideNavigation }
+    androidx.compose.runtime.SideEffect { homeBarCollapseState.enabled = listeningPlayer != null }
     // The statistics tab's shortcut menu grows out of the bottom bar.
     val statisticsMenu = app.shufang.reader.ui.components.rememberTabMenuState()
     LaunchedEffect(selectedTab) {
@@ -693,11 +657,7 @@ fun MainNavGraph(
         statisticsMenu.close()
     }
     val listeningPlayerReserve = if (listeningPlayer != null) HomeBarPlayerReserve else 0.dp
-    val mainNavigationInsets = if (useSideNavigation) {
-        MainNavigationInsets(start = sideNavigationReserve, bottomBar = false, bottomAccessory = listeningPlayerReserve)
-    } else {
-        MainNavigationInsets(bottomAccessory = listeningPlayerReserve)
-    }
+    val mainNavigationInsets = MainNavigationInsets(bottomAccessory = listeningPlayerReserve)
     val glassBackdropBackground = AppColors.WindowBg
     val liquidGlassBackdrop = rememberLayerBackdrop(onDraw = {
         drawRect(glassBackdropBackground)
@@ -1348,9 +1308,6 @@ fun MainNavGraph(
     // Floating controls are drawn outside the NavHost. Keep this capture private to them
     // so glass controls inside the recorded pages can continue to sample the artwork safely.
     val themedNavigationBackdrop = if (captureThemedNavigation) rememberLayerBackdrop() else null
-    val floatingControlsBackdrop = if (themedNavigationBackdrop != null) {
-        rememberCombinedBackdrop(liquidGlassBackdrop, themedNavigationBackdrop)
-    } else liquidGlassBackdrop
     // Modified by 随身书房 (2026-12-20): MochiTabBar 官方液态玻璃需要一个真实的背景源，
     // 否则 backdrop == null 时会退回纯色 fallback（用户看到的死白不透明一块）。
     // 这里给页面内容盒挂上 mochiBackdropSource，让底栏玻璃实时采样背后页面。
@@ -1937,8 +1894,6 @@ fun MainNavGraph(
         ) {
         // Keep the transition host composed so the bar animates out for context menus
         // and animates back in after the menu returns to Idle.
-        // The side rail slides in from its start edge instead of rising from the bottom.
-        val railSlideDirection = if (layoutDirection == LayoutDirection.Rtl) 1 else -1
         // Opening from the mini player follows the notification's open-book path, so the reader
         // re-attaches to the running listening session instead of starting a new one.
         val openListeningBook: (String) -> Unit = { bookId ->
@@ -1952,8 +1907,8 @@ fun MainNavGraph(
         }
         val homeBarShown = (heroBackdropVisible || tabBarVisible) &&
             !bookshelfContextMenuVisible && !bookshelfOverlayActive
-        LaunchedEffect(homeBarShown, useSideNavigation) {
-            if (!homeBarShown || useSideNavigation) statisticsMenu.close()
+        LaunchedEffect(homeBarShown) {
+            if (!homeBarShown) statisticsMenu.close()
         }
         if (statisticsMenu.isOpen) {
             androidx.activity.compose.BackHandler { statisticsMenu.close() }
@@ -1979,63 +1934,37 @@ fun MainNavGraph(
                 EnterTransition.None
             } else if (useMainReturnTabBarTransition) {
                 fadeIn(animationSpec = tween(300, easing = FastOutSlowInEasing)) +
-                    if (useSideNavigation) {
-                        slideInHorizontally(
-                            animationSpec = tween(300, easing = FastOutSlowInEasing),
-                            initialOffsetX = { railSlideDirection * it / 3 }
-                        )
-                    } else {
-                        slideInVertically(
-                            animationSpec = tween(300, easing = FastOutSlowInEasing),
-                            initialOffsetY = { it / 3 }
-                        )
-                    }
+                    slideInVertically(
+                        animationSpec = tween(300, easing = FastOutSlowInEasing),
+                        initialOffsetY = { it / 3 }
+                    )
             } else {
                 fadeIn(animationSpec = tween(400)) +
-                    if (useSideNavigation) {
-                        slideInHorizontally(
-                            animationSpec = tween(400, easing = FastOutSlowInEasing),
-                            initialOffsetX = { railSlideDirection * it / 3 }
-                        )
-                    } else {
-                        slideInVertically(
-                            animationSpec = tween(400, easing = FastOutSlowInEasing),
-                            initialOffsetY = { it / 3 }
-                        )
-                    }
+                    slideInVertically(
+                        animationSpec = tween(400, easing = FastOutSlowInEasing),
+                        initialOffsetY = { it / 3 }
+                    )
             },
             exit = if (eInkMode || heroTabTransition) {
                 ExitTransition.None
             } else {
                 fadeOut(animationSpec = tween(300)) +
-                    if (useSideNavigation) {
-                        slideOutHorizontally(
-                            animationSpec = tween(300, easing = FastOutSlowInEasing),
-                            targetOffsetX = { railSlideDirection * it / 3 }
-                        )
-                    } else {
-                        slideOutVertically(
-                            animationSpec = tween(300, easing = FastOutSlowInEasing),
-                            targetOffsetY = { it / 3 }
-                        )
-                    }
+                    slideOutVertically(
+                        animationSpec = tween(300, easing = FastOutSlowInEasing),
+                        targetOffsetY = { it / 3 }
+                    )
             },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .then(if (heroTabTransition) Modifier.clearAndSetSemantics { } else Modifier)
                 .then(
-                    // The floating rail's shadow room overlaps the page beside it, so the rail
-                    // only swallows touches there while the hero transition owns the screen.
-                    if (heroTabTransition || !useSideNavigation) {
-                        Modifier.pointerInput(heroTabTransition) {
-                            if (heroTabTransition) awaitPointerEventScope {
-                                while (true) {
-                                    awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
-                                }
+                    // Swallow touches on the dock while the hero transition owns the screen.
+                    Modifier.pointerInput(heroTabTransition) {
+                        if (heroTabTransition) awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
                             }
                         }
-                    } else {
-                        Modifier
                     }
                 )
         ) {
@@ -2103,36 +2032,12 @@ fun MainNavGraph(
                     backdrop = mochiDockBackdrop,
                     modifier = Modifier
                         .widthIn(max = 480.dp)
-                        .padding(top = 32.dp, bottom = 10.dp)
+                        .padding(top = 32.dp, bottom = ShufangDockDefaults.BottomMargin)
                 )
             }
         }
 
-        // Landscape: the rail holds the tabs, so the listening capsule floats at the bottom end.
-        val sidePlayer = listeningPlayer
-        if (useSideNavigation && sidePlayer != null && (heroBackdropVisible || tabBarVisible) &&
-            !bookshelfContextMenuVisible && !bookshelfOverlayActive && !heroTabTransition
-        ) {
-            ListeningMiniPlayer(
-                state = sidePlayer,
-                material = currentFloatingBarMaterial(),
-                liquidGlassBackdrop = floatingControlsBackdrop,
-                hazeState = hazeState,
-                compact = false,
-                onOpen = { openListeningBook(sidePlayer.bookId) },
-                onTogglePlay = toggleListeningPlayback,
-                onClose = listeningMiniPlayerViewModel::stop,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.End))
-                    .padding(end = 24.dp, bottom = 16.dp)
-                    .widthIn(max = 360.dp)
-                    .fillMaxWidth(0.45f)
-                    .height(ListeningMiniPlayerHeight)
-            )
-        }
-
-        }
+       }
         if (showImportActions) {
             ImportBooksActionSheet(
                 isPreparing = isPreparingImport,
@@ -2352,8 +2257,7 @@ fun MainNavGraph(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
-                // The side rail occupies the start edge in landscape.
-                .padding(start = 12.dp + sideNavigationReserve, end = 12.dp)
+                .padding(horizontal = 12.dp)
         )
 
         // The hero is above navigation, so the destination's passcode gate cannot cover it.

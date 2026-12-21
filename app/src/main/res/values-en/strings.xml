@@ -39,7 +39,6 @@
     <string name="app_name">Shufang Reader</string>
 
     <!-- Home -->
-    <string name="home_title">Home</string>
     <string name="import_book">Import Book</string>
 
     <!-- Statistics -->
@@ -241,8 +240,6 @@
     <string name="restore_confirm_action">Choose backup</string>
 
     <!-- Check Update -->
-    <string name="check_update">Check for Updates</string>
-    <string name="checking_update">Checking...</string>
     <string name="update_already_latest">You already have the latest version</string>
     <string name="update_config_unavailable">No remote update configuration is available; you can keep using this version</string>
     <string name="network_error">Network connection failed. Please try again later</string>
@@ -1276,12 +1273,6 @@
     <string name="app_update_empty_changelog">No changelog is available.</string>
     <string name="app_update_required_title">Update required</string>
     <string name="app_update_default_title">Update available</string>
-    <string name="update_channel_title">Update channel</string>
-    <string name="update_channel_stable">Stable</string>
-    <string name="update_channel_beta">Preview &amp; stable</string>
-    <string name="update_channel_preview_title">Enable preview updates?</string>
-    <string name="update_channel_preview_message">Preview builds may contain bugs or be unstable. Back up your data before installing.</string>
-    <string name="update_channel_preview_confirm">Enable previews</string>
     <string name="app_update_beta_title">Beta available</string>
     <string name="app_update_beta_available_message">Beta %1$s is available. Download it now?</string>
     <string name="app_update_beta_warning">Beta builds may be unstable. Back up your data before updating.</string>

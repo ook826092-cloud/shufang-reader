@@ -85,7 +85,6 @@ class LiquidGlassStyleRenderTest {
                                 backdrop = null, baseColor = color, isDark = dark.value, transparency = 0.55f,
                                 modifier = Modifier.size(150.dp, 60.dp).testTag("menu")
                             )
-                            FloatingTabBar(0, {}, Modifier.width(300.dp).testTag("tabs"))
                         }
                     }
                 }
@@ -94,7 +93,7 @@ class LiquidGlassStyleRenderTest {
         val reports = File("build/reports/liquid-glass-style").apply { mkdirs() }
         for (isDark in listOf(false, true)) for (backdrop in listOf(false, true)) {
             compose.runOnIdle { dark.value = isDark; hasBackdrop.value = backdrop; style.value = LiquidGlassStyle.DEFAULT }
-            val current = listOf("button", "input", "menu", "tabs").associateWith { capture(it) }
+            val current = listOf("button", "input", "menu").associateWith { capture(it) }
             compose.runOnIdle { style.value = LiquidGlassStyle.ORIGINAL }
             current.forEach { (tag, bitmap) ->
                 val original = capture(tag)

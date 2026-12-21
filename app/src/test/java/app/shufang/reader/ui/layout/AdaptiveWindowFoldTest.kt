@@ -17,7 +17,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import app.shufang.reader.ui.components.FloatingTabBar
 import app.shufang.reader.ui.components.adaptiveSheetFrame
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import org.junit.Assert.assertEquals
@@ -58,11 +57,6 @@ class AdaptiveWindowFoldTest {
                     observed = currentAdaptiveWindowInfo()
                     Box(Modifier.size(window.containerDpSize).testTag("root")) {
                         Box(adaptiveSheetFrame(heightFraction = 0.7f).testTag("sheet"))
-                        FloatingTabBar(
-                            selectedIndex = 0,
-                            onTabSelected = {},
-                            vertical = observed.usesSideChrome
-                        )
                     }
                 }
             }
@@ -99,15 +93,6 @@ class AdaptiveWindowFoldTest {
             assertEquals(root.width, sheet.width, 1f)
         }
 
-        val home = bounds("home_tab")
-        val statistics = bounds("statistics_tab")
-        if (sideNavigation) {
-            assertTrue(home.center.y < statistics.center.y)
-            assertEquals(home.center.x, statistics.center.x, 1f)
-        } else {
-            assertTrue(home.center.x < statistics.center.x)
-            assertEquals(home.center.y, statistics.center.y, 1f)
-        }
     }
 
     @Test

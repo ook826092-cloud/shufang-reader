@@ -6,13 +6,8 @@ package app.shufang.reader.ui.statistics
 // 全部喂入应用真实阅读数据与中文文案，不再使用手绘 Canvas 旧图表与 backdrop 玻璃。
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,23 +17,18 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -73,10 +63,11 @@ import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.ui.bookshelf.AnnotationFeedActivity
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
-import app.shufang.reader.ui.components.LocalMainNavigationInsets
+import app.shufang.reader.ui.components.MainTabHeader
+import app.shufang.reader.ui.components.MainTabTitle
+import app.shufang.reader.shufang.ui.rememberDockContentBottomPadding
 import app.shufang.reader.ui.statistics.report.ReadingReportKind
 import app.shufang.reader.ui.statistics.report.ReadingReportPeriod
-import app.shufang.reader.ui.theme.LocalMotionEnabled
 import java.time.LocalDate
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
@@ -86,6 +77,7 @@ import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiProgressRing
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.chart.MochiChartPoint
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 
 internal fun StatisticsSelection.reportPeriod(today: LocalDate): ReadingReportPeriod = when (scope) {
@@ -100,7 +92,7 @@ internal fun StatisticsSelection.reportPeriod(today: LocalDate): ReadingReportPe
     if (today in period.start..period.endInclusive)
         stringResource(R.string.insights_through, shortDate(today, today)) else null
 
-private val StatCardShape = RoundedCornerShape(20.dp)
+private val StatCardShape = MochiRoundedRectangle(16.dp)
 private val AppleBlue = Color(0xFF007AFF)
 private val IndigoAccent = Color(0xFF5856D6)
 
@@ -120,7 +112,7 @@ internal fun StatisticsScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val resources = androidx.compose.ui.platform.LocalResources.current
-    val navigation = LocalMainNavigationInsets.current
+    val bottomContentPadding = rememberDockContentBottomPadding(extra = 8.dp)
     var selectedDay by remember { mutableStateOf<LocalDate?>(null) }
     LaunchedEffect(state.error) { state.error?.let(onMessage) }
     val today = LocalDate.now()
@@ -151,42 +143,24 @@ internal fun StatisticsScreen(
     ) {
         LazyColumn(
             modifier = Modifier
-                .padding(start = navigation.start)
                 .widthIn(max = 840.dp)
                 .fillMaxWidth()
                 .align(Alignment.TopCenter),
             state = listState,
             contentPadding = PaddingValues(
-                start = 20.dp,
-                end = 20.dp,
-                bottom = (if (navigation.bottomBar) 140.dp else 64.dp) + navigation.bottomAccessory
+                start = 24.dp,
+                end = 24.dp,
+                bottom = bottomContentPadding
             ),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item("header") {
-                Row(
-                    Modifier
-                        .windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(top = 18.dp, bottom = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                MainTabHeader(
+                    eyebrow = insightsDate(today, "MMMMdEEEE"),
+                    horizontalPadding = 0.dp,
+                    trailing = { readingReviewEntry(state.selection.reportPeriod(today), true) }
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.stats_title),
-                            style = textStyles.headlineLarge.copy(
-                                fontSize = 32.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = colors.textPrimary
-                            )
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = insightsDate(today, "MMMMdEEEE"),
-                            style = textStyles.footnote,
-                            color = colors.textSecondary
-                        )
-                    }
-                    readingReviewEntry(state.selection.reportPeriod(today), true)
+                    MainTabTitle(stringResource(R.string.stats_title), color = colors.textPrimary)
                 }
             }
 
@@ -567,9 +541,6 @@ internal fun StatisticsScreen(
                 }
             }
 
-            item("bottom_spacing") {
-                Spacer(Modifier.navigationBarsPadding().height(8.dp))
-            }
         }
 
         selectedDay?.let { ReadingDaySheet(it, onDismiss = { selectedDay = null }) }

@@ -1,11 +1,12 @@
+@file:Suppress("FunctionNaming")
 package app.shufang.reader.ui.home
 
 // Modified by 随身书房 (2026-12-21): M2-A —— 阅读目标面板改用 mochi-compose MochiSheet +
-// 冷灰白卡片 + MochiProgressRing + MochiChip，移除旧 LiquidGlass 壳与手绘动效。
+// 冷灰白卡片 + MochiProgressRing + MochiChip，移除旧 LiquidGlass 壳与手绘动效；
+// P0 清理：全部文案走 8 语字符串资源，卡片统一 MochiRoundedRectangle(16dp)。
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,9 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -28,14 +27,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.shufang.reader.R
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
-import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
@@ -46,10 +47,11 @@ import ui.feice.mochi.basic.MochiSheetContent
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiSheetHeader
 import ui.feice.mochi.basic.rememberMochiSheetState
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 
 private val GoalOptions = listOf(15, 30, 45, 60, 90, 120)
-private val GoalCardShape = RoundedCornerShape(20.dp)
+private val GoalCardShape = MochiRoundedRectangle(16.dp)
 
 @Composable
 fun ReadingGoalSheet(
@@ -64,6 +66,7 @@ fun ReadingGoalSheet(
 ) {
     val colors = ShufangTheme.colors
     val textStyles = MochiTheme.textStyles
+    val resources = LocalResources.current
     val sheetState = rememberMochiSheetState(
         detents = listOf(MochiSheetDetent.Large),
         initial = MochiSheetDetent.Large
@@ -80,12 +83,12 @@ fun ReadingGoalSheet(
         color = colors.canvas
     ) {
         MochiSheetHeader(
-            title = "阅读目标",
+            title = stringResource(R.string.title_reading_goal),
             navigationIcon = {
                 MochiBarIconButton(onClick = onDismiss) {
                     ControlIcon(
                         imageVector = AppIcons.X,
-                        contentDescription = "关闭",
+                        contentDescription = stringResource(R.string.close),
                         modifier = Modifier.size(20.dp),
                         tint = colors.textPrimary
                     )
@@ -97,22 +100,23 @@ fun ReadingGoalSheet(
             val hasGoal = dailyGoal > 0
             val goalMs = dailyGoal * 60_000L
             val progress = if (hasGoal) (todayReadingTime.toFloat() / goalMs).coerceIn(0f, 1f) else 0f
-            val remaining = if (hasGoal) ((goalMs - todayReadingTime) / 60_000L).coerceAtLeast(0L).toInt() else 0
+            val remaining = if (hasGoal) {
+                ((goalMs - todayReadingTime) / 60_000L).coerceAtLeast(0L).toInt()
+            } else {
+                0
+            }
 
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(GoalCardShape)
-                    .background(colors.card)
-                    .border(0.5.dp, colors.separator, GoalCardShape)
-                    .padding(18.dp)
-            ) {
+            ReadingGoalCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("今日已读", style = textStyles.footnote, color = colors.textSecondary)
+                        Text(
+                            text = stringResource(R.string.goal_sheet_today_read),
+                            style = textStyles.footnote,
+                            color = colors.textSecondary
+                        )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = formatGoalMinutes(totalMinutes),
+                            text = formatGoalDuration(totalMinutes, resources),
                             style = textStyles.headlineLarge.copy(
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Bold,
@@ -122,9 +126,9 @@ fun ReadingGoalSheet(
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = when {
-                                !hasGoal -> "还没有设置每日目标"
-                                remaining > 0 -> "距离目标还差 $remaining 分钟"
-                                else -> "今天的阅读目标已达成"
+                                !hasGoal -> stringResource(R.string.goal_sheet_no_goal)
+                                remaining > 0 -> resources.getString(R.string.goal_sheet_remaining, remaining)
+                                else -> stringResource(R.string.goal_sheet_reached)
                             },
                             style = textStyles.footnote,
                             color = colors.textSecondary
@@ -147,7 +151,7 @@ fun ReadingGoalSheet(
                 if (streakDays > 0) {
                     Spacer(Modifier.height(12.dp))
                     Text(
-                        text = "已连续阅读 $streakDays 天",
+                        text = resources.getString(R.string.goal_sheet_streak, streakDays),
                         style = textStyles.footnote,
                         color = colors.textSecondary
                     )
@@ -155,7 +159,7 @@ fun ReadingGoalSheet(
                 currentBook?.let { book ->
                     Spacer(Modifier.height(6.dp))
                     Text(
-                        text = "正在读《${book.title}》",
+                        text = resources.getString(R.string.goal_sheet_current_book, book.title),
                         style = textStyles.footnote,
                         color = colors.textSecondary,
                         maxLines = 1
@@ -164,15 +168,12 @@ fun ReadingGoalSheet(
             }
 
             if (weeklyData.isNotEmpty()) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .clip(GoalCardShape)
-                        .background(colors.card)
-                        .border(0.5.dp, colors.separator, GoalCardShape)
-                        .padding(18.dp)
-                ) {
-                    Text("本周打卡", style = textStyles.titleSmall, color = colors.textPrimary)
+                ReadingGoalCard {
+                    Text(
+                        text = stringResource(R.string.goal_sheet_weekly_checkin),
+                        style = textStyles.titleSmall,
+                        color = colors.textPrimary
+                    )
                     Spacer(Modifier.height(12.dp))
                     Row(
                         Modifier.fillMaxWidth(),
@@ -180,35 +181,30 @@ fun ReadingGoalSheet(
                     ) {
                         weeklyData.forEach { data ->
                             val met = dailyGoal > 0 && data.duration >= goalMs
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(CircleShape)
-                                        .background(if (met) colors.pillButton else colors.groupedBackground),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        text = data.dayLabel,
-                                        style = textStyles.footnote.copy(fontWeight = FontWeight.Medium),
-                                        color = if (met) colors.onPillButton else colors.textSecondary
-                                    )
-                                }
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .clip(CircleShape)
+                                    .background(if (met) colors.pillButton else colors.groupedBackground),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = data.dayLabel,
+                                    style = textStyles.footnote.copy(fontWeight = FontWeight.Medium),
+                                    color = if (met) colors.onPillButton else colors.textSecondary
+                                )
                             }
                         }
                     }
                 }
             }
 
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(GoalCardShape)
-                    .background(colors.card)
-                    .border(0.5.dp, colors.separator, GoalCardShape)
-                    .padding(18.dp)
-            ) {
-                Text("每日目标", style = textStyles.titleSmall, color = colors.textPrimary)
+            ReadingGoalCard {
+                Text(
+                    text = stringResource(R.string.label_daily_goal),
+                    style = textStyles.titleSmall,
+                    color = colors.textPrimary
+                )
                 Spacer(Modifier.height(12.dp))
                 Row(
                     Modifier.fillMaxWidth(),
@@ -217,7 +213,7 @@ fun ReadingGoalSheet(
                     GoalOptions.forEach { minutes ->
                         Box(Modifier.weight(1f)) {
                             MochiChip(
-                                label = "$minutes",
+                                label = minutes.toString(),
                                 selected = selectedGoal == minutes,
                                 onClick = { selectedGoal = minutes },
                                 modifier = Modifier.fillMaxWidth()
@@ -227,7 +223,7 @@ fun ReadingGoalSheet(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    text = "选择每日阅读时长（分钟）",
+                    text = stringResource(R.string.goal_sheet_pick_hint),
                     style = textStyles.footnote,
                     color = colors.textSecondary
                 )
@@ -246,7 +242,11 @@ fun ReadingGoalSheet(
                 minHeight = 50.dp
             ) {
                 Text(
-                    text = if (selectedGoal == dailyGoal) "当前目标 ${dailyGoal} 分钟" else "保存为每日 ${selectedGoal} 分钟",
+                    text = if (selectedGoal == dailyGoal) {
+                        resources.getString(R.string.goal_sheet_current, dailyGoal)
+                    } else {
+                        resources.getString(R.string.goal_sheet_save, selectedGoal)
+                    },
                     style = textStyles.labelLarge
                 )
             }
@@ -254,13 +254,28 @@ fun ReadingGoalSheet(
     }
 }
 
-private fun formatGoalMinutes(totalMinutes: Int): String {
-    if (totalMinutes <= 0) return "0 分钟"
+@Composable
+private fun ReadingGoalCard(content: @Composable () -> Unit) {
+    val colors = ShufangTheme.colors
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(GoalCardShape)
+            .background(colors.card)
+            .border(0.5.dp, colors.separator, GoalCardShape)
+            .padding(18.dp)
+    ) {
+        content()
+    }
+}
+
+private fun formatGoalDuration(totalMinutes: Int, resources: android.content.res.Resources): String {
+    if (totalMinutes <= 0) return resources.getString(R.string.time_minutes, 0)
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
     return when {
-        hours > 0 && minutes > 0 -> "${hours} 小时 ${minutes} 分"
-        hours > 0 -> "${hours} 小时"
-        else -> "${minutes} 分钟"
+        hours > 0 && minutes > 0 -> resources.getString(R.string.goal_sheet_duration_hm, hours, minutes)
+        hours > 0 -> resources.getString(R.string.goal_sheet_duration_h, hours)
+        else -> resources.getString(R.string.goal_sheet_duration_m, minutes)
     }
 }

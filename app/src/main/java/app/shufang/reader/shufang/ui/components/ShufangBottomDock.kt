@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -25,10 +28,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.shufang.design.ShufangPalette
 import app.shufang.reader.shufang.design.ShufangTheme
+import app.shufang.reader.ui.components.LocalMainNavigationInsets
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiTabBar
 import ui.feice.mochi.basic.MochiTabBarBehavior
@@ -62,6 +67,8 @@ enum class ShufangDockTab(@androidx.annotation.StringRes val labelRes: Int, inte
 object ShufangDockDefaults {
     val Height = 58.dp
     val ItemWidth = 68.dp
+    /** 悬浮 Dock 距窗口底边的最小留白（系统导航栏安全区由 MochiTabBar 内部再叠加）。 */
+    val BottomMargin = 10.dp
 
     fun behavior(): MochiTabBarBehavior = MochiTabBarDefaults.behavior(
         height = Height,
@@ -93,6 +100,20 @@ object ShufangDockDefaults {
             )
         }
     }
+}
+
+/**
+ * 主 Tab 页面内容的底部留白：Dock 高度 + 底部外边距 + 系统导航栏安全区 + 呼吸间距
+ * + 听书附件预留。页面列表铺满整屏、从悬浮 Dock 下自然滚过，末尾内容停在 Dock 上方。
+ */
+@Composable
+fun rememberDockContentBottomPadding(extra: Dp = 12.dp): Dp {
+    val navigationInsets = LocalMainNavigationInsets.current
+    val systemBottom = WindowInsets.navigationBarsIgnoringVisibility
+        .asPaddingValues()
+        .calculateBottomPadding()
+    return ShufangDockDefaults.Height + ShufangDockDefaults.BottomMargin +
+        systemBottom + extra + navigationInsets.bottomAccessory
 }
 
 @Composable

@@ -136,36 +136,4 @@ class AdaptiveChromeLayoutTest {
         assertEquals(root.center.x, sheet.center.x, 1f)
         assertEquals(root.center.y, sheet.center.y, 1f)
     }
-
-    @Test
-    fun defaultThemeVerticalRailStacksTabsTopToBottom() = verifyVerticalRail("lumi")
-
-    @Test
-    fun liquidGlassVerticalRailStacksTabsTopToBottom() = verifyVerticalRail("liquid_glass")
-
-    private fun verifyVerticalRail(theme: String) {
-        var selected = -1
-        compose.setContent {
-            Themed(theme) {
-                Box(Modifier.fillMaxSize()) {
-                    FloatingTabBar(
-                        selectedIndex = 0,
-                        onTabSelected = { selected = it },
-                        modifier = Modifier.testTag("rail"),
-                        vertical = true
-                    )
-                }
-            }
-        }
-        val rail = bounds("rail")
-        val home = bounds("home_tab")
-        val shelf = bounds("bookshelf_tab")
-        val stats = bounds("statistics_tab")
-        assertTrue("$theme rail must be taller than wide", rail.height > rail.width)
-        assertTrue("$theme tabs must run top to bottom", home.center.y < shelf.center.y && shelf.center.y < stats.center.y)
-        assertEquals(home.center.x, stats.center.x, 1f)
-
-        compose.onNodeWithTag("statistics_tab").performClick()
-        compose.runOnIdle { assertEquals("$theme rail must select the tapped tab", 2, selected) }
-    }
 }

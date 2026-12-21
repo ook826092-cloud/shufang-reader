@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- P0 基础硬伤清理：阅读目标面板 / 书封无障碍 / 内置浏览器剪藏 / Markdown 主入口 -->
+    <string name="goal_sheet_today_read">今日の読書</string>
+    <string name="goal_sheet_no_goal">1日の目標はまだ設定されていません</string>
+    <string name="goal_sheet_remaining">目標まであと %1$d 分</string>
+    <string name="goal_sheet_reached">今日の読書目標を達成しました</string>
+    <string name="goal_sheet_streak">%1$d 日連続で読書中</string>
+    <string name="goal_sheet_current_book">『%1$s』を読んでいます</string>
+    <string name="goal_sheet_weekly_checkin">今週の記録</string>
+    <string name="goal_sheet_pick_hint">1日の読書時間（分）を選択</string>
+    <string name="goal_sheet_current">現在の目標 %1$d 分</string>
+    <string name="goal_sheet_save">1日の目標を %1$d 分に保存</string>
+    <string name="goal_sheet_duration_hm">%1$d 時間 %2$d 分</string>
+    <string name="goal_sheet_duration_h">%1$d 時間</string>
+    <string name="goal_sheet_duration_m">%1$d 分</string>
+    <string name="cover_content_description">「%1$s」の表紙</string>
+    <string name="cover_open_action">「%1$s」を開く</string>
+    <string name="cover_more_actions">「%1$s」のその他の操作</string>
+    <string name="shelf_progress_finished">読了</string>
+    <string name="shelf_progress_unread">未読</string>
+    <string name="browser_clip_saved">本棚に保存しました</string>
+    <string name="browser_clip_exists">本棚にすでにあります</string>
+    <string name="browser_clip_failed">クリップに失敗しました</string>
+    <string name="browser_clip_in_progress">保存中…</string>
+    <string name="browser_clip_offline">オフライン記事として保存</string>
+    <string name="markdown_pick_entry_title">メインの Markdown を選択</string>
+    <string name="markdown_pick_entry_message">ZIP に複数の Markdown ファイルがあります。本文にするファイルを選択してください（相対パスの画像は一緒に読み込まれます）。</string>
+</resources>

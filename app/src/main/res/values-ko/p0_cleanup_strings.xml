@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- P0 基础硬伤清理：阅读目标面板 / 书封无障碍 / 内置浏览器剪藏 / Markdown 主入口 -->
+    <string name="goal_sheet_today_read">오늘 읽은 시간</string>
+    <string name="goal_sheet_no_goal">아직 일일 목표가 없습니다</string>
+    <string name="goal_sheet_remaining">목표까지 %1$d분 남음</string>
+    <string name="goal_sheet_reached">오늘의 독서 목표 달성</string>
+    <string name="goal_sheet_streak">%1$d일 연속 독서 중</string>
+    <string name="goal_sheet_current_book">“%1$s” 읽는 중</string>
+    <string name="goal_sheet_weekly_checkin">이번 주 기록</string>
+    <string name="goal_sheet_pick_hint">일일 독서 시간(분) 선택</string>
+    <string name="goal_sheet_current">현재 목표 %1$d분</string>
+    <string name="goal_sheet_save">일일 목표 %1$d분으로 저장</string>
+    <string name="goal_sheet_duration_hm">%1$d시간 %2$d분</string>
+    <string name="goal_sheet_duration_h">%1$d시간</string>
+    <string name="goal_sheet_duration_m">%1$d분</string>
+    <string name="cover_content_description">%1$s 표지</string>
+    <string name="cover_open_action">%1$s 열기</string>
+    <string name="cover_more_actions">%1$s 더 보기</string>
+    <string name="shelf_progress_finished">완독</string>
+    <string name="shelf_progress_unread">읽지 않음</string>
+    <string name="browser_clip_saved">서재에 저장했습니다</string>
+    <string name="browser_clip_exists">서재에 이미 있습니다</string>
+    <string name="browser_clip_failed">클립하지 못했습니다</string>
+    <string name="browser_clip_in_progress">저장 중…</string>
+    <string name="browser_clip_offline">오프라인 문서로 저장</string>
+    <string name="markdown_pick_entry_title">기본 Markdown 선택</string>
+    <string name="markdown_pick_entry_message">ZIP에 여러 Markdown 파일이 있습니다. 본문으로 사용할 파일을 선택하세요(상대 경로 이미지도 함께 불러옵니다).</string>
+</resources>

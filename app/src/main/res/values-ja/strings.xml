@@ -17,7 +17,6 @@
     <string name="app_name">Shufang Reader</string>
 
     <!-- ホーム -->
-    <string name="home_title">ホーム</string>
     <string name="import_book">書籍をインポート</string>
 
     <!-- 統計 -->
@@ -176,8 +175,6 @@
     <string name="restore_confirm_action">バックアップを選択</string>
 
     <!-- 更新チェック -->
-    <string name="check_update">更新を確認</string>
-    <string name="checking_update">確認中...</string>
     <string name="update_already_latest">現在のバージョンが最新です</string>
     <string name="update_config_unavailable">更新設定を取得できません。現在のバージョンをそのままご利用いただけます</string>
     <string name="network_error">ネットワークエラー、後でもう一度お試しください</string>
@@ -1121,12 +1118,6 @@
     <string name="app_update_empty_changelog">更新履歴はありません。</string>
     <string name="app_update_required_title">更新が必要です</string>
     <string name="app_update_default_title">新しいバージョンがあります</string>
-    <string name="update_channel_title">アップデートチャンネル</string>
-    <string name="update_channel_stable">正式版</string>
-    <string name="update_channel_beta">プレビュー版と正式版</string>
-    <string name="update_channel_preview_title">プレビュー版の更新を有効にしますか？</string>
-    <string name="update_channel_preview_message">プレビュー版には不具合があったり、動作が不安定だったりする場合があります。インストール前にデータのバックアップをおすすめします。</string>
-    <string name="update_channel_preview_confirm">プレビュー版を有効にする</string>
     <string name="app_update_beta_title">新しいベータ版があります</string>
     <string name="app_update_beta_available_message">ベータ版 %1$s が公開されました。ダウンロードしますか？</string>
     <string name="app_update_beta_warning">ベータ版は不安定な場合があります。更新前にデータをバックアップしてください。</string>

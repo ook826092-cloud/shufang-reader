@@ -164,7 +164,6 @@ private fun Samples(dark: Boolean, background: String, noBackdrop: Boolean, artw
                     }
                 }
                 Text("Clicks: $clicks", color = foreground)
-                FloatingTabBar(selectedIndex = 0, onTabSelected = { click() }, liquidGlassBackdrop = backdrop.takeUnless { noBackdrop })
                 Text("Tap, hold, drag outside and release", color = foreground, fontSize = 12.sp)
             }
         }

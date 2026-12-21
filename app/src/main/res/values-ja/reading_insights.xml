@@ -51,5 +51,4 @@
     <string name="insights_last_read_label">最近</string>
     <string name="insights_top_tags">よく使うタグ</string>
     <string name="insights_since">%1$s から</string>
-    <string name="insights_expand_shortcuts">統計メニューを開く</string>
 </resources>

@@ -27,11 +27,9 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.domain.model.AppFontSize
-import app.shufang.reader.ui.components.FloatingTabBar
 import app.shufang.reader.ui.components.LiquidGlassAlertDialog
 import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.components.LiquidGlassTextButton
-import app.shufang.reader.ui.components.tabs
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.reader.ActionCapsule
 import app.shufang.reader.ui.settings.DropdownSettingRow
@@ -98,8 +96,6 @@ class AppFontSizeLayoutTest {
                                 }
                                 LiquidGlassTextButton(text = "打开弹窗", onClick = { showDialog = true })
                             }
-                            // Every theme shares the floating capsule; only its material differs.
-                            FloatingTabBar(selectedIndex = 0, onTabSelected = {}, reserveImportButtonSpace = true)
                         }
                         if (showDialog) {
                             LiquidGlassAlertDialog(onDismissRequest = { showDialog = false },
@@ -141,9 +137,6 @@ class AppFontSizeLayoutTest {
         val before = clicks
         actions.forEach { compose.onNodeWithText(it).performClick() }
         assertEquals(before + actions.size, clicks)
-        if (!appearance.ink && appearance.theme in listOf("material3", "liquid_glass")) {
-            tabs.forEach { assertSingleLine(view.resources.getString(it.titleRes)) }
-        }
     }
 
     private fun save(name: String) {

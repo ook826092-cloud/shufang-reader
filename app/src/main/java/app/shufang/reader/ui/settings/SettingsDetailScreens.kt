@@ -91,7 +91,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.key
 import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
@@ -167,7 +166,6 @@ import app.shufang.reader.ui.components.LiquidGlassSurface
 import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.components.G2ContinuousCornerShape
 import app.shufang.reader.ui.components.LiquidGlassTextButton
-import app.shufang.reader.ui.components.AppUpdateDialog
 import app.shufang.reader.ui.components.PolicyUpdateDialog
 import app.shufang.reader.ui.components.OverlayPermissionDialog
 import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
@@ -191,7 +189,6 @@ import app.shufang.reader.ui.components.GroupedCard
 import app.shufang.reader.ui.components.GroupedRowDivider
 import app.shufang.reader.ui.components.GroupedSectionTitle
 import app.shufang.reader.ui.components.DisclosureChevron
-import app.shufang.reader.util.UpdateChecker
 
 
 /** M2 UI 小尾巴：设置内危险操作确认统一为冷白圆角卡 + mochi 胶囊按钮。 */
@@ -2171,25 +2168,6 @@ fun AboutDetail(viewModel: SettingsViewModel) {
         )
     }
 
-    // ── App 更新 Dialog ──
-    if (update.showAppUpdateDialog) {
-        AppUpdateDialog(
-            appVersion = update.appVersion,
-            downloadUrl = update.releaseUrl,
-            updateTitle = update.updateTitle,
-            updateMessage = update.updateMessage,
-            changelog = update.changelog,
-            force = update.isForceUpdate,
-            isBeta = update.isBeta,
-            onDownloadStarted = {
-                if (!update.isForceUpdate) viewModel.dismissAppUpdateDialog()
-            },
-            onLater = { if (!update.isForceUpdate) viewModel.dismissAppUpdateDialog() },
-            onIgnoreVersion = if (update.isForceUpdate) null else viewModel::ignoreCurrentAppUpdate
-        )
-    }
-    val renderUpdatePreviewControl = rememberUpdatePreviewControl(update.showAppUpdateDialog)
-
     // ── 顶部：居中应用图标 + 应用名 + 版本号（Apple「关于本机」）──
     Column(
         modifier = Modifier
@@ -2219,21 +2197,7 @@ fun AboutDetail(viewModel: SettingsViewModel) {
             fontSize = AppType.Subhead,
             color = AppColors.TextSecondary
         )
-        Spacer(Modifier.height(AppSpace.md))
-        Text(
-            text = stringResource(if (update.isChecking) R.string.checking_update else R.string.check_update),
-            fontSize = AppType.Subhead,
-            fontWeight = FontWeight.Medium,
-            color = AppColors.Accent,
-            modifier = Modifier
-                .clip(AppRoundedCornerShape(AppRadius.capsule))
-                .background(AppColors.Accent.copy(alpha = 0.10f))
-                .clickable(enabled = !update.isChecking) { viewModel.checkUpdate(isAutoCheck = false) }
-                .padding(horizontal = 18.dp, vertical = 8.dp)
-        )
     }
-
-    renderUpdatePreviewControl()
 
     // ── 开源与日志信息卡片 ──
     DetailCard(horizontalPadding = sectionHorizontalPadding) {
@@ -2272,12 +2236,6 @@ fun AboutDetail(viewModel: SettingsViewModel) {
     }
 
     Spacer(Modifier.height(AppSpace.lg))
-
-    UpdateChannelSection(
-        selected = update.channel,
-        horizontalPadding = sectionHorizontalPadding,
-        onSelect = viewModel::setAppUpdateChannel
-    )
 }
 
 // ─── 更新日志 ────────────────────────────────────────────────
@@ -2752,66 +2710,6 @@ private fun parseChangelog(text: String): List<ChangelogEntry> {
         result.add(ChangelogEntry(currentVersion, currentItems.toList()))
     }
     return result
-}
-
-@Composable
-private fun UpdateChannelSection(
-    selected: UpdateChecker.Channel,
-    horizontalPadding: Dp,
-    onSelect: (UpdateChecker.Channel) -> Unit
-) {
-    var showPreviewWarning by rememberSaveable { mutableStateOf(false) }
-    val options = listOf(
-        UpdateChecker.Channel.STABLE to stringResource(R.string.update_channel_stable),
-        UpdateChecker.Channel.BETA to stringResource(R.string.update_channel_beta)
-    )
-    DetailCard(horizontalPadding = horizontalPadding) {
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = AppSpace.md, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Text(stringResource(R.string.update_channel_title), fontSize = AppType.Body, color = AppColors.TextPrimary)
-            // Keep the indicator on the saved channel while confirmation is pending.
-            key(showPreviewWarning) {
-                ShufangSegmentedControl(
-                    labels = options.map { it.second },
-                    selectedIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0),
-                    onSelect = { index ->
-                        val channel = options[index].first
-                        if (channel != selected) {
-                            when (channel) {
-                                UpdateChecker.Channel.STABLE -> onSelect(channel)
-                                UpdateChecker.Channel.BETA -> showPreviewWarning = true
-                            }
-                        }
-                    }
-                )
-            }
-        }
-    }
-
-    if (showPreviewWarning) {
-        LiquidGlassAlertDialog(
-            onDismissRequest = { showPreviewWarning = false },
-            titleText = stringResource(R.string.update_channel_preview_title),
-            text = { Text(stringResource(R.string.update_channel_preview_message)) },
-            actions = listOf(
-                AppDialogAction(
-                    text = stringResource(R.string.update_channel_preview_confirm),
-                    onClick = {
-                        showPreviewWarning = false
-                        onSelect(UpdateChecker.Channel.BETA)
-                    },
-                    role = AppDialogActionRole.Primary
-                ),
-                AppDialogAction(
-                    text = stringResource(R.string.cancel),
-                    onClick = { showPreviewWarning = false },
-                    role = AppDialogActionRole.Cancel
-                )
-            )
-        )
-    }
 }
 
 // ─── 通用组件 ────────────────────────────────────────────────

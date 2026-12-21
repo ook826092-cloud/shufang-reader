@@ -17,7 +17,6 @@
     <string name="app_name">随身书房</string>
 
     <!-- 首頁 -->
-    <string name="home_title">首頁</string>
     <string name="import_book">匯入書籍</string>
 
     <!-- 統計頁 -->
@@ -176,8 +175,6 @@
     <string name="restore_confirm_action">選擇備份</string>
 
     <!-- 檢查更新 -->
-    <string name="check_update">檢查更新</string>
-    <string name="checking_update">正在檢查...</string>
     <string name="update_already_latest">目前已是最新版本</string>
     <string name="update_config_unavailable">暫無遠程更新配置，當前版本可繼續使用</string>
     <string name="network_error">網絡連線失敗，請稍後重試</string>
@@ -1120,12 +1117,6 @@
     <string name="app_update_empty_changelog">暫無更新紀錄。</string>
     <string name="app_update_required_title">需要更新</string>
     <string name="app_update_default_title">發現新版本</string>
-    <string name="update_channel_title">更新管道</string>
-    <string name="update_channel_stable">正式版</string>
-    <string name="update_channel_beta">預覽版及正式版</string>
-    <string name="update_channel_preview_title">啟用預覽版更新？</string>
-    <string name="update_channel_preview_message">預覽版可能有錯誤或運作不穩定。建議安裝前備份資料。</string>
-    <string name="update_channel_preview_confirm">啟用預覽版</string>
     <string name="app_update_beta_title">發現新的測試版</string>
     <string name="app_update_beta_available_message">測試版 %1$s 已發佈，是否前往下載？</string>
     <string name="app_update_beta_warning">測試版可能不夠穩定，建議更新前先備份資料。</string>
