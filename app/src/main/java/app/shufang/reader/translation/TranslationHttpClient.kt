@@ -52,7 +52,7 @@ internal fun translationPayload(settings: TranslationSettings, text: String): St
 
 @Singleton
 class TranslationHttpClient @Inject constructor() {
-    private val client = OkHttpClient.Builder()
+    private val client = app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter.attachNetworkInterceptor(OkHttpClient.Builder())
         .connectTimeout(15, TimeUnit.SECONDS).callTimeout(60, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS).writeTimeout(30, TimeUnit.SECONDS)
         .retryOnConnectionFailure(false).followRedirects(false).followSslRedirects(false)

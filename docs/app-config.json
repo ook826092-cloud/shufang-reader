@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "update": {
+    "latest_version_name": "0.2.0-m1",
+    "latest_version_code": 2,
+    "release_url": "https://github.com/ook826092-cloud/shufang-reader/releases/tag/v0.2.0-m1",
+    "title": "随身书房 新版本",
+    "message": "发现新版本，建议更新后使用。",
+    "changelog": "修复已知问题并提升稳定性。"
+  },
+  "terms_version": 4,
+  "privacy_version": 5,
+  "fonts": [],
+  "blocked_opds_urls": []
+}

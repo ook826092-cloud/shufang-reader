@@ -4425,7 +4425,9 @@ class ReaderViewModel @Inject constructor(
                             _uiState.value = _uiState.value.copy(markdownSourceUpdated = changed)
                         } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled
                         } catch (_: Exception) {
-                            _uiState.value = _uiState.value.copy(markdownSourceMessage = context.getString(R.string.markdown_source_unavailable))
+                            // 源 URI 授权失效或文件已移走时，快照本身仍可正常阅读：静默跳过更新检查，
+                            // 不在每次打开时弹「源文件不可用」。
+                            _uiState.value = _uiState.value.copy(markdownSourceUpdated = false)
                         }
                     }
                     val fileSizeBytes = withContext(Dispatchers.IO) {

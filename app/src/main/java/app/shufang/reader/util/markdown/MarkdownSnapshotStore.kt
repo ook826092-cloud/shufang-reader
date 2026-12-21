@@ -182,9 +182,11 @@ object MarkdownSnapshotStore {
     private fun sha256ZipEntry(context: Context, source: String, entryName: String): String? = runCatching {
         val normalizedTarget = MarkdownEnginePolicy.normalizeSnapshotPath(entryName, requireImageExtension = false)
             ?: return@runCatching null
+        fun matches(rawName: String): Boolean =
+            MarkdownEnginePolicy.normalizeSnapshotPath(rawName, requireImageExtension = false) == normalizedTarget
         if (!BookFileAccess.isContentUri(source) && File(source).isFile) {
             ZipFile(File(source)).use { zip ->
-                val entry = zip.entries().asSequence().firstOrNull { !it.isDirectory && it.name == normalizedTarget }
+                val entry = zip.entries().asSequence().firstOrNull { !it.isDirectory && matches(it.name) }
                     ?: return@runCatching null
                 zip.getInputStream(entry).use { sha256(it, MAX_DOCUMENT) }
             }
@@ -193,7 +195,7 @@ object MarkdownSnapshotStore {
                 ZipInputStream(stream).use { zip ->
                     var entry = zip.nextEntry
                     while (entry != null) {
-                        if (!entry.isDirectory && entry.name == normalizedTarget) return@runCatching sha256(zip, MAX_DOCUMENT)
+                        if (!entry.isDirectory && matches(entry.name)) return@runCatching sha256(zip, MAX_DOCUMENT)
                         zip.closeEntry()
                         entry = zip.nextEntry
                     }

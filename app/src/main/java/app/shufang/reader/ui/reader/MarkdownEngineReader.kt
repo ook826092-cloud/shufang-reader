@@ -23,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
+import app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
 import app.shufang.reader.shufang.net.SsrfGuard
 import app.shufang.reader.shufang.net.SsrfUrlSafetyResult
 import app.shufang.reader.util.epub.BookRenderSession
@@ -47,6 +49,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Dns
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
@@ -108,13 +111,7 @@ internal class MarkdownEngineController {
     }
 
     internal fun goToAnchor(anchor: String?, headingIndex: Int) {
-        val js = when {
-            !anchor.isNullOrBlank() ->
-                "window.ShufangMd && window.ShufangMd.goToAnchor(${JSONObject.quote(anchor)},{smooth:true,flash:true})"
-            headingIndex >= 0 ->
-                "window.ShufangMd && window.ShufangMd.goToHeading($headingIndex,{smooth:true,flash:true})"
-            else -> return
-        }
+        val js = markdownAnchorNavigationJs(anchor, headingIndex) ?: return
         queue(js)
     }
 
@@ -140,6 +137,27 @@ internal class MarkdownEngineController {
     }
 }
 
+/**
+ * Builds the JS that navigates a TOC entry. The anchor is tried first (it may match the
+ * engine's own slug or a legacy parser slug); when the engine cannot resolve it the
+ * heading index fallback is always evaluated instead of being shadowed by a non-null anchor.
+ */
+internal fun markdownAnchorNavigationJs(anchor: String?, headingIndex: Int): String? {
+    val opts = "{smooth:true,flash:true}"
+    val anchorCall = anchor?.takeIf { it.isNotBlank() }?.let {
+        "window.ShufangMd && window.ShufangMd.goToAnchor(${JSONObject.quote(it)},$opts)"
+    }
+    val headingCall = headingIndex.takeIf { it >= 0 }?.let {
+        "window.ShufangMd && window.ShufangMd.goToHeading($it,$opts)"
+    }
+    return when {
+        anchorCall != null && headingCall != null -> "($anchorCall) || $headingCall"
+        anchorCall != null -> anchorCall
+        headingCall != null -> headingCall
+        else -> null
+    }
+}
+
 private data class MarkdownEngineCallbacks(
     val onRelocate: (percent: Float, headingId: String, chapterIndex: Int) -> Unit,
     val onExternalLink: (String) -> Unit,
@@ -157,7 +175,7 @@ private class MarkdownJsBridge(private val callback: (String, JSONObject) -> Uni
 }
 
 /** Serves `assets/md_engine/assets/<relative>` from the book's immutable snapshot assets directory. */
-private class SnapshotAssetsPathHandler(private val rootDir: File?) : WebViewAssetLoader.PathHandler {
+internal class SnapshotAssetsPathHandler(private val rootDir: File?) : WebViewAssetLoader.PathHandler {
     override fun handle(path: String): WebResourceResponse? {
         val decoded = Uri.decode(path.substringBefore('?').substringBefore('#'))
         val relative = MarkdownEnginePolicy.normalizeSnapshotPath(decoded) ?: return null
@@ -186,6 +204,23 @@ private class SnapshotAssetsPathHandler(private val rootDir: File?) : WebViewAss
     }
 }
 
+/**
+ * Builds the asset loader for md-engine. The snapshot handler is registered **before** the
+ * APK asset handler because `WebViewAssetLoader` returns the first non-null match and
+ * `AssetsPathHandler` answers missing files with an empty 404 response instead of null.
+ * The APK handler is also narrowed to `/assets/md_engine/` so no other packaged asset is exposed.
+ */
+internal fun buildMarkdownEngineAssetLoader(
+    context: Context,
+    assetsDirectory: File?,
+    documentFile: File?
+): WebViewAssetLoader = WebViewAssetLoader.Builder()
+    .setDomain(BookRenderSession.ASSET_DOMAIN)
+    .addPathHandler("/assets/md_engine/assets/", SnapshotAssetsPathHandler(assetsDirectory))
+    .addPathHandler("/assets/md_engine/", WebViewAssetLoader.AssetsPathHandler(context))
+    .addPathHandler("/md-document/", MarkdownDocumentPathHandler(documentFile))
+    .build()
+
 /** Serves the snapshot `document.md` to `ShufangMd.openUrl` so large books never cross the JS bridge. */
 private class MarkdownDocumentPathHandler(private val documentFile: File?) : WebViewAssetLoader.PathHandler {
     override fun handle(path: String): WebResourceResponse? {
@@ -211,7 +246,11 @@ internal object MarkdownExternalSvgFetcher {
     }
 
     private val guard = SsrfGuard()
-    private val client: OkHttpClient = OkHttpClient.Builder()
+
+    /** Lazy so the client is built after Application.onCreate initializes ShufangLogCenter. */
+    private val client: OkHttpClient by lazy { buildClient() }
+
+    internal fun buildClient(): OkHttpClient = ShufangLogCenter.attachNetworkInterceptor(OkHttpClient.Builder())
         .dns(object : Dns {
             override fun lookup(hostname: String): List<InetAddress> = guard.resolveForConnection(hostname)
         })
@@ -247,6 +286,138 @@ internal object MarkdownExternalSvgFetcher {
         } catch (_: Exception) {
             Result.Rejected("error")
         }
+    }
+
+    private fun readBounded(input: java.io.InputStream, limit: Int): ByteArray? {
+        val output = java.io.ByteArrayOutputStream()
+        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+        while (true) {
+            val count = input.read(buffer)
+            if (count < 0) break
+            if (output.size() + count > limit) return null
+            output.write(buffer, 0, count)
+        }
+        return output.toByteArray()
+    }
+}
+
+/**
+ * SSRF-guarded external raster image fetcher. WebView never performs the external request
+ * itself: resolving/validating and connecting happen through the same guarded OkHttp DNS,
+ * redirects are re-validated hop by hop, and the body is bounded and type-checked here.
+ */
+internal object MarkdownExternalImageFetcher {
+    private const val MAX_REDIRECTS = 3
+    private const val MAX_BYTES = 8L * 1024L * 1024L
+    private const val CONNECT_TIMEOUT_SECONDS = 6L
+    private const val READ_TIMEOUT_SECONDS = 10L
+    private const val CALL_TIMEOUT_SECONDS = 15L
+    private const val REDIRECT_CODE_MIN = 300
+    private const val REDIRECT_CODE_MAX = 399
+    private const val WEBP_TAG_START = 8
+    private const val WEBP_TAG_END = 12
+    private val PNG_PREFIX = byteArrayOf(0x89.toByte()) + "PNG".toByteArray(Charsets.US_ASCII)
+    private val JPEG_PREFIX = byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte())
+    private val GIF_PREFIX = "GIF8".toByteArray(Charsets.US_ASCII)
+    private val RIFF_PREFIX = "RIFF".toByteArray(Charsets.US_ASCII)
+    private val WEBP_TAG = "WEBP".toByteArray(Charsets.US_ASCII)
+    private val BMP_PREFIX = "BM".toByteArray(Charsets.US_ASCII)
+
+    private val guard = SsrfGuard()
+
+    /** Lazy so the client is built after Application.onCreate initializes ShufangLogCenter. */
+    private val client: OkHttpClient by lazy { buildClient() }
+
+    internal fun buildClient(): OkHttpClient = ShufangLogCenter.attachNetworkInterceptor(OkHttpClient.Builder())
+        .dns(Dns { hostname -> guard.resolveForConnection(hostname) })
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .readTimeout(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .build()
+
+    private sealed interface HopResult {
+        data class Redirect(val next: String) : HopResult
+        data class Done(val response: WebResourceResponse) : HopResult
+        data object Reject : HopResult
+    }
+
+    fun fetch(rawUrl: String): WebResourceResponse? {
+        var current = rawUrl.trim().takeIf { MarkdownEnginePolicy.isSafeExternalImageUrl(it) } ?: return null
+        var redirects = 0
+        var result: WebResourceResponse? = null
+        var finished = false
+        while (!finished) {
+            when (val hop = fetchHop(current)) {
+                is HopResult.Done -> { result = hop.response; finished = true }
+                HopResult.Reject -> finished = true
+                is HopResult.Redirect -> {
+                    val allowed = redirects < MAX_REDIRECTS &&
+                        MarkdownEnginePolicy.isSafeExternalImageUrl(hop.next)
+                    if (allowed) {
+                        current = hop.next
+                        redirects++
+                    } else {
+                        finished = true
+                    }
+                }
+            }
+        }
+        return result
+    }
+
+    private fun fetchHop(rawUrl: String): HopResult {
+        val blocked = guard.validate(rawUrl, resolveDns = false) is SsrfUrlSafetyResult.Blocked
+        val httpUrl = if (blocked) null else rawUrl.toHttpUrlOrNull()
+        return if (httpUrl == null) {
+            HopResult.Reject
+        } else {
+            val request = Request.Builder().url(httpUrl).header("Accept", "image/*;q=0.8").build()
+            try {
+                client.newCall(request).execute().use { response -> classify(httpUrl, response) }
+            } catch (_: Exception) {
+                HopResult.Reject
+            }
+        }
+    }
+
+    private fun classify(httpUrl: okhttp3.HttpUrl, response: okhttp3.Response): HopResult = when {
+        response.code in REDIRECT_CODE_MIN..REDIRECT_CODE_MAX -> {
+            val location = response.header("Location")?.trim().orEmpty()
+            val next = if (location.isEmpty()) null else httpUrl.resolve(location)?.toString()
+            if (next != null && MarkdownEnginePolicy.isSafeExternalImageUrl(next)) {
+                HopResult.Redirect(next)
+            } else {
+                HopResult.Reject
+            }
+        }
+        !response.isSuccessful -> HopResult.Reject
+        else -> buildImageResponse(response) ?: HopResult.Reject
+    }
+
+    private fun buildImageResponse(response: okhttp3.Response): HopResult? {
+        val mime = response.header("Content-Type")?.substringBefore(';')?.trim()?.lowercase().orEmpty()
+        val body = response.body ?: return null
+        val allowed = mime.startsWith("image/") && !mime.contains("svg") && body.contentLength() <= MAX_BYTES
+        val bytes = if (allowed) readBounded(body.byteStream(), MAX_BYTES.toInt()) else null
+        return bytes?.takeIf(::looksLikeRasterImage)?.let { imageBytes ->
+            HopResult.Done(WebResourceResponse(mime, null, ByteArrayInputStream(imageBytes)).apply {
+                responseHeaders = mapOf(
+                    "X-Content-Type-Options" to "nosniff",
+                    "Cache-Control" to "private, max-age=300"
+                )
+            })
+        }
+    }
+
+    private fun looksLikeRasterImage(bytes: ByteArray): Boolean {
+        fun startsWith(prefix: ByteArray): Boolean =
+            bytes.size >= prefix.size && prefix.indices.all { bytes[it] == prefix[it] }
+        return startsWith(PNG_PREFIX) || startsWith(JPEG_PREFIX) || startsWith(GIF_PREFIX) ||
+            (startsWith(RIFF_PREFIX) && bytes.size >= WEBP_TAG_END &&
+                bytes.copyOfRange(WEBP_TAG_START, WEBP_TAG_END).contentEquals(WEBP_TAG)) ||
+            startsWith(BMP_PREFIX)
     }
 
     private fun readBounded(input: java.io.InputStream, limit: Int): ByteArray? {
@@ -326,8 +497,9 @@ internal fun MarkdownEngineReader(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
+    val viewedKey = Triple(bookId, documentPath, contentRevision)
     val taskStates = remember(bookId) {
-        mutableStateMapOf<Int, Boolean>().apply { putAll(MarkdownTaskStateStore.load(context, bookId)) }
+        mutableStateMapOf<String, Boolean>().apply { putAll(MarkdownTaskStateStore.load(context, bookId)) }
     }
     val callbacksState = rememberUpdatedState(
         MarkdownEngineCallbacks(
@@ -343,9 +515,9 @@ internal fun MarkdownEngineReader(
     )
     val externalImagesState = rememberUpdatedState(externalImages)
     val documentFile = remember(documentPath, contentRevision) { File(documentPath) }
-    val assetsDirectory = remember(documentPath) { documentFile.parentFile?.let { File(it, "assets") } }
-    var openedOnce by remember(bookId) { mutableStateOf(false) }
-    var pageFinished by remember(bookId) { mutableStateOf(false) }
+    val assetsDirectory = remember(documentPath, contentRevision) { documentFile.parentFile?.let { File(it, "assets") } }
+    var openedOnce by remember(viewedKey) { mutableStateOf(false) }
+    var pageFinished by remember(viewedKey) { mutableStateOf(false) }
 
     fun openPayload(): JSONObject = JSONObject().apply {
         put("url", DOCUMENT_URL)
@@ -354,23 +526,25 @@ internal fun MarkdownEngineReader(
         put("assetBase", ASSET_BASE_URL)
         put("externalImages", externalImagesState.value)
         put("taskStates", JSONObject().apply {
-            taskStates.forEach { (id, checked) -> put(id.toString(), checked) }
+            taskStates.forEach { (key, checked) -> put(key, checked) }
         })
         if (initialRestoreRatio != null && initialRestoreRatio > 0.001f) {
             put("restore", JSONObject().put("scrollRatio", initialRestoreRatio.coerceIn(0f, 1f).toDouble()))
         }
     }
 
-    val webView = remember(bookId) {
-        WebView(context).apply {
+    val webView = remember(viewedKey) {
+        val view = WebView(context)
+        val webSettings = view.getSettings()
+        webSettings.setAllowFileAccess(false)
+        webSettings.setAllowContentAccess(false)
+        view.apply {
             setBackgroundColor(if (dark) Color.BLACK else Color.WHITE)
             overScrollMode = View.OVER_SCROLL_NEVER
-            settings.apply {
+            webSettings.apply {
                 javaScriptEnabled = true
                 domStorageEnabled = true
                 databaseEnabled = false
-                allowFileAccess = false
-                allowContentAccess = false
                 mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
                 setSupportMultipleWindows(false)
                 javaScriptCanOpenWindowsAutomatically = false
@@ -385,13 +559,7 @@ internal fun MarkdownEngineReader(
                 setGeolocationEnabled(false)
             }
             CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
-            val guard = SsrfGuard()
-            val assetLoader = WebViewAssetLoader.Builder()
-                .setDomain(BookRenderSession.ASSET_DOMAIN)
-                .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
-                .addPathHandler("/assets/md_engine/assets/", SnapshotAssetsPathHandler(assetsDirectory))
-                .addPathHandler("/md-document/", MarkdownDocumentPathHandler(documentFile))
-                .build()
+            val assetLoader = buildMarkdownEngineAssetLoader(context, assetsDirectory, documentFile)
             addJavascriptInterface(
                 MarkdownJsBridge { method, payload ->
                     mainHandler.post {
@@ -412,10 +580,11 @@ internal fun MarkdownEngineReader(
                                 ?.let(callbacksState.value.onExternalLink)
                             "onCopyText" -> copyMarkdownText(context, payload.optString("text"))
                             "onTaskToggle" -> {
-                                val id = payload.optInt("id", -1)
-                                if (id >= 0) {
+                                val key = payload.optString("key").takeIf { it.isNotBlank() }
+                                    ?: payload.optInt("id", -1).takeIf { it >= 0 }?.let { "t:legacy#$it" }
+                                if (key != null) {
                                     val checked = payload.optBoolean("checked", false)
-                                    taskStates[id] = checked
+                                    taskStates[key] = checked
                                     MarkdownTaskStateStore.save(context, bookId, taskStates)
                                 }
                             }
@@ -460,10 +629,7 @@ internal fun MarkdownEngineReader(
                     if (!request.method.equals("GET", ignoreCase = true)) return blockedResponse(403, "Forbidden")
                     val raw = url.toString()
                     if (!MarkdownEnginePolicy.isSafeExternalImageUrl(raw)) return blockedResponse(403, "Forbidden")
-                    if (guard.validate(raw, resolveDns = true) is SsrfUrlSafetyResult.Blocked) {
-                        return blockedResponse(403, "Forbidden")
-                    }
-                    return super.shouldInterceptRequest(view, request)
+                    return MarkdownExternalImageFetcher.fetch(raw) ?: blockedResponse(403, "Forbidden")
                 }
 
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
@@ -522,10 +688,12 @@ internal fun MarkdownEngineReader(
     }
 
     Box(modifier = modifier.fillMaxSize()) {
-        AndroidView(
-            factory = { webView },
-            modifier = Modifier.fillMaxSize()
-        )
+        key(webView) {
+            AndroidView(
+                factory = { webView },
+                modifier = Modifier.fillMaxSize()
+            )
+        }
     }
 }
 

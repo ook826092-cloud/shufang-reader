@@ -446,6 +446,13 @@ private fun ReaderRouter(
     }
 }
 
+private data class MarkdownZipPickRequest(
+    val uri: Uri,
+    val candidates: List<app.shufang.reader.util.markdown.MarkdownZipPackage.Candidate>,
+    val targetFolder: String?,
+    val remaining: List<Pair<Uri, List<app.shufang.reader.util.markdown.MarkdownZipPackage.Candidate>>> = emptyList()
+)
+
 @Composable
 fun MainNavGraph(
     navController: NavHostController,
@@ -597,9 +604,7 @@ fun MainNavGraph(
     val context = LocalContext.current
     var transientMessage by remember { mutableStateOf<String?>(null) }
     var showArchivedNotice by remember { mutableStateOf(false) }
-    var markdownZipPick by remember {
-        mutableStateOf<Triple<Uri, List<app.shufang.reader.util.markdown.MarkdownZipPackage.Candidate>, String?>?>(null)
-    }
+    var markdownZipPick by remember { mutableStateOf<MarkdownZipPickRequest?>(null) }
     if (showArchivedNotice) {
         app.shufang.reader.ui.components.LiquidGlassAlertDialog(
             onDismissRequest = { showArchivedNotice = false },
@@ -617,20 +622,22 @@ fun MainNavGraph(
     }
     val zipPick = markdownZipPick
     if (zipPick != null) {
-        val (zipUri, zipCandidates, zipTargetFolder) = zipPick
         app.shufang.reader.ui.components.LiquidGlassAlertDialog(
             onDismissRequest = { markdownZipPick = null },
             titleText = "选择 Markdown 主入口",
             text = {
                 Text("ZIP 内有多个 Markdown 文件，请选择要作为正文的入口文件（相对路径图片会随主入口一起解析）：")
             },
-            actions = zipCandidates.take(6).map { candidate ->
+            actions = zipPick.candidates.map { candidate ->
                 app.shufang.reader.ui.components.AppDialogAction(candidate.entryName, {
-                    markdownZipPick = null
+                    val next = zipPick.remaining.firstOrNull()
+                    markdownZipPick = next?.let { (nextUri, nextCandidates) ->
+                        MarkdownZipPickRequest(nextUri, nextCandidates, zipPick.targetFolder, zipPick.remaining.drop(1))
+                    }
                     homeViewModel.importBooks(
                         context = context,
-                        uris = listOf(zipUri),
-                        targetFolderId = zipTargetFolder,
+                        uris = listOf(zipPick.uri),
+                        targetFolderId = zipPick.targetFolder,
                         markdownZipEntry = candidate.entryName
                     )
                 })
@@ -721,22 +728,35 @@ fun MainNavGraph(
                 importRequestFolderId = null
                 readerNavigationScope.launch {
                     val ambiguous = withContext(Dispatchers.IO) {
-                        candidates.firstNotNullOfOrNull { candidate ->
+                        candidates.mapNotNull { candidate ->
                             if (!app.shufang.reader.util.markdown.MarkdownZipPackage.isZipName(candidate.name)) {
-                                return@firstNotNullOfOrNull null
+                                return@mapNotNull null
                             }
                             val inspection = app.shufang.reader.util.markdown.MarkdownZipPackage
                                 .inspect(context, candidate.uri.toString())
-                            if (inspection.needsPicker) candidate.uri to inspection.candidates else null
+                            if (inspection.needsPicker) {
+                                candidate.uri to inspection.candidates
+                            } else {
+                                null
+                            }
                         }
                     }
-                    if (ambiguous != null) {
-                        markdownZipPick = Triple(ambiguous.first, ambiguous.second, targetFolder)
-                    } else {
+                    val ambiguousUris = ambiguous.mapTo(mutableSetOf()) { it.first }
+                    val immediate = candidates.map { it.uri }.filterNot { it in ambiguousUris }
+                    if (immediate.isNotEmpty()) {
                         homeViewModel.importBooks(
                             context = context,
-                            uris = candidates.map { it.uri },
+                            uris = immediate,
                             targetFolderId = targetFolder
+                        )
+                    }
+                    val first = ambiguous.firstOrNull()
+                    if (first != null) {
+                        markdownZipPick = MarkdownZipPickRequest(
+                            uri = first.first,
+                            candidates = first.second,
+                            targetFolder = targetFolder,
+                            remaining = ambiguous.drop(1)
                         )
                     }
                 }

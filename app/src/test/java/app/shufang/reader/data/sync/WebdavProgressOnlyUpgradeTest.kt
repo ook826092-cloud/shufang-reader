@@ -96,7 +96,8 @@ class WebdavProgressOnlyUpgradeTest {
                 syncReadingProgressOnly = true)
             val syncs = managers.map { WebdavPortableStateSync(context, WebdavClient(), it) }
             syncs[0].sync(config, "test", initial.wireIds)
-            assertEquals(.6f, PortableSnapshot.fromJson(remoteFiles.getValue("/LumiBooks/state-v1/state.json")).books.single().readingProgress)
+            val firstUpload = PortableSnapshot.fromJson(remoteFiles.getValue("/Shufang/state-v1/state.json"))
+            assertEquals(.6f, firstUpload.books.single().readingProgress)
             syncs[1].sync(config, "test")
             assertTrue(databases[1].bookDao().getAllBooksSnapshot().isEmpty())
             repos[1].insertBook(b)
@@ -122,7 +123,9 @@ class WebdavProgressOnlyUpgradeTest {
             assertEquals(0f, repos[0].getBookById(a.id)!!.readingProgress)
             assertNull(repos[0].getBookById(a.id)!!.locatorJson)
             assertEquals(a.id, databases[0].bookDao().getAllBooksSnapshot().single().id)
-            val uploaded = PortableSnapshot.fromJson(remoteFiles.getValue("/LumiBooks/state-v1/state.json"))
+            val uploaded = PortableSnapshot.fromJson(
+                remoteFiles.getValue("/Shufang/state-v1/state.json")
+            )
             assertTrue(uploaded.notes.isEmpty())
             assertTrue(uploaded.bookmarks.isEmpty())
             assertTrue(uploaded.readingRecords.isEmpty())

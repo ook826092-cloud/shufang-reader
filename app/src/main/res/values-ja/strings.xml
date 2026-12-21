@@ -179,6 +179,7 @@
     <string name="check_update">更新を確認</string>
     <string name="checking_update">確認中...</string>
     <string name="update_already_latest">現在のバージョンが最新です</string>
+    <string name="update_config_unavailable">更新設定を取得できません。現在のバージョンをそのままご利用いただけます</string>
     <string name="network_error">ネットワークエラー、後でもう一度お試しください</string>
     <string name="privacy_policy">プライバシーポリシー</string>
     <string name="terms_of_service">利用規約</string>

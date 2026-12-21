@@ -219,8 +219,11 @@ internal object HttpDigest {
 object RemoteHttp {
     private const val USER_AGENT = "ShufangReader-Android"
 
-    private val baseClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+    private val baseClient: OkHttpClient by lazy { buildBaseClient() }
+
+    internal fun buildBaseClient(): OkHttpClient =
+        app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
+            .attachNetworkInterceptor(OkHttpClient.Builder())
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .followRedirects(true)
@@ -228,7 +231,6 @@ object RemoteHttp {
                 chain.proceed(chain.request().newBuilder().header("User-Agent", USER_AGENT).build())
             }
             .build()
-    }
 
     fun parseUrl(raw: String): HttpUrl = raw.trim().toHttpUrlOrNull()
         ?.takeIf { it.scheme == "http" || it.scheme == "https" }

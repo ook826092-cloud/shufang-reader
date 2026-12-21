@@ -27,6 +27,7 @@ import javax.net.ssl.SSLException
 import javax.xml.parsers.DocumentBuilderFactory
 import javax.xml.parsers.ParserConfigurationException
 import kotlinx.coroutines.CancellationException
+import app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
 import app.shufang.reader.util.diagnostics.DiagnosticLevel
 import app.shufang.reader.util.diagnostics.DiagnosticLoggerRegistry
 
@@ -37,7 +38,7 @@ import app.shufang.reader.util.diagnostics.DiagnosticLoggerRegistry
 @Singleton
 class WebdavClient @Inject constructor() {
 
-    private val client = OkHttpClient.Builder()
+    private val client = ShufangLogCenter.attachNetworkInterceptor(OkHttpClient.Builder())
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(60, TimeUnit.SECONDS)
         .writeTimeout(120, TimeUnit.SECONDS)  // long write for book files

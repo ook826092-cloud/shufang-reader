@@ -455,7 +455,7 @@ class WebdavReconciliationTest {
         val dataStore = DataStoreManager(context)
         val config = WebdavConfig(enabled = true, serverUrl = server.url("/").toString(), username = "test",
             syncProfileAndSettings = false, syncMode = "manual")
-        val libraryKey = digest("${config.normalized().serverUrl}\ntest\nLumiBooks").take(24)
+        val libraryKey = digest("${config.normalized().serverUrl}\ntest\nShufang").take(24)
         val a = Device(context, dataStore, "a")
         val b = Device(context, dataStore, "b")
     }

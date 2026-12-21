@@ -114,6 +114,7 @@ private fun WebBookmarkCover(imageUrl: String, domain: String) {
     val colors = ShufangTheme.colors
     val textStyles = MochiTheme.textStyles
     val context = LocalContext.current
+    val loader = remember(context) { WebBookmarkImageLoader.get(context) }
     val initial = remember(domain) {
         domain.trim().removePrefix("www.").firstOrNull()?.uppercaseChar()?.toString() ?: "·"
     }
@@ -131,7 +132,7 @@ private fun WebBookmarkCover(imageUrl: String, domain: String) {
         val request = remember(imageUrl) {
             ImageRequest.Builder(context).data(imageUrl).crossfade(180).build()
         }
-        val painter = rememberAsyncImagePainter(model = request)
+        val painter = rememberAsyncImagePainter(model = request, imageLoader = loader)
         val state by painter.state.collectAsState()
         if (state is AsyncImagePainter.State.Error) {
             Text(text = initial, style = textStyles.titleLarge, color = colors.textSecondary)
@@ -180,10 +181,11 @@ private fun WebBookmarkFavicon(faviconUrl: String?) {
     val context = LocalContext.current
     val colors = ShufangTheme.colors
     val url = faviconUrl?.trim().orEmpty()
+    val loader = remember(context) { WebBookmarkImageLoader.get(context) }
     val request = remember(url) {
         if (url.isEmpty()) null else ImageRequest.Builder(context).data(url).crossfade(120).build()
     }
-    val painter = if (request != null) rememberAsyncImagePainter(model = request) else null
+    val painter = if (request != null) rememberAsyncImagePainter(model = request, imageLoader = loader) else null
     val state = painter?.state?.collectAsState()?.value
     Box(
         modifier = Modifier

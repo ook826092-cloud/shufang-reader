@@ -1,6 +1,7 @@
 package app.shufang.reader.tts
 
 import android.util.Base64
+import app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -120,7 +121,7 @@ internal fun mapMimoStreamError(code: String, message: String): ExternalTtsExcep
 class ExternalTtsHttpClient(
     private val tokenStore: ExternalTtsTokenStore
 ) {
-    private val client: OkHttpClient = OkHttpClient.Builder()
+    private val client: OkHttpClient = ShufangLogCenter.attachNetworkInterceptor(OkHttpClient.Builder())
         .connectTimeout(CONNECT_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .readTimeout(READ_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)
         .writeTimeout(READ_WRITE_TIMEOUT_SECONDS, TimeUnit.SECONDS)

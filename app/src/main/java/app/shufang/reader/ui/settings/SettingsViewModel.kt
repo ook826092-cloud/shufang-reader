@@ -1319,19 +1319,22 @@ class SettingsViewModel @Inject constructor(
                 updateCheck = _uiState.value.updateCheck.copy(isChecking = true, isNetworkError = false)
             )
 
-            val config = UpdateChecker.fetchUpdateConfig()
-            if (config == null) {
+            val fetched = UpdateChecker.fetchConfigResult()
+            if (fetched !is UpdateChecker.ConfigFetchResult.Success) {
+                val isNetworkError = fetched is UpdateChecker.ConfigFetchResult.NetworkError
                 _uiState.value = _uiState.value.copy(
                     updateCheck = _uiState.value.updateCheck.copy(
                         isChecking = false,
-                        isNetworkError = true
+                        isNetworkError = isNetworkError
                     )
                 )
                 if (!isAutoCheck) {
-                    Toast.makeText(context, R.string.network_error, Toast.LENGTH_SHORT).show()
+                    val messageRes = if (isNetworkError) R.string.network_error else R.string.update_config_unavailable
+                    Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show()
                 }
                 return@launch
             }
+            val config = fetched.config
 
             val packageInfo = try {
                 context.packageManager.getPackageInfo(context.packageName, 0)

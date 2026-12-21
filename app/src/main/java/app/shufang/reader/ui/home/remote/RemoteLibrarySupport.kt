@@ -8,6 +8,7 @@ import coil3.disk.DiskCache
 import coil3.memory.MemoryCache
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import app.shufang.reader.data.remote.RemoteHttp
+import app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
 import app.shufang.reader.data.remote.RemoteSource
 import java.io.File
 import okio.Path.Companion.toOkioPath
@@ -45,7 +46,9 @@ internal object RemoteImageLoaders {
             .components {
                 val client = runCatching {
                     RemoteHttp.clientFor(RemoteHttp.parseUrl(source.url), source.username, password)
-                }.getOrElse { okhttp3.OkHttpClient() }
+                }.getOrElse {
+                    ShufangLogCenter.attachNetworkInterceptor(okhttp3.OkHttpClient.Builder()).build()
+                }
                 add(OkHttpNetworkFetcherFactory(client))
             }
             .build()

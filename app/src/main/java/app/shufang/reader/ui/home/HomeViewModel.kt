@@ -2509,6 +2509,7 @@ class HomeViewModel @Inject constructor(
                 books.filter { it.id in deletedIds }.forEach { book ->
                     FileUtils.deleteCustomCover(application, book.id)
                     FileUtils.deleteTxtIndexCache(application, book.filePath)
+                    app.shufang.reader.util.markdown.MarkdownTaskStateStore.clear(application, book.id)
                 }
 
                 books.asSequence()

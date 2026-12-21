@@ -17,6 +17,7 @@ import app.shufang.reader.data.local.entity.HighlightRuleEntity
 import app.shufang.reader.data.local.entity.BookHighlightRuleStateEntity
 import app.shufang.reader.data.local.entity.BookHighlightSettingsEntity
 import app.shufang.reader.data.local.entity.HighlightRuleExclusionEntity
+import app.shufang.reader.shufang.feature.webbookmark.WebBookmarkEntity
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -84,7 +85,11 @@ data class PortableSnapshot(
     val annotationTagsWithoutGroupId: Set<String> = emptySet(),
     val journalEvents: List<ReadingJournalEventEntity> = emptyList(),
     val vocabulary: List<VocabularyWordEntity> = emptyList(),
-    val personalDictionary: List<PersonalDictionaryEntryEntity>? = null
+    val personalDictionary: List<PersonalDictionaryEntryEntity>? = null,
+    /** M2 Favorites tab cards; absent in older backups (defaults to empty). */
+    val webBookmarks: List<WebBookmarkEntity> = emptyList(),
+    /** Content-keyed md-engine task checkbox states per book; absent in older backups. */
+    val markdownTaskStates: Map<String, Map<String, Boolean>>? = null
 ) {
     fun toJson(): String = JSONObject().apply {
         put("schemaVersion", schemaVersion)
@@ -119,10 +124,14 @@ data class PortableSnapshot(
         if (journalEvents.isNotEmpty()) put("journalEvents", journalEvents.toJsonArray(::journalEventToJson))
         if (vocabulary.isNotEmpty()) put("vocabulary", vocabulary.toJsonArray(::vocabularyToJson))
         personalDictionary?.let { put("personalDictionary", personalDictionaryToJson(it)) }
+        webBookmarks.takeIf { it.isNotEmpty() }?.let { list ->
+            put("webBookmarks", list.toJsonArray(::webBookmarkToJson))
+        }
+        markdownTaskStates?.let { states -> put("markdownTaskStates", taskStatesToJson(states)) }
     }.toString()
 
     companion object {
-        const val CURRENT_VERSION = 1
+        const val CURRENT_VERSION = 2
 
         fun fromJson(raw: String): PortableSnapshot {
             val root = JSONObject(raw)
@@ -163,7 +172,18 @@ data class PortableSnapshot(
                 vocabulary = root.array("vocabulary").mapObjects(::vocabularyFromJson),
                 personalDictionary = if (root.has("personalDictionary")) {
                     personalDictionaryFromJson(root.getJSONArray("personalDictionary"))
-                } else null
+                } else null,
+                webBookmarks = root.array("webBookmarks").mapObjects(::webBookmarkFromJson),
+                markdownTaskStates = root.optJSONObject("markdownTaskStates")?.let { books ->
+                    val result = LinkedHashMap<String, Map<String, Boolean>>()
+                    books.keys().forEach { bookId ->
+                        val entries = books.optJSONObject(bookId) ?: return@forEach
+                        val decoded = LinkedHashMap<String, Boolean>()
+                        entries.keys().forEach { key -> decoded[key] = entries.optBoolean(key, false) }
+                        result[bookId] = decoded
+                    }
+                    result
+                }
             ).flattenLegacyTagHierarchy()
         }
     }
@@ -419,6 +439,44 @@ private fun vocabularyFromJson(json: JSONObject) = VocabularyWordEntity(
     locatorJson = json.nullableString("locatorJson"), lookupCount = json.optInt("lookupCount", 1),
     mastered = json.optBoolean("mastered"), createdAt = json.optLong("createdAt"),
     updatedAt = json.optLong("updatedAt", json.optLong("createdAt")), deleted = json.optBoolean("deleted")
+)
+
+private fun taskStatesToJson(states: Map<String, Map<String, Boolean>>) = JSONObject().apply {
+    states.forEach { (bookId, entries) ->
+        put(bookId, JSONObject().apply { entries.forEach { (key, checked) -> put(key, checked) } })
+    }
+}
+
+private fun webBookmarkToJson(item: WebBookmarkEntity) = JSONObject().apply {
+    put("id", item.id)
+    put("url", item.url)
+    put("title", item.title)
+    putNullable("description", item.description)
+    putNullable("imageUrl", item.imageUrl)
+    putNullable("siteName", item.siteName)
+    putNullable("faviconUrl", item.faviconUrl)
+    put("domain", item.domain)
+    put("readState", item.readState)
+    put("createdAt", item.createdAt)
+    put("updatedAt", item.updatedAt)
+    if (item.lastOpenedAt != null) put("lastOpenedAt", item.lastOpenedAt) else put("lastOpenedAt", JSONObject.NULL)
+    putNullable("fetchError", item.fetchError)
+}
+
+private fun webBookmarkFromJson(json: JSONObject) = WebBookmarkEntity(
+    id = json.optLong("id", 0L),
+    url = json.getString("url"),
+    title = json.optString("title"),
+    description = json.nullableString("description"),
+    imageUrl = json.nullableString("imageUrl"),
+    siteName = json.nullableString("siteName"),
+    faviconUrl = json.nullableString("faviconUrl"),
+    domain = json.optString("domain", ""),
+    readState = json.optString("readState", "UNREAD"),
+    createdAt = json.optLong("createdAt"),
+    updatedAt = json.optLong("updatedAt", json.optLong("createdAt")),
+    lastOpenedAt = if (json.has("lastOpenedAt") && !json.isNull("lastOpenedAt")) json.optLong("lastOpenedAt") else null,
+    fetchError = json.nullableString("fetchError")
 )
 
 private fun tombstoneToJson(item: SyncTombstoneEntity) = JSONObject().apply {

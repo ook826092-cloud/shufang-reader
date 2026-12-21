@@ -1,3 +1,4 @@
+@file:OptIn(kotlinx.coroutines.InternalCoroutinesApi::class)
 package app.shufang.reader.shufang.feature.webclipper
 
 // Modified by 随身书房 (2026-12-20): 轨道 F —— 网页剪藏安全抓取 + 离线落盘服务。
@@ -35,7 +36,9 @@ import kotlin.uuid.Uuid
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -45,6 +48,7 @@ import app.shufang.reader.shufang.net.SsrfBlockReason
 import app.shufang.reader.shufang.net.SsrfBlockedHostException
 import app.shufang.reader.shufang.net.SsrfGuard
 import app.shufang.reader.shufang.net.SsrfUrlSafetyResult
+import java.util.concurrent.atomic.AtomicReference
 
 /** 限流读取到的响应体；overflow=true 表示读满上限后仍有更多字节（已中止读取）。 */
 internal data class LimitedBodyRead(val bytes: ByteArray, val overflow: Boolean)
@@ -194,13 +198,14 @@ class WebClipperService(
     private val maxTotalImageBytes: Long = WebClipLimits.MAX_TOTAL_IMAGE_BYTES.toLong(),
     private val connectTimeoutSeconds: Long = WebClipLimits.CONNECT_TIMEOUT_SECONDS,
     private val readTimeoutSeconds: Long = WebClipLimits.READ_TIMEOUT_SECONDS,
-    callTimeoutSeconds: Long = WebClipLimits.CALL_TIMEOUT_SECONDS
+    private val callTimeoutSeconds: Long = WebClipLimits.CALL_TIMEOUT_SECONDS
 ) {
-    private val client: OkHttpClient = OkHttpClient.Builder()
+    private val client: OkHttpClient = app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
+        .attachNetworkInterceptor(OkHttpClient.Builder())
         .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
         .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
         .writeTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
-        .callTimeout(callTimeoutSeconds, TimeUnit.SECONDS)
+        // 总超时由 fetchResourceSafe 跨跳累计并设置到每一跳 call.timeout() 上。
         .followRedirects(false)
         .followSslRedirects(false)
         .retryOnConnectionFailure(false)
@@ -210,8 +215,24 @@ class WebClipperService(
         })
         .build()
 
+    private val callHolder = ThreadLocal<AtomicReference<Call?>?>()
+
     suspend fun clipAsync(request: WebClipRequest): WebClipResult = withContext(Dispatchers.IO) {
-        clip(request)
+        val activeCall = AtomicReference<Call?>(null)
+        val handle = coroutineContext[Job]?.invokeOnCompletion(
+            onCancelling = true,
+            invokeImmediately = true
+        ) { cause ->
+            if (cause != null) activeCall.get()?.cancel()
+        }
+        callHolder.set(activeCall)
+        try {
+            clip(request)
+        } finally {
+            callHolder.remove()
+            activeCall.set(null)
+            handle?.dispose()
+        }
     }
 
     suspend fun fetchAndClipAsync(
@@ -649,6 +670,8 @@ class WebClipperService(
         resourceLabel: String,
         unsupportedMessagePrefix: String
     ): RawFetchOutcome {
+        val activeCall = callHolder.get()
+        val deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(callTimeoutSeconds)
         val trimmed = rawUrl.trim()
         val initialSafety = try {
             guard.validate(trimmed)
@@ -699,9 +722,23 @@ class WebClipperService(
                 // 不手动设置 Accept-Encoding：由 OkHttp 透明处理 gzip，上限按解压后的字节计。
                 .build()
 
+            val remainingMs = TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime())
+            if (remainingMs <= 0L) {
+                return RawFetchOutcome(
+                    failure = WebClipResult.Failure(
+                        currentKey,
+                        WebClipFailureReason.TIMEOUT,
+                        "请求总时长超过 ${callTimeoutSeconds}s"
+                    )
+                )
+            }
+            val call = client.newCall(request)
+            call.timeout().timeout(remainingMs, TimeUnit.MILLISECONDS)
+            activeCall?.set(call)
             val response = try {
-                client.newCall(request).execute()
+                call.execute()
             } catch (e: SocketTimeoutException) {
+                activeCall?.compareAndSet(call, null)
                 return RawFetchOutcome(
                     failure = WebClipResult.Failure(
                         currentKey,
@@ -711,6 +748,7 @@ class WebClipperService(
                     )
                 )
             } catch (e: InterruptedIOException) {
+                activeCall?.compareAndSet(call, null)
                 // OkHttp callTimeout 抛出 InterruptedIOException("timeout")，同样归类为超时。
                 return RawFetchOutcome(
                     failure = WebClipResult.Failure(
@@ -721,6 +759,7 @@ class WebClipperService(
                     )
                 )
             } catch (e: SsrfBlockedHostException) {
+                activeCall?.compareAndSet(call, null)
                 return RawFetchOutcome(
                     failure = WebClipResult.Failure(
                         currentKey,
@@ -730,6 +769,7 @@ class WebClipperService(
                     )
                 )
             } catch (e: UnknownHostException) {
+                activeCall?.compareAndSet(call, null)
                 return RawFetchOutcome(
                     failure = WebClipResult.Failure(
                         currentKey,
@@ -739,6 +779,7 @@ class WebClipperService(
                     )
                 )
             } catch (e: SSLException) {
+                activeCall?.compareAndSet(call, null)
                 return RawFetchOutcome(
                     failure = WebClipResult.Failure(
                         currentKey,
@@ -748,6 +789,7 @@ class WebClipperService(
                     )
                 )
             } catch (e: IOException) {
+                activeCall?.compareAndSet(call, null)
                 return RawFetchOutcome(
                     failure = WebClipResult.Failure(
                         currentKey,
@@ -757,6 +799,7 @@ class WebClipperService(
                     )
                 )
             } catch (e: RuntimeException) {
+                activeCall?.compareAndSet(call, null)
                 return RawFetchOutcome(
                     failure = WebClipResult.Failure(
                         currentKey,
@@ -767,7 +810,7 @@ class WebClipperService(
                 )
             }
 
-            val outcome: RawFetchOutcome? = response.use { resp ->
+            val outcome: RawFetchOutcome? = try { response.use { resp ->
                 val status = resp.code
                 if (status in REDIRECT_STATUS_CODES) {
                     val location = resp.header("Location")?.trim().orEmpty()
@@ -921,6 +964,8 @@ class WebClipperService(
                     contentType = contentType,
                     overflow = false
                 )
+            } } finally {
+                activeCall?.compareAndSet(call, null)
             }
             if (outcome != null) return outcome
             // outcome == null 表示已把 currentUrl / redirectCount 更新到下一跳，继续 while 循环。

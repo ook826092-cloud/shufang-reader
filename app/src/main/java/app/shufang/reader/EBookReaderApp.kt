@@ -54,7 +54,7 @@ class EBookReaderApp : Application(), Application.ActivityLifecycleCallbacks, Co
     lateinit var webdavAutoSyncScheduler: WebdavAutoSyncScheduler
 
     @Inject
-    lateinit var dictionaryRepository: app.shufang.reader.dictionary.DictionaryRepository
+    lateinit var dictionaryRepository: dagger.Lazy<app.shufang.reader.dictionary.DictionaryRepository>
 
     @Inject
     lateinit var diagnosticLogger: DiagnosticLogger
@@ -83,10 +83,11 @@ class EBookReaderApp : Application(), Application.ActivityLifecycleCallbacks, Co
 
     override fun onCreate() {
         super.onCreate()
-        tracePerformance("Shufang.start.dictionary") { dictionaryRepository.start() }
         installDiagnosticExceptionHandler()
         // 双日志诊断中心：链式挂在既有诊断异常处理器外层（记录后无条件转发，不吞上游处理器）。
+        // 必须先于任何网络客户端创建，后续 OkHttpClient 才能在构造时挂上请求日志拦截器。
         ShufangLogCenter.getOrInit(applicationContext, BuildConfig.VERSION_NAME)
+        tracePerformance("Shufang.start.dictionary") { dictionaryRepository.get().start() }
         ErrorHandler.installDiagnosticLogger(diagnosticLogger)
         DiagnosticLoggerRegistry.logger = diagnosticLogger
         diagnosticLogger.log("app", "process_started", DiagnosticLevel.INFO)

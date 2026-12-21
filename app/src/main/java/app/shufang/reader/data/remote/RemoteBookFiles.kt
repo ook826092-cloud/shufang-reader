@@ -6,7 +6,7 @@ import java.net.URLDecoder
 /** Pure helpers shared by the WebDAV and OPDS sources: formats, file names and identities. */
 object RemoteBookFiles {
     /** Extensions the existing import pipeline can read, in download preference order. */
-    val SUPPORTED_EXTENSIONS = listOf("epub", "pdf", "mobi", "azw", "azw3", "cbz", "md", "markdown", "txt", "docx", "doc")
+    val SUPPORTED_EXTENSIONS = listOf("epub", "pdf", "mobi", "azw", "azw3", "fb2", "cbz", "md", "markdown", "txt", "docx", "doc")
 
     private val MIME_EXTENSIONS = mapOf(
         "application/epub+zip" to "epub",
@@ -15,6 +15,7 @@ object RemoteBookFiles {
         "application/x-mobi" to "mobi",
         "application/x-mobi8-ebook" to "azw3",
         "application/vnd.amazon.ebook" to "azw",
+        "application/x-fictionbook+xml" to "fb2",
         "application/vnd.comicbook+zip" to "cbz",
         "application/x-cbz" to "cbz",
         "text/markdown" to "md",
@@ -26,7 +27,6 @@ object RemoteBookFiles {
 
     /** Labels for formats a catalog may offer but the importer cannot read. */
     private val UNSUPPORTED_MIME_LABELS = mapOf(
-        "application/x-fictionbook+xml" to "FB2",
         "application/fb2+zip" to "FB2",
         "application/x-zip-compressed-fb2" to "FB2",
         "application/vnd.comicbook-rar" to "CBR",
