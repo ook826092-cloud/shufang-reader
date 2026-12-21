@@ -1,16 +1,27 @@
+@file:Suppress(
+    "FunctionNaming",
+    "TooManyFunctions",
+    "LongMethod",
+    "LongParameterList",
+    "MagicNumber",
+    "MaxLineLength",
+    "UnusedParameter",
+    "UnusedPrivateProperty",
+    "UnusedPrivateMember",
+    "SpreadOperator",
+    "ComplexCondition",
+    "CyclomaticComplexMethod"
+)
+
 package app.shufang.reader.ui.home
 
-import app.shufang.reader.ui.icons.ControlIcon
-
-import app.shufang.reader.ui.components.AppLoadingIndicator
-import app.shufang.reader.ui.components.liquidGlassMenuAnchor
-import app.shufang.reader.ui.icons.AppIcons
+// Modified by 随身书房 (2026-12-21): M2 清理尾巴 —— ImportBooksSheet 全量换装 mochi-compose：
+// 淘汰 Material 3 ModalBottomSheet / M3 DropdownMenu，统一 MochiSheet + 居中标题 + 44dp 圆钮 +
+// 纯白通底 0.5dp 缩进细线；保留 0.97f spring 按压缩微、无 Ripple、44dp 热区、8 语字符串。
 
 import android.net.Uri
 import android.provider.DocumentsContract
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.animateFloatAsState
-import app.shufang.reader.ui.animation.VisualMotion.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -23,41 +34,36 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items as lazyListItems
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -67,49 +73,47 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.draw.shadow
 import app.shufang.reader.R
-import app.shufang.reader.ui.components.LiquidGlassMenuItem
-import app.shufang.reader.ui.components.LiquidGlassMenuSpec
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassDialog
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassSurface
-import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
-import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
+import app.shufang.reader.domain.model.BookFormat
 import app.shufang.reader.shufang.design.ShufangTheme
-import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonStyle
-import app.shufang.reader.ui.components.usesCardSheets
+import app.shufang.reader.ui.animation.VisualMotion.tween
+import app.shufang.reader.ui.bookshelf.ShelfCircleButton
+import app.shufang.reader.ui.bookshelf.ShelfHairline
+import app.shufang.reader.ui.bookshelf.shelfPress
+import app.shufang.reader.ui.components.AppDropdownMenu
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.util.parser.BookParserFactory
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import coil3.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import coil3.compose.AsyncImage
-import app.shufang.reader.domain.model.BookFormat
-import app.shufang.reader.ui.components.AppDropdownMenu
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.rememberMochiSheetState
 
 /** A file waiting for confirmation in the multi-book import flow. */
 data class SelectedImportBook(
@@ -129,7 +133,12 @@ data class SelectedImportBook(
     val physicalParentUri: String? get() = sourceDirectoryDocumentUri
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val ImportSheetHorizontalPadding = 20.dp
+private val ImportActionIconSize = 20.dp
+private val ImportActionRowMinHeight = 56.dp
+private val ImportActionTextInset = ImportSheetHorizontalPadding + ImportActionIconSize + 16.dp
+private val ImportCoverShape = RoundedCornerShape(4.dp)
+
 @Composable
 fun ImportDestinationSheet(
     primaryLabel: String,
@@ -138,68 +147,84 @@ fun ImportDestinationSheet(
     onRoot: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    ImportBooksContainer(expanded = false, onDismiss = onDismiss) { _ ->
+    ImportSheetFrame(
+        title = stringResource(R.string.import_destination_title),
+        onDismiss = onDismiss
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 22.dp)
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
         ) {
-            Text(
-                text = stringResource(R.string.import_destination_title),
-                color = AppColors.TextPrimary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold
-            )
-            Spacer(Modifier.height(18.dp))
-            ImportDestinationButton(
-                text = primaryLabel,
+            ImportDestinationRow(
+                icon = AppIcons.CheckCircle,
+                title = primaryLabel,
                 detail = primaryDetail,
-                onClick = onPrimary,
-                primary = true
+                primary = true,
+                onClick = onPrimary
             )
-            Spacer(Modifier.height(12.dp))
-            ImportDestinationButton(
-                text = stringResource(R.string.import_to_root),
+            ShelfHairline(startInset = ImportActionTextInset)
+            ImportDestinationRow(
+                icon = AppIcons.FolderOpen,
+                title = stringResource(R.string.import_to_root),
                 detail = null,
-                onClick = onRoot,
-                primary = false
+                primary = false,
+                onClick = onRoot
             )
+            Spacer(Modifier.height(24.dp))
         }
     }
 }
 
 @Composable
-private fun ImportDestinationButton(
-    text: String,
+private fun ImportDestinationRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
     detail: String?,
-    onClick: () -> Unit,
-    primary: Boolean
+    primary: Boolean,
+    onClick: () -> Unit
 ) {
-    val onFilled = ShufangTheme.colors.onPillButton
-    MochiButton(
-        onClick = onClick,
-        style = if (primary) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
-        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        minHeight = 58.dp,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp)
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = ImportActionRowMinHeight)
+            .shelfPress(interaction, pressedScale = 0.97f, label = "importDestinationRow")
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = ImportSheetHorizontalPadding, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier.padding(vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
+        ControlIcon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (primary) AppColors.Accent else AppColors.TextSecondary,
+            modifier = Modifier.size(ImportActionIconSize)
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
             Text(
-                text = text,
-                color = if (primary) onFilled else AppColors.TextPrimary,
-                fontSize = AppType.Body,
+                text = title,
+                color = AppColors.TextPrimary,
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
             detail?.let {
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = it,
-                    color = if (primary) onFilled.copy(alpha = 0.78f) else AppColors.TextSecondary,
-                    fontSize = AppType.Caption,
+                    color = AppColors.TextSecondary,
+                    fontSize = 13.sp,
+                    lineHeight = 18.sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -208,7 +233,6 @@ private fun ImportDestinationButton(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImportBooksActionSheet(
     isPreparing: Boolean,
@@ -218,22 +242,82 @@ fun ImportBooksActionSheet(
     onAuthorizeDirectory: () -> Unit,
     onOpenFolderBooks: () -> Unit,
     onImportWebdav: () -> Unit,
-    onImportOpds: () -> Unit
+    onImportOpds: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    ImportBooksContainer(
-        expanded = false,
-        onDismiss = onDismiss
-    ) { floatingContainer ->
-        ImportActionsStage(
-            floatingContainer = floatingContainer,
-            isPreparing = isPreparing,
-            authorizedDirectoryUris = authorizedDirectoryUris,
-            onSelectFiles = onSelectFiles,
-            onAuthorizeDirectory = onAuthorizeDirectory,
-            onOpenFolderBooks = onOpenFolderBooks,
-            onImportWebdav = onImportWebdav,
-            onImportOpds = onImportOpds
-        )
+    ImportSheetFrame(
+        title = stringResource(R.string.import_books),
+        onDismiss = onDismiss,
+        modifier = modifier
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+        ) {
+            Text(
+                text = stringResource(R.string.import_dialog_description) + "\n" +
+                    stringResource(R.string.import_dialog_remote_description),
+                color = AppColors.TextSecondary,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(
+                    start = ImportSheetHorizontalPadding,
+                    end = ImportSheetHorizontalPadding,
+                    top = 2.dp,
+                    bottom = 12.dp
+                )
+            )
+            ImportActionRow(AppIcons.BookOpen, stringResource(R.string.import_select_files), !isPreparing, onSelectFiles)
+            ShelfHairline(startInset = ImportActionTextInset)
+            ImportActionRow(AppIcons.FolderPlus, stringResource(R.string.import_authorize_directory), !isPreparing, onAuthorizeDirectory)
+            ShelfHairline(startInset = ImportActionTextInset)
+            ImportActionRow(AppIcons.FolderOpen, stringResource(R.string.import_select_folder_books), !isPreparing, onOpenFolderBooks)
+            ShelfHairline(startInset = ImportActionTextInset)
+            ImportActionRow(AppIcons.Cloud, stringResource(R.string.import_webdav), !isPreparing, onImportWebdav)
+            ShelfHairline(startInset = ImportActionTextInset)
+            ImportActionRow(AppIcons.Link, stringResource(R.string.import_opds), !isPreparing, onImportOpds)
+            if (isPreparing) {
+                ShelfHairline(startInset = ImportActionTextInset)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = ImportActionRowMinHeight)
+                        .padding(horizontal = ImportSheetHorizontalPadding),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    MochiActivityIndicator(size = 20.dp, color = AppColors.Accent)
+                    Spacer(Modifier.width(12.dp))
+                    Text(
+                        text = stringResource(R.string.import_scanning_directory),
+                        color = AppColors.TextSecondary,
+                        fontSize = AppType.Footnote
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            val internalStorageLabel = stringResource(R.string.book_detail_internal_storage)
+            val listSeparator = stringResource(R.string.list_separator)
+            val authorizedDirectoryLabel = remember(authorizedDirectoryUris, internalStorageLabel, listSeparator) {
+                authorizedDirectoryUris
+                    .map { formatAuthorizedDirectory(it, internalStorageLabel) }
+                    .distinct()
+                    .joinToString(separator = listSeparator)
+            }
+            Text(
+                text = if (authorizedDirectoryLabel.isBlank()) {
+                    stringResource(R.string.import_authorized_directories_none)
+                } else {
+                    stringResource(R.string.import_authorized_directories_current, authorizedDirectoryLabel)
+                },
+                color = AppColors.TextSecondary,
+                fontSize = AppType.Caption2,
+                lineHeight = 15.sp,
+                modifier = Modifier.padding(horizontal = ImportSheetHorizontalPadding)
+            )
+            Spacer(Modifier.height(24.dp))
+        }
     }
 }
 
@@ -243,10 +327,11 @@ fun ImportDestinationContainer(
     onDismiss: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    ImportBooksContainer(expanded = false, onDismiss = onDismiss) { _ -> content() }
+    ImportSheetFrame(title = null, onDismiss = onDismiss) {
+        content()
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ImportBooksConfirmationSheet(
     selectedBooks: List<SelectedImportBook>,
@@ -256,205 +341,148 @@ fun ImportBooksConfirmationSheet(
     onBookSelectionToggle: (SelectedImportBook) -> Unit,
     onSelectAll: () -> Unit,
     onDismiss: () -> Unit,
-    onConfirmImport: () -> Unit
+    onConfirmImport: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     if (selectedBooks.isEmpty()) return
-    ImportBooksContainer(
-        expanded = true,
-        onDismiss = onDismiss
-    ) { floatingContainer ->
+    val normalizedLayoutMode = layoutMode.coerceIn(1, 3)
+    ImportSheetFrame(
+        title = stringResource(R.string.import_selected_count, selectedBookUris.size),
+        onDismiss = onDismiss,
+        modifier = modifier,
+        headerActions = {
+            ImportLayoutSwitchButton(
+                layoutMode = normalizedLayoutMode,
+                onLayoutModeChange = onLayoutModeChange
+            )
+            MochiBarIconButton(
+                onClick = onSelectAll,
+                modifier = Modifier.semantics(mergeDescendants = true) {}
+            ) {
+                ControlIcon(
+                    imageVector = AppIcons.CheckFilled,
+                    contentDescription = stringResource(R.string.import_select_all),
+                    modifier = Modifier.size(18.dp),
+                    tint = AppColors.TextPrimary
+                )
+            }
+        }
+    ) {
         SelectedBooksStage(
             selectedBooks = selectedBooks,
             selectedBookUris = selectedBookUris,
-            floatingContainer = floatingContainer,
-            layoutMode = layoutMode,
+            layoutMode = normalizedLayoutMode,
             onLayoutModeChange = onLayoutModeChange,
             onBookSelectionToggle = onBookSelectionToggle,
-            onSelectAll = onSelectAll,
-            onClose = onDismiss,
             onConfirmImport = onConfirmImport
         )
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ImportBooksContainer(
-    expanded: Boolean,
+private fun ImportSheetFrame(
+    title: String?,
     onDismiss: () -> Unit,
-    content: @Composable (floatingContainer: Boolean) -> Unit
+    modifier: Modifier = Modifier,
+    headerActions: (@Composable RowScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    // Tablets show the import sheets as centered cards in every theme.
-    val cardSheets = usesCardSheets()
-    val floating = isLiquidGlass || cardSheets
-    val shape = AppRoundedCornerShape(
-        topStart = 28.dp,
-        topEnd = 28.dp,
-        bottomStart = if (floating) 28.dp else 0.dp,
-        bottomEnd = if (floating) 28.dp else 0.dp
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
     )
-    val sizeModifier = Modifier
-        .widthIn(max = 480.dp)
-        .fillMaxWidth()
-        .then(
-            when {
-                !expanded -> Modifier
-                // The card frame already caps the height; let the book list use all of it.
-                cardSheets -> Modifier.fillMaxHeight()
-                else -> Modifier.fillMaxHeight(0.82f)
-            }
-        )
-
-    if (floating) {
-        LiquidGlassDialog(
-            onDismissRequest = onDismiss,
-            alignment = Alignment.BottomCenter,
-            shape = shape,
-            modifier = sizeModifier,
-            fallbackBlurRadius = 0.dp,
-            backgroundScrimColor = Color.Black.copy(alpha = 0.16f),
-            contentScrimColor = AppColors.CardBg.copy(alpha = 0.70f)
-        ) {
-            if (expanded) {
-                app.shufang.reader.ui.components.LiquidGlassMenuHost(Modifier.fillMaxSize()) {
-                    content(true)
-                }
-            } else content(true)
-        }
+    LaunchedEffect(sheetState) { sheetState.show() }
+    val actionsContent: (@Composable () -> Unit)? = if (headerActions == null) {
+        null
     } else {
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        ModalBottomSheet(
-            onDismissRequest = onDismiss,
-            sheetState = sheetState,
-            shape = shape,
-            containerColor = AppColors.CardBg,
-            contentColor = AppColors.TextPrimary,
-            tonalElevation = 0.dp,
-            scrimColor = Color.Black.copy(alpha = 0.16f),
-            sheetMaxWidth = 480.dp,
-            dragHandle = null
-        ) {
-            Box(modifier = sizeModifier) {
-                if (expanded) {
-                    app.shufang.reader.ui.components.LiquidGlassMenuHost(Modifier.fillMaxSize()) {
-                        content(false)
-                    }
-                } else content(false)
+        {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                headerActions?.invoke(this)
             }
         }
+    }
+    MochiSheet(
+        state = sheetState,
+        modifier = modifier,
+        onDismiss = onDismiss,
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        if (title != null) {
+            MochiSheetHeader(
+                title = title,
+                navigationIcon = {
+                    MochiBarIconButton(
+                        onClick = onDismiss,
+                        modifier = Modifier.semantics(mergeDescendants = true) {}
+                    ) {
+                        ControlIcon(
+                            imageVector = AppIcons.X,
+                            contentDescription = stringResource(R.string.close),
+                            modifier = Modifier.size(20.dp),
+                            tint = AppColors.TextPrimary
+                        )
+                    }
+                },
+                actions = actionsContent
+            )
+        }
+        content(this)
     }
 }
 
 @Composable
-private fun ImportActionsStage(
-    floatingContainer: Boolean,
-    isPreparing: Boolean,
-    authorizedDirectoryUris: List<String>,
-    onSelectFiles: () -> Unit,
-    onAuthorizeDirectory: () -> Unit,
-    onOpenFolderBooks: () -> Unit,
-    onImportWebdav: () -> Unit,
-    onImportOpds: () -> Unit
+private fun ImportActionRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    enabled: Boolean,
+    onClick: () -> Unit
 ) {
-    Column(
+    val interaction = remember { MutableInteractionSource() }
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(
-                start = 24.dp,
-                end = 24.dp,
-                top = 22.dp,
-                bottom = if (floatingContainer) 20.dp else 16.dp
+            .heightIn(min = ImportActionRowMinHeight)
+            .shelfPress(interaction, enabled = enabled, pressedScale = 0.97f, label = "importActionRow")
+            .clickable(
+                enabled = enabled,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
             )
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = ImportSheetHorizontalPadding, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
+        ControlIcon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (enabled) AppColors.Accent else AppColors.TextSecondary.copy(alpha = 0.5f),
+            modifier = Modifier.size(ImportActionIconSize)
+        )
+        Spacer(Modifier.width(16.dp))
         Text(
-            text = stringResource(R.string.import_books),
-            color = AppColors.TextPrimary,
-            fontSize = 22.sp,
-            fontWeight = FontWeight.Bold
+            text = title,
+            color = if (enabled) AppColors.TextPrimary else AppColors.TextSecondary,
+            fontSize = 17.sp,
+            lineHeight = 22.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
         )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = stringResource(R.string.import_dialog_description) + "\n" +
-                stringResource(R.string.import_dialog_remote_description),
-            color = AppColors.TextSecondary,
-            fontSize = AppType.Caption,
-            lineHeight = 17.sp
-        )
-        Spacer(Modifier.height(16.dp))
-        ImportActionButton(
-            text = stringResource(R.string.import_select_files),
-            onClick = onSelectFiles,
-            enabled = !isPreparing
-        )
-        Spacer(Modifier.height(8.dp))
-        ImportActionButton(
-            text = stringResource(R.string.import_authorize_directory),
-            onClick = onAuthorizeDirectory,
-            enabled = !isPreparing
-        )
-        Spacer(Modifier.height(8.dp))
-        ImportActionButton(
-            text = stringResource(R.string.import_select_folder_books),
-            onClick = onOpenFolderBooks,
-            enabled = !isPreparing
-        )
-        Spacer(Modifier.height(8.dp))
-        // Keep the half-width pair aligned with the tighter vertical button spacing.
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            ImportActionButton(
-                text = stringResource(R.string.import_webdav),
-                onClick = onImportWebdav,
-                enabled = !isPreparing,
-                modifier = Modifier.weight(1f)
-            )
-            ImportActionButton(
-                text = stringResource(R.string.import_opds),
-                onClick = onImportOpds,
-                enabled = !isPreparing,
-                modifier = Modifier.weight(1f)
+        if (enabled) {
+            ControlIcon(
+                imageVector = AppIcons.CaretRight,
+                contentDescription = null,
+                tint = AppColors.TextSecondary.copy(alpha = 0.6f),
+                modifier = Modifier.size(14.dp)
             )
         }
-        if (isPreparing) {
-            Spacer(Modifier.height(12.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AppLoadingIndicator(size = 28.dp, background = AppColors.CardBg)
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    text = stringResource(R.string.import_scanning_directory),
-                    color = AppColors.TextSecondary,
-                    fontSize = AppType.Footnote
-                )
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        val internalStorageLabel = stringResource(R.string.book_detail_internal_storage)
-        val listSeparator = stringResource(R.string.list_separator)
-        val authorizedDirectoryLabel = remember(authorizedDirectoryUris, internalStorageLabel, listSeparator) {
-            authorizedDirectoryUris
-                .map { formatAuthorizedDirectory(it, internalStorageLabel) }
-                .distinct()
-                .joinToString(separator = listSeparator)
-        }
-        Text(
-            text = if (authorizedDirectoryLabel.isBlank()) {
-                stringResource(R.string.import_authorized_directories_none)
-            } else {
-                stringResource(R.string.import_authorized_directories_current, authorizedDirectoryLabel)
-            },
-            color = AppColors.TextSecondary,
-            fontSize = AppType.Caption2,
-            lineHeight = 15.sp
-        )
     }
 }
 
@@ -475,57 +503,16 @@ private fun formatAuthorizedDirectory(uriString: String, internalStorageLabel: S
 }
 
 @Composable
-private fun ImportActionButton(
-    text: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    primary: Boolean = false,
-    enabled: Boolean = true,
-    floatingShadow: Boolean = false
-) {
-    // M2 UI 小尾巴：导入动作统一走 mochi-compose 胶囊按钮（主操作实心、次操作浅灰），零大阴影。
-    val labelColor = when {
-        primary -> ShufangTheme.colors.onPillButton
-        enabled -> AppColors.TextPrimary
-        else -> AppColors.TextSecondary
-    }
-    MochiButton(
-        onClick = onClick,
-        enabled = enabled,
-        style = if (primary) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
-        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-        minHeight = 48.dp,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp)
-    ) {
-        Text(
-            text = text,
-            color = labelColor,
-            fontSize = AppType.Subhead,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            softWrap = false,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-        )
-    }
-}
-
-@Composable
-private fun SelectedBooksStage(
+private fun ColumnScope.SelectedBooksStage(
     selectedBooks: List<SelectedImportBook>,
     selectedBookUris: Set<String>,
-    floatingContainer: Boolean,
     layoutMode: Int,
     onLayoutModeChange: (Int) -> Unit,
     onBookSelectionToggle: (SelectedImportBook) -> Unit,
-    onSelectAll: () -> Unit,
-    onConfirmImport: () -> Unit,
-    onClose: () -> Unit
+    onConfirmImport: () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val coverBackdrop = rememberLayerBackdrop()
     var searchQuery by rememberSaveable { mutableStateOf("") }
     var sortBy by rememberSaveable { mutableStateOf(ImportBookSort.DEFAULT) }
-    val normalizedLayoutMode = layoutMode.coerceIn(1, 3)
 
     val visibleBooks = remember(selectedBooks, searchQuery, sortBy) {
         val sorted = when (sortBy) {
@@ -545,167 +532,121 @@ private fun SelectedBooksStage(
         else sorted.filter { it.name.contains(query, ignoreCase = true) }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            app.shufang.reader.ui.components.AppSheetHeader(
-                title = stringResource(R.string.import_selected_count, selectedBookUris.size),
-                onClose = onClose,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 28.dp, end = 28.dp, top = 26.dp, bottom = 12.dp),
-                actions = {
-                ImportLayoutSwitchButton(
-                    layoutMode = normalizedLayoutMode,
-                    onLayoutModeChange = onLayoutModeChange
-                )
-                Spacer(Modifier.width(10.dp))
-                MochiButton(
-                    onClick = onSelectAll,
-                    style = MochiButtonStyle.Tonal,
-                    minHeight = 40.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
-                    modifier = Modifier.semantics(mergeDescendants = true) {}
-                ) {
-                    Text(
-                        text = stringResource(R.string.import_select_all),
-                        color = AppColors.TextPrimary,
-                        fontSize = AppType.BodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                }
-                }
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 28.dp, end = 28.dp, bottom = 14.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ImportSearchField(
-                    query = searchQuery,
-                    onQueryChange = { searchQuery = it },
-                    modifier = Modifier.weight(1f)
-                )
-                Spacer(Modifier.width(10.dp))
-                ImportSortButton(
-                    sortBy = sortBy,
-                    onSortChange = { sortBy = it }
-                )
-            }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ImportSearchField(
+            query = searchQuery,
+            onQueryChange = { searchQuery = it },
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(Modifier.width(8.dp))
+        ImportSortButton(
+            sortBy = sortBy,
+            onSortChange = { sortBy = it }
+        )
+    }
 
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .then(
-                        if (isLiquidGlass) Modifier.layerBackdrop(coverBackdrop)
-                        else Modifier
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .weight(1f)
+    ) {
+        AnimatedContent(
+            targetState = layoutMode,
+            modifier = Modifier.fillMaxSize(),
+            transitionSpec = {
+                val enter = fadeIn(tween(200, delayMillis = 60)) +
+                    scaleIn(
+                        initialScale = 0.94f,
+                        animationSpec = tween(240, delayMillis = 60)
                     )
-            ) {
-                AnimatedContent(
-                    targetState = normalizedLayoutMode,
+                val exit = fadeOut(tween(140)) +
+                    scaleOut(
+                        targetScale = 0.92f,
+                        animationSpec = tween(180)
+                    )
+                enter togetherWith exit
+            },
+            label = "importLayoutModeTransition"
+        ) { mode ->
+            when (mode) {
+                1 -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    transitionSpec = {
-                        // 当前排列缩小淡出，下一个排列放大淡入
-                        val enter = fadeIn(tween(200, delayMillis = 60)) +
-                            scaleIn(
-                                initialScale = 0.94f,
-                                animationSpec = tween(240, delayMillis = 60)
-                            )
-                        val exit = fadeOut(tween(140)) +
-                            scaleOut(
-                                targetScale = 0.92f,
-                                animationSpec = tween(180)
-                            )
-                        enter togetherWith exit
-                    },
-                    label = "importLayoutModeTransition"
-                ) { mode ->
-                    when (mode) {
-                        1 -> LazyColumn(
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = 28.dp,
-                                end = 28.dp,
-                                bottom = 118.dp
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            lazyListItems(visibleBooks, key = { it.uri.toString() }) { book ->
-                                SelectedBookListRow(
-                                    book = book,
-                                    isSelected = book.uri.toString() in selectedBookUris,
-                                    onSelectionToggle = { onBookSelectionToggle(book) }
-                                )
-                            }
-                        }
-                        else -> LazyVerticalGrid(
-                            columns = GridCells.Fixed(mode),
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(
-                                start = 28.dp,
-                                end = 28.dp,
-                                bottom = 118.dp
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(
-                                if (mode == 3) 12.dp else 18.dp
-                            ),
-                            verticalArrangement = Arrangement.spacedBy(
-                                if (mode == 3) 18.dp else 26.dp
-                            )
-                        ) {
-                            items(visibleBooks, key = { it.uri.toString() }) { book ->
-                                SelectedBookPreview(
-                                    book = book,
-                                    isSelected = book.uri.toString() in selectedBookUris,
-                                    compact = mode == 3,
-                                    onSelectionToggle = { onBookSelectionToggle(book) }
-                                )
-                            }
-                        }
+                    contentPadding = PaddingValues(bottom = 12.dp)
+                ) {
+                    itemsIndexed(visibleBooks, key = { _, book -> book.uri.toString() }) { index, book ->
+                        SelectedBookListRow(
+                            book = book,
+                            isSelected = book.uri.toString() in selectedBookUris,
+                            showDivider = index < visibleBooks.lastIndex,
+                            onSelectionToggle = { onBookSelectionToggle(book) }
+                        )
                     }
                 }
-
-                if (visibleBooks.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 64.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = stringResource(R.string.search_no_results),
-                            color = AppColors.TextSecondary,
-                            fontSize = AppType.BodySmall
+                else -> LazyVerticalGrid(
+                    columns = GridCells.Fixed(mode),
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(if (mode == 3) 12.dp else 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (mode == 3) 16.dp else 20.dp)
+                ) {
+                    items(visibleBooks, key = { it.uri.toString() }) { book ->
+                        SelectedBookPreview(
+                            book = book,
+                            isSelected = book.uri.toString() in selectedBookUris,
+                            compact = mode == 3,
+                            onSelectionToggle = { onBookSelectionToggle(book) }
                         )
                     }
                 }
             }
         }
 
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(
-                    start = 28.dp,
-                    end = 28.dp,
-                    bottom = if (floatingContainer) 22.dp else 18.dp
-                )
-        ) {
-            ProvideLiquidGlassBackdrop(coverBackdrop.takeIf { isLiquidGlass }) {
-                ImportActionButton(
-                    text = stringResource(R.string.import_confirm),
-                    onClick = onConfirmImport,
-                    primary = true,
-                    enabled = selectedBookUris.isNotEmpty(),
-                    floatingShadow = true
+        if (visibleBooks.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 56.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = stringResource(R.string.search_no_results),
+                    color = AppColors.TextSecondary,
+                    fontSize = AppType.BodySmall
                 )
             }
+        }
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 12.dp)
+    ) {
+        MochiButton(
+            onClick = onConfirmImport,
+            enabled = selectedBookUris.isNotEmpty(),
+            style = MochiButtonStyle.Filled,
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {},
+            minHeight = 50.dp,
+            contentPadding = PaddingValues(horizontal = 20.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.import_confirm),
+                color = if (selectedBookUris.isNotEmpty()) ShufangTheme.colors.onPillButton else AppColors.TextSecondary,
+                fontSize = AppType.Subhead,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
 }
@@ -719,48 +660,56 @@ private fun SelectedBookPreview(
 ) {
     val extension = book.name.substringAfterLast('.', missingDelimiterValue = "").uppercase()
     val displayTitle = book.name.substringBeforeLast('.', missingDelimiterValue = book.name)
-
-    val selectionAlpha by animateFloatAsState(
-        targetValue = if (isSelected) 1f else 0f,
-        animationSpec = tween(160),
-        label = "importBookSelectionOutline"
-    )
-    val selectionShape = AppRoundedCornerShape(if (compact) 20.dp else 24.dp)
-    val contentPadding = if (compact) 6.dp else 8.dp
+    val interaction = remember { MutableInteractionSource() }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .border(
-                width = 2.dp,
-                color = AppColors.Accent.copy(alpha = selectionAlpha),
-                shape = selectionShape
-            )
-            .clickable(
+            .shelfPress(interaction, pressedScale = 0.97f, label = "importBookGridPress")
+            .toggleable(
+                value = isSelected,
+                interactionSource = interaction,
                 indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = onSelectionToggle
+                role = Role.Checkbox,
+                onValueChange = { onSelectionToggle() }
             )
-            .padding(contentPadding)
+            .semantics(mergeDescendants = true) {}
+            .padding(2.dp)
     ) {
-        ImportBookCoverArt(
-            book = book,
-            shape = AppRoundedCornerShape(if (compact) 16.dp else 20.dp),
-            placeholderFontSize = if (compact) 12.sp else 15.sp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(0.72f)
-        )
-        Spacer(Modifier.height(if (compact) 6.dp else 10.dp))
+        Box {
+            ImportBookCoverArt(
+                book = book,
+                shape = ImportCoverShape,
+                placeholderFontSize = if (compact) 12.sp else 15.sp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .aspectRatio(0.72f)
+            )
+            if (isSelected) {
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .border(2.dp, AppColors.Accent, ImportCoverShape)
+                )
+            }
+            SelectionBadge(
+                isSelected = isSelected,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+            )
+        }
+        Spacer(Modifier.height(if (compact) 6.dp else 8.dp))
         Text(
             text = displayTitle,
             color = AppColors.TextPrimary,
-            fontSize = if (compact) 13.sp else 16.sp,
+            fontSize = if (compact) 13.sp else 15.sp,
+            lineHeight = if (compact) 17.sp else 20.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
-        Spacer(Modifier.height(if (compact) 1.dp else 2.dp))
+        Spacer(Modifier.height(2.dp))
         Text(
             text = extension.ifEmpty { stringResource(R.string.import_supported_formats) },
             color = AppColors.TextSecondary,
@@ -768,6 +717,30 @@ private fun SelectedBookPreview(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+@Composable
+private fun SelectionBadge(isSelected: Boolean, modifier: Modifier = Modifier) {
+    Box(
+        modifier = modifier
+            .size(24.dp)
+            .clip(CircleShape)
+            .background(if (isSelected) AppColors.Accent else AppColors.CardBg.copy(alpha = 0.92f))
+            .then(
+                if (isSelected) Modifier
+                else Modifier.border(0.5.dp, AppColors.Divider, CircleShape)
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        if (isSelected) {
+            ControlIcon(
+                imageVector = AppIcons.CheckFilled,
+                contentDescription = null,
+                tint = AppColors.OnAccent,
+                modifier = Modifier.size(14.dp)
+            )
+        }
     }
 }
 
@@ -784,20 +757,15 @@ private fun ImportLayoutSwitchButton(
     onLayoutModeChange: (Int) -> Unit
 ) {
     val layoutModeDescription = stringResource(R.string.import_layout_mode)
-    Box(
-        modifier = Modifier
-            .size(40.dp)
-            .clip(CircleShape)
-            .background(AppColors.Accent.copy(alpha = 0.12f))
-            .clickable { onLayoutModeChange(layoutMode % 3 + 1) }
-            .semantics { contentDescription = layoutModeDescription },
-        contentAlignment = Alignment.Center
+    MochiBarIconButton(
+        onClick = { onLayoutModeChange(layoutMode % 3 + 1) },
+        modifier = Modifier.semantics(mergeDescendants = true) {}
     ) {
-        Text(
-            text = layoutMode.toString(),
-            color = AppColors.Accent,
-            fontSize = AppType.Subhead,
-            fontWeight = FontWeight.Bold
+        ControlIcon(
+            imageVector = if (layoutMode == 1) AppIcons.List else AppIcons.SquaresFour,
+            contentDescription = layoutModeDescription,
+            modifier = Modifier.size(20.dp),
+            tint = AppColors.TextPrimary
         )
     }
 }
@@ -809,12 +777,12 @@ private fun ImportSearchField(
     modifier: Modifier = Modifier
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
+    val clearInteraction = remember { MutableInteractionSource() }
     Box(
         modifier = modifier
             .height(44.dp)
             .clip(CircleShape)
-            .background(AppColors.CardBg)
-            .border(0.5.dp, AppColors.Divider, CircleShape),
+            .background(AppColors.BgGray, CircleShape),
         contentAlignment = Alignment.CenterStart
     ) {
         BasicTextField(
@@ -822,12 +790,12 @@ private fun ImportSearchField(
             onValueChange = onQueryChange,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 4.dp),
+                .padding(start = 14.dp, end = 0.dp),
             singleLine = true,
             textStyle = TextStyle(
                 color = AppColors.TextPrimary,
-                fontSize = AppType.BodySmall,
-                fontWeight = FontWeight.Medium
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Normal
             ),
             cursorBrush = SolidColor(AppColors.Accent),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -837,43 +805,48 @@ private fun ImportSearchField(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    ControlIcon(
+                        imageVector = AppIcons.MagnifyingGlass,
+                        contentDescription = null,
+                        tint = AppColors.TextSecondary,
+                        modifier = Modifier.size(17.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
                     Box(modifier = Modifier.weight(1f)) {
                         if (query.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.import_search_placeholder),
                                 color = AppColors.TextSecondary,
-                                fontSize = AppType.Footnote,
+                                fontSize = 15.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
                         innerTextField()
                     }
-                    ControlIcon(
-                        imageVector = AppIcons.MagnifyingGlass,
-                        contentDescription = stringResource(R.string.search),
-                        tint = AppColors.TextSecondary,
-                        modifier = Modifier.size(20.dp)
-                    )
                     if (query.isNotEmpty()) {
-                        Spacer(Modifier.width(4.dp))
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
+                                .size(44.dp)
                                 .clip(CircleShape)
+                                .shelfPress(clearInteraction, pressedScale = 0.97f, label = "importSearchClear")
                                 .clickable(
+                                    interactionSource = clearInteraction,
                                     indication = null,
-                                    interactionSource = remember { MutableInteractionSource() }
-                                ) { onQueryChange("") },
+                                    role = Role.Button
+                                ) { onQueryChange("") }
+                                .semantics(mergeDescendants = true) {},
                             contentAlignment = Alignment.Center
                         ) {
                             ControlIcon(
                                 imageVector = AppIcons.X,
                                 contentDescription = stringResource(R.string.import_search_clear),
                                 tint = AppColors.TextSecondary,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(14.dp)
                             )
                         }
+                    } else {
+                        Spacer(Modifier.width(12.dp))
                     }
                 }
             }
@@ -886,104 +859,85 @@ private fun ImportSortButton(
     sortBy: ImportBookSort,
     onSortChange: (ImportBookSort) -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val menuHost = LocalLiquidGlassMenuHost.current
-    var sortAnchorBounds by remember { mutableStateOf(Rect.Zero) }
     var sortExpanded by remember { mutableStateOf(false) }
     val defaultLabel = stringResource(R.string.import_sort_default)
     val nameLabel = stringResource(R.string.import_sort_name)
     val formatLabel = stringResource(R.string.import_sort_format)
     val timeLabel = stringResource(R.string.import_sort_time)
-
-    DisposableEffect(menuHost) {
-        onDispose {
-            if (sortExpanded) menuHost?.dismiss()
-        }
+    fun labelOf(option: ImportBookSort): String = when (option) {
+        ImportBookSort.DEFAULT -> defaultLabel
+        ImportBookSort.NAME -> nameLabel
+        ImportBookSort.FORMAT -> formatLabel
+        ImportBookSort.TIME -> timeLabel
     }
 
     Box {
-        LiquidGlassIconButton(
-            imageVector = AppIcons.SortAscending,
+        ShelfCircleButton(
+            icon = AppIcons.SortAscending,
             contentDescription = stringResource(R.string.import_sort),
-            onClick = {
-                if (menuHost != null && sortAnchorBounds != Rect.Zero) {
-                    if (sortExpanded) {
-                        menuHost.dismiss()
-                    } else {
-                        sortExpanded = true
-                        menuHost.show(
-                            LiquidGlassMenuSpec(
-                                anchorBounds = sortAnchorBounds,
-                                width = 176.dp,
-                                maxVisibleItems = 8,
-                                onDismiss = { sortExpanded = false },
-                                items = ImportBookSort.entries.map { option ->
-                                    LiquidGlassMenuItem(
-                                        label = when (option) {
-                                            ImportBookSort.DEFAULT -> defaultLabel
-                                            ImportBookSort.NAME -> nameLabel
-                                            ImportBookSort.FORMAT -> formatLabel
-                                            ImportBookSort.TIME -> timeLabel
-                                        },
-                                        selected = option == sortBy,
-                                        onClick = { onSortChange(option) }
-                                    )
-                                }
-                            )
-                        )
-                    }
-                } else {
-                    sortExpanded = true
-                }
-            },
+            onClick = { sortExpanded = true },
             size = 44.dp,
-            iconSize = 20.dp,
-            normalContainerColor = AppColors.BgGray,
-            liquidContainerColor = AppColors.CardBg,
-            liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f),
-            modifier = Modifier.liquidGlassMenuAnchor().onGloballyPositioned { sortAnchorBounds = it.boundsInRoot() }
+            iconSize = 19.dp,
+            container = AppColors.BgGray,
+            tint = AppColors.TextPrimary,
+            bordered = false
         )
 
-        if (menuHost == null) {
-            AppDropdownMenu(
-                expanded = sortExpanded,
-                onDismissRequest = { sortExpanded = false },
-                modifier = Modifier.width(176.dp)
-            ) {
-                ImportBookSort.entries.forEach { option ->
-                    val label = when (option) {
-                        ImportBookSort.DEFAULT -> defaultLabel
-                        ImportBookSort.NAME -> nameLabel
-                        ImportBookSort.FORMAT -> formatLabel
-                        ImportBookSort.TIME -> timeLabel
+        AppDropdownMenu(
+            expanded = sortExpanded,
+            onDismissRequest = { sortExpanded = false },
+            modifier = Modifier.width(184.dp)
+        ) {
+            ImportBookSort.entries.forEach { option ->
+                ImportSortOptionRow(
+                    label = labelOf(option),
+                    selected = option == sortBy,
+                    onClick = {
+                        sortExpanded = false
+                        onSortChange(option)
                     }
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = label,
-                                color = if (option == sortBy) AppColors.Accent else AppColors.TextPrimary,
-                                fontSize = AppType.BodySmall
-                            )
-                        },
-                        onClick = {
-                            sortExpanded = false
-                            onSortChange(option)
-                        },
-                        trailingIcon = if (option == sortBy) {
-                            {
-                                Icon(
-                                    imageVector = AppIcons.CheckFilled,
-                                    contentDescription = null,
-                                    tint = AppColors.Accent,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        } else {
-                            null
-                        }
-                    )
-                }
+                )
             }
+        }
+    }
+}
+
+@Composable
+private fun ImportSortOptionRow(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 44.dp)
+            .shelfPress(interaction, pressedScale = 0.97f, label = "importSortOption")
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            color = if (selected) AppColors.Accent else AppColors.TextPrimary,
+            fontSize = 15.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            modifier = Modifier.weight(1f)
+        )
+        if (selected) {
+            ControlIcon(
+                imageVector = AppIcons.Check,
+                contentDescription = null,
+                tint = AppColors.Accent,
+                modifier = Modifier.size(16.dp)
+            )
         }
     }
 }
@@ -992,88 +946,63 @@ private fun ImportSortButton(
 private fun SelectedBookListRow(
     book: SelectedImportBook,
     isSelected: Boolean,
+    showDivider: Boolean,
     onSelectionToggle: () -> Unit
 ) {
     val extension = book.name.substringAfterLast('.', missingDelimiterValue = "").uppercase()
     val displayTitle = book.name.substringBeforeLast('.', missingDelimiterValue = book.name)
-    val selectionAlpha by animateFloatAsState(
-        targetValue = if (isSelected) 1f else 0f,
-        animationSpec = tween(160),
-        label = "importBookListSelection"
-    )
-    val shape = AppRoundedCornerShape(20.dp)
+    val interaction = remember { MutableInteractionSource() }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(
-                width = 2.dp,
-                color = AppColors.Accent.copy(alpha = selectionAlpha),
-                shape = shape
-            )
-            .clip(shape)
-            .background(AppColors.CardBg)
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = onSelectionToggle
-            )
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ImportBookCoverArt(
-            book = book,
-            shape = AppRoundedCornerShape(14.dp),
-            placeholderFontSize = 11.sp,
+    Column(Modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
-                .width(46.dp)
-                .height(64.dp)
-        )
-        Spacer(Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = displayTitle,
-                color = AppColors.TextPrimary,
-                fontSize = AppType.Subhead,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.height(3.dp))
-            Text(
-                text = extension.ifEmpty { stringResource(R.string.import_supported_formats) },
-                color = AppColors.TextSecondary,
-                fontSize = AppType.Caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-        }
-        Spacer(Modifier.width(12.dp))
-        Box(
-            modifier = Modifier
-                .size(26.dp)
-                .clip(CircleShape)
-                .then(
-                    if (isSelected) {
-                        Modifier.background(AppColors.Accent)
-                    } else {
-                        Modifier.border(
-                            width = 1.5.dp,
-                            color = AppColors.TextSecondary.copy(alpha = 0.6f),
-                            shape = CircleShape
-                        )
-                    }
-                ),
-            contentAlignment = Alignment.Center
+                .fillMaxWidth()
+                .heightIn(min = 76.dp)
+                .shelfPress(interaction, pressedScale = 0.97f, label = "importBookListRowPress")
+                .toggleable(
+                    value = isSelected,
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.Checkbox,
+                    onValueChange = { onSelectionToggle() }
+                )
+                .semantics(mergeDescendants = true) {}
+                .padding(horizontal = ImportSheetHorizontalPadding, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (isSelected) {
-                Icon(
-                    imageVector = AppIcons.CheckFilled,
-                    contentDescription = null,
-                    tint = AppColors.OnAccent,
-                    modifier = Modifier.size(16.dp)
+            ImportBookCoverArt(
+                book = book,
+                shape = ImportCoverShape,
+                placeholderFontSize = 11.sp,
+                modifier = Modifier
+                    .width(42.dp)
+                    .height(60.dp)
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = displayTitle,
+                    color = AppColors.TextPrimary,
+                    fontSize = 16.sp,
+                    lineHeight = 21.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = extension.ifEmpty { stringResource(R.string.import_supported_formats) },
+                    color = AppColors.TextSecondary,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
+            Spacer(Modifier.width(8.dp))
+            SelectionBadge(isSelected = isSelected)
+        }
+        if (showDivider) {
+            ShelfHairline(startInset = ImportSheetHorizontalPadding + 42.dp + 12.dp)
         }
     }
 }
@@ -1081,8 +1010,8 @@ private fun SelectedBookListRow(
 @Composable
 internal fun ImportBookCoverArt(
     book: SelectedImportBook,
-    shape: androidx.compose.ui.graphics.Shape,
-    placeholderFontSize: androidx.compose.ui.unit.TextUnit,
+    shape: Shape,
+    placeholderFontSize: TextUnit,
     modifier: Modifier = Modifier,
     coverPathOverride: String? = null
 ) {
@@ -1126,7 +1055,7 @@ internal fun ImportBookCoverArt(
     Box(
         modifier = modifier
             .clip(shape)
-            .background(coverBrush),
+            .background(coverBrush, shape),
         contentAlignment = Alignment.Center
     ) {
         if (coverPath != null) {
@@ -1146,4 +1075,3 @@ internal fun ImportBookCoverArt(
         }
     }
 }
-

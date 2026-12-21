@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -144,7 +143,6 @@ internal fun SelectionActionBar(
         val eInk = LocalEInkMode.current
         Row(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = AppSpace.lg, vertical = 12.dp)
-                .then(if (eInk) Modifier else Modifier.shadow(14.dp, shape, ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow))
                 .cardOutline(shape).clip(shape).shufangCardSurface(shape = shape, showOutline = false)
                 .then(if (eInk) Modifier.border(1.dp, Color.Black, shape) else Modifier)
                 .padding(horizontal = 6.dp, vertical = 4.dp),

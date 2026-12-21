@@ -1,4 +1,9 @@
+@file:Suppress("FunctionNaming", "MagicNumber", "MaxLineLength", "UnusedParameter", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.components
+
+// Modified by 随身书房 (2026-12-21): M2 清理尾巴 —— 非玻璃分支淘汰 Material 3 TextButton，
+// 统一走 mochi-compose MochiButton（按压回弹、无 Ripple），按原 shape 映射胶囊或圆角。
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
@@ -7,25 +12,28 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CornerBasedShape
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalAppTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
 
 @Composable
 fun LiquidGlassButton(
@@ -44,27 +52,44 @@ fun LiquidGlassButton(
     content: @Composable RowScope.() -> Unit
 ) {
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val textHeight = with(LocalDensity.current) { AppType.BodySmall.toDp() }
+    val density = LocalDensity.current
+    val textHeight = with(density) { AppType.BodySmall.toDp() }
     val minHeight = maxOf(if (compact) 32.dp else 44.dp, textHeight * 1.5f + if (compact) 8.dp else 12.dp)
     val minWidth = if (compact) 0.dp else maxOf(72.dp, textHeight * 2f + 24.dp)
     val horizontalPadding = if (compact) 10.dp else 12.dp
     val verticalPadding = if (compact) 4.dp else 6.dp
 
     if (!isLiquidGlass) {
-        val press = androidx.compose.runtime.remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-        TextButton(
-            interactionSource = press,
+        val style = if (tintedColor != null) MochiButtonStyle.Filled else MochiButtonStyle.Text
+        val base = MochiButtonDefaults.colors(style)
+        val colors = if (tintedColor != null) {
+            base.copy(
+                container = tintedColor,
+                content = contentColor,
+                disabledContainer = tintedColor.copy(alpha = 0.38f),
+                disabledContent = AppColors.TextSecondary
+            )
+        } else {
+            base.copy(
+                content = contentColor,
+                disabledContent = AppColors.TextSecondary
+            )
+        }
+        val cornerPx = (shape as? CornerBasedShape)?.topStart?.toPx(Size.Zero, density) ?: 0f
+        val radiusDp = with(density) { cornerPx.toDp() }
+        val cornerRadius = radiusDp.takeIf { it > 0.dp && it < 24.dp }
+        MochiButton(
             onClick = onClick,
             enabled = enabled,
-            modifier = modifier.shufangPress(press).heightIn(min = minHeight).widthIn(min = minWidth),
+            style = style,
+            colors = colors,
+            cornerRadius = cornerRadius,
+            modifier = modifier
+                .heightIn(min = minHeight)
+                .widthIn(min = minWidth)
+                .semantics(mergeDescendants = true) {},
+            minHeight = minHeight,
             contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = verticalPadding),
-            shape = shape,
-            colors = ButtonDefaults.textButtonColors(
-                containerColor = tintedColor ?: Color.Transparent,
-                contentColor = contentColor,
-                disabledContainerColor = (tintedColor ?: AppColors.BgGray).copy(alpha = 0.38f),
-                disabledContentColor = AppColors.TextSecondary
-            ),
             content = content
         )
         return

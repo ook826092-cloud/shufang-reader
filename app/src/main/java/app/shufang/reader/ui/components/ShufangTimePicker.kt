@@ -1,117 +1,118 @@
+@file:Suppress(
+    "FunctionNaming",
+    "MagicNumber",
+    "MaxLineLength",
+    "UnusedParameter",
+    "UnusedPrivateMember"
+)
+
 package app.shufang.reader.ui.components
 
+// Modified by 随身书房 (2026-12-21): M2 清理尾巴 —— 淘汰 Material 3 TextButton 与自绘时钟滚筒，
+// 改走 mochi-compose MochiSheet + MochiSheetHeader 44dp 胶囊按钮 + MochiTimePicker（iOS 26 滚筒）。
+
 import android.text.format.DateFormat
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.pager.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.*
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.*
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.*
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
-import app.shufang.reader.ui.animation.VisualMotion
-import app.shufang.reader.ui.theme.*
-import java.text.DateFormatSymbols
-import kotlinx.coroutines.launch
-import kotlin.math.abs
+import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppType
+import ui.feice.mochi.basic.MochiBarButton
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.rememberMochiSheetState
+import ui.feice.mochi.picker.MochiTime
+import ui.feice.mochi.picker.MochiTimePicker
 
 internal fun wheelTime(hour: Int, minute: Int, pm: Boolean, fullDay: Boolean): Int =
     (if (fullDay) hour % 24 else hour % 12 + if (pm) 12 else 0) * 60 + minute % 60
 
 @Composable
-internal fun ShufangTimePicker(title: String, initialMinutes: Int, onDismiss: () -> Unit, onConfirm: (Int) -> Unit) {
+internal fun ShufangTimePicker(
+    title: String,
+    initialMinutes: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit
+) {
     val context = LocalContext.current
-    val fullDay = DateFormat.is24HourFormat(context)
-    val hours = if (fullDay) 24 else 12
-    val hour = rememberPagerState(1000 * hours + initialMinutes / 60 % hours) { hours * 2001 }
-    val minute = rememberPagerState(60000 + initialMinutes % 60) { 120060 }
-    val period = rememberPagerState(initialMinutes / 720) { 2 }
-    val periods = DateFormatSymbols(LocalConfiguration.current.locales[0]).amPmStrings
-    val minutes = wheelTime(hour.currentPage, minute.currentPage, period.currentPage == 1, fullDay)
-    val moving = hour.isScrollInProgress || minute.isScrollInProgress || period.isScrollInProgress
-    val compact = LocalConfiguration.current.screenHeightDp < 500
-    val row = if (compact) 42.dp else 48.dp
-    val padding = if (compact) row else row * 2
-    AppBottomSheet(onDismissRequest = onDismiss) {
-        Column(Modifier.fillMaxWidth().heightIn(max = appSheetMaxHeight())
-            .verticalScroll(rememberScrollState()).padding(appSheetPadding()),
-            horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel), color = AppColors.TextSecondary) }
-                Text(title, Modifier.weight(1f), fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                TextButton(enabled = !moving, onClick = { onConfirm(minutes) }) {
-                    Text(stringResource(R.string.confirm), color = AppColors.Accent.copy(alpha = if (moving) .45f else 1f))
-                }
-            }
-            Box(Modifier.widthIn(max = 328.dp).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                val glass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
-                Spacer(Modifier.fillMaxWidth().height(row)
-                    .background(AppColors.Accent.copy(alpha = .11f), CircleShape)
-                    .border(1.dp, AppColors.TextPrimary.copy(alpha = if (glass) .18f else .06f), CircleShape))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ClockWheel(hour, row, padding) {
-                        val value = it % hours
-                        (if (!fullDay && value == 0) 12 else value).toString().padStart(2, '0')
-                    }
-                    Text(":", fontSize = 26.sp, color = AppColors.TextPrimary)
-                    ClockWheel(minute, row, padding) { (it % 60).toString().padStart(2, '0') }
-                    if (!fullDay) ClockWheel(period, row, padding, true) { periods[it] }
-                }
-            }
-            Text(stringResource(R.string.scheduled_backup_hint), Modifier.padding(top = 8.dp),
-                fontSize = AppType.Caption, color = AppColors.TextSecondary)
-        }
+    val fullDay = remember(context) { DateFormat.is24HourFormat(context) }
+    val normalizedInitial = Math.floorMod(initialMinutes, 24 * 60)
+    var selected by remember(initialMinutes) {
+        mutableStateOf(
+            MochiTime(
+                hour = normalizedInitial / 60,
+                minute = normalizedInitial % 60
+            )
+        )
     }
-}
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
 
-@Composable
-private fun RowScope.ClockWheel(state: PagerState, row: Dp, padding: Dp, small: Boolean = false, label: (Int) -> String) {
-    val scope = rememberCoroutineScope()
-    val motion = LocalMotionEnabled.current
-    val ink = LocalEInkMode.current
-    val view = LocalView.current
-    LaunchedEffect(state, motion) {
-        if (!motion) return@LaunchedEffect
-        var last = 0L
-        snapshotFlow { state.currentPage }.collect {
-            val now = android.os.SystemClock.uptimeMillis()
-            if (state.isScrollInProgress && now - last > 65) {
-                view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
-                last = now
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        MochiSheetHeader(
+            title = title,
+            navigationIcon = {
+                MochiBarButton(
+                    text = stringResource(R.string.cancel),
+                    onClick = onDismiss,
+                    modifier = Modifier.semantics(mergeDescendants = true) {}
+                )
+            },
+            actions = {
+                MochiBarButton(
+                    text = stringResource(R.string.confirm),
+                    onClick = { onConfirm(wheelTime(selected.hour, selected.minute, false, true)) },
+                    modifier = Modifier.semantics(mergeDescendants = true) {}
+                )
             }
-        }
-    }
-    VerticalPager(state, Modifier.weight(1f).height(row + padding * 2),
-        contentPadding = PaddingValues(vertical = padding),
-        flingBehavior = PagerDefaults.flingBehavior(state, pagerSnapDistance = PagerSnapDistance.atMost(if (motion) 12 else 1)),
-        userScrollEnabled = !ink) { page ->
-        Box(Modifier.fillMaxSize().clickable {
-            scope.launch {
-                if (motion) state.animateScrollToPage(page, animationSpec = VisualMotion.physical(VisualMotion.Feel.Settle, true))
-                else state.scrollToPage(page)
-            }
-        }, contentAlignment = Alignment.Center) {
-            Text(label(page), Modifier.graphicsLayer {
-                val offset = page - state.currentPage - state.currentPageOffsetFraction
-                val distance = abs(offset).coerceAtMost(2f)
-                alpha = if (ink) 1f else 1f - .39f * distance
-                scaleX = 1f - .16f * distance
-                scaleY = scaleX
-                rotationX = if (motion) -offset * 12f else 0f
-            }, fontSize = (if (small) 18 else 29).sp, fontWeight = FontWeight.SemiBold,
-                color = AppColors.TextPrimary, maxLines = 1)
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(top = 8.dp, bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            MochiTimePicker(
+                time = selected,
+                onTimeChange = { selected = it },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp),
+                is24Hour = fullDay
+            )
+            Text(
+                text = stringResource(R.string.scheduled_backup_hint),
+                color = AppColors.TextSecondary,
+                fontSize = AppType.Caption,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp)
+            )
         }
     }
 }

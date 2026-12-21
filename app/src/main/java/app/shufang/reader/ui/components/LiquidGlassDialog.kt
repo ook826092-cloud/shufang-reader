@@ -37,7 +37,6 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.MaterialTheme

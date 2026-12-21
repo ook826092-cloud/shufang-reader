@@ -1,12 +1,10 @@
+@file:Suppress("FunctionNaming", "UnusedParameter", "MaxLineLength")
+
 package app.shufang.reader.ui.reader
 
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
+// Modified by 随身书房 (2026-12-21): M2 清理尾巴 —— 听书提示框不再走 Material 3 AlertDialog/TextButton 或旧玻璃分支，
+// 统一改用 mochi-compose MochiDialog（保留阅读纸张配色与对比度自适应）。
 
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -16,20 +14,22 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalLifecycleOwner
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
-import app.shufang.reader.R
 import app.shufang.reader.tts.TtsListeningPosition
 import app.shufang.reader.tts.TtsReaderResumeChoice
-import app.shufang.reader.ui.components.LiquidGlassAlertDialog
-import app.shufang.reader.ui.components.LiquidGlassTextButton
-import app.shufang.reader.ui.theme.LocalAppTheme
+import app.shufang.reader.ui.theme.AppColors
 import com.kyant.backdrop.Backdrop
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.basic.MochiDialogDefaults
+
+private const val LISTENING_DIALOG_BUTTON_INK_ALPHA = 0.10f
 
 internal fun effectiveListeningResumeChoice(
     remembered: TtsReaderResumeChoice?, hasLivePosition: Boolean, autoPageTurn: Boolean
@@ -124,56 +124,35 @@ internal fun ReaderListeningDialog(
 ) {
     val surface = if (eInkMode) Color.White else paperColor.copy(alpha = 1f)
     val ink = listeningDialogContentColor(surface, contentColor, eInkMode)
-    val useGlass = LocalAppTheme.current == "liquid_glass" && !eInkMode
-    val title: @Composable () -> Unit = {
-        Text(titleText, color = ink,
-            fontWeight = FontWeight.SemiBold)
-    }
-    val text: @Composable () -> Unit = { body(ink) }
-    val confirm: @Composable () -> Unit = {
-        if (useGlass) {
-            LiquidGlassTextButton(text = confirmText,
-                onClick = onConfirm, tintedColor = ink, contentColor = surface)
-        } else {
-            TextButton(onClick = onConfirm, colors = ButtonDefaults.textButtonColors(
-                containerColor = ink, contentColor = surface)) {
-                Text(confirmText)
-            }
-        }
-    }
-    val dismiss: @Composable () -> Unit = {
-        if (useGlass) {
-            LiquidGlassTextButton(text = dismissText,
-                onClick = onDismiss, contentColor = ink)
-        } else {
-            TextButton(onClick = onDismiss, colors = ButtonDefaults.textButtonColors(
-                contentColor = ink)) {
-                Text(dismissText)
-            }
-        }
-    }
-    if (useGlass) {
-        LiquidGlassAlertDialog(onDismissRequest = onDismissRequest, backdrop = backdrop,
-            contentScrimColor = surface.copy(alpha = 0.64f), transparencyOverride = 0.35f,
-            title = title, text = text,
- actions = listOf(
-     AppDialogAction(
-         confirmText,
-         onConfirm,
-         tintedColor = ink,
-         contentColor = surface
-     ),
-     AppDialogAction(
-         dismissText,
-         onDismiss,
-         AppDialogActionRole.Cancel,
-         contentColor = ink
-     )
- ))
-    } else {
-        AlertDialog(onDismissRequest = onDismissRequest, containerColor = surface,
-            titleContentColor = ink, textContentColor = ink,
-            title = title, text = text, confirmButton = confirm, dismissButton = dismiss)
+    val colors = MochiDialogDefaults.colors(
+        container = surface,
+        title = ink,
+        message = ink,
+        button = lerp(surface, ink, LISTENING_DIALOG_BUTTON_INK_ALPHA),
+        buttonContent = ink,
+        primary = ink,
+        onPrimary = surface,
+        destructive = AppColors.Destructive
+    )
+    MochiDialog(
+        visible = true,
+        onDismissRequest = onDismissRequest,
+        title = titleText,
+        actions = persistentListOf(
+            MochiDialogAction(
+                label = confirmText,
+                role = MochiDialogActionRole.Primary,
+                onClick = onConfirm
+            ),
+            MochiDialogAction(
+                label = dismissText,
+                role = MochiDialogActionRole.Cancel,
+                onClick = onDismiss
+            )
+        ),
+        colors = colors
+    ) {
+        body(ink)
     }
 }
 

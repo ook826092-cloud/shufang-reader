@@ -92,11 +92,7 @@ class AnnotationFeedActivity : ComponentActivity() {
                     onBack = { finishWithPush() }
                 )
                 Surface(modifier = Modifier.fillMaxSize(), color = app.shufang.reader.ui.theme.AppColors.PageBg) {
-                    app.shufang.reader.ui.components.LiquidGlassDialogHost(
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        AnnotationFeedScreen(onNavigateBack = { finishWithPush() })
-                    }
+                    AnnotationFeedScreen(onNavigateBack = { finishWithPush() })
                 }
             }
         }

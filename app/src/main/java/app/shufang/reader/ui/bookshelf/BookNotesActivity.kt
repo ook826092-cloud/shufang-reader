@@ -106,15 +106,11 @@ class BookNotesActivity : ComponentActivity() {
                     onBack = { finishWithPush() }
                 )
                 Surface(modifier = Modifier.fillMaxSize(), color = app.shufang.reader.ui.theme.AppColors.PageBg) {
-                    app.shufang.reader.ui.components.LiquidGlassDialogHost(
-                        modifier = Modifier.fillMaxSize()
-                    ) {
-                        BookNotesScreen(
-                            onNavigateBack = { finishWithPush() },
-                            initialTab = initialTab,
-                            targetNoteId = targetNoteId
-                        )
-                    }
+                    BookNotesScreen(
+                        onNavigateBack = { finishWithPush() },
+                        initialTab = initialTab,
+                        targetNoteId = targetNoteId
+                    )
                 }
             }
         }

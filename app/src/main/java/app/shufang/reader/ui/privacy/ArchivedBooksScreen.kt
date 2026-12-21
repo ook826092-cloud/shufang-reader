@@ -1,3 +1,5 @@
+@file:Suppress("FunctionNaming", "MagicNumber", "MaxLineLength", "UnusedParameter")
+
 package app.shufang.reader.ui.privacy
 
 import app.shufang.reader.ui.components.AppToastBus
@@ -7,9 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -30,6 +31,10 @@ import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppType
 import kotlin.math.roundToInt
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
 
 internal fun openArchivedBooks(context: Context) {
     context.startActivity(DetailActivity.createIntent(context, "archived_books"))
@@ -61,14 +66,27 @@ internal fun ArchivedBooksContent(
             }
             if (state.isLoading) item {
                 Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = AppColors.Accent)
+                    MochiActivityIndicator(size = 28.dp, color = AppColors.Accent)
                 }
             }
             state.errorRes?.let { error -> item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 28.dp)) {
                     Text(stringResource(error), color = AppColors.Destructive)
-                    if (error == R.string.archive_load_failed) TextButton(onClick = onRetry) {
-                        Text(stringResource(R.string.archive_retry), color = AppColors.Accent)
+                    if (error == R.string.archive_load_failed) {
+                        MochiButton(
+                            onClick = onRetry,
+                            style = MochiButtonStyle.Text,
+                            colors = MochiButtonDefaults.colors(MochiButtonStyle.Text).copy(content = AppColors.Accent),
+                            modifier = Modifier.semantics(mergeDescendants = true) {},
+                            minHeight = 44.dp,
+                            contentPadding = PaddingValues(horizontal = 12.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.archive_retry),
+                                color = AppColors.Accent,
+                                fontSize = AppType.BodySmall
+                            )
+                        }
                     }
                 }
             } }
@@ -100,9 +118,19 @@ private fun ArchivedBookRow(book: Book, restoring: Boolean, onRestore: () -> Uni
                 val progress = book.readingProgress.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 0f
                 Text("${(progress * 100).roundToInt()}%", color = AppColors.TextSecondary, fontSize = AppType.Caption)
             }
-            TextButton(onClick = onRestore, enabled = !restoring) {
-                Text(stringResource(if (restoring) R.string.archive_restoring else R.string.restore_book),
-                    color = AppColors.Accent)
+            MochiButton(
+                onClick = onRestore,
+                enabled = !restoring,
+                style = MochiButtonStyle.Tonal,
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+                minHeight = 44.dp,
+                contentPadding = PaddingValues(horizontal = 14.dp)
+            ) {
+                Text(
+                    text = stringResource(if (restoring) R.string.archive_restoring else R.string.restore_book),
+                    color = if (restoring) AppColors.TextSecondary else AppColors.TextPrimary,
+                    fontSize = AppType.BodySmall
+                )
             }
         }
     }

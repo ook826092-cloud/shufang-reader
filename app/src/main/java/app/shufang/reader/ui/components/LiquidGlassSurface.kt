@@ -41,7 +41,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -311,14 +310,7 @@ fun Modifier.liquidGlassSheetSurface(
             (transparency - 0.10f).coerceIn(0f, 0.90f)
         )
         val scrimAlpha = (0.81f - sheetTransparency * 0.25f).coerceIn(0.58f, 0.81f)
-        val floatingSurface = (if (cardSheet) this else padding(start = 14.dp, end = 14.dp, bottom = 12.dp))
-            .shadow(
-                elevation = 22.dp,
-                shape = floatingShape,
-                clip = false,
-                ambientColor = Color.Black.copy(alpha = if (isDark) 0.28f else 0.18f),
-                spotColor = Color.Black.copy(alpha = if (isDark) 0.40f else 0.30f)
-            )
+        val floatingSurface = if (cardSheet) this else padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
 
         if (activeBackdrop != null && !forceFallback) {
             val reduceTransparency = LocalReduceTransparency.current
@@ -356,13 +348,7 @@ fun Modifier.liquidGlassSheetSurface(
         }
     } else {
         val surfaceShape = if (cardSheet) AppRoundedCornerShape(AppPresentation.SheetCorner) else shape
-        shadow(
-            elevation = 24.dp,
-            shape = surfaceShape,
-            ambientColor = Color.Black.copy(alpha = 0.12f),
-            spotColor = Color.Black.copy(alpha = 0.16f)
-        )
-            .clip(surfaceShape)
+        clip(surfaceShape)
             .background(fallbackColor)
     }
 }

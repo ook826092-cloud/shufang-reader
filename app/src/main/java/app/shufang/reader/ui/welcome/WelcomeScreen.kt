@@ -1,12 +1,18 @@
-@file:Suppress("UnusedParameter", "FunctionNaming", "LongMethod")
+@file:Suppress(
+    "UnusedParameter",
+    "FunctionNaming",
+    "LongMethod",
+    "MagicNumber",
+    "MaxLineLength",
+    "CyclomaticComplexMethod",
+    "ComplexCondition"
+)
 package app.shufang.reader.ui.welcome
 import app.shufang.reader.ui.icons.AppIcons
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
 import app.shufang.reader.ui.animation.VisualMotion.spring
 import app.shufang.reader.ui.animation.VisualMotion.tween
 import app.shufang.reader.ui.animation.VisualMotion.delayMillis
@@ -16,9 +22,12 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,11 +43,7 @@ import androidx.compose.foundation.rememberScrollState
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -50,11 +55,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -62,33 +70,39 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
 import app.shufang.reader.ui.animation.AppEasing
+import app.shufang.reader.ui.bookshelf.shelfPress
 import app.shufang.reader.ui.components.ConfigurableBackHandler
-import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
-import app.shufang.reader.ui.settings.BundledPolicy
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.settings.BundledDocumentView
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.materialBottomSheetMotion
-import app.shufang.reader.ui.components.adaptiveSheetFrame
-import app.shufang.reader.ui.components.adaptiveSheetShape
-import app.shufang.reader.ui.components.LiquidGlassIconButton
+import app.shufang.reader.ui.settings.BundledPolicy
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.ui.theme.AppType
+import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.util.LocaleHelper
-import java.util.Locale
-import androidx.compose.ui.res.stringResource
-import app.shufang.reader.ui.theme.AppPresentation
+import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.ui.brand.ShufangDawnBackground
 import app.shufang.reader.ui.brand.ShufangDawnButton
 import app.shufang.reader.ui.brand.ShufangWordmark
 import app.shufang.reader.ui.brand.shufangDawnColors
 import app.shufang.reader.ui.brand.shufangReveal
 import app.shufang.reader.ui.brand.rememberShufangReveal
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.MochiSwitch
+import ui.feice.mochi.basic.MochiSwitchDefaults
+import ui.feice.mochi.basic.rememberMochiSheetState
+import java.util.Locale
 
 // 设计规范颜色 - 浅色模式
 private val AccentColor: Color @Composable get() = AppColors.Accent
@@ -107,8 +121,7 @@ private val WelcomeContentMaxWidth = 560.dp
 internal enum class WelcomePage {
     LANGUAGE_SETUP,
     INTRODUCTION,
-    FEATURES,
-    SUPPORT
+    FEATURES
 }
 
 internal fun welcomePages(
@@ -169,6 +182,7 @@ fun WelcomeScreen(
     onLanguageSetupComplete: (language: String, eInkEnabled: Boolean) -> Unit,
     startOnIntroduction: Boolean = false,
     startOnFeatures: Boolean = false,
+    // Retained as a no-op for debug preview callers after the SUPPORT page was removed.
     startOnSupport: Boolean = false,
     /** App themes offered on the appearance story; empty (e-ink) skips the story. */
     appThemeOptions: List<String> = emptyList(),
@@ -182,7 +196,6 @@ fun WelcomeScreen(
     var currentPage by rememberSaveable {
         mutableStateOf(
             when {
-                startOnSupport && WelcomePage.SUPPORT in pages -> WelcomePage.SUPPORT
                 startOnFeatures && WelcomePage.FEATURES in pages -> WelcomePage.FEATURES
                 startOnIntroduction && WelcomePage.INTRODUCTION in pages -> WelcomePage.INTRODUCTION
                 else -> pages.first()
@@ -282,9 +295,6 @@ fun WelcomeScreen(
                 },
                 onSkip = onFinished
             )
-
-            // 旧致谢尾页已下线；若历史入口仍指向它，直接收束到主页。
-            WelcomePage.SUPPORT -> LaunchedEffect(Unit) { onFinished() }
         }
         }
     }
@@ -298,53 +308,33 @@ private fun WelcomeActionButton(
     text: String,
     onClick: () -> Unit,
     primary: Boolean,
-    forceLiquidGlass: Boolean,
     textPrimary: Color,
+    modifier: Modifier = Modifier,
     secondaryContainerColor: Color = LightBgGray,
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier
+    enabled: Boolean = true
 ) {
-    val shape = AppRoundedCornerShape(28.dp)
-    val contentColor = if (primary) AppColors.OnAccent else textPrimary
-
-    if (forceLiquidGlass) {
-        run {
-            LiquidGlassButton(
-                onClick = onClick,
-                modifier = modifier,
-                enabled = enabled,
-                shape = shape,
-                tintedColor = null,
-                contentColor = if (primary) AccentColor else textPrimary
-            ) {
-                Text(
-                    text = text,
-                    color = if (primary) AccentColor else textPrimary,
-                    fontSize = AppType.Body,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
-            }
-        }
-    } else {
-        Button(
-            onClick = onClick,
-            modifier = modifier,
-            enabled = enabled,
-            shape = shape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (primary) AccentColor else secondaryContainerColor,
-                contentColor = contentColor
-            )
-        ) {
-            Text(
-                text = text,
-                fontSize = AppType.Body,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
+    val contentColor = if (primary) ShufangTheme.colors.onPillButton else textPrimary
+    val style = if (primary) MochiButtonStyle.Filled else MochiButtonStyle.Tonal
+    val baseColors = MochiButtonDefaults.colors(style)
+    val colors = if (primary) baseColors else baseColors.copy(container = secondaryContainerColor, content = contentColor)
+    MochiButton(
+        onClick = onClick,
+        modifier = modifier.semantics(mergeDescendants = true) {},
+        enabled = enabled,
+        style = style,
+        colors = colors,
+        minHeight = 52.dp,
+        contentPadding = PaddingValues(horizontal = 20.dp)
+    ) {
+        Text(
+            text = text,
+            color = contentColor,
+            fontSize = AppType.Body,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -373,6 +363,11 @@ private fun LanguageAndEInkPage(
     val textSecondary = if (isDark) DarkTextSecondary else LightTextSecondary
     val panelColor = if (isDark) DarkBgGray else LightBgGray
     val selectedRowColor = if (isDark) DarkCardBg else LightCardBg
+    val switchColors = MochiSwitchDefaults.colors(
+        checkedTrack = AccentColor,
+        uncheckedTrack = if (isDark) Color(0xFF505055) else Color(0xFFD5D5DA),
+        thumb = Color.White
+    )
 
     Column(
         modifier = Modifier
@@ -413,25 +408,14 @@ private fun LanguageAndEInkPage(
                         .padding(12.dp)
                 ) {
                     welcomeLanguageOptions.forEach { option ->
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .clip(AppRoundedCornerShape(14.dp))
-                                .background(if (option.languageTag == selectedLanguage) selectedRowColor else Color.Transparent)
-                                .pointerInput(option.languageTag) {
-                                    detectTapGestures { selectedLanguage = option.languageTag }
-                                },
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            Text(
-                                text = option.label,
-                                modifier = Modifier.padding(horizontal = 16.dp),
-                                fontSize = AppType.Headline,
-                                fontWeight = if (option.languageTag == selectedLanguage) FontWeight.SemiBold else FontWeight.Medium,
-                                color = if (option.languageTag == selectedLanguage) AccentColor else textPrimary
-                            )
-                        }
+                        val selected = option.languageTag == selectedLanguage
+                        WelcomeLanguageRow(
+                            label = option.label,
+                            selected = selected,
+                            rowBackground = if (selected) selectedRowColor else Color.Transparent,
+                            labelColor = if (selected) AccentColor else textPrimary,
+                            onClick = { selectedLanguage = option.languageTag }
+                        )
                     }
                 }
 
@@ -458,16 +442,11 @@ private fun LanguageAndEInkPage(
                         )
                     }
                     Spacer(modifier = Modifier.width(16.dp))
-                    Switch(
+                    MochiSwitch(
                         checked = eInkEnabled,
                         onCheckedChange = { eInkEnabled = it },
                         enabled = !isApplying,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = Color.White,
-                            checkedTrackColor = AccentColor,
-                            uncheckedThumbColor = if (isDark) Color(0xFFC7C7CC) else Color.White,
-                            uncheckedTrackColor = if (isDark) Color(0xFF505055) else Color(0xFFD5D5DA)
-                        )
+                        colors = switchColors
                     )
                 }
             }
@@ -482,7 +461,6 @@ private fun LanguageAndEInkPage(
                 }
             },
             primary = true,
-            forceLiquidGlass = false,
             textPrimary = textPrimary,
             enabled = !isApplying,
             modifier = Modifier
@@ -610,11 +588,7 @@ private fun WelcomeIntroductionPage(
             }
         }
 
-        AnimatedVisibility(
-            visible = showPrivacyPolicy,
-            enter = fadeIn(animationSpec = tween(300, easing = FastOutSlowInEasing)),
-            exit = fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing))
-        ) {
+        if (showPrivacyPolicy) {
             PolicyBottomSheet(
                 title = stringResource(R.string.welcome_privacy_title),
                 file = BundledPolicy.PRIVACY.file,
@@ -624,11 +598,7 @@ private fun WelcomeIntroductionPage(
             )
         }
 
-        AnimatedVisibility(
-            visible = showTermsOfService,
-            enter = fadeIn(animationSpec = tween(300, easing = FastOutSlowInEasing)),
-            exit = fadeOut(animationSpec = tween(200, easing = FastOutSlowInEasing))
-        ) {
+        if (showTermsOfService) {
             PolicyBottomSheet(
                 title = stringResource(R.string.welcome_terms_title),
                 file = BundledPolicy.TERMS.file,
@@ -640,7 +610,7 @@ private fun WelcomeIntroductionPage(
     }
 }
 
-/** Shared with the edition-specific last welcome page so both match the same button style. */
+/** MochiSheet policy viewer: top-rounded sheet, centered title, 44dp circle button, zero shadow. */
 @Composable
 private fun PolicyBottomSheet(
     title: String,
@@ -649,89 +619,77 @@ private fun PolicyBottomSheet(
     visible: Boolean,
     onDismiss: () -> Unit
 ) {
-    val textPrimary = AppColors.TextPrimary
-    val bgGray = AppColors.BgGray
-    val cardBg = AppColors.CardBg
-
-    // 容器滑入动画（独立于遮罩）
-    val containerOffsetY = remember { androidx.compose.animation.core.Animatable(1f) }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler(onBack = onDismiss)
-
-    LaunchedEffect(visible) {
-        if (visible) {
-            // 滑入动画（更快）
-            containerOffsetY.animateTo(
-                targetValue = 0f,
-                animationSpec = tween(300, easing = FastOutSlowInEasing)
-            )
-        } else {
-            // 滑出动画
-            containerOffsetY.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(250, easing = FastOutSlowInEasing)
-            )
-        }
-    }
-
-    Box(modifier = Modifier.fillMaxSize()) {
-        // 遮罩层（由外层 AnimatedVisibility 控制渐显/渐隐）
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    AppColors.Scrim.copy(alpha = if (isDark) 0.4f else 0.2f)
-                )
-                .pointerInput(Unit) {
-                    detectTapGestures { onDismiss() }
-                }
-        )
-
-        // 容器层（滑入动画）；平板为居中卡片
-        val sheetShape = adaptiveSheetShape(AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner))
-        Column(
-            modifier = adaptiveSheetFrame(heightFraction = 0.88f)
-                .materialBottomSheetMotion(containerOffsetY.value, predictiveBackProgress)
-                .shadow(
-                    elevation = 24.dp,
-                    shape = sheetShape
-                )
-                .background(cardBg, sheetShape)
-                .padding(top = 24.dp, start = 24.dp, end = 24.dp)
-        ) {
-            // 标题栏
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = title,
-                    fontSize = AppType.Section,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = app.shufang.reader.ui.theme.SansSerif,
-                    color = textPrimary
-                )
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                // 关闭按钮
-                LiquidGlassIconButton(
-                    imageVector = AppIcons.X,
-                    contentDescription = stringResource(R.string.close),
+    if (!visible) return
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        MochiSheetHeader(
+            title = title,
+            navigationIcon = {
+                MochiBarIconButton(
                     onClick = onDismiss,
-                    size = 36.dp,
-                    iconSize = 18.dp,
-                    contentColor = AppColors.TextPrimary,
-                    normalContainerColor = bgGray
-                )
+                    modifier = Modifier.semantics(mergeDescendants = true) {}
+                ) {
+                    ControlIcon(
+                        imageVector = AppIcons.X,
+                        contentDescription = stringResource(R.string.close),
+                        modifier = Modifier.size(20.dp),
+                        tint = AppColors.TextPrimary
+                    )
+                }
             }
+        )
+        BundledDocumentView(
+            assetFile = file,
+            isDark = isDark,
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp)
+        )
+    }
+}
 
-            Spacer(modifier = Modifier.height(16.dp))
-
-            BundledDocumentView(
-                assetFile = file,
-                isDark = isDark,
-                modifier = Modifier.weight(1f).fillMaxWidth().navigationBarsPadding()
+@Composable
+private fun WelcomeLanguageRow(
+    label: String,
+    selected: Boolean,
+    rowBackground: Color,
+    labelColor: Color,
+    onClick: () -> Unit
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(AppRoundedCornerShape(14.dp))
+            .background(rowBackground)
+            .shelfPress(interaction, pressedScale = 0.97f, label = "welcomeLanguageRow")
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.RadioButton,
+                onClick = onClick
             )
-        }
+            .semantics { this.selected = selected },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 16.dp),
+            fontSize = AppType.Headline,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+            color = labelColor
+        )
     }
 }

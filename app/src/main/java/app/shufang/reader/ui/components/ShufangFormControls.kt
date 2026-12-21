@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.Text
@@ -47,6 +46,7 @@ import app.shufang.reader.ui.animation.ShimmerBox
 import app.shufang.reader.ui.animation.VisualMotion
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.*
+import ui.feice.mochi.basic.MochiActivityIndicator
 
 // =============================================================================================
 // Press feedback
@@ -440,7 +440,7 @@ internal fun ShufangLoading(modifier: Modifier = Modifier, caption: String? = nu
     val motion = LocalMotionEnabled.current && !LocalEInkMode.current
     Column(modifier.fillMaxWidth().padding(vertical = AppSpace.xl), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(AppSpace.sm)) {
-        if (motion) CircularProgressIndicator(Modifier.size(26.dp), color = AppColors.TextSecondary, strokeWidth = 2.5.dp)
+        if (motion) MochiActivityIndicator(Modifier.size(26.dp), color = AppColors.TextSecondary)
         if (caption != null) Text(caption, color = AppColors.TextSecondary, fontSize = AppType.Footnote)
     }
 }

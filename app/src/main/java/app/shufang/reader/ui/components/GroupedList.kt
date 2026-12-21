@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
@@ -147,12 +146,11 @@ internal fun DisclosureChevron(modifier: Modifier = Modifier) {
     )
 }
 
-/** The [GroupedCard] surface as a modifier (soft shadow, outline, clip, card colour) for custom cards. */
+/** The [GroupedCard] surface as a modifier (hairline outline, clip, card colour) for custom cards. */
 @Composable
 internal fun Modifier.shufangGroupedSurface(radius: Dp = AppRadius.lg): Modifier {
     val shape = AppRoundedCornerShape(radius)
     return this
-        .shadow(8.dp, shape, ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
         .clip(shape)
         .shufangCardSurface(shape = shape)
 }
