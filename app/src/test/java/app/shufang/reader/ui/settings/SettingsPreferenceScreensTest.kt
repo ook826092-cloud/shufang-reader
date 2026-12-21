@@ -131,18 +131,17 @@ class SettingsPreferenceScreensTest {
         Unit
     }
 
-    @Test fun glassControlsFollowCapabilityAndEInkWithoutResettingStoredOptions() {
+    @Test fun retiredGlassControlsNeverRenderAndAccessibilityRowsRemain() {
         var supported by mutableStateOf(true)
         var eInk by mutableStateOf(false)
         var dark by mutableStateOf(false)
-        var hdr by mutableStateOf(true)
         var state by mutableStateOf(SettingsUiState(appTheme = "liquid_glass", liquidGlassTransparency = .7f))
         lateinit var view: View
         compose.setContent {
             view = LocalView.current
             EBookReaderTheme(appTheme = "lumi", darkTheme = dark, eInkMode = eInk, motionPreference = MotionPreference.REDUCED) {
                 CompositionLocalProvider(
-                    LocalLiquidGlassCapability provides LiquidGlassCapability(supported = supported, hdrSupported = hdr),
+                    LocalLiquidGlassCapability provides LiquidGlassCapability(supported = supported, hdrSupported = true),
                     LocalDensity provides Density(1f, 1.5f)
                 ) {
                     DetailPage(label(R.string.settings_visual_motion), {}) {
@@ -163,29 +162,20 @@ class SettingsPreferenceScreensTest {
                 }
             }
         }
-        compose.onNodeWithText(label(R.string.liquid_glass_style)).assertIsDisplayed()
-        compose.onNodeWithText(label(R.string.liquid_glass_sampling_quality)).assertIsDisplayed()
-        compose.onNodeWithText(label(R.string.liquid_glass_hdr_highlight)).performScrollTo().performClick()
-        compose.runOnIdle { assertTrue(state.liquidGlassHdrHighlightEnabled) }
-        capture(view, "visual-large-font-light")
-        compose.runOnIdle { dark = true }
-        capture(view, "visual-large-font-dark")
-        compose.runOnIdle { hdr = false }
-        compose.onNodeWithText(label(R.string.liquid_glass_hdr_highlight)).assertDoesNotExist()
-        compose.runOnIdle { supported = false }
-        compose.onNodeWithText(label(R.string.liquid_glass_style)).assertDoesNotExist()
-        compose.onNodeWithText(label(R.string.liquid_glass_sampling_quality)).assertDoesNotExist()
-        compose.runOnIdle { supported = true; eInk = true }
+        // M2 清尾：旧液态玻璃分档 / 采样 / 透明度 / HDR 控件已彻底下线，即使旧数据仍写着 liquid_glass 也不再出现。
+        compose.onNodeWithText(label(R.string.settings_section_glass)).assertDoesNotExist()
         compose.onNodeWithText(label(R.string.liquid_glass_style)).assertDoesNotExist()
         compose.onNodeWithText(label(R.string.liquid_glass_sampling_quality)).assertDoesNotExist()
         compose.onNodeWithText(label(R.string.reduce_transparency_label)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(label(R.string.label_card_outlines)).performScrollTo().assertIsDisplayed()
+        capture(view, "visual-large-font-light")
+        compose.runOnIdle { dark = true }
+        capture(view, "visual-large-font-dark")
+        compose.runOnIdle { supported = false; eInk = true }
+        compose.onNodeWithText(label(R.string.liquid_glass_style)).assertDoesNotExist()
+        compose.onNodeWithText(label(R.string.reduce_transparency_label)).performScrollTo().assertIsDisplayed()
         capture(view, "visual-large-font-eink")
-        compose.runOnIdle {
-            assertEquals(.7f, state.liquidGlassTransparency)
-            assertTrue(state.liquidGlassHdrHighlightEnabled)
-            eInk = false
-        }
-        compose.onNodeWithText(label(R.string.liquid_glass_style)).performScrollTo().assertIsDisplayed()
+        compose.runOnIdle { assertEquals(.7f, state.liquidGlassTransparency) }
     }
 
     private fun capture(view: View, name: String) {

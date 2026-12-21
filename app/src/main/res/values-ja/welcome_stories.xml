@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_story_appearance_eyebrow">外観</string>
-    <string name="welcome_story_appearance_title_pick">外観を選ぶ</string>
-    <string name="welcome_story_appearance_subtitle_pick">好きなスタイルを選んでください。あとで設定から変更できます。</string>
-    <string name="welcome_theme_desc_liquid_glass">透きとおる屈折が、指の動きに合わせて流れます。</string>
-    <string name="welcome_theme_desc_flat">シンプルですっきり、内容に集中できます。</string>
-    <string name="welcome_theme_desc_material3">壁紙から色を取り込む、システムらしい質感。</string>
+    <string name="welcome_onboarding_skip">スキップ</string>
+    <string name="welcome_onboarding_continue">続ける</string>
+    <string name="welcome_onboarding_start">読み始める</string>
+    <string name="welcome_onboarding_read_eyebrow">01 · 静かな読書</string>
+    <string name="welcome_onboarding_read_subtitle">そっと開けば、世界が静まる。</string>
+    <string name="welcome_onboarding_shelf_eyebrow">02 · 本棚</string>
+    <string name="welcome_onboarding_shelf_title">文字のない大きな表紙</string>
+    <string name="welcome_onboarding_shelf_subtitle">2列の大きな表紙に書名はなし。小さな進捗だけ、本だけの余白。</string>
+    <string name="welcome_onboarding_docs_eyebrow">03 · あらゆる形式</string>
+    <string name="welcome_onboarding_docs_title">あらゆる文書と Markdown</string>
+    <string name="welcome_onboarding_docs_subtitle">EPUB、PDF、FB2 から Markdown まで。数式、ハイライト、コールアウト、図解も美しく。</string>
+    <string name="welcome_onboarding_save_eyebrow">04 · 保存</string>
+    <string name="welcome_onboarding_save_title">コレクションとオフライン保存</string>
+    <string name="welcome_onboarding_save_subtitle">気になる記事はワンタップで収集。内蔵ブラウザで検索し、いつでもオフライン記事として保存。</string>
+    <string name="welcome_onboarding_url_hint">検索または URL を入力</string>
+    <string name="welcome_onboarding_clip_action">オフライン保存</string>
+    <string name="welcome_onboarding_clipped">保存しました</string>
+    <string name="welcome_onboarding_save_sample_title">読みたい長文を、静かに書庫へ</string>
 </resources>

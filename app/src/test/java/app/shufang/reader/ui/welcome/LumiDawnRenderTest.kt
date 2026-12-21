@@ -14,6 +14,7 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.test.core.app.ApplicationProvider
 import app.shufang.reader.R
 import app.shufang.reader.ui.brand.LumiCodename
@@ -100,34 +101,32 @@ class LumiDawnRenderTest {
         save("02-intro-${if (newInstall) "new" else "update"}-${if (dark) "dark" else "light"}$suffix")
     }
 
-    private fun appearance(
+    private fun onboarding(
         dark: Boolean = false,
         theme: String = "lumi",
         accent: String? = null,
-        pickedTheme: String? = null,
-        suffix: String = ""
+        suffix: String = "",
+        advanceSteps: Int = 0
     ) {
         show(dark, ink = false, theme = theme, accent = accent) {
             app.shufang.reader.ui.brand.LumiDawnStage {
                 WelcomeFeatureStoriesPage(
-                    themeOptions = listOf("liquid_glass", "lumi", "material3"),
-                    selectedTheme = pickedTheme,
-                    onSelectTheme = {},
-                    onContinue = {}
+                    onContinue = {},
+                    onSkip = {}
                 )
             }
         }
-        // A picked theme's name is also on its chip; its one-line pitch is unique.
-        val title = when (pickedTheme) {
-            null -> R.string.welcome_story_appearance_title_pick
-            "liquid_glass" -> R.string.welcome_theme_desc_liquid_glass
-            "material3" -> R.string.welcome_theme_desc_material3
-            else -> R.string.welcome_theme_desc_flat
-        }
-        compose.onNodeWithText(context.getString(title)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.welcome_onboarding_read_subtitle)).assertIsDisplayed()
         val next = compose.onNodeWithTag("welcome-story-next").assertIsDisplayed()
         assertTrue(next.fetchSemanticsNode().boundsInRoot.bottom <= view.height)
-        save("03-appearance-${if (dark) "dark" else "light"}$suffix")
+        repeat(advanceSteps) {
+            compose.onNodeWithText(context.getString(R.string.welcome_onboarding_continue)).performClick()
+            compose.waitForIdle()
+        }
+        if (advanceSteps >= 3) {
+            compose.onNodeWithText(context.getString(R.string.welcome_onboarding_start)).assertIsDisplayed()
+        }
+        save("03-onboarding-${if (dark) "dark" else "light"}$suffix")
     }
 
     @Test fun splashLight() = splash(dark = false)
@@ -138,14 +137,15 @@ class LumiDawnRenderTest {
     @Test fun introUpdateLight() = intro(newInstall = false)
     @Test fun introNewDark() = intro(newInstall = true, dark = true)
     @Test fun introGlass() = intro(newInstall = true, theme = "liquid_glass", suffix = "-glass")
-    @Test fun appearanceUnpicked() = appearance()
-    @Test fun appearancePickedFlat() = appearance(pickedTheme = "lumi", suffix = "-flat")
-    @Test fun appearanceMaterialDark() = appearance(dark = true, pickedTheme = "material3", suffix = "-m3")
-    @Test fun appearanceBlueAccentDark() = appearance(dark = true, accent = "#007AFF", suffix = "-blue")
+    @Test fun onboardingLight() = onboarding()
+    @Test fun onboardingDark() = onboarding(dark = true)
+    @Test fun onboardingEveryPageIsReachable() = onboarding(suffix = "-last", advanceSteps = 3)
+    @Test fun onboardingMaterialDark() = onboarding(dark = true, theme = "material3", suffix = "-m3")
+    @Test fun onboardingBlueAccentDark() = onboarding(dark = true, accent = "#007AFF", suffix = "-blue")
 
     @Test @Config(qualifiers = "en-rUS-w393dp-h852dp-xxhdpi")
-    fun appearanceEnglish() = appearance(suffix = "-en")
+    fun onboardingEnglish() = onboarding(suffix = "-en")
 
     @Test @Config(qualifiers = "zh-rCN-w320dp-h568dp-xhdpi")
-    fun appearanceSmallScreen() = appearance(suffix = "-small")
+    fun onboardingSmallScreen() = onboarding(suffix = "-small")
 }

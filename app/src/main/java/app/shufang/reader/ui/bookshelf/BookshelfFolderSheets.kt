@@ -5,6 +5,7 @@ import app.shufang.reader.ui.icons.directionalIcon
 import app.shufang.reader.ui.icons.AppIcons
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -38,8 +39,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -63,6 +66,9 @@ import app.shufang.reader.util.AuthorizedStorageManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import app.shufang.reader.ui.components.AppBottomSheet
+import app.shufang.reader.shufang.design.ShufangTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
 
 @Composable
 internal fun FolderNameDialog(
@@ -134,11 +140,12 @@ internal fun FolderNameDialog(
                         fontSize = AppType.Caption,
                         modifier = Modifier.padding(bottom = AppSpace.sm)
                     )
-                    LiquidGlassSurface(
-                        shape = AppRoundedCornerShape(14.dp),
-                        fallbackColor = AppColors.BgGray,
-                        contentScrimColor = AppColors.CardBg.copy(alpha = 0.42f),
-                        modifier = Modifier.fillMaxWidth()
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(AppRoundedCornerShape(16.dp))
+                            .background(AppColors.BgGray)
+                            .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(16.dp))
                     ) {
                         Column(Modifier.padding(vertical = 4.dp)) {
                             resolvedStorageChoices.forEach { (label, uri) ->
@@ -221,36 +228,48 @@ internal fun FolderActionsSheet(
                 fontSize = AppType.Caption
             )
             Spacer(Modifier.height(AppSpace.md))
-            FolderActionRow(
-                icon = AppIcons.PencilSimple,
-                title = stringResource(R.string.rename_folder),
-                onClick = onRename
-            )
-            FolderActionRow(
-                icon = AppIcons.Image,
-                title = stringResource(
-                    if (folder.coverPath == null) R.string.set_folder_cover else R.string.change_folder_cover
-                ),
-                onClick = onSetCover
-            )
-            if (folder.coverPath != null) {
+            // M2 UI 小尾巴：动作列表收进一张冷灰白圆角卡 + 0.5dp 细分隔线（iOS 分组列表）。
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(AppRoundedCornerShape(18.dp))
+                    .background(AppColors.BgGray)
+            ) {
                 FolderActionRow(
-                    icon = AppIcons.ImageBroken,
-                    title = stringResource(R.string.remove_folder_cover),
-                    onClick = onRemoveCover
+                    icon = AppIcons.PencilSimple,
+                    title = stringResource(R.string.rename_folder),
+                    onClick = onRename
+                )
+                FolderActionDivider()
+                FolderActionRow(
+                    icon = AppIcons.Image,
+                    title = stringResource(
+                        if (folder.coverPath == null) R.string.set_folder_cover else R.string.change_folder_cover
+                    ),
+                    onClick = onSetCover
+                )
+                if (folder.coverPath != null) {
+                    FolderActionDivider()
+                    FolderActionRow(
+                        icon = AppIcons.ImageBroken,
+                        title = stringResource(R.string.remove_folder_cover),
+                        onClick = onRemoveCover
+                    )
+                }
+                FolderActionDivider()
+                FolderActionRow(
+                    icon = AppIcons.FolderSimple,
+                    title = stringResource(R.string.move_folder),
+                    onClick = onMove
+                )
+                FolderActionDivider()
+                FolderActionRow(
+                    icon = AppIcons.Trash,
+                    title = stringResource(R.string.delete_folder),
+                    tint = AppColors.Destructive,
+                    onClick = onDelete
                 )
             }
-            FolderActionRow(
-                icon = AppIcons.FolderSimple,
-                title = stringResource(R.string.move_folder),
-                onClick = onMove
-            )
-            FolderActionRow(
-                icon = AppIcons.Trash,
-                title = stringResource(R.string.delete_folder),
-                tint = AppColors.Destructive,
-                onClick = onDelete
-            )
         }
     }
 
@@ -264,32 +283,34 @@ private fun FolderActionRow(
     tint: Color = AppColors.Accent,
     onClick: () -> Unit
 ) {
-    LiquidGlassSurface(
-        shape = AppRoundedCornerShape(14.dp),
-        fallbackColor = AppColors.BgGray,
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.42f),
-        onClick = onClick,
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(52.dp)
-            .padding(vertical = 3.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = title,
-                color = if (tint == AppColors.Destructive) tint else AppColors.TextPrimary,
-                fontSize = AppType.Body,
-                fontWeight = FontWeight.Medium
-            )
-        }
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = title,
+            color = if (tint == AppColors.Destructive) tint else AppColors.TextPrimary,
+            fontSize = AppType.Subhead,
+            fontWeight = FontWeight.Medium
+        )
     }
+}
+
+@Composable
+private fun FolderActionDivider() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 50.dp)
+            .height(0.5.dp)
+            .background(AppColors.Divider)
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -335,30 +356,25 @@ internal fun FolderMoveSheet(
             )
             Spacer(Modifier.height(AppSpace.md))
 
-            LiquidGlassSurface(
-                shape = AppRoundedCornerShape(16.dp),
-                fallbackColor = AppColors.BgGray,
-                contentScrimColor = AppColors.CardBg.copy(alpha = 0.4f),
-                onClick = { showCreateDialog = true },
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .height(52.dp)
+                    .clip(AppRoundedCornerShape(16.dp))
+                    .background(AppColors.BgGray)
+                    .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(16.dp))
+                    .clickable { showCreateDialog = true }
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(AppIcons.FolderPlus, null, tint = AppColors.Accent)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = stringResource(R.string.new_category_folder),
-                        color = AppColors.TextPrimary,
-                        fontSize = AppType.Body,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+                Icon(AppIcons.FolderPlus, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.new_category_folder),
+                    color = AppColors.TextPrimary,
+                    fontSize = AppType.Subhead,
+                    fontWeight = FontWeight.Medium
+                )
             }
 
             Spacer(Modifier.height(AppSpace.sm))
@@ -385,14 +401,12 @@ internal fun FolderMoveSheet(
                 }
             }
 
-            LiquidGlassButton(
+            MochiButton(
                 onClick = { onMove(browseFolderId) },
                 enabled = browseFolderId != sourceFolderId,
-                tintedColor = AppColors.Accent,
-                contentColor = AppColors.OnAccent,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
+                style = MochiButtonStyle.Filled,
+                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                minHeight = 52.dp
             ) {
                 Text(
                     text = if (browseFolderId == null) {
@@ -400,7 +414,8 @@ internal fun FolderMoveSheet(
                     } else {
                         stringResource(R.string.move_to_here)
                     },
-                    color = AppColors.OnAccent,
+                    color = ShufangTheme.colors.onPillButton,
+                    fontSize = AppType.Subhead,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,
@@ -478,30 +493,25 @@ internal fun FolderRelocationSheet(
             )
             Spacer(Modifier.height(AppSpace.md))
 
-            LiquidGlassSurface(
-                shape = AppRoundedCornerShape(16.dp),
-                fallbackColor = AppColors.BgGray,
-                contentScrimColor = AppColors.CardBg.copy(alpha = 0.4f),
-                onClick = { showCreateDialog = true },
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(54.dp)
+                    .height(52.dp)
+                    .clip(AppRoundedCornerShape(16.dp))
+                    .background(AppColors.BgGray)
+                    .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(16.dp))
+                    .clickable { showCreateDialog = true }
+                    .padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(AppIcons.FolderPlus, null, tint = AppColors.Accent)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = stringResource(R.string.new_category_folder),
-                        color = AppColors.TextPrimary,
-                        fontSize = AppType.Body,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
+                Icon(AppIcons.FolderPlus, null, tint = AppColors.Accent, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = stringResource(R.string.new_category_folder),
+                    color = AppColors.TextPrimary,
+                    fontSize = AppType.Subhead,
+                    fontWeight = FontWeight.Medium
+                )
             }
 
             Spacer(Modifier.height(AppSpace.sm))
@@ -528,14 +538,12 @@ internal fun FolderRelocationSheet(
                 }
             }
 
-            LiquidGlassButton(
+            MochiButton(
                 onClick = { onMove(browseFolderId) },
                 enabled = browseFolderId != sourceFolder.parentId,
-                tintedColor = AppColors.Accent,
-                contentColor = AppColors.OnAccent,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
+                style = MochiButtonStyle.Filled,
+                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                minHeight = 52.dp
             ) {
                 Text(
                     text = if (browseFolderId == null) {
@@ -543,7 +551,8 @@ internal fun FolderRelocationSheet(
                     } else {
                         stringResource(R.string.move_to_here)
                     },
-                    color = AppColors.OnAccent,
+                    color = ShufangTheme.colors.onPillButton,
+                    fontSize = AppType.Subhead,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     softWrap = false,
@@ -632,21 +641,17 @@ internal fun FolderBreadcrumb(
 
 @Composable
 private fun FolderDestinationRow(folder: LibraryFolder, onClick: () -> Unit) {
-    LiquidGlassSurface(
-        shape = AppRoundedCornerShape(16.dp),
-        fallbackColor = AppColors.CardBg,
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.5f),
-        onClick = onClick,
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(58.dp)
+            .height(56.dp)
+            .clip(AppRoundedCornerShape(16.dp))
+            .background(AppColors.CardBg)
+            .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
             Icon(AppIcons.Folder, null, tint = AppColors.Accent)
             Spacer(Modifier.width(12.dp))
             Text(
@@ -676,7 +681,6 @@ private fun FolderDestinationRow(folder: LibraryFolder, onClick: () -> Unit) {
                     maxLines = 1
                 )
             }
-            Icon(directionalIcon(AppIcons.CaretRight, AppIcons.CaretLeft), null, tint = AppColors.TextSecondary)
-        }
-    }
+        Icon(directionalIcon(AppIcons.CaretRight, AppIcons.CaretLeft), null, tint = AppColors.TextSecondary, modifier = Modifier.size(18.dp))
+}
 }

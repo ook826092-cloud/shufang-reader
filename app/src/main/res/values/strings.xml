@@ -33,16 +33,12 @@
     <string name="global_font_system">系统字体</string>
     <string name="app_theme_lumi">扁平</string>
     <string name="app_theme_material3">Material 3</string>
-    <string name="app_theme_liquid_glass">液态玻璃</string>
     <string name="label_app_accent_color">主题色</string>
     <string name="app_accent_color_dialog_title">设置主题色</string>
     <string name="app_accent_color_hex">颜色值 (#RRGGBB)</string>
     <string name="app_accent_color_invalid">请输入有效的六位十六进制颜色值</string>
     <string name="app_accent_color_reset">恢复 随身书房 粉</string>
     <string name="liquid_glass_style">玻璃风格</string>
-    <string name="liquid_glass_style_default">默认</string>
-    <string name="liquid_glass_style_original">初始</string>
-    <string name="liquid_glass_transparency">玻璃通透度</string>
     <string name="liquid_glass_hdr_highlight">HDR 按压高光</string>
     <string name="app_name">随身书房</string>
 
@@ -959,7 +955,6 @@
     <string name="splash_setting_next_launch">将在下次启动时生效</string>
     <string name="icon_style_title">图标风格</string>
     <string name="icon_style_lumi2">随身书房 2</string>
-    <string name="icon_style_lumi_chan">随身书房酱</string>
     <string name="icon_style_classic">经典</string>
     <string name="icon_style_appearance_auto">自动</string>
     <string name="icon_style_appearance_auto_hint">自动模式使用 Android 系统深浅色资源。桌面图标能否自动刷新取决于系统和桌面的支持。</string>

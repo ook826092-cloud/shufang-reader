@@ -96,6 +96,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -137,6 +138,14 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.shufang.design.ShufangTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.chart.MochiChartPoint
+import ui.feice.mochi.chart.MochiSectorChart
+import kotlinx.collections.immutable.persistentListOf
 import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
@@ -168,14 +177,10 @@ import app.shufang.reader.ui.components.LiquidGlassMenuSpec
 import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
 import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.domain.model.HighlightPalette
-import app.shufang.reader.domain.model.AppIconStyle
-import app.shufang.reader.domain.model.AppUiIconStyle
 import app.shufang.reader.domain.model.DEFAULT_APP_ACCENT_HEX
 import app.shufang.reader.domain.model.appAccentHex
 import app.shufang.reader.domain.model.normalizeAppAccentHex
 import app.shufang.reader.domain.model.parseAppAccentArgb
-import app.shufang.reader.domain.model.LiquidGlassStyle
-import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
 import app.shufang.reader.ui.animation.AppEasing
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -187,6 +192,89 @@ import app.shufang.reader.ui.components.GroupedRowDivider
 import app.shufang.reader.ui.components.GroupedSectionTitle
 import app.shufang.reader.ui.components.DisclosureChevron
 import app.shufang.reader.util.UpdateChecker
+
+
+/** M2 UI 小尾巴：设置内危险操作确认统一为冷白圆角卡 + mochi 胶囊按钮。 */
+@Composable
+private fun ShufangConfirmDialog(
+    title: String,
+    message: String,
+    confirmLabel: String,
+    destructive: Boolean = false,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    LiquidGlassDialog(
+        onDismissRequest = onDismiss,
+        shape = AppRoundedCornerShape(26.dp),
+        fallbackBlurRadius = 0.dp
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                title,
+                fontSize = AppType.Section,
+                fontWeight = FontWeight.SemiBold,
+                color = AppColors.TextPrimary,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                message,
+                fontSize = AppType.BodySmall,
+                color = AppColors.TextSecondary,
+                textAlign = TextAlign.Center,
+                lineHeight = 19.sp
+            )
+            Spacer(Modifier.height(20.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MochiButton(
+                    onClick = onDismiss,
+                    style = MochiButtonStyle.Tonal,
+                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                    minHeight = 46.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.cancel),
+                        fontSize = AppType.BodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = AppColors.TextPrimary,
+                        maxLines = 1
+                    )
+                }
+                val filledColors = MochiButtonDefaults.colors(MochiButtonStyle.Filled).let { base ->
+                    if (destructive) base.copy(
+                        container = AppColors.Destructive,
+                        content = Color.White,
+                        disabledContainer = AppColors.Destructive.copy(alpha = 0.4f),
+                        disabledContent = Color.White.copy(alpha = 0.8f)
+                    ) else base
+                }
+                MochiButton(
+                    onClick = onConfirm,
+                    style = MochiButtonStyle.Filled,
+                    colors = filledColors,
+                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                    minHeight = 46.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text(
+                        confirmLabel,
+                        fontSize = AppType.BodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (destructive) Color.White else ShufangTheme.colors.onPillButton,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
 
 // ─── 详情页通用框架 ──────────────────────────────────────────
 
@@ -216,52 +304,30 @@ fun DetailPage(
     lazyBody: (androidx.compose.foundation.lazy.LazyListScope.() -> Unit)? = null,
     content: @Composable () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val pageBackdrop = rememberLayerBackdrop()
-    val pageControlsBackdrop = rememberLayerBackdrop()
-    val activeBackdrop = pageBackdrop.takeIf { isLiquidGlass }
-    val activeControlsBackdrop = pageControlsBackdrop.takeIf { isLiquidGlass }
-
+    // Modified by 随身书房 (2026-12-21): M2 清尾 —— 移除旧液态玻璃页面级采样分支，
+    // 详情页统一走冷灰白实底 + 宿主弹窗/菜单容器。
     LiquidGlassMenuHost(
         modifier = Modifier
             .fillMaxSize()
-            .background(AppColors.PageBg),
-        backdrop = activeBackdrop
+            .background(AppColors.PageBg)
     ) {
         LiquidGlassDialogHost(
-            modifier = Modifier.fillMaxSize(),
-            backdrop = activeBackdrop
+            modifier = Modifier.fillMaxSize()
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(activeBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(
-                            activeControlsBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier
-                        )
-                        .background(AppColors.PageBg)
-                )
-                // Page overlays sample the completed pageBackdrop. Inline controls use the
-                // background-only source so they never capture surfaces drawing that same source.
-                ProvideLiquidGlassBackdrop(activeControlsBackdrop) {
-                    CompositionLocalProvider(LocalSettingsTargetSection provides targetSection) {
-                        CollapsingSettingsScaffold(
-                            title = title,
-                            onBack = onBack,
-                            actions = actions,
-                            lazyListState = lazyState, lazyContent = lazyBody,
-                            modifier = Modifier.fillMaxSize()
-                        ) {
-                            content()
-                        }
+            Box(Modifier.fillMaxSize()) {
+                CompositionLocalProvider(LocalSettingsTargetSection provides targetSection) {
+                    CollapsingSettingsScaffold(
+                        title = title,
+                        onBack = onBack,
+                        actions = actions,
+                        lazyListState = lazyState, lazyContent = lazyBody,
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        content()
                     }
                 }
+                if (overlay != null) overlay()
             }
-            if (overlay != null) ProvideLiquidGlassBackdrop(activeBackdrop, content = overlay)
         }
     }
 }
@@ -1015,8 +1081,6 @@ fun DisplayDetail(viewModel: SettingsViewModel) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     var showAccentColorDialog by rememberSaveable { mutableStateOf(false) }
-    val liquidGlassCapability = LocalLiquidGlassCapability.current
-    val liquidGlassSupported = liquidGlassCapability.supported
     // M2-A：移除旧四主题（lumi_chan 彩蛋 / liquid_glass 液态玻璃）入口，只保留随身书房冷灰白与 Material You。
     val appThemeOptions = listOf(
         "lumi" to "随身书房 · 冷灰白",
@@ -1058,34 +1122,7 @@ fun DisplayDetail(viewModel: SettingsViewModel) {
             selected = if (uiState.eInkModeEnabled) "light" else uiState.darkMode,
             onSelect = viewModel::saveDarkMode
         )
-        SettingsDivider()
-        SettingsNavigationRow(
-            label = stringResource(R.string.icon_style_title),
-            supportingText = when (uiState.appIconStyle) {
-                AppIconStyle.CLASSIC.storedValue -> stringResource(R.string.icon_style_classic)
-                AppIconStyle.LUMI_2_DARK.storedValue ->
-                    stringResource(R.string.icon_style_lumi2) + " · " + stringResource(R.string.dark_mode_dark)
-                AppIconStyle.LUMI_2_AUTO.storedValue ->
-                    stringResource(R.string.icon_style_lumi2) + " · " + stringResource(R.string.icon_style_appearance_auto)
-                else -> stringResource(R.string.icon_style_lumi2)
-            }
-        ) {
-            context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "icon_style"))
-        }
         app.shufang.reader.edition.EditionCustomThemeEntry()
-        SettingsDivider()
-        DropdownSettingRow(
-            label = stringResource(R.string.app_ui_icon_style_title),
-            searchLabel = R.string.app_ui_icon_style_title,
-            options = listOf(
-                AppUiIconStyle.FILLED_COLORFUL.storedValue to stringResource(R.string.app_ui_icon_style_filled_colorful),
-                AppUiIconStyle.OUTLINE_COLORFUL.storedValue to stringResource(R.string.app_ui_icon_style_outline_colorful),
-                AppUiIconStyle.FILLED_MONOCHROME.storedValue to stringResource(R.string.app_ui_icon_style_filled_monochrome),
-                AppUiIconStyle.OUTLINE_MONOCHROME.storedValue to stringResource(R.string.app_ui_icon_style_outline_monochrome)
-            ),
-            selected = AppUiIconStyle.normalize(uiState.appUiIconStyle),
-            onSelect = viewModel::saveAppUiIconStyle
-        )
     }
 
     SettingsSectionTitle(stringResource(R.string.settings_section_app_fonts), "display_fonts")
@@ -1166,14 +1203,10 @@ fun DisplayDetail(viewModel: SettingsViewModel) {
                     uiState.motionPreference == "fast" -> R.string.motion_preference_fast
                     else -> R.string.motion_preference_standard
                 }),
-                if (uiState.appTheme == "liquid_glass" && !uiState.eInkModeEnabled && liquidGlassSupported) {
-                    stringResource(R.string.app_theme_liquid_glass) + " ${(uiState.liquidGlassTransparency * 100).toInt()}%"
-                } else {
-                    stringResource(when (uiState.menuAnimationStyle) {
-                        "normal" -> R.string.menu_animation_style_normal
-                        else -> R.string.menu_animation_style_liquid
-                    })
-                }
+                stringResource(when (uiState.menuAnimationStyle) {
+                    "normal" -> R.string.menu_animation_style_normal
+                    else -> R.string.menu_animation_style_liquid
+                })
             ).joinToString(" · ")
         ) {
             context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "visual_motion"))
@@ -1188,19 +1221,9 @@ fun DisplayDetail(viewModel: SettingsViewModel) {
             targetSection = "reading_layout"
         )
         MovedSettingsLink(
-            text = stringResource(
-                if (uiState.appTheme == "liquid_glass" && !uiState.eInkModeEnabled && liquidGlassSupported) {
-                    R.string.settings_find_visual_glass
-                } else {
-                    R.string.settings_find_visual_motion
-                }
-            ),
+            text = stringResource(R.string.settings_find_visual_motion),
             category = "visual_motion",
-            targetSection = if (uiState.appTheme == "liquid_glass" && !uiState.eInkModeEnabled && liquidGlassSupported) {
-                "visual_glass"
-            } else {
-                "visual_accessibility"
-            }
+            targetSection = "visual_accessibility"
         )
     }
 
@@ -1628,46 +1651,28 @@ fun StorageDetail(viewModel: SettingsViewModel, onOpenBooks: () -> Unit) {
     }
 
     if (showClearExternalTtsCacheDialog) {
-        LiquidGlassAlertDialog(
-            onDismissRequest = { showClearExternalTtsCacheDialog = false },
-            titleText = stringResource(R.string.clear_external_tts_cache),
-            text = { Text(stringResource(R.string.clear_external_tts_cache_confirm)) },
-            actions = listOf(
-                AppDialogAction(
-                    text = stringResource(R.string.clear),
-                    onClick = {
-                        viewModel.clearExternalTtsAudioCache()
-                        showClearExternalTtsCacheDialog = false
-                    },
-                    role = AppDialogActionRole.Destructive,
-                    tintedColor = DestructiveRed
-                ),
-                AppDialogAction(
-                    text = stringResource(R.string.cancel),
-                    onClick = { showClearExternalTtsCacheDialog = false },
-                    role = AppDialogActionRole.Cancel
-                )
-            ))
+        ShufangConfirmDialog(
+            title = stringResource(R.string.clear_external_tts_cache),
+            message = stringResource(R.string.clear_external_tts_cache_confirm),
+            confirmLabel = stringResource(R.string.clear),
+            destructive = true,
+            onConfirm = {
+                viewModel.clearExternalTtsAudioCache()
+                showClearExternalTtsCacheDialog = false
+            },
+            onDismiss = { showClearExternalTtsCacheDialog = false }
+        )
     }
 
     if (showClearDialog) {
-        LiquidGlassAlertDialog(
-            onDismissRequest = { showClearDialog = false },
-            titleText = stringResource(R.string.clear_all_data),
-            text = { Text(stringResource(R.string.clear_all_confirm)) },
-            actions = listOf(
-                AppDialogAction(
-                    text = stringResource(R.string.clear),
-                    onClick = { viewModel.clearAllData(); showClearDialog = false },
-                    role = AppDialogActionRole.Destructive,
-                    tintedColor = DestructiveRed
-                ),
-                AppDialogAction(
-                    text = stringResource(R.string.cancel),
-                    onClick = { showClearDialog = false },
-                    role = AppDialogActionRole.Cancel
-                )
-            ))
+        ShufangConfirmDialog(
+            title = stringResource(R.string.clear_all_data),
+            message = stringResource(R.string.clear_all_confirm),
+            confirmLabel = stringResource(R.string.clear),
+            destructive = true,
+            onConfirm = { viewModel.clearAllData(); showClearDialog = false },
+            onDismiss = { showClearDialog = false }
+        )
     }
 }
 
@@ -1732,381 +1737,105 @@ private fun StorageOverview(
     formatFileSize: (Long) -> String,
     onOpenBooks: () -> Unit
 ) {
+    // Modified by 随身书房 (2026-12-21): M2 UI 小尾巴 —— 旧手绘圆柱图替换为 mochi-compose 原生圆环
+    // MochiSectorChart + 纯白卡片图例，冷灰白 #F2F2F7 / OLED 自适应，零脏阴影。
     val motionEnabled = LocalMotionEnabled.current
-    var entrancePlayed by rememberSaveable { mutableStateOf(false) }
     var selectedIndex by rememberSaveable { mutableStateOf<Int?>(null) }
-    val settleProgress = remember { Animatable(if (entrancePlayed) 1f else 0f) }
-    val fillProgress = remember { Animatable(if (entrancePlayed) 1f else 0f) }
-
-    LaunchedEffect(calculating, motionEnabled) {
-        if (!calculating && !entrancePlayed) {
-            if (motionEnabled) {
-                settleProgress.snapTo(0f)
-                fillProgress.snapTo(0f)
-                settleProgress.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(620, easing = AppEasing.Decelerate)
-                )
-                fillProgress.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(900, easing = AppEasing.Smooth)
-                )
-            } else {
-                settleProgress.snapTo(1f)
-                fillProgress.snapTo(1f)
-            }
-            entrancePlayed = true
-        }
-    }
-
-    val refreshDuration = if (motionEnabled && entrancePlayed) 420 else 0
-    val targetFractions = storageSegmentFractions(categoryBytes)
-    val animatedFractions = targetFractions.mapIndexed { index, fraction ->
-        animateFloatAsState(
-            targetValue = fraction,
-            animationSpec = tween(refreshDuration, easing = AppEasing.Standard),
-            label = "storageFraction$index"
-        ).value
-    }
-    val visualFractions = storageDisplayFractions(animatedFractions)
+    val refreshDuration = if (motionEnabled) 420 else 0
     val animatedBytes = categoryBytes.mapIndexed { index, bytes ->
         animateFloatAsState(
-            targetValue = bytes.toFloat(),
+            targetValue = if (calculating) 0f else bytes.toFloat(),
             animationSpec = tween(refreshDuration, easing = AppEasing.Standard),
             label = "storageBytes$index"
         ).value
     }
-    val visibleBytes = animatedBytes.map { bytes ->
-        (bytes * fillProgress.value).coerceAtLeast(0f).roundToLong()
-    }
+    val visibleBytes = animatedBytes.map { bytes -> bytes.coerceAtLeast(0f).roundToLong() }
     val visibleTotal = visibleBytes.sum()
-    val animationRunning = !calculating && !entrancePlayed
+    val chartPoints = persistentListOf(*categoryLabels.indices.map { index ->
+        MochiChartPoint(
+            label = categoryLabels[index],
+            value = visibleBytes.getOrElse(index) { 0L }.toFloat(),
+            color = colors.getOrElse(index) { Color.Gray }
+        )
+    }.toTypedArray())
 
-    Text(
-        text = if (calculating && !entrancePlayed) {
-            stringResource(R.string.calculating)
-        } else {
-            stringResource(R.string.storage_total_footprint, formatFileSize(visibleTotal))
-        },
-        modifier = Modifier.padding(horizontal = AppSpace.lg, vertical = AppSpace.xs),
-        fontSize = AppType.BodySmall,
-        color = AppColors.TextSecondary,
-        style = TabularFigures
-    )
-
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(460.dp)
-            .padding(horizontal = AppSpace.lg)
+            .padding(horizontal = AppSpace.lg, vertical = AppSpace.xs)
     ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically
+        Text(
+            text = if (calculating) {
+                stringResource(R.string.calculating)
+            } else {
+                stringResource(R.string.storage_total_footprint, formatFileSize(visibleTotal))
+            },
+            fontSize = AppType.BodySmall,
+            color = AppColors.TextSecondary,
+            style = TabularFigures
+        )
+        Spacer(Modifier.height(AppSpace.md))
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(AppRoundedCornerShape(20.dp))
+                .background(AppColors.CardBg)
+                .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(20.dp))
+                .padding(horizontal = AppSpace.md, vertical = AppSpace.lg),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            StorageCylinder(
-                fractions = visualFractions,
-                colors = colors,
-                settleProgress = settleProgress.value,
-                fillProgress = fillProgress.value,
-                selectedIndex = selectedIndex,
-                onSegmentPressed = { selectedIndex = it },
-                onSegmentReleased = { selectedIndex = null },
-                modifier = Modifier.weight(0.44f).height(440.dp)
-            )
-            Spacer(Modifier.width(AppSpace.md))
-            Column(
-                modifier = Modifier.weight(0.56f).height(440.dp),
-                verticalArrangement = Arrangement.SpaceEvenly
+            Box(
+                modifier = Modifier.size(216.dp),
+                contentAlignment = Alignment.Center
             ) {
-                categoryLabels.indices.forEach { index ->
-                    StorageCategoryRow(
-                        color = colors.getOrElse(index) { Color.Gray },
-                        label = categoryLabels[index],
-                        size = formatFileSize(visibleBytes.getOrElse(index) { 0L }),
-                        showProgress = calculating || animationRunning,
-                        dimmed = selectedIndex != null && selectedIndex != index,
-                        highlighted = selectedIndex == index,
-                        onClick = if (index == 3) onOpenBooks else null
-                    )
-                }
-            }
-        }
-
-        if (selectedIndex != null && selectedIndex in colors.indices) {
-            val selected = selectedIndex ?: return@Box
-            Canvas(Modifier.matchParentSize()) {
-                val count = categoryLabels.size.coerceAtLeast(1)
-                val cylinderHeight = (size.height - 20.dp.toPx()).coerceAtLeast(1f)
-                val cylinderOffsetY = (size.height - cylinderHeight) / 2f
-                val ellipseHeight = 22.dp.toPx().coerceAtMost(cylinderHeight * 0.09f)
-                val topY = ellipseHeight * 0.45f
-                val baseY = cylinderHeight - ellipseHeight * 1.35f
-                val stackHeight = (baseY - topY - ellipseHeight * 0.5f).coerceAtLeast(0f)
-                val filledHeight = stackHeight * StorageCylinderFillFraction
-                var accumulatedHeight = 0f
-                var accumulatedSeedHeight = 0f
-                var segmentCenterY = cylinderOffsetY + topY
-                colors.indices.reversed().forEachIndexed { drawIndex, sourceIndex ->
-                    val targetHeight = visualFractions.getOrElse(sourceIndex) { 0f } * filledHeight
-                    val seedHeight = targetHeight.coerceAtMost(ellipseHeight * 0.34f)
-                    val layerSettle = storageStaggeredProgress(
-                        settleProgress.value,
-                        drawIndex,
-                        colors.size
-                    )
-                    val layerFill = storageStaggeredProgress(
-                        fillProgress.value,
-                        drawIndex,
-                        colors.size
-                    )
-                    val loadingY = topY + (drawIndex + 1) * (stackHeight / (colors.size.coerceAtLeast(1) + 1f))
-                    val collapsedY = baseY - accumulatedSeedHeight - seedHeight
-                    val finalY = baseY - accumulatedHeight - targetHeight
-                    val layerY = storageLerp(
-                        loadingY,
-                        storageLerp(collapsedY, finalY, layerFill),
-                        layerSettle
-                    )
-                    if (sourceIndex == selected) {
-                        val visibleHeight = storageLayerVisibleHeight(
-                            targetHeight = targetHeight,
-                            seedHeight = seedHeight,
-                            settleProgress = layerSettle,
-                            fillProgress = layerFill
-                        )
-                        segmentCenterY = cylinderOffsetY + layerY + visibleHeight * 0.5f
-                    }
-                    accumulatedHeight += targetHeight
-                    accumulatedSeedHeight += seedHeight
-                }
-                val itemHeight = StorageCategoryRowHeight.toPx()
-                val gap = ((cylinderHeight - itemHeight * count) / (count + 1)).coerceAtLeast(0f)
-                val rowCenterY = cylinderOffsetY + gap + itemHeight / 2f + selected * (itemHeight + gap)
-                val cylinderSlotWidth = (size.width - AppSpace.md.toPx()) * 0.44f
-                val cylinderRight = cylinderSlotWidth * 0.89f
-                val moduleDotLeft = cylinderSlotWidth + AppSpace.md.toPx()
-                val elbowX = cylinderRight + (moduleDotLeft - cylinderRight) * 0.45f
-                val connectorColor = colors[selected].copy(alpha = 0.52f)
-                drawLine(connectorColor, Offset(cylinderRight, segmentCenterY), Offset(elbowX, rowCenterY), 1.25.dp.toPx())
-                drawLine(connectorColor, Offset(elbowX, rowCenterY), Offset(moduleDotLeft, rowCenterY), 1.25.dp.toPx())
-            }
-        }
-    }
-
-}
-
-private const val StorageCylinderFillFraction = 0.72f
-private val StorageCategoryRowHeight = 52.dp
-
-@Composable
-private fun StorageCylinder(
-    fractions: List<Float>,
-    colors: List<Color>,
-    settleProgress: Float,
-    fillProgress: Float,
-    selectedIndex: Int?,
-    onSegmentPressed: (Int) -> Unit,
-    onSegmentReleased: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val isDark = LocalIsDarkTheme.current
-    val isEInk = LocalEInkMode.current
-    val shellCenter = if (isEInk) {
-        Color.Transparent
-    } else if (isDark) {
-        Color.White.copy(alpha = 0.035f)
-    } else {
-        Color.White.copy(alpha = 0.48f)
-    }
-    val shellEdge = if (isEInk) {
-        Color.Black.copy(alpha = 0.035f)
-    } else if (isDark) {
-        Color.White.copy(alpha = 0.09f)
-    } else {
-        Color(0xFFDCE1E8).copy(alpha = 0.46f)
-    }
-    val shellOutline = if (isEInk) {
-        Color.Black.copy(alpha = 0.34f)
-    } else if (isDark) {
-        Color.White.copy(alpha = 0.16f)
-    } else {
-        Color(0xFFBFC7D2).copy(alpha = 0.28f)
-    }
-
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val interactiveModifier = modifier.pointerInput(fractions, settleProgress, fillProgress) {
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-            val cylinderHeight = with(density) { 440.dp.toPx() }
-            val ellipseHeight = with(density) { 22.dp.toPx() }
-                .coerceAtMost(cylinderHeight * 0.09f)
-            val topY = ellipseHeight * 0.45f
-            val baseY = cylinderHeight - ellipseHeight * 1.35f
-            val stackHeight = (baseY - topY - ellipseHeight * 0.5f).coerceAtLeast(0f)
-            val filledHeight = stackHeight * StorageCylinderFillFraction
-
-            fun segmentAt(y: Float): Int? {
-                var accumulatedHeight = 0f
-                var accumulatedSeedHeight = 0f
-                var result: Int? = null
-            colors.indices.reversed().forEachIndexed { drawIndex, sourceIndex ->
-                if (result != null) return@forEachIndexed
-                val targetHeight = fractions.getOrElse(sourceIndex) { 0f } * filledHeight
-                    val seedHeight = targetHeight.coerceAtMost(ellipseHeight * 0.34f)
-                    val layerSettle = storageStaggeredProgress(settleProgress, drawIndex, colors.size)
-                    val layerFill = storageStaggeredProgress(fillProgress, drawIndex, colors.size)
-                    val loadingY = topY + (drawIndex + 1) *
-                        (stackHeight / (colors.size.coerceAtLeast(1) + 1f))
-                    val collapsedY = baseY - accumulatedSeedHeight - seedHeight
-                    val finalY = baseY - accumulatedHeight - targetHeight
-                    val layerY = storageLerp(
-                        loadingY,
-                        storageLerp(collapsedY, finalY, layerFill),
-                        layerSettle
-                    )
-                    val visibleHeight = storageLayerVisibleHeight(
-                        targetHeight = targetHeight,
-                        seedHeight = seedHeight,
-                        settleProgress = layerSettle,
-                        fillProgress = layerFill
-                    )
-                    if (visibleHeight > 0.5f && y in layerY..(layerY + visibleHeight)) {
-                        result = sourceIndex
-                    }
-                    accumulatedHeight += targetHeight
-                    accumulatedSeedHeight += seedHeight
-                }
-                return result
-            }
-
-            var activeIndex = segmentAt(down.position.y)
-            if (activeIndex == null) return@awaitEachGesture
-            onSegmentPressed(activeIndex)
-            var longPressActivated = false
-            val downAt = android.os.SystemClock.uptimeMillis()
-            try {
-                while (true) {
-                    val event = awaitPointerEvent(pass = PointerEventPass.Initial)
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (change.changedToUpIgnoreConsumed()) {
-                        break
-                    }
-                    if (!change.pressed) break
-
-                    if (!longPressActivated &&
-                        android.os.SystemClock.uptimeMillis() - downAt >= viewConfiguration.longPressTimeoutMillis
-                    ) {
-                        longPressActivated = true
-                        change.consume()
-                    }
-                    if (longPressActivated) {
-                        change.consume()
-                        val nextIndex = segmentAt(change.position.y)
-                        if (nextIndex != null && nextIndex != activeIndex) {
-                            activeIndex = nextIndex
-                            onSegmentPressed(nextIndex)
+                MochiSectorChart(
+                    points = chartPoints,
+                    modifier = Modifier.fillMaxSize(),
+                    innerRadiusRatio = 0.70f,
+                    valueFormatter = { value -> formatFileSize(value.toLong()) },
+                    onSelectionChange = { selectedIndex = it },
+                    centerContent = { selected ->
+                        val centerBytes = selected?.let { visibleBytes.getOrNull(it) } ?: visibleTotal
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = formatFileSize(centerBytes),
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AppColors.TextPrimary,
+                                maxLines = 1
+                            )
+                            val centerLabel = selected?.let { categoryLabels.getOrNull(it) }
+                            if (centerLabel != null) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = centerLabel,
+                                    fontSize = 12.sp,
+                                    color = AppColors.TextSecondary,
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
-                }
-            } finally {
-                onSegmentReleased()
+                )
+            }
+            Spacer(Modifier.height(AppSpace.md))
+            categoryLabels.indices.forEach { index ->
+                StorageCategoryRow(
+                    color = colors.getOrElse(index) { Color.Gray },
+                    label = categoryLabels[index],
+                    size = formatFileSize(visibleBytes.getOrElse(index) { 0L }),
+                    showProgress = calculating,
+                    dimmed = selectedIndex != null && selectedIndex != index,
+                    highlighted = selectedIndex == index,
+                    onClick = if (index == 3) onOpenBooks else null
+                )
             }
         }
-    }
-
-    val cylinderShape = AppRoundedCornerShape(0.dp)
-    val materialCylinder = LocalAppTheme.current == "material3"
-    Canvas(interactiveModifier) {
-        val cylinderWidth = size.width * 0.78f
-        val left = (size.width - cylinderWidth) / 2f
-        val ellipseHeight = 22.dp.toPx().coerceAtMost(size.height * 0.09f)
-        val topY = ellipseHeight * 0.45f
-        val baseY = size.height - ellipseHeight * 1.35f
-        val stackHeight = (baseY - topY - ellipseHeight * 0.5f).coerceAtLeast(0f)
-        val outerHeight = (baseY - topY).coerceAtLeast(0f)
-        val shellShape = cylinderShape.copy(androidx.compose.foundation.shape.CornerSize(ellipseHeight * 0.72f))
-
-        drawAppShape(
-            shape = shellShape,
-            brush = Brush.horizontalGradient(listOf(shellEdge, shellCenter, shellEdge)),
-            topLeft = Offset(left, topY),
-            size = Size(cylinderWidth, outerHeight)
-        )
-        val shellClipPath = if (materialCylinder) {
-            // Keep the original quadratic mask in the Material 3 visualization.
-            val right = left + cylinderWidth
-            val bottom = topY + outerHeight
-            val radius = ellipseHeight * 0.72f
-            Path().apply {
-                moveTo(left + radius, topY)
-                lineTo(right - radius, topY)
-                quadraticTo(right, topY, right, topY + radius)
-                lineTo(right, bottom - radius)
-                quadraticTo(right, bottom, right - radius, bottom)
-                lineTo(left + radius, bottom)
-                quadraticTo(left, bottom, left, bottom - radius)
-                lineTo(left, topY + radius)
-                quadraticTo(left, topY, left + radius, topY)
-                close()
-            }
-        } else shellShape.createOutline(Size(cylinderWidth, outerHeight), layoutDirection, this)
-            .toAppPath().apply { translate(Offset(left, topY)) }
-        clipPath(shellClipPath) {
-            var accumulatedHeight = 0f
-            var accumulatedSeedHeight = 0f
-            val count = colors.size.coerceAtLeast(1)
-            val filledHeight = stackHeight * StorageCylinderFillFraction
-            colors.indices.reversed().forEachIndexed { drawIndex, sourceIndex ->
-                val color = colors[sourceIndex]
-                val targetHeight = fractions.getOrElse(sourceIndex) { 0f } * filledHeight
-                val seedHeight = targetHeight.coerceAtMost(ellipseHeight * 0.34f)
-                val layerAlpha = if (selectedIndex == null || selectedIndex == sourceIndex) 1f else 0.16f
-                val loadingY = topY + (drawIndex + 1) * (stackHeight / (count + 1f))
-                val collapsedY = baseY - accumulatedSeedHeight - seedHeight
-                val finalY = baseY - accumulatedHeight - targetHeight
-                val layerSettle = storageStaggeredProgress(settleProgress, drawIndex, count)
-                val layerFill = storageStaggeredProgress(fillProgress, drawIndex, count)
-                val entranceAlpha = storageLerp(0.18f, 1f, layerSettle)
-                val layerY = storageLerp(
-                    loadingY,
-                    storageLerp(collapsedY, finalY, layerFill),
-                    layerSettle
-                )
-                val visibleHeight = storageLayerVisibleHeight(
-                    targetHeight = targetHeight,
-                    seedHeight = seedHeight,
-                    settleProgress = layerSettle,
-                    fillProgress = layerFill
-                )
-                if (targetHeight > 0.5f && visibleHeight > 0.5f) {
-                    val segmentBrush = Brush.horizontalGradient(
-                        listOf(
-                            color.copy(alpha = color.alpha * 0.82f * layerAlpha * entranceAlpha),
-                            color.copy(alpha = color.alpha * layerAlpha * entranceAlpha),
-                            color.copy(alpha = color.alpha * 0.72f * layerAlpha * entranceAlpha)
-                        )
-                    )
-                    drawRect(
-                        brush = segmentBrush,
-                        topLeft = Offset(left, layerY),
-                        size = Size(cylinderWidth, visibleHeight)
-                    )
-                }
-                accumulatedHeight += targetHeight
-                accumulatedSeedHeight += seedHeight
-            }
-        }
-
-        drawAppShape(
-            shape = shellShape,
-            color = shellOutline,
-            topLeft = Offset(left, topY),
-            size = Size(cylinderWidth, outerHeight),
-            style = Stroke(width = 1.dp.toPx())
-        )
     }
 }
+
+private val StorageCategoryRowHeight = 52.dp
 
 @Composable
 private fun StorageCategoryRow(
@@ -2179,15 +1908,16 @@ private fun StorageCategoryRow(
 
 @Composable
 private fun StorageBookCard(title: String, format: String, size: String) {
-    val shape = AppRoundedCornerShape(AppRadius.sm)
+    // M2 UI 小尾巴：冷白圆角卡片 + 0.5dp 细线，去掉脏阴影。
+    val shape = AppRoundedCornerShape(18.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 104.dp)
-            .shadow(2.dp, shape, ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
+            .heightIn(min = 96.dp)
             .clip(shape)
-            .lumiCardSurface(shape = shape)
-            .padding(horizontal = AppSpace.lg, vertical = 18.dp),
+            .background(AppColors.CardBg)
+            .border(0.5.dp, AppColors.Divider, shape)
+            .padding(horizontal = AppSpace.lg, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -2398,32 +2128,22 @@ fun BackupRestoreDetail(viewModel: SettingsViewModel) {
     }
 
     if (showRestoreConfirmation) {
-        LiquidGlassAlertDialog(
-            onDismissRequest = { showRestoreConfirmation = false },
-            titleText = stringResource(R.string.restore_replace_title),
-            text = { Text(stringResource(R.string.restore_replace_message)) },
-            actions = listOf(
-                AppDialogAction(
-                    text = stringResource(R.string.restore_confirm_action),
-                    onClick = {
-                        showRestoreConfirmation = false
-                        runCatching {
-                            restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
-                        }.onFailure {
-                            Toast.makeText(context, restorePickerFailureText, Toast.LENGTH_LONG).show()
-                        }
-                    },
-                    role = AppDialogActionRole.Primary,
-                    tintedColor = DestructiveRed
-                ),
-                AppDialogAction(
-                    text = stringResource(R.string.cancel),
-                    onClick = { showRestoreConfirmation = false },
-                    role = AppDialogActionRole.Cancel
-                )
-            ))
+        ShufangConfirmDialog(
+            title = stringResource(R.string.restore_replace_title),
+            message = stringResource(R.string.restore_replace_message),
+            confirmLabel = stringResource(R.string.restore_confirm_action),
+            destructive = true,
+            onConfirm = {
+                showRestoreConfirmation = false
+                runCatching {
+                    restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                }.onFailure {
+                    Toast.makeText(context, restorePickerFailureText, Toast.LENGTH_LONG).show()
+                }
+            },
+            onDismiss = { showRestoreConfirmation = false }
+        )
     }
-
     Spacer(Modifier.height(AppSpace.lg))
     SettingsSearchHint(
         linkText = stringResource(R.string.backup_webdav_link),
@@ -3235,6 +2955,9 @@ private fun AppThemeGridSettingRow(
     selected: String,
     onSelect: (String) -> Unit
 ) {
+    // Modified by 随身书房 (2026-12-21): 冷灰白 / Material You 两档改用 mochi-compose 分段控件，
+    // 与 iOS 分组卡片严丝合缝；旧四格主题、砖红与彩蛋入口已彻底移除。
+    val selectedIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0)
     Column(
         modifier = Modifier
             .settingsSearchAnchor(R.string.label_app_theme)
@@ -3243,56 +2966,13 @@ private fun AppThemeGridSettingRow(
     ) {
         Text(label, fontSize = AppType.Body, color = AppColors.TextPrimary)
         Spacer(Modifier.height(AppSpace.sm))
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            options.chunked(2).forEach { rowOptions ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                    rowOptions.forEach { (key, display) ->
-                        val isSelected = key == selected
-                        val tileShape = AppRoundedCornerShape(AppRadius.md)
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .clip(tileShape)
-                                .background(if (isSelected) AppColors.Accent.copy(alpha = .12f) else AppColors.BgGray)
-                                .border(if (isSelected) 1.5.dp else 0.dp, if (isSelected) AppColors.Accent else Color.Transparent, tileShape)
-                                .lumiRowClickable(role = androidx.compose.ui.semantics.Role.RadioButton) { onSelect(key) }
-                                .padding(horizontal = 6.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = display,
-                                fontSize = AppType.Caption,
-                                color = if (isSelected) AppColors.Accent else AppColors.TextPrimary,
-                                fontWeight = if (isSelected) FontWeight.Medium else FontWeight.Normal,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                    if (rowOptions.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
-        }
+        MochiSegmentedControl(
+            selectedIndex = selectedIndex,
+            onSelect = { index -> options.getOrNull(index)?.let { onSelect(it.first) } },
+            items = persistentListOf(*options.map { it.second }.toTypedArray()),
+            modifier = Modifier.fillMaxWidth()
+        )
     }
-}
-
-@Composable
-internal fun LiquidGlassStyleSettingRow(selected: LiquidGlassStyle, onSelect: (String) -> Unit) {
-    DropdownSettingRow(
-        label = stringResource(R.string.liquid_glass_style),
-        searchLabel = R.string.liquid_glass_style,
-        options = listOf(
-            LiquidGlassStyle.DEFAULT.storedValue to stringResource(R.string.liquid_glass_style_default),
-            LiquidGlassStyle.ORIGINAL.storedValue to stringResource(R.string.liquid_glass_style_original)
-        ),
-        selected = selected.storedValue,
-        onSelect = onSelect
-    )
 }
 
 @Composable
@@ -3349,68 +3029,43 @@ private fun SettingsDropdownControl(
     selectorWidth: androidx.compose.ui.unit.Dp,
     onSelect: (String) -> Unit
 ) {
+    // Modified by 随身书房 (2026-12-21): 去掉灰扑扑大圆框下拉，改为 iOS 极简「细字当前值 + 小箭头」行。
     var expanded by remember { mutableStateOf(false) }
-    var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
-    val currentSelection by rememberUpdatedState(selected)
-    val currentOnSelect by rememberUpdatedState(onSelect)
     val selectedLabel = options.firstOrNull { it.first == selected }?.second.orEmpty()
-    val liquidMenuHost = LocalLiquidGlassMenuHost.current
     Box(Modifier.width(selectorWidth)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 42.dp)
-                .liquidGlassMenuAnchor(cornerRadius = 14.dp)
-                .clip(AppRoundedCornerShape(14.dp))
-                .background(AppColors.PageBg)
-                .border(1.dp, AppColors.Divider, AppRoundedCornerShape(14.dp))
-                .onGloballyPositioned { menuAnchorBounds = it.boundsInRoot() }
-                .clickable {
-                    if (liquidMenuHost != null && menuAnchorBounds != Rect.Zero) {
-                        liquidMenuHost.toggle(
-                            LiquidGlassMenuSpec(
-                                anchorBounds = menuAnchorBounds,
-                                width = selectorWidth,
-                                anchorCornerRadius = 14.dp,
-                                items = options.map { (key, display) ->
-                                    LiquidGlassMenuItem(
-                                        label = display,
-                                        selectedState = { key == currentSelection },
-                                        onClick = { currentOnSelect(key) }
-                                    )
-                                }
-                            )
-                        )
-                    } else {
-                        expanded = true
-                    }
-                }
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .clip(AppRoundedCornerShape(10.dp))
+                .clickable { expanded = true }
+                .padding(start = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.Center
+            horizontalArrangement = Arrangement.End
         ) {
             Text(
-                selectedLabel,
+                text = selectedLabel,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 fontSize = AppType.BodySmall,
-                color = AppColors.TextPrimary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.weight(1f)
+                color = AppColors.TextSecondary,
+                textAlign = TextAlign.End,
+                modifier = Modifier.weight(1f, fill = false)
             )
+            Spacer(Modifier.width(4.dp))
             ControlIcon(
                 AppIcons.CaretDown,
                 contentDescription = null,
-                tint = AppColors.TextSecondary,
-                modifier = Modifier.size(18.dp)
+                tint = AppColors.TextSecondary.copy(alpha = 0.7f),
+                modifier = Modifier.size(14.dp)
             )
         }
 
         AppDropdownMenu(
             expanded = expanded,
             onDismissRequest = { expanded = false },
-            modifier = Modifier.width(selectorWidth)
+            modifier = Modifier.width(selectorWidth.coerceAtLeast(168.dp))
         ) {
             options.forEach { (key, display) ->
                 DropdownMenuItem(
@@ -3423,8 +3078,7 @@ private fun SettingsDropdownControl(
                             modifier = Modifier.fillMaxWidth(),
                             color = if (key == selected) AppColors.Accent else AppColors.TextPrimary,
                             fontSize = AppType.BodySmall,
-                            fontWeight = if (key == selected) FontWeight.SemiBold else FontWeight.Normal,
-                            textAlign = TextAlign.Center
+                            fontWeight = if (key == selected) FontWeight.SemiBold else FontWeight.Normal
                         )
                     },
                     onClick = {

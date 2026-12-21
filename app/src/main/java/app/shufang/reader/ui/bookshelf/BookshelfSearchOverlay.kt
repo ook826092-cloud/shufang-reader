@@ -38,11 +38,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -98,6 +101,7 @@ import app.shufang.reader.domain.model.Book
 import app.shufang.reader.data.sync.BookDownloadState
 import app.shufang.reader.ui.components.BookCoverStatusBadge
 import app.shufang.reader.ui.components.BookProgressStatus
+import app.shufang.reader.ui.components.formatReadingProgressPercent
 import app.shufang.reader.domain.model.LibraryFolder
 import app.shufang.reader.ui.components.horizontalBleed
 import app.shufang.reader.ui.components.LiquidGlassSurface
@@ -314,12 +318,13 @@ internal fun BookshelfSearchOverlay(
                 if (query.isNotBlank()) {
                     Text(
                         text = stringResource(R.string.library_search_results),
-                        color = AppColors.TextPrimary,
-                        fontSize = AppType.BodySmall,
+                        color = AppColors.TextSecondary,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
+                        letterSpacing = 0.2.sp,
                         modifier = Modifier.padding(
-                            start = AppSpace.lg,
-                            top = 28.dp,
+                            start = 18.dp,
+                            top = 24.dp,
                             bottom = 10.dp
                         )
                     )
@@ -330,31 +335,41 @@ internal fun BookshelfSearchOverlay(
                         app.shufang.reader.shufang.feature.webbookmark.BingSearchHelper.buildSearchUrl(query)
                     }
                     if (bingUrl != null) {
+                        val bingShape = AppRoundedCornerShape(14.dp)
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 14.dp)
-                                .padding(bottom = 10.dp)
-                                .clip(AppRoundedCornerShape(16.dp))
+                                .padding(bottom = 12.dp)
+                                .clip(bingShape)
                                 .background(AppColors.CardBg)
-                                .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(16.dp))
+                                .border(0.5.dp, AppColors.Divider, bingShape)
                                 .clickable {
                                     app.shufang.reader.util.AppBrowser.open(searchContext, bingUrl)
                                 }
-                                .padding(horizontal = 16.dp, vertical = 13.dp),
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            ControlIcon(
-                                imageVector = AppIcons.MagnifyingGlass,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                                tint = AppColors.Accent
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(AppColors.Accent.copy(alpha = 0.12f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                ControlIcon(
+                                    imageVector = AppIcons.MagnifyingGlass,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(15.dp),
+                                    tint = AppColors.Accent
+                                )
+                            }
                             Spacer(Modifier.width(12.dp))
                             Text(
                                 text = "在必应搜索「${query.trim()}」",
                                 color = AppColors.TextPrimary,
-                                fontSize = AppType.Body,
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                             )
@@ -656,61 +671,60 @@ private fun BookshelfSearchResultCard(
     modifier: Modifier = Modifier,
     coverModifier: Modifier = Modifier
 ) {
+    // Modified by 随身书房 (2026-12-21): M2 UI 小尾巴 —— 冷白圆角卡片 + 0.5dp 细线 + Apple 呼吸感列表行，
+    // 去除旧液态玻璃壳与脏阴影；同一行同时服务搜索结果与书架列表布局。
     val context = LocalContext.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val favoritePink = if (LocalIsDarkTheme.current) Color(0xFF0A84FF) else Color(0xFF007AFF)
-    val shape = AppRoundedCornerShape(if (isLiquidGlass) 24.dp else 16.dp)
-    LiquidGlassSurface(
-        shape = shape,
-        fallbackColor = AppColors.CardBg,
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.76f),
-        interactive = false,
-        effectPadding = 1.dp,
-        decorationModifier = Modifier,
+    val shape = AppRoundedCornerShape(20.dp)
+    val coverShape = AppRoundedCornerShape(6.dp)
+    val progress = book.readingProgress.coerceIn(0f, 1f)
+    val downloading = downloadState as? BookDownloadState.Downloading
+
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(116.dp)
-            .then(
-                if (selected) Modifier.border(2.dp, AppColors.Accent, shape) else Modifier
-            ),
-        contentAlignment = Alignment.CenterStart
+            .heightIn(min = 112.dp)
+            .clip(shape)
+            .background(AppColors.CardBg)
+            .border(
+                width = if (selected) 2.dp else 0.5.dp,
+                color = if (selected) AppColors.Accent else AppColors.Divider,
+                shape = shape
+            )
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Box(
                 modifier = Modifier
-                    .width(70.dp)
-                    .height(92.dp)
+                    .width(68.dp)
+                    .height(94.dp)
                     .then(coverModifier)
                     .bookCoverTransitionAnchor(
                         bookId = book.id,
-                        cornerRadiusDp = 14f,
+                        cornerRadiusDp = 6f,
                         titleStyle = BookCoverTitleStyle(
                             fontSizeSp = AppType.Caption.value,
                             maxLines = 2,
                             paddingDp = 6f,
                             color = BookCoverTitleColor.Secondary,
                             useKaiTi = false,
-                            textAlignCenter = false,
+                            textAlignCenter = true,
                             takeCharacters = 6
                         )
                     )
-                    .clip(AppRoundedCornerShape(14.dp))
-                    .background(AppColors.BgGray),
+                    .clip(coverShape)
+                    .background(AppColors.BgGray)
+                    .border(0.5.dp, AppColors.Divider, coverShape),
                 contentAlignment = Alignment.Center
             ) {
                 if (book.coverPath != null) {
                     AsyncImage(
                         model = ImageRequest.Builder(context)
                             .data(book.coverPath)
-                            .memoryCacheKey(
-                                bookCoverMemoryCacheKey(book.id, book.coverPath)
-                            )
+                            .memoryCacheKey(bookCoverMemoryCacheKey(book.id, book.coverPath))
                             .build(),
                         contentDescription = book.title,
                         modifier = Modifier.fillMaxSize(),
@@ -722,18 +736,16 @@ private fun BookshelfSearchResultCard(
                         color = AppColors.TextSecondary,
                         fontSize = AppType.Caption,
                         maxLines = 2,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(6.dp)
                     )
                 }
 
-                BookCoverStatusBadge(
-                    book = book,
-                    compact = true
-                )
+                BookCoverStatusBadge(book = book, compact = true)
             }
 
-            Spacer(Modifier.width(16.dp))
+            Spacer(Modifier.width(14.dp))
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -742,32 +754,80 @@ private fun BookshelfSearchResultCard(
                 Text(
                     text = book.title,
                     color = AppColors.TextPrimary,
-                    fontSize = 18.sp,
+                    fontSize = 16.sp,
+                    lineHeight = 21.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = resolveAppFontFamily(KaiTi),
+                    letterSpacing = (-0.2).sp,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
                 Spacer(Modifier.height(3.dp))
-                Text(
-                    text = book.author,
-                    color = AppColors.TextSecondary,
-                    fontSize = AppType.Footnote,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                BookProgressStatus(
-                    book = book,
-                    downloadState = downloadState,
-                    compact = true,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = book.author,
+                        color = AppColors.TextSecondary,
+                        fontSize = AppType.Footnote,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    if (isSynced) {
+                        Spacer(Modifier.width(6.dp))
+                        Icon(
+                            imageVector = AppIcons.CloudFilled,
+                            contentDescription = stringResource(R.string.category_webdav),
+                            tint = AppColors.TextSecondary.copy(alpha = 0.75f),
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                when {
+                    downloading != null -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ThinProgressTrack(fraction = downloading.progress.coerceIn(0f, 1f))
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = "${(downloading.progress * 100f).toInt().coerceIn(0, 100)}%",
+                                color = AppColors.TextSecondary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    book.isCloudOnly -> {
+                        Text(
+                            text = stringResource(R.string.book_detail_cloud_only),
+                            color = AppColors.TextSecondary,
+                            fontSize = 11.sp,
+                            maxLines = 1
+                        )
+                    }
+                    book.isReadingFinished || progress > 0f -> {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            ThinProgressTrack(if (book.isReadingFinished) 1f else progress)
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = if (book.isReadingFinished) {
+                                    stringResource(R.string.book_read_finished)
+                                } else {
+                                    formatReadingProgressPercent(progress)
+                                },
+                                color = AppColors.TextSecondary,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
             }
 
             if (book.isFavorite || tagNames.isNotEmpty()) {
                 Spacer(Modifier.width(10.dp))
                 Column(
-                    modifier = Modifier.widthIn(min = 58.dp, max = 86.dp),
+                    modifier = Modifier.widthIn(min = 30.dp, max = 78.dp),
                     horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.Center
                 ) {
@@ -775,22 +835,22 @@ private fun BookshelfSearchResultCard(
                         Icon(
                             imageVector = AppIcons.Heart.filled,
                             contentDescription = stringResource(R.string.favorite),
-                            tint = favoritePink,
-                            modifier = Modifier.size(19.dp)
+                            tint = AppColors.Accent,
+                            modifier = Modifier.size(16.dp)
                         )
                     }
                     tagNames.take(2).forEachIndexed { index, tagName ->
-                        if (book.isFavorite || index > 0) Spacer(Modifier.height(7.dp))
+                        if (book.isFavorite || index > 0) Spacer(Modifier.height(6.dp))
                         Box(
                             modifier = Modifier
-                                .clip(CircleShape)
-                                .background(favoritePink)
-                                .padding(horizontal = 10.dp, vertical = 4.dp)
+                                .clip(AppRoundedCornerShape(6.dp))
+                                .background(AppColors.Accent.copy(alpha = 0.10f))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
                             Text(
                                 text = tagName,
-                                color = Color.White,
-                                fontSize = 10.sp,
+                                color = AppColors.Accent,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -799,20 +859,26 @@ private fun BookshelfSearchResultCard(
                     }
                 }
             }
-            }
-
-            if (isSynced) {
-                Icon(
-                    imageVector = AppIcons.CloudFilled,
-                    contentDescription = stringResource(R.string.category_webdav),
-                    tint = AppColors.TextSecondary,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = 11.dp, end = 13.dp)
-                        .size(17.dp)
-                )
-            }
         }
+    }
+}
+
+@Composable
+private fun RowScope.ThinProgressTrack(fraction: Float) {
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .height(3.dp)
+            .clip(CircleShape)
+            .background(AppColors.Divider)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(fraction.coerceIn(0f, 1f))
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .background(AppColors.Accent)
+        )
     }
 }
 
