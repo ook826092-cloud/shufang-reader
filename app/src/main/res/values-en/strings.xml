@@ -1157,7 +1157,6 @@
     <string name="txt_editor_structure_changed_warning">Chapter structure changed. Text was saved, but existing annotation positions may need review.</string>
     <string name="filter_epub_mobi">EPUB · MOBI · AZW · AZW3</string>
     <string name="new_category_folder">New category folder</string>
-    <string name="folder_name">Folder name</string>
     <string name="folder_name_hint">Enter a folder name</string>
     <string name="folder_name_required">Enter a folder name</string>
     <string name="folder_name_too_long">Folder names can have at most %1$d characters</string>
@@ -1690,4 +1689,13 @@
     <string name="ui_tail_log_unknown_error">Unknown error</string>
     <string name="ui_tail_theme_shufang_cool_white">Shufang Reader · Cool Gray</string>
     <string name="ui_tail_diagnostic_startup_desc">Startup splash diagnostic</string>
+    <string name="shelf_cover_description">Cover of %1$s</string>
+    <string name="shelf_book_more_actions">More actions for %1$s</string>
+    <string name="shelf_unread">Unread</string>
+    <string name="shelf_selected_book">%1$s selected</string>
+    <string name="shelf_select_book">Select %1$s</string>
+    <string name="shelf_search_bing">Search Bing for “%1$s”</string>
+    <string name="shelf_search_bing_hint">Open Bing results in the in-app browser</string>
+    <string name="shelf_segment_epub">EPUB</string>
+    <string name="shelf_more_filters">More filters</string>
 </resources>

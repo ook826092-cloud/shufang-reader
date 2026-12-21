@@ -991,7 +991,6 @@
     <string name="txt_editor_structure_changed_warning">偵測到章節結構變更，已儲存正文；原有標註定位可能需要重新確認</string>
     <string name="filter_epub_mobi">EPUB · MOBI · AZW · AZW3</string>
     <string name="new_category_folder">新增分類資料夾</string>
-    <string name="folder_name">資料夾名稱</string>
     <string name="folder_name_hint">輸入資料夾名稱</string>
     <string name="folder_name_required">請輸入資料夾名稱</string>
     <string name="folder_name_too_long">資料夾名稱最多 %1$d 個字元</string>
@@ -1454,4 +1453,13 @@
     <string name="ui_tail_log_unknown_error">未知例外</string>
     <string name="ui_tail_theme_shufang_cool_white">隨身書房 · 冷灰白</string>
     <string name="ui_tail_diagnostic_startup_desc">啟動閃屏專項診斷</string>
+    <string name="shelf_cover_description">《%1$s》封面</string>
+    <string name="shelf_book_more_actions">《%1$s》更多操作</string>
+    <string name="shelf_unread">未讀</string>
+    <string name="shelf_selected_book">已選擇《%1$s》</string>
+    <string name="shelf_select_book">選擇《%1$s》</string>
+    <string name="shelf_search_bing">在必應搜尋「%1$s」</string>
+    <string name="shelf_search_bing_hint">用內建瀏覽器檢視必應搜尋結果</string>
+    <string name="shelf_segment_epub">EPUB</string>
+    <string name="shelf_more_filters">更多篩選</string>
 </resources>

@@ -1,33 +1,28 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.bookshelf
 
-import app.shufang.reader.ui.components.AppToastBus
+// Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 书籍详情页：
+// Apple Books 风格：纯白 16dp 分组卡 + 0.5dp 左缩进细线 + 底部纯白胶囊动作条 + 44dp 圆钮，
+// 去掉 LiquidGlassSurface / LiquidGlassButton / LiquidGlassIconButton / 自绘大圆角卡片流。
 
-import app.shufang.reader.ui.icons.ControlIcon
-
-import app.shufang.reader.ui.components.LocalCollapsingPageTopInset
-import app.shufang.reader.ui.components.CollapsingPageScaffold
-
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
-
-import app.shufang.reader.domain.model.ActivityDuration
-import app.shufang.reader.ui.icons.AppIcons
-
-import android.content.Context
 import android.content.ClipData
+import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
-import androidx.core.content.FileProvider
 import android.os.Bundle
 import android.provider.OpenableColumns
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -38,99 +33,90 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.FileProvider
 import androidx.hilt.navigation.compose.hiltViewModel
-import coil3.compose.AsyncImage
-import coil3.request.ImageRequest
-import app.shufang.reader.MainActivity
 import app.shufang.reader.R
 import app.shufang.reader.data.local.DataStoreManager
+import app.shufang.reader.domain.model.ActivityDuration
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.domain.model.BookDeleteMode
-import app.shufang.reader.domain.model.DEFAULT_APP_ACCENT_HEX
-import app.shufang.reader.ui.components.ConfigurableActivityBack
+import app.shufang.reader.shufang.ui.HardcoverBookCover
+import app.shufang.reader.ui.components.AppDialogAction
+import app.shufang.reader.ui.components.AppDialogActionRole
+import app.shufang.reader.ui.components.AppMochiToastHost
+import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.ui.components.CloudAwareBookDeleteDialog
-import app.shufang.reader.ui.components.EditInputDialog
-import app.shufang.reader.ui.components.LiquidGlassDialog
-import app.shufang.reader.ui.components.LiquidGlassDialogHost
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassSurface
-import app.shufang.reader.ui.components.LiquidGlassAlertDialog
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassTextButton
-import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
+import app.shufang.reader.ui.components.ConfigurableActivityBack
+import app.shufang.reader.ui.animation.finishWithPush
 import app.shufang.reader.ui.home.HomeViewModel
+import app.shufang.reader.ui.components.activityDurationText
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppRadius
-import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.AppType
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.EBookReaderTheme
-import app.shufang.reader.ui.theme.KaiTi
-import app.shufang.reader.ui.theme.LocalAppTheme
-import app.shufang.reader.ui.theme.LocalEInkMode
-import app.shufang.reader.ui.theme.LocalIsDarkTheme
+import app.shufang.reader.ui.theme.MotionPreference
 import app.shufang.reader.ui.theme.effectiveAppTheme
-import app.shufang.reader.ui.theme.resolveAppFontFamily
+import app.shufang.reader.ui.theme.normalizeShufangAppTheme
 import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
 import app.shufang.reader.util.FileUtils
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dagger.hilt.android.AndroidEntryPoint
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import androidx.lifecycle.viewModelScope
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.basic.MochiTextField
 import java.io.File
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 import javax.inject.Inject
-import app.shufang.reader.ui.animation.finishWithPush
 
 @AndroidEntryPoint
 class BookDetailsActivity : ComponentActivity() {
@@ -166,21 +152,18 @@ class BookDetailsActivity : ComponentActivity() {
             val resolvedTheme = effectiveAppTheme(appTheme, capability)
             val motion by dataStoreManager.motionPreference.collectAsState(initial = launchTheme.motionPreference)
             val menuAnimationStyleValue by dataStoreManager.menuAnimationStyle.collectAsState(initial = launchTheme.menuAnimationStyle)
-            val liquidGlassStyle by dataStoreManager.liquidGlassStyle
-                .collectAsState(initial = launchTheme.liquidGlassStyle)
-            val liquidGlassSamplingQuality by dataStoreManager.liquidGlassSamplingQuality
-                .collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
-            val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled
-                .collectAsState(initial = launchTheme.reduceTransparencyEnabled)
+            val liquidGlassStyle by dataStoreManager.liquidGlassStyle.collectAsState(initial = launchTheme.liquidGlassStyle)
+            val liquidGlassSamplingQuality by dataStoreManager.liquidGlassSamplingQuality.collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
+            val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled.collectAsState(initial = launchTheme.reduceTransparencyEnabled)
             EBookReaderTheme(
                 liquidGlassStyle = liquidGlassStyle,
                 liquidGlassSamplingQuality = liquidGlassSamplingQuality,
                 reduceTransparencyEnabled = reduceTransparencyEnabled,
                 menuAnimationStyle = app.shufang.reader.domain.model.MenuAnimationStyle.fromStoredValue(menuAnimationStyleValue),
-                motionPreference = app.shufang.reader.ui.theme.MotionPreference.fromStoredValue(motion),
+                motionPreference = MotionPreference.fromStoredValue(motion),
                 darkTheme = isDark,
                 dynamicColor = resolvedTheme == "material3",
-                appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
+                appTheme = normalizeShufangAppTheme(appTheme),
                 shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.LIBRARY,
                 appAccentColor = accent,
@@ -190,32 +173,16 @@ class BookDetailsActivity : ComponentActivity() {
                 appFontSize = appFontSize,
                 globalFontMode = font
             ) {
-                app.shufang.reader.ui.components.AppMochiToastHost()
+                AppMochiToastHost()
                 ConfigurableActivityBack(predictiveBackEnabled = predictiveBack, onBack = { finishWithPush() })
-                val dialogBackdrop = rememberLayerBackdrop()
-                val controlsBackdrop = rememberLayerBackdrop()
-                val activeDialogBackdrop = dialogBackdrop.takeIf { resolvedTheme == "liquid_glass" }
-                val activeControlsBackdrop = controlsBackdrop.takeIf { resolvedTheme == "liquid_glass" }
-                LiquidGlassDialogHost(modifier = Modifier.fillMaxSize(), backdrop = activeDialogBackdrop) {
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .then(activeDialogBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
-                    ) {
-                        Box(
-                            Modifier
-                                .fillMaxSize()
-                                .then(activeControlsBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
-                                .background(AppColors.PageBg)
-                        )
-                        ProvideLiquidGlassBackdrop(activeControlsBackdrop) {
-                            BookDetailsScreen(bookId = bookId, onBack = { finishWithPush() }, onOpenReader = { id ->
-                                startActivity(Intent(this@BookDetailsActivity, MainActivity::class.java).putExtra(MainActivity.EXTRA_OPEN_BOOK_ID, id))
-                                finish()
-                            })
-                        }
+                BookDetailsScreen(
+                    bookId = bookId,
+                    onBack = { finishWithPush() },
+                    onOpenReader = { id ->
+                        startActivity(Intent(this@BookDetailsActivity, app.shufang.reader.MainActivity::class.java).putExtra(app.shufang.reader.MainActivity.EXTRA_OPEN_BOOK_ID, id))
+                        finish()
                     }
-                }
+                )
             }
         }
     }
@@ -233,7 +200,7 @@ data class BookDetailsUiState(
     val activityDuration: ActivityDuration = ActivityDuration()
 )
 
-@dagger.hilt.android.lifecycle.HiltViewModel
+@HiltViewModel
 class BookDetailsViewModel @Inject constructor(
     private val bookRepository: app.shufang.reader.domain.repository.BookRepository,
     private val readingRepository: app.shufang.reader.domain.repository.ReadingRepository,
@@ -250,7 +217,12 @@ class BookDetailsViewModel @Inject constructor(
                     readingRepository.getActiveDaysByBookId(bookId),
                     readingRepository.getBookmarksByBookId(bookId),
                     readingRepository.getNotesByBookId(bookId)
-                ) { books, duration, days, bookmarks, notes -> BookDetailsUiState(books.firstOrNull { it.id == bookId }, duration.totalDuration, days, bookmarks.size, notes.count { !it.isInkStroke }, false, activityDuration = duration) },
+                ) { books, duration, days, bookmarks, notes ->
+                    BookDetailsUiState(
+                        books.firstOrNull { it.id == bookId }, duration.totalDuration, days,
+                        bookmarks.size, notes.count { !it.isInkStroke }, false, activityDuration = duration
+                    )
+                },
                 dataStoreManager.bookReview(bookId),
                 dataStoreManager.bookReviewRating(bookId)
             ) { state, review, rating -> state.copy(review = review, reviewRating = rating) }
@@ -276,20 +248,21 @@ fun BookDetailsScreen(
     var deleteOpen by remember { mutableStateOf(false) }
     val blockedUploads by homeViewModel.blockedUploadIds.collectAsState()
     LaunchedEffect(bookId, details.book?.remoteFileName) { homeViewModel.loadCloudCopyState() }
-    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     LaunchedEffect(bookId) { detailsViewModel.load(bookId) }
     val book = details.book ?: return
     val currentFolderId = library.bookFolderLinks.firstOrNull { it.bookId == book.id }?.folderId
     val folderName = currentFolderId?.let { id -> folderPath(library.folders, id).joinToString(" / ") { it.name } }
         ?: stringResource(R.string.library_root)
-    val tags = library.bookTagLinks.filter { it.bookId == book.id }.mapNotNull { link -> library.tags.firstOrNull { it.id == link.tagId } }
+    val tags = library.bookTagLinks.filter { it.bookId == book.id }
+        .mapNotNull { link -> library.tags.firstOrNull { it.id == link.tagId } }
     var coverTarget by remember { mutableStateOf<Book?>(null) }
     var pendingCrossStorageMove by remember { mutableStateOf<PendingCrossStorageBookMove?>(null) }
     val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
         coverTarget?.let { target -> if (uri != null) homeViewModel.updateCustomCover(target, uri) }
         coverTarget = null
     }
-
     LaunchedEffect(library.folderMessage) {
         val message = library.folderMessage ?: return@LaunchedEffect
         AppToastBus.show(message, long = true)
@@ -304,7 +277,9 @@ fun BookDetailsScreen(
         ) { success ->
             if (success) {
                 moveOpen = false
-                AppToastBus.show(resources.getString(R.string.folder_move_success, request.bookIds.size, request.targetName))
+                AppToastBus.show(
+                    resources.getString(R.string.folder_move_success, request.bookIds.size, request.targetName)
+                )
             }
         }
     }
@@ -321,92 +296,130 @@ fun BookDetailsScreen(
         }
     }
 
-    CollapsingPageScaffold(
-        title = stringResource(R.string.book_details),
-        drawContentBehindHeader = true,
-        bottomBarOverlay = true,
-        bottomBarOverlayBackground = false,
-        onBack = onBack,
-        modifier = Modifier.fillMaxSize().background(AppColors.PageBg),
-        bottomBar = {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                FloatingDetailTag(
-                    modifier = Modifier.navigationBarsPadding().padding(bottom = 12.dp),
-                    onDelete = { if (!library.isBookDeleteInProgress) deleteOpen = true },
-                    onEdit = { editing = true }, onMove = { moveOpen = true },
-                    onNotes = { context.startActivity(Intent(context, BookNotesActivity::class.java).putExtra(BookNotesActivity.EXTRA_BOOK_ID, book.id)) },
-                    onRead = { onOpenReader(book.id) }
-                )
-            }
-        }
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = AppSpace.md, end = AppSpace.md, top = LocalCollapsingPageTopInset.current + 10.dp,
-                bottom = app.shufang.reader.ui.components.LocalCollapsingPageBottomInset.current + AppSpace.lg),
-            verticalArrangement = Arrangement.spacedBy(AppSpace.md)
-        ) {
-            item { BookHero(book, folderName, onCover = { coverOpen = true }) }
-            item {
-                MetricGrid(book, details.totalReadingTime, details.activeDays, details.bookmarkCount, details.noteCount)
-                Text(stringResource(R.string.activity_duration_breakdown,
-                    app.shufang.reader.ui.components.activityDurationText(details.activityDuration.readingDuration),
-                    app.shufang.reader.ui.components.activityDurationText(details.activityDuration.listeningDuration)),
-                    fontSize = AppType.Caption, color = AppColors.TextSecondary,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.sm, vertical = AppSpace.sm), textAlign = TextAlign.Center)
-            }
-            item {
-                ReviewEntryCard(details.review, details.reviewRating) {
-                    BookReviewActivity.start(context, book.id, book.title, book.author, book.coverPath)
+    Box(Modifier.fillMaxSize().background(AppColors.PageBg)) {
+        Column(Modifier.fillMaxSize()) {
+            ShelfPageHeader(title = stringResource(R.string.book_details), onBack = onBack)
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 112.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    item {
+                        BookHero(book, folderName, onCover = { coverOpen = true })
+                    }
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            MetricGrid(
+                                book, details.totalReadingTime, details.activeDays,
+                                details.bookmarkCount, details.noteCount
+                            )
+                            Text(
+                                text = stringResource(
+                                    R.string.activity_duration_breakdown,
+                                    activityDurationText(details.activityDuration.readingDuration),
+                                    activityDurationText(details.activityDuration.listeningDuration)
+                                ),
+                                fontSize = 12.sp,
+                                color = AppColors.TextSecondary,
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                    }
+                    item {
+                        ReviewEntryCard(details.review, details.reviewRating) {
+                            BookReviewActivity.start(context, book.id, book.title, book.author, book.coverPath)
+                        }
+                    }
+                    item { app.shufang.reader.ui.statistics.BookReadingArchive(book.id) }
+                    if (app.shufang.reader.edition.editionHasReadingJournal) {
+                        item { app.shufang.reader.edition.EditionBookJournalEntry(book.id) }
+                    }
+                    if (app.shufang.reader.edition.editionHasForeignLanguageMode) {
+                        item { app.shufang.reader.edition.EditionBookVocabularyEntry(book.id) }
+                    }
+                    item {
+                        InfoCard(
+                            book = book,
+                            folder = folderName,
+                            tags = tags.joinToString { it.name },
+                            onEdit = { editing = true },
+                            onTags = { tagsOpen = true },
+                            onMove = { moveOpen = true },
+                            cloudRemoved = book.id in blockedUploads,
+                            onReupload = { homeViewModel.reuploadBook(book) }
+                        )
+                    }
                 }
             }
-            item { app.shufang.reader.ui.statistics.BookReadingArchive(book.id) }
-            if (app.shufang.reader.edition.editionHasReadingJournal) {
-                item { app.shufang.reader.edition.EditionBookJournalEntry(book.id) }
-            }
-            if (app.shufang.reader.edition.editionHasForeignLanguageMode) {
-                item { app.shufang.reader.edition.EditionBookVocabularyEntry(book.id) }
-            }
-            item {
-                InfoCard(
-                    book,
-                    folderName,
-                    tags.joinToString { it.name },
-                    onEdit = { editing = true },
-                    onTags = { tagsOpen = true },
-                    onMove = { moveOpen = true },
-                    cloudRemoved = book.id in blockedUploads,
-                    onReupload = { homeViewModel.reuploadBook(book) }
-                )
-            }
         }
+        FloatingDetailTag(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 12.dp),
+            onDelete = { if (!library.isBookDeleteInProgress) deleteOpen = true },
+            onEdit = { editing = true },
+            onMove = { moveOpen = true },
+            onNotes = {
+                context.startActivity(
+                    Intent(context, BookNotesActivity::class.java).putExtra(BookNotesActivity.EXTRA_BOOK_ID, book.id)
+                )
+            },
+            onRead = { onOpenReader(book.id) }
+        )
     }
 
     if (editing) EditBookDialog(book, homeViewModel) { editing = false }
-    if (tagsOpen) BookTagBottomSheet(library.tags, library.bookTagLinks.filter { it.bookId == book.id }.map { it.tagId }.toSet(), { tagsOpen = false }, { tag, checked -> homeViewModel.setBookTag(book.id, tag.id, checked) }, { name, parent -> homeViewModel.createAndAssignTag(book.id, name, parent) }, { tag, children -> homeViewModel.deleteTag(tag.id, children) }, bookId = book.id)
-    if (moveOpen) FolderMoveSheet(library.folders, 1, currentFolderId, { moveOpen = false }, { name, parent -> homeViewModel.createFolder(name, parent) }) { target -> requestBookMove(target) }
+    if (tagsOpen) BookTagBottomSheet(
+        library.tags,
+        library.bookTagLinks.filter { it.bookId == book.id }.map { it.tagId }.toSet(),
+        { tagsOpen = false },
+        { tag, checked -> homeViewModel.setBookTag(book.id, tag.id, checked) },
+        { name, parent -> homeViewModel.createAndAssignTag(book.id, name, parent) },
+        { tag, children -> homeViewModel.deleteTag(tag.id, children) },
+        bookId = book.id
+    )
+    if (moveOpen) FolderMoveSheet(
+        library.folders, 1, currentFolderId, { moveOpen = false },
+        { name, parent -> homeViewModel.createFolder(name, parent) }
+    ) { target -> requestBookMove(target) }
     pendingCrossStorageMove?.let { request ->
-        LiquidGlassAlertDialog(
+        MochiDialog(
+            visible = true,
             onDismissRequest = { pendingCrossStorageMove = null },
-            titleText = stringResource(R.string.folder_cross_storage_confirmation_title),
-            text = { Text(stringResource(R.string.folder_cross_storage_confirmation_message)) },
-            actions = listOf(
-                AppDialogAction(
-                    text = stringResource(R.string.confirm),
+            title = stringResource(R.string.folder_cross_storage_confirmation_title),
+            actions = persistentListOf(
+                MochiDialogAction(
+                    label = stringResource(R.string.confirm),
+                    role = MochiDialogActionRole.Primary,
                     onClick = {
                         pendingCrossStorageMove = null
                         completeBookMove(request, allowCrossStorageMove = true)
-                    },
-                    role = AppDialogActionRole.Primary
+                    }
                 ),
-                AppDialogAction(
-                    text = stringResource(R.string.cancel),
-                    onClick = { pendingCrossStorageMove = null },
-                    role = AppDialogActionRole.Cancel
+                MochiDialogAction(
+                    label = stringResource(R.string.cancel),
+                    role = MochiDialogActionRole.Cancel,
+                    onClick = { pendingCrossStorageMove = null }
                 )
-            ))
+            )
+        ) {
+            Text(
+                text = stringResource(R.string.folder_cross_storage_confirmation_message),
+                color = AppColors.TextSecondary,
+                fontSize = 14.sp,
+                lineHeight = 20.sp
+            )
+        }
     }
-    if (coverOpen) CustomCoverSourceSheet(book, { coverOpen = false }, { coverOpen = false; coverTarget = book; coverPicker.launch("image/*") }, { coverOpen = false; CoverSearchActivity.start(context, book.id, book.title) })
+    if (coverOpen) CustomCoverSourceSheet(
+        book,
+        { coverOpen = false },
+        { coverOpen = false; coverTarget = book; coverPicker.launch("image/*") },
+        { coverOpen = false; CoverSearchActivity.start(context, book.id, book.title) }
+    )
     if (deleteOpen) CloudAwareBookDeleteDialog(
         bookCount = 1,
         hasRemoteBooks = book.remoteFileName != null,
@@ -425,24 +438,84 @@ fun BookDetailsScreen(
     )
 }
 
-@Composable private fun BookHero(book: Book, folder: String, onCover: () -> Unit) {
+@Composable
+private fun BookHero(book: Book, folder: String, onCover: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(104.dp, 148.dp).clip(AppRoundedCornerShape(AppRadius.md)).clickable(onClick = onCover)) {
-            if (book.coverPath != null) AsyncImage(ImageRequest.Builder(LocalContext.current).data(book.coverPath).build(), book.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Box(Modifier.fillMaxSize().background(AppColors.BgGray), Alignment.Center) { Text(book.title.take(6), color = AppColors.TextSecondary, modifier = Modifier.padding(8.dp)) }
+        Box(
+            modifier = Modifier
+                .size(104.dp, 148.dp)
+                .shelfPress(interactionSource, pressedScale = 0.97f, label = "detailCoverPress")
+                .clip(AppRoundedCornerShape(4.dp))
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    onClick = onCover
+                )
+        ) {
+            HardcoverBookCover(
+                title = book.title,
+                coverModel = book.coverPath,
+                author = book.author,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize()
+            )
         }
-        Spacer(Modifier.width(AppSpace.md))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(book.title, fontSize = 24.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Text("${book.format.name} · ${book.author}", fontSize = AppType.Body, color = AppColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(folder, fontSize = AppType.Caption, color = AppColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            LinearProgressIndicator(progress = { book.readingProgress.coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(6.dp).clip(AppRoundedCornerShape(3.dp)), color = AppColors.Accent, trackColor = AppColors.Divider)
-            Text("${(book.readingProgress * 100).toInt()}%", fontSize = AppType.Caption, color = AppColors.Accent)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(
+                text = book.title,
+                fontSize = 22.sp,
+                lineHeight = 28.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.sp,
+                color = AppColors.TextPrimary,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${book.format.name} · ${book.author}",
+                fontSize = 15.sp,
+                color = AppColors.TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = folder,
+                fontSize = 13.sp,
+                color = AppColors.TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(2.dp))
+            val progress = book.readingProgress.coerceIn(0f, 1f)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(AppColors.Divider, CircleShape)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(AppColors.Accent, CircleShape)
+                )
+            }
+            Text(
+                text = app.shufang.reader.ui.components.formatReadingProgressPercent(progress),
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Medium,
+                color = AppColors.Accent
+            )
         }
     }
 }
 
-@Composable private fun MetricGrid(book: Book, duration: Long, days: Int, bookmarks: Int, notes: Int) {
+@Composable
+private fun MetricGrid(book: Book, duration: Long, days: Int, bookmarks: Int, notes: Int) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0] ?: Locale.getDefault()
     val metrics = listOf(
@@ -455,48 +528,72 @@ fun BookDetailsScreen(
             remember(book.filePath, book.remoteFileSize, locale) { fileSize(context, book, locale) }
         )
     )
-    LiquidGlassSurface(AppRoundedCornerShape(AppRadius.lg), AppColors.CardBg, Modifier.fillMaxWidth(), contentScrimColor = Color.Transparent) {
-        Column(Modifier.padding(AppSpace.sm)) { metrics.chunked(3).forEach { row -> Row(Modifier.fillMaxWidth()) { row.forEach { (label, value) -> Column(Modifier.weight(1f).padding(AppSpace.sm), horizontalAlignment = Alignment.CenterHorizontally) { Text(value, fontSize = AppType.Section, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary); Text(label, fontSize = AppType.Caption, color = AppColors.TextSecondary) } } } } }
+    ShelfGroupCard {
+        metrics.chunked(3).forEachIndexed { rowIndex, row ->
+            if (rowIndex > 0) ShelfHairline(startInset = 0.dp)
+            Row(Modifier.fillMaxWidth()) {
+                row.forEach { (label, value) ->
+                    Column(
+                        modifier = Modifier.weight(1f).padding(vertical = 14.dp, horizontal = 6.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = value,
+                            fontSize = 20.sp,
+                            lineHeight = 25.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = AppColors.TextPrimary,
+                            maxLines = 1
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = label,
+                            fontSize = 12.sp,
+                            color = AppColors.TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
-@Composable private fun InfoCard(
+@Composable
+private fun InfoCard(
     book: Book, folder: String, tags: String, onEdit: () -> Unit, onTags: () -> Unit, onMove: () -> Unit,
     cloudRemoved: Boolean, onReupload: () -> Unit
 ) {
     val context = LocalContext.current
-    LiquidGlassSurface(AppRoundedCornerShape(AppRadius.lg), AppColors.CardBg, Modifier.fillMaxWidth(), contentScrimColor = Color.Transparent) {
-        Column {
-            DetailRow(
-                stringResource(R.string.book_detail_file_name),
-                remember(book.filePath, book.remoteFileName, book.sourceDisplayName) {
-                    fileName(context, book)
-                },
-                false
-            )
-            DetailRow(stringResource(R.string.book_title_label), book.title, true, onEdit)
-            DetailRow(stringResource(R.string.book_author_label), book.author, true, onEdit)
-            DetailRow(stringResource(R.string.book_detail_format), book.format.name, false)
-            DetailRow(stringResource(R.string.book_detail_folder), folder, true, onMove)
-            DetailRow(stringResource(R.string.add_tag), tags.ifBlank { stringResource(R.string.book_detail_none) }, true, onTags)
-            DetailRow(
-                stringResource(R.string.book_detail_storage),
-                when {
-                    book.isCloudOnly -> stringResource(R.string.book_detail_cloud_only)
-                    book.remoteFileName != null -> stringResource(R.string.book_detail_synced)
-                    cloudRemoved -> stringResource(R.string.book_detail_cloud_removed)
-                    else -> stringResource(R.string.book_detail_local)
-                },
-                cloudRemoved && !book.isCloudOnly && book.remoteFileName == null,
-                onReupload
-            )
-            DetailRow(stringResource(R.string.book_detail_imported), dateText(book.createdAt), false)
-            DetailRow(stringResource(R.string.book_detail_last_read), dateText(book.lastReadTime), false)
-            LocationDetailRow(book.filePath)
-            if (book.format.isWord && !book.isCloudOnly && !book.isMissing && book.filePath.isNotBlank()) {
-                DetailRow(stringResource(R.string.word_share_original), book.format.name, true) {
-                    shareWordOriginal(context, book)
-                }
+    ShelfGroupCard {
+        DetailRow(
+            stringResource(R.string.book_detail_file_name),
+            remember(book.filePath, book.remoteFileName, book.sourceDisplayName) { fileName(context, book) },
+            false
+        )
+        DetailRow(stringResource(R.string.book_title_label), book.title, true, onEdit)
+        DetailRow(stringResource(R.string.book_author_label), book.author, true, onEdit)
+        DetailRow(stringResource(R.string.book_detail_format), book.format.name, false)
+        DetailRow(stringResource(R.string.book_detail_folder), folder, true, onMove)
+        DetailRow(stringResource(R.string.add_tag), tags.ifBlank { stringResource(R.string.book_detail_none) }, true, onTags)
+        DetailRow(
+            stringResource(R.string.book_detail_storage),
+            when {
+                book.isCloudOnly -> stringResource(R.string.book_detail_cloud_only)
+                book.remoteFileName != null -> stringResource(R.string.book_detail_synced)
+                cloudRemoved -> stringResource(R.string.book_detail_cloud_removed)
+                else -> stringResource(R.string.book_detail_local)
+            },
+            cloudRemoved && !book.isCloudOnly && book.remoteFileName == null,
+            onReupload
+        )
+        DetailRow(stringResource(R.string.book_detail_imported), dateText(book.createdAt), false)
+        DetailRow(stringResource(R.string.book_detail_last_read), dateText(book.lastReadTime), false)
+        LocationDetailRow(book.filePath)
+        if (book.format.isWord && !book.isCloudOnly && !book.isMissing && book.filePath.isNotBlank()) {
+            DetailRow(stringResource(R.string.word_share_original), book.format.name, true) {
+                shareWordOriginal(context, book)
             }
         }
     }
@@ -522,98 +619,112 @@ private fun shareWordOriginal(context: Context, book: Book) {
     }
 }
 
-/**
- * A card of its own so the review stands out. A written review shows three lines and tapping the card
- * expands it in place; the edit button opens the editor. With nothing written, the whole card opens it.
- */
-@Composable internal fun ReviewEntryCard(review: String, rating: Float, onEdit: () -> Unit) {
-    val shape = AppRoundedCornerShape(AppRadius.lg)
-    val (actionColor, onActionColor) = reviewActionColors()
+@Composable
+internal fun ReviewEntryCard(review: String, rating: Float, onEdit: () -> Unit) {
+    val shape = AppRoundedCornerShape(16.dp)
+    val (actionColor, _) = reviewActionColors()
     val hasReview = review.isNotBlank() || rating > 0f
     val fullText = remember(review) { review.trim() }
     val preview = remember(review) { reviewPreviewText(review) }
     var expanded by rememberSaveable(review) { mutableStateOf(false) }
     var truncated by remember(review) { mutableStateOf(false) }
-    // The collapsed preview joins paragraphs, so a multi-paragraph review can expand even when it fits.
     val canExpand = truncated || expanded || preview != fullText
-    val tint = when {
-        hasReview || LocalEInkMode.current -> Color.Transparent
-        LocalIsDarkTheme.current -> actionColor.copy(alpha = 0.12f)
-        else -> actionColor.copy(alpha = 0.07f)
-    }
     val onCardClick: (() -> Unit)? = when {
         preview.isEmpty() -> onEdit
         canExpand -> ({ expanded = !expanded })
         else -> null
     }
-    LiquidGlassSurface(shape, AppColors.CardBg, Modifier.fillMaxWidth(), contentScrimColor = Color.Transparent,
-        onClick = onCardClick, interactive = false, pressFeedbackEnabled = false) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                // Expanding long reviews in one layout pass avoids resizing the
-                // glass render target and relaying out the page on every spring frame.
-                .clip(shape)
-                .background(tint)
-                .padding(AppSpace.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpace.sm)
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.book_review), Modifier.weight(1f), fontSize = AppType.Body, fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
-                ReviewEditButton(hasReview, actionColor, onActionColor, onEdit)
-            }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                repeat(5) { index ->
-                    ReviewStar((rating - index).coerceIn(0f, 1f), reviewStarEmptyColor, reviewStarFillColor, Modifier.size(18.dp))
-                    if (index < 4) Spacer(Modifier.width(2.dp))
-                }
-                if (hasReview) {
-                    Spacer(Modifier.width(AppSpace.sm))
-                    val label = reviewRatingLabel(rating)
-                    val primary = AppColors.TextPrimary
-                    val secondary = AppColors.TextSecondary
-                    val unrated = stringResource(R.string.book_review_unrated)
-                    Text(
-                        buildAnnotatedString {
-                            if (label == null) {
-                                withStyle(SpanStyle(color = secondary)) { append(unrated) }
-                            } else {
-                                withStyle(SpanStyle(color = primary, fontWeight = FontWeight.SemiBold)) { append(formatReviewScore(rating)) }
-                                withStyle(SpanStyle(color = secondary)) { append(" · $label") }
-                            }
-                        },
-                        fontSize = AppType.BodySmall
+    val interactionSource = remember { MutableInteractionSource() }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(AppColors.CardBg, shape)
+            .then(
+                if (onCardClick != null) {
+                    Modifier.combinedClickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = onCardClick
                     )
-                }
+                } else Modifier
+            )
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = stringResource(R.string.book_review),
+                modifier = Modifier.weight(1f),
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = AppColors.TextPrimary
+            )
+            ReviewEditButton(hasReview, actionColor, onEdit)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            repeat(5) { index ->
+                ReviewStar((rating - index).coerceIn(0f, 1f), reviewStarEmptyColor, reviewStarFillColor, Modifier.size(18.dp))
+                if (index < 4) Spacer(Modifier.width(2.dp))
             }
-            if (preview.isNotEmpty()) {
-                ReviewExcerpt(if (expanded) fullText else preview, expanded, actionColor) { truncated = true }
-            } else {
+            if (hasReview) {
+                Spacer(Modifier.width(8.dp))
+                val label = reviewRatingLabel(rating)
+                val primary = AppColors.TextPrimary
+                val secondary = AppColors.TextSecondary
+                val unrated = stringResource(R.string.book_review_unrated)
                 Text(
-                    stringResource(if (hasReview) R.string.book_review_hint else R.string.book_review_subtitle),
-                    fontSize = AppType.Caption,
-                    color = AppColors.TextSecondary
+                    text = buildAnnotatedString {
+                        if (label == null) {
+                            withStyle(SpanStyle(color = secondary)) { append(unrated) }
+                        } else {
+                            withStyle(SpanStyle(color = primary, fontWeight = FontWeight.SemiBold)) {
+                                append(formatReviewScore(rating))
+                            }
+                            withStyle(SpanStyle(color = secondary)) { append(" · $label") }
+                        }
+                    },
+                    fontSize = 14.sp
                 )
             }
+        }
+        if (preview.isNotEmpty()) {
+            ReviewExcerpt(if (expanded) fullText else preview, expanded, actionColor) { truncated = true }
+        } else {
+            Text(
+                text = stringResource(if (hasReview) R.string.book_review_hint else R.string.book_review_subtitle),
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                color = AppColors.TextSecondary
+            )
         }
     }
 }
 
-@Composable private fun ReviewEditButton(hasReview: Boolean, actionColor: Color, onActionColor: Color, onClick: () -> Unit) {
-    // Solid before the first review, quieter once there is one to edit. Glass keeps a neutral
-    // pill for the quiet state: tinting glass at low alpha would wash out the accent text.
-    val container = when {
-        !hasReview -> actionColor
-        LocalAppTheme.current == "liquid_glass" -> null
-        else -> actionColor.copy(alpha = 0.12f)
-    }
-    val content = if (hasReview) actionColor else onActionColor
-    LiquidGlassButton(onClick = onClick, tintedColor = container, contentColor = content) {
-        ControlIcon(AppIcons.PencilSimple, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
-        Spacer(Modifier.width(AppSpace.xs))
+@Composable
+private fun ReviewEditButton(hasReview: Boolean, actionColor: Color, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val container = if (hasReview) actionColor.copy(alpha = 0.12f) else actionColor
+    val content = if (hasReview) actionColor else Color.White
+    Row(
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .shelfPress(interactionSource, pressedScale = 0.96f, label = "reviewEditButton")
+            .clip(CircleShape)
+            .background(container, CircleShape)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        ControlIcon(AppIcons.PencilSimple, contentDescription = null, modifier = Modifier.size(14.dp), tint = content)
         Text(
-            stringResource(if (hasReview) R.string.book_review_edit else R.string.book_review_write),
-            fontSize = AppType.BodySmall,
+            text = stringResource(if (hasReview) R.string.book_review_edit else R.string.book_review_write),
+            fontSize = 14.sp,
             fontWeight = FontWeight.SemiBold,
             color = content,
             maxLines = 1,
@@ -623,65 +734,89 @@ private fun shareWordOriginal(context: Context, book: Book) {
     }
 }
 
-@Composable private fun ReviewExcerpt(text: String, expanded: Boolean, accent: Color, onTruncated: () -> Unit) {
+@Composable
+private fun ReviewExcerpt(text: String, expanded: Boolean, accent: Color, onTruncated: () -> Unit) {
     val barColor = accent.copy(alpha = 0.6f)
     Text(
-        text,
+        text = text,
         onTextLayout = { if (!expanded && it.hasVisualOverflow) onTruncated() },
         modifier = Modifier
             .fillMaxWidth()
             .drawBehind {
                 val barWidth = 3.dp.toPx()
-                val x = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) size.width - barWidth else 0f
-                drawRoundRect(barColor, Offset(x, 0f), Size(barWidth, size.height), CornerRadius(barWidth / 2f))
+                val centerX = if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) {
+                    size.width - barWidth / 2f
+                } else {
+                    barWidth / 2f
+                }
+                drawLine(
+                    color = barColor,
+                    start = androidx.compose.ui.geometry.Offset(centerX, 0f),
+                    end = androidx.compose.ui.geometry.Offset(centerX, size.height),
+                    strokeWidth = barWidth,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Round
+                )
             }
-            .padding(start = 3.dp + AppSpace.sm),
-        fontSize = AppType.BodySmall,
-        lineHeight = AppType.BodySmall * 1.6f,
-        fontFamily = resolveAppFontFamily(KaiTi),
+            .padding(start = 3.dp + 10.dp),
+        fontSize = 15.sp,
+        lineHeight = 22.sp,
         color = AppColors.TextPrimary,
         maxLines = if (expanded) Int.MAX_VALUE else 3,
         overflow = TextOverflow.Ellipsis
     )
 }
 
-@Composable private fun LocationDetailRow(filePath: String) {
+@Composable
+private fun LocationDetailRow(filePath: String) {
     val location = readableBookLocation(
         filePath = filePath,
         internalStorageLabel = stringResource(R.string.book_detail_internal_storage),
         unknownLabel = stringResource(R.string.book_detail_unknown)
     )
     Column(
-        Modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSpace.md, vertical = 14.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .detailHairline()
     ) {
         Text(
-            stringResource(R.string.book_detail_location),
-            fontSize = AppType.Body,
+            text = stringResource(R.string.book_detail_location),
+            fontSize = 15.sp,
             color = AppColors.TextPrimary
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
-            location,
+            text = location,
             modifier = Modifier.fillMaxWidth(),
-            fontSize = AppType.BodySmall,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
             color = AppColors.TextSecondary
         )
     }
 }
 
-@Composable internal fun DetailRow(label: String, value: String, clickable: Boolean, onClick: () -> Unit = {}) {
+@Composable
+internal fun DetailRow(label: String, value: String, clickable: Boolean, onClick: () -> Unit = {}) {
     val textMeasurer = rememberTextMeasurer()
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    val labelStyle = TextStyle(fontSize = AppType.Body)
-    val valueStyle = TextStyle(fontSize = AppType.BodySmall)
+    val density = LocalDensity.current
+    val labelStyle = TextStyle(fontSize = 15.sp)
+    val valueStyle = TextStyle(fontSize = 14.sp)
+    val interactionSource = remember { MutableInteractionSource() }
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .then(if (clickable) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = AppSpace.md, vertical = 14.dp)
+            .then(
+                if (clickable) {
+                    Modifier
+                        .combinedClickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClick = onClick
+                        )
+                        .shelfPress(interactionSource, pressedScale = 0.985f, label = "detailRowPress")
+                } else Modifier
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp)
             .detailHairline()
     ) {
         val gap = 16.dp
@@ -700,10 +835,10 @@ private fun shareWordOriginal(context: Context, book: Book) {
         )
         if (stack) {
             Column(Modifier.fillMaxWidth()) {
-                Text(label, style = labelStyle, color = AppColors.TextPrimary)
-                Spacer(Modifier.height(6.dp))
+                Text(text = label, style = labelStyle, color = AppColors.TextPrimary)
+                Spacer(Modifier.height(4.dp))
                 Text(
-                    value,
+                    text = value,
                     style = valueStyle,
                     color = AppColors.TextSecondary,
                     modifier = Modifier.fillMaxWidth()
@@ -711,10 +846,10 @@ private fun shareWordOriginal(context: Context, book: Book) {
             }
         } else {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(label, style = labelStyle, color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
+                Text(text = label, style = labelStyle, color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
                 Spacer(Modifier.width(gap))
                 Text(
-                    value,
+                    text = value,
                     style = valueStyle,
                     color = AppColors.TextSecondary,
                     maxLines = 1
@@ -724,7 +859,6 @@ private fun shareWordOriginal(context: Context, book: Book) {
     }
 }
 
-/** M2：卡片内行与行之间的 0.5dp 左缩进细线（从文字列起画到右缘）。 */
 @Composable
 private fun Modifier.detailHairline(): Modifier {
     val dividerColor = AppColors.Divider
@@ -746,75 +880,152 @@ internal fun shouldStackDetailRow(
     gapWidthPx: Float
 ): Boolean = labelWidthPx + valueWidthPx + gapWidthPx > availableWidthPx
 
-@Composable private fun FloatingDetailTag(modifier: Modifier, onDelete: () -> Unit, onEdit: () -> Unit, onMove: () -> Unit, onNotes: () -> Unit, onRead: () -> Unit) {
-    val isDark = LocalIsDarkTheme.current
-    val shape = AppRoundedCornerShape(32.dp)
-    LiquidGlassSurface(
-        shape,
-        AppColors.CardBg,
-        modifier.clip(shape),
-        controlEdge = true,
-        contentScrimColor = if (isDark) Color.Black.copy(alpha = .22f) else Color.White.copy(alpha = .28f)
+@Composable
+private fun FloatingDetailTag(
+    modifier: Modifier,
+    onDelete: () -> Unit,
+    onEdit: () -> Unit,
+    onMove: () -> Unit,
+    onNotes: () -> Unit,
+    onRead: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(AppColors.CardBg, CircleShape)
+            .border(0.5.dp, AppColors.Divider, CircleShape)
+            .padding(horizontal = 8.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TagIcon(AppIcons.Trash, stringResource(R.string.delete), onDelete)
-            TagIcon(AppIcons.PencilSimple, stringResource(R.string.book_detail_edit), onEdit)
-            TagIcon(AppIcons.FolderSimple, stringResource(R.string.move_to_folder), onMove)
-            TagIcon(AppIcons.Bookmark.regular, stringResource(R.string.bookmarks_notes), onNotes)
-            ReadTagAction(onRead)
-        }
+        ShelfCircleButton(
+            icon = AppIcons.Trash,
+            contentDescription = stringResource(R.string.delete),
+            onClick = onDelete,
+            container = AppColors.BgGray,
+            bordered = false,
+            tint = AppColors.Destructive,
+            size = 44.dp,
+            iconSize = 19.dp
+        )
+        ShelfCircleButton(
+            icon = AppIcons.PencilSimple,
+            contentDescription = stringResource(R.string.book_detail_edit),
+            onClick = onEdit,
+            container = AppColors.BgGray,
+            bordered = false,
+            size = 44.dp,
+            iconSize = 19.dp
+        )
+        ShelfCircleButton(
+            icon = AppIcons.FolderSimple,
+            contentDescription = stringResource(R.string.move_to_folder),
+            onClick = onMove,
+            container = AppColors.BgGray,
+            bordered = false,
+            size = 44.dp,
+            iconSize = 19.dp
+        )
+        ShelfCircleButton(
+            icon = AppIcons.Bookmark.regular,
+            contentDescription = stringResource(R.string.bookmarks_notes),
+            onClick = onNotes,
+            container = AppColors.BgGray,
+            bordered = false,
+            size = 44.dp,
+            iconSize = 19.dp
+        )
+        ReadPillButton(onClick = onRead)
     }
 }
 
-@Composable private fun TagIcon(icon: ImageVector, description: String, onClick: () -> Unit) {
-    val isDark = LocalIsDarkTheme.current
-    LiquidGlassIconButton(
-        icon,
-        description,
-        onClick,
-        size = 46.dp,
-        iconSize = 21.dp,
-        contentColor = if (isDark) Color.White else Color.Black,
-        normalContainerColor = if (isDark) Color(0xFF202023) else Color(0xFFF6F6F8),
-        liquidContainerColor = if (isDark) Color(0xFF171719) else Color(0xFFF7F7F9),
-        liquidScrimColor = if (isDark) Color.Black.copy(alpha = .34f) else Color.White.copy(alpha = .62f)
-    )
-}
-
-@Composable private fun ReadTagAction(onClick: () -> Unit) {
-    val isDark = LocalIsDarkTheme.current
-    LiquidGlassSurface(
-        controlEdge = true,
-        shape = AppRoundedCornerShape(23.dp),
-        fallbackColor = if (isDark) Color(0xFF202023) else Color(0xFFF6F6F8),
-        contentScrimColor = if (isDark) Color.Black.copy(alpha = .34f) else Color.White.copy(alpha = .62f),
-        onClick = onClick,
-        modifier = Modifier.width(92.dp).height(46.dp)
+@Composable
+private fun ReadPillButton(onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .height(44.dp)
+            .shelfPress(interactionSource, pressedScale = 0.97f, label = "readPillButton")
+            .clip(CircleShape)
+            .background(AppColors.Accent, CircleShape)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .padding(horizontal = 18.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            ControlIcon(
-                AppIcons.BookOpen,
-                contentDescription = null,
-                tint = if (isDark) Color.White else Color.Black,
-                modifier = Modifier.size(20.dp)
-            )
-            Text(
-                stringResource(R.string.book_detail_read),
-                color = if (isDark) Color.White else Color.Black,
-                fontSize = AppType.BodySmall,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
+        ControlIcon(
+            imageVector = AppIcons.BookOpen,
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(18.dp)
+        )
+        Text(
+            text = stringResource(R.string.book_detail_read),
+            color = Color.White,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold
+        )
     }
 }
 
-@Composable private fun EditBookDialog(book: Book, viewModel: HomeViewModel, onDismiss: () -> Unit) {
-    LiquidGlassDialog(onDismissRequest = onDismiss, backgroundScrimColor = Color.Transparent) {
-        EditInputDialog(stringResource(R.string.edit_book_info), listOf(Triple(stringResource(R.string.book_title_label), "", book.title), Triple(stringResource(R.string.book_author_label), "", book.author)), onDismiss, { values -> viewModel.updateBook(book.copy(title = values.getOrElse(0) { book.title }, author = values.getOrElse(1) { book.author })); onDismiss() })
+@Composable
+private fun EditBookDialog(book: Book, viewModel: HomeViewModel, onDismiss: () -> Unit) {
+    var title by remember(book.id) { mutableStateOf(book.title) }
+    var author by remember(book.id) { mutableStateOf(book.author) }
+    MochiDialog(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.edit_book_info),
+        actions = persistentListOf(
+            MochiDialogAction(
+                label = stringResource(R.string.cancel),
+                role = MochiDialogActionRole.Cancel,
+                onClick = onDismiss
+            ),
+            MochiDialogAction(
+                label = stringResource(R.string.confirm),
+                role = MochiDialogActionRole.Primary,
+                enabled = title.trim().isNotEmpty(),
+                onClick = {
+                    viewModel.updateBook(book.copy(title = title.trim(), author = author.trim()))
+                    onDismiss()
+                }
+            )
+        )
+    ) {
+        Text(
+            text = stringResource(R.string.book_title_label),
+            color = AppColors.TextSecondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(4.dp))
+        MochiTextField(
+            value = title,
+            onValueChange = { title = it },
+            placeholder = stringResource(R.string.book_title_original_hint),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = stringResource(R.string.book_author_label),
+            color = AppColors.TextSecondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(4.dp))
+        MochiTextField(
+            value = author,
+            onValueChange = { author = it },
+            placeholder = stringResource(R.string.book_author_original_hint),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
     }
 }
 
@@ -829,24 +1040,15 @@ private fun fileSize(context: Context, book: Book, locale: Locale): String {
 
 private fun fileName(context: Context, book: Book): String {
     book.remoteFileName?.takeIf { book.isCloudOnly }?.let { return cleanDisplayName(it) }
-
-    // Authorized-folder scans already read the provider's real display name. Prefer this
-    // persisted value because some DocumentsProviders return an inconsistent/garbled name
-    // when queried again from the detail page.
     book.sourceDisplayName
         ?.takeIf { it.isNotBlank() }
         ?.let { return cleanDisplayName(it) }
-
     if (!book.filePath.startsWith("content://")) {
         return File(book.filePath).name.ifBlank { book.title }
     }
-
     queryOpenable(context, book.filePath, OpenableColumns.DISPLAY_NAME)
         ?.takeIf { it.isNotBlank() }
         ?.let { return cleanDisplayName(it) }
-
-    // Never expose the raw content URI as a user-facing file name. A readable title is
-    // preferable when a provider temporarily refuses metadata access.
     return book.title.ifBlank { "book" }
 }
 
@@ -861,11 +1063,11 @@ private fun queryOpenable(context: Context, uriString: String, column: String): 
     }
 }.getOrNull()
 
-private fun dateText(timestamp: Long): String = if (timestamp <= 0) "-" else DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(timestamp))
+private fun dateText(timestamp: Long): String =
+    if (timestamp <= 0) "-" else DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(timestamp))
 
 private fun readableBookLocation(filePath: String, internalStorageLabel: String, unknownLabel: String): String {
     if (filePath.isBlank()) return unknownLabel
-
     val decodedPath = Uri.decode(filePath).replace('\\', '/')
     if (decodedPath.startsWith("content://com.android.externalstorage.documents/")) {
         val documentId = decodedPath.substringAfter("/document/", missingDelimiterValue = "")
@@ -873,7 +1075,6 @@ private fun readableBookLocation(filePath: String, internalStorageLabel: String,
             return "$internalStorageLabel/${documentId.substringAfter(':').trimStart('/')}"
         }
     }
-
     val normalizedPath = decodedPath.removePrefix("file://")
     val storageRoot = listOf("/storage/emulated/0", "/mnt/sdcard", "/sdcard")
         .firstOrNull { normalizedPath == it || normalizedPath.startsWith("$it/") }

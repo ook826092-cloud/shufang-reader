@@ -1,24 +1,25 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.bookshelf
 
-import app.shufang.reader.ui.components.AppToastBus
-
-import app.shufang.reader.ui.icons.ControlIcon
-import app.shufang.reader.ui.icons.AppIcons
+// Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 封面网络搜索页：
+// Apple HIG 外壳：44dp 圆钮顶栏 + 纯白胶囊搜索框 + MochiSegmentedControl 搜索引擎切换，
+// 网页区域通底无边框、裁剪模式 48dp 圆形确认钮；彻底移除 CollapsingPageScaffold / LiquidGlass* / shadow(。
 
 import android.app.Activity
 import android.content.Context
-import android.content.ContextWrapper
 import android.content.Intent
-import android.content.res.Configuration
+import android.content.ContextWrapper
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Rect
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.ContextThemeWrapper
-import android.view.MotionEvent
-import android.view.ViewConfiguration
 import android.view.PixelCopy
 import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -29,39 +30,33 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
-import app.shufang.reader.ui.animation.VisualMotion.spring
-import app.shufang.reader.ui.animation.VisualMotion.tween
-import app.shufang.reader.ui.animation.VisualMotion.delayMillis
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -70,68 +65,56 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import app.shufang.reader.R
 import app.shufang.reader.data.local.DataStoreManager
-import app.shufang.reader.ui.components.CollapsingPageScaffold
-import app.shufang.reader.ui.components.rememberCollapsingPageState
-import app.shufang.reader.ui.components.LiquidGlassDialogHost
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassSurface
+import app.shufang.reader.ui.animation.finishWithPush
+import app.shufang.reader.ui.components.AppToastBus
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.EBookReaderTheme
-import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import app.shufang.reader.ui.theme.effectiveAppTheme
+import app.shufang.reader.ui.theme.normalizeShufangAppTheme
 import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
-import app.shufang.reader.util.LocaleHelper
 import app.shufang.reader.util.LaunchThemeController
+import app.shufang.reader.util.LocaleHelper
 import dagger.hilt.android.AndroidEntryPoint
-import javax.inject.Inject
-import kotlin.math.roundToInt
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import app.shufang.reader.ui.animation.finishWithPush
+import ui.feice.mochi.basic.MochiSegmentedControl
+import javax.inject.Inject
+import kotlin.math.roundToInt
 
 /**
  * 封面网络搜索页：内嵌轻量浏览器（Bing、百度、Google 图片搜索），
  * 「选取封面」开关 3:4 固定比例裁剪框，勾选确认后以 PixelCopy 截取屏幕区域保存为自定义封面。
- *
- * intent extra:
- *   "bookId" — 目标书籍 ID（保存封面用）
- *   "title"  — 书名（用于预填搜索词）
  */
 @AndroidEntryPoint
 class CoverSearchActivity : ComponentActivity() {
@@ -168,7 +151,8 @@ class CoverSearchActivity : ComponentActivity() {
         }
 
         val launchTheme = LaunchThemeController.themeSnapshot(this)
-        val isSystemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val isSystemDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+            android.content.res.Configuration.UI_MODE_NIGHT_YES
         val isDark = when (launchTheme.darkMode) {
             "dark" -> true
             "light" -> false
@@ -180,12 +164,9 @@ class CoverSearchActivity : ComponentActivity() {
             val capability = rememberLiquidGlassCapability(view = LocalView.current)
             val resolvedAppTheme = effectiveAppTheme(launchTheme.appTheme, capability)
             val menuAnimationStyleValue by dataStoreManager.menuAnimationStyle.collectAsState(initial = launchTheme.menuAnimationStyle)
-            val liquidGlassStyle by dataStoreManager.liquidGlassStyle
-                .collectAsState(initial = launchTheme.liquidGlassStyle)
-            val liquidGlassSamplingQuality by dataStoreManager.liquidGlassSamplingQuality
-                .collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
-            val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled
-                .collectAsState(initial = launchTheme.reduceTransparencyEnabled)
+            val liquidGlassStyle by dataStoreManager.liquidGlassStyle.collectAsState(initial = launchTheme.liquidGlassStyle)
+            val liquidGlassSamplingQuality by dataStoreManager.liquidGlassSamplingQuality.collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
+            val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled.collectAsState(initial = launchTheme.reduceTransparencyEnabled)
             EBookReaderTheme(
                 liquidGlassStyle = liquidGlassStyle,
                 liquidGlassSamplingQuality = liquidGlassSamplingQuality,
@@ -193,7 +174,7 @@ class CoverSearchActivity : ComponentActivity() {
                 menuAnimationStyle = app.shufang.reader.domain.model.MenuAnimationStyle.fromStoredValue(menuAnimationStyleValue),
                 darkTheme = isDark,
                 dynamicColor = resolvedAppTheme == "material3",
-                appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(launchTheme.appTheme),
+                appTheme = normalizeShufangAppTheme(launchTheme.appTheme),
                 eInkMode = launchTheme.eInkModeEnabled,
                 motionPreference = app.shufang.reader.ui.theme.MotionPreference.fromStoredValue(launchTheme.motionPreference),
                 shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY,
@@ -204,13 +185,11 @@ class CoverSearchActivity : ComponentActivity() {
                 globalFontMode = launchTheme.globalFontMode
             ) {
                 app.shufang.reader.ui.components.AppMochiToastHost()
-                LiquidGlassDialogHost(modifier = Modifier.fillMaxSize()) {
-                    CoverSearchScreen(
-                        bookId = bookId,
-                        bookTitle = bookTitle,
-                        onExit = { finishWithPush() }
-                    )
-                }
+                CoverSearchScreen(
+                    bookId = bookId,
+                    bookTitle = bookTitle,
+                    onExit = { finishWithPush() }
+                )
             }
         }
     }
@@ -249,13 +228,7 @@ private fun CoverSearchScreen(
     var showSuccess by remember { mutableStateOf(false) }
     var queryText by remember { mutableStateOf(bookTitle) }
     var selectedEngine by remember { mutableStateOf(CoverSearchEngine.BING) }
-    val pageTitleState = rememberCollapsingPageState()
-    val nativeScrollEnabled by rememberUpdatedState(!cropMode && !capturing && !showSuccess)
 
-
-    // WebView derives prefers-color-scheme from its themed context. The activity's
-    // platform theme is fixed to light, so use an explicit wrapper that follows the
-    // Compose theme and enable algorithmic darkening for sites without dark CSS.
     val webView = remember(context, isDark) {
         val webViewTheme = if (isDark) {
             R.style.Theme_EBookReader_WebView_Dark
@@ -278,7 +251,6 @@ private fun CoverSearchScreen(
             }
             webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    // 仅放行 http(s)，其余（mailto: 等）交给系统
                     val scheme = request.url.scheme
                     return scheme != "http" && scheme != "https"
                 }
@@ -303,50 +275,13 @@ private fun CoverSearchScreen(
             loadUrl(selectedEngine.buildImageSearchUrl("$bookTitle $querySuffix"))
         }
     }
-    DisposableEffect(webView, pageTitleState) {
-        val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-        var previousY = 0f
-        var startY = 0f
-        var startX = 0f
-        var verticalDrag = false
-        var multiTouch = false
-        webView.setOnTouchListener { view, event ->
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> {
-                    previousY = event.rawY
-                    startY = event.rawY
-                    startX = event.rawX
-                    verticalDrag = false
-                    multiTouch = false
-                }
-                MotionEvent.ACTION_POINTER_DOWN -> multiTouch = true
-                MotionEvent.ACTION_MOVE -> {
-                    val delta = event.rawY - previousY
-                    previousY = event.rawY
-                    if (!verticalDrag) {
-                        val dy = kotlin.math.abs(event.rawY - startY)
-                        verticalDrag = dy > touchSlop && dy > kotlin.math.abs(event.rawX - startX)
-                    }
-                    if (nativeScrollEnabled && !multiTouch && verticalDrag && event.pointerCount == 1 &&
-                        (delta < 0f || !view.canScrollVertically(-1))) {
-                        pageTitleState.consumeDelta(delta)
-                    }
-                }
-                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> verticalDrag = false
-            }
-            // Web navigation, zoom, selection and links retain their original touch stream.
-            false
-        }
-        onDispose { webView.setOnTouchListener(null) }
-    }
     DisposableEffect(webView) {
         onDispose { webView.destroy() }
     }
 
-    // 进入裁剪模式时居中初始化 3:4 框；退出时等淡出动画结束后清空（页面可能已滚动）
     LaunchedEffect(cropMode, containerSize) {
         if (!cropMode) {
-            delay(delayMillis(200L))
+            delay(200L)
             if (!cropMode) cropFrame = null
         } else if (containerSize != Size.Zero) {
             val current = cropFrame
@@ -361,14 +296,13 @@ private fun CoverSearchScreen(
         }
     }
 
-    // 保存结果 → 成功打勾反馈后退出
     LaunchedEffect(Unit) {
         viewModel.saveResult.collect { result ->
             when (result) {
                 CoverSearchViewModel.SaveResult.Success -> {
                     capturing = false
                     showSuccess = true
-                    delay(delayMillis(500L))
+                    delay(500L)
                     onExit()
                 }
                 is CoverSearchViewModel.SaveResult.Error -> {
@@ -391,7 +325,6 @@ private fun CoverSearchScreen(
         }
         capturing = true
         scope.launch {
-            // 等待裁剪装饰与按钮隐藏后的下一帧，保证截取区域纯净
             withFrameNanos { }
             withFrameNanos { }
             val bitmap = suspendCancellableCoroutine { continuation ->
@@ -413,8 +346,6 @@ private fun CoverSearchScreen(
         }
     }
 
-    // 浏览器页始终拦截返回键：优先退出裁剪模式，其次返回网页上一页，无历史时才退出
-    // （不走 ConfigurableActivityBack——预测性返回开启时它不注册 BackHandler，会把页面直接关掉）
     BackHandler {
         when {
             cropMode -> cropMode = false
@@ -423,58 +354,31 @@ private fun CoverSearchScreen(
         }
     }
 
-    CollapsingPageScaffold(
-        title = stringResource(R.string.cover_source_web_search),
-        onBack = onExit,
-        modifier = Modifier.fillMaxSize().background(AppColors.PageBg),
-        state = pageTitleState,
-        contentScrollEnabled = false,
-        headerGesturesEnabled = !capturing && !showSuccess,
-        pinnedContent = {
-            CoverSearchTopBar(
-                query = queryText,
-                onQueryChange = { queryText = it },
-                onSearch = {
-                    keyboardController?.hide()
-                    val trimmed = queryText.trim()
-                    if (trimmed.isNotEmpty()) webView.loadUrl(selectedEngine.buildImageSearchUrl(trimmed))
-                },
-                onReload = { webView.reload() }
-            )
-        },
-        bottomBar = {
-            CoverSearchBottomBar(
-                selectedEngine = selectedEngine,
-                cropMode = cropMode,
-                showConfirm = cropMode && !showSuccess,
-                hidden = capturing,
-                onEngineSelected = { engine ->
-                    selectedEngine = engine
-                    keyboardController?.hide()
-                    queryText.trim().takeIf { it.isNotEmpty() }?.let { query ->
-                        webView.loadUrl(engine.buildImageSearchUrl(query))
-                    }
-                },
-                onToggleCrop = {
-                    keyboardController?.hide()
-                    cropMode = !cropMode
-                },
-                onConfirmCrop = confirmCrop
-            )
-        }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(AppColors.PageBg)
+            .imePadding()
     ) {
+        ShelfPageHeader(
+            title = stringResource(R.string.cover_source_web_search),
+            onBack = onExit
+        )
+        CoverSearchTopBar(
+            query = queryText,
+            onQueryChange = { queryText = it },
+            onSearch = {
+                keyboardController?.hide()
+                val trimmed = queryText.trim()
+                if (trimmed.isNotEmpty()) webView.loadUrl(selectedEngine.buildImageSearchUrl(trimmed))
+            },
+            onReload = { webView.reload() }
+        )
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = AppSpace.lg)
-                .clip(AppRoundedCornerShape(22.dp))
                 .background(AppColors.BgGray)
-                .border(
-                    width = 1.dp,
-                    color = AppColors.Divider.copy(alpha = 0.65f),
-                    shape = AppRoundedCornerShape(22.dp)
-                )
                 .onGloballyPositioned { coordinates ->
                     containerSize = Size(
                         coordinates.size.width.toFloat(),
@@ -489,14 +393,20 @@ private fun CoverSearchScreen(
             )
 
             if (isLoading && !capturing) {
-                LinearProgressIndicator(
-                    progress = { pageProgress / 100f },
-                    modifier = Modifier
+                val fraction = (pageProgress / 100f).coerceIn(0f, 1f)
+                Box(
+                    Modifier
                         .fillMaxWidth()
-                        .height(2.dp),
-                    color = AppColors.Accent,
-                    trackColor = Color.Transparent
-                )
+                        .height(2.dp)
+                        .background(Color.Transparent)
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth(fraction)
+                            .height(2.dp)
+                            .background(AppColors.Accent)
+                    )
+                }
             }
 
             CoverCropOverlay(
@@ -508,30 +418,42 @@ private fun CoverSearchScreen(
                 modifier = Modifier.fillMaxSize()
             )
 
-            androidx.compose.animation.AnimatedVisibility(
-                visible = showSuccess,
-                enter = scaleIn(
-                    initialScale = 0.6f,
-                    animationSpec = spring(dampingRatio = 0.7f, stiffness = Spring.StiffnessMedium)
-                ) + fadeIn(tween(120)),
-                exit = fadeOut(tween(150)),
-                modifier = Modifier.align(Alignment.Center)
-            ) {
+            if (showSuccess) {
                 Box(
                     modifier = Modifier
+                        .align(Alignment.Center)
                         .size(72.dp)
                         .clip(CircleShape)
-                        .background(AppColors.Accent),
+                        .background(AppColors.Accent, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    Icon(
+                    ControlIcon(
                         imageVector = AppIcons.Check,
                         contentDescription = null,
-                        tint = AppColors.OnAccent,
+                        tint = Color.White,
                         modifier = Modifier.size(36.dp)
                     )
                 }
             }
+        }
+        if (!capturing) {
+            CoverSearchBottomBar(
+                selectedEngine = selectedEngine,
+                cropMode = cropMode,
+                showConfirm = cropMode && !showSuccess,
+                onEngineSelected = { engine ->
+                    selectedEngine = engine
+                    keyboardController?.hide()
+                    queryText.trim().takeIf { it.isNotEmpty() }?.let { query ->
+                        webView.loadUrl(engine.buildImageSearchUrl(query))
+                    }
+                },
+                onToggleCrop = {
+                    keyboardController?.hide()
+                    cropMode = !cropMode
+                },
+                onConfirmCrop = confirmCrop
+            )
         }
     }
 }
@@ -541,109 +463,75 @@ private fun CoverSearchBottomBar(
     selectedEngine: CoverSearchEngine,
     cropMode: Boolean,
     showConfirm: Boolean,
-    hidden: Boolean,
     onEngineSelected: (CoverSearchEngine) -> Unit,
     onToggleCrop: () -> Unit,
     onConfirmCrop: () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .imePadding()
-            .padding(horizontal = AppSpace.lg, vertical = AppSpace.sm + AppSpace.xs)
-            .graphicsLayer { alpha = if (hidden) 0f else 1f },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        // Engine choice is the app-wide segmented control (Role.Tab, sliding pill).
-        val engineLabels = CoverSearchEngine.entries.map { engine ->
+    val engineLabels = persistentListOf(
+        *CoverSearchEngine.entries.map { engine ->
             when (engine) {
                 CoverSearchEngine.BING -> stringResource(R.string.cover_search_engine_bing)
                 CoverSearchEngine.BAIDU -> stringResource(R.string.cover_search_engine_baidu)
                 CoverSearchEngine.GOOGLE -> stringResource(R.string.cover_search_engine_google)
             }
-        }
-        app.shufang.reader.ui.components.ShufangSegmentedControl(
-            labels = engineLabels,
+        }.toTypedArray()
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        MochiSegmentedControl(
             selectedIndex = CoverSearchEngine.entries.indexOf(selectedEngine).coerceAtLeast(0),
-            onSelect = { onEngineSelected(CoverSearchEngine.entries[it]) },
-            modifier = Modifier.weight(1f),
-            height = 46.dp
+            onSelect = { index -> CoverSearchEngine.entries.getOrNull(index)?.let(onEngineSelected) },
+            items = engineLabels,
+            modifier = Modifier.weight(1f)
         )
-
-        AnimatedVisibility(
-            visible = showConfirm,
-            enter = expandHorizontally(expandFrom = Alignment.End, animationSpec = tween(220)) + scaleIn(
-                initialScale = 0.7f,
-                animationSpec = spring(dampingRatio = 0.75f, stiffness = 420f)
-            ) + fadeIn(tween(140)),
-            exit = shrinkHorizontally(shrinkTowards = Alignment.End, animationSpec = tween(190)) +
-                scaleOut(targetScale = 0.8f, animationSpec = tween(160)) + fadeOut(tween(120))
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
+        if (showConfirm) {
+            Spacer(Modifier.width(8.dp))
+            val confirmInteraction = remember { MutableInteractionSource() }
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .shelfPress(confirmInteraction, pressedScale = 0.95f, label = "coverConfirmPress")
+                    .clip(CircleShape)
+                    .background(AppColors.Accent, CircleShape)
+                    .combinedClickable(
+                        interactionSource = confirmInteraction,
+                        indication = null,
+                        onClick = onConfirmCrop
+                    ),
+                contentAlignment = Alignment.Center
             ) {
-                Spacer(Modifier.size(AppSpace.sm))
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .shadow(6.dp, CircleShape)
-                        .clip(CircleShape)
-                        .background(AppColors.Accent)
-                        .clickable(onClick = onConfirmCrop),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ControlIcon(
-                        imageVector = AppIcons.Check,
-                        contentDescription = stringResource(R.string.confirm),
-                        tint = AppColors.OnAccent,
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
+                ControlIcon(
+                    imageVector = AppIcons.Check,
+                    contentDescription = stringResource(R.string.confirm),
+                    tint = Color.White,
+                    modifier = Modifier.size(24.dp)
+                )
             }
         }
-
-        Spacer(Modifier.size(AppSpace.sm))
-        val cropShape = CircleShape
-        LiquidGlassSurface(
-            controlEdge = true,
-            shape = cropShape,
-            fallbackColor = if (cropMode) AppColors.Accent else AppColors.CardBg,
-            contentScrimColor = if (isLiquidGlass) {
-                if (cropMode) {
-                    AppColors.Accent.copy(alpha = 0.86f)
-                } else {
-                    AppColors.CardBg.copy(alpha = 0.82f)
-                }
-            } else {
-                Color.Transparent
-            },
-            transparencyOverride = 0.28f.takeIf { isLiquidGlass },
-            onClick = onToggleCrop,
-            decorationModifier = if (isLiquidGlass) {
-                Modifier
-            } else {
-                Modifier
-                    .shadow(
-                        elevation = 5.dp,
-                        shape = cropShape,
-                        ambientColor = Color.Black.copy(alpha = 0.08f),
-                        spotColor = Color.Black.copy(alpha = 0.12f)
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = if (cropMode) Color.Transparent else AppColors.Divider.copy(alpha = 0.55f),
-                        shape = cropShape
-                    )
-            },
-            modifier = Modifier.size(48.dp)
+        Spacer(Modifier.width(8.dp))
+        val cropInteraction = remember { MutableInteractionSource() }
+        Box(
+            modifier = Modifier
+                .size(48.dp)
+                .shelfPress(cropInteraction, pressedScale = 0.95f, label = "coverCropPress")
+                .clip(CircleShape)
+                .background(if (cropMode) AppColors.Accent else AppColors.CardBg, CircleShape)
+                .combinedClickable(
+                    interactionSource = cropInteraction,
+                    indication = null,
+                    onClick = onToggleCrop
+                ),
+            contentAlignment = Alignment.Center
         ) {
             ControlIcon(
                 imageVector = AppIcons.CornersOut,
                 contentDescription = stringResource(R.string.cover_pick_region),
-                tint = if (cropMode) AppColors.OnAccent else AppColors.TextPrimary,
+                tint = if (cropMode) Color.White else AppColors.TextPrimary,
                 modifier = Modifier.size(22.dp)
             )
         }
@@ -657,69 +545,42 @@ private fun CoverSearchTopBar(
     onSearch: () -> Unit,
     onReload: () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-
-    val fieldContent: @Composable RowScope.() -> Unit = {
-        ControlIcon(
-            imageVector = AppIcons.MagnifyingGlass,
-            contentDescription = null,
-            tint = AppColors.TextSecondary,
-            modifier = Modifier.size(18.dp)
-        )
-        Spacer(Modifier.size(AppSpace.sm + AppSpace.xs))
-        BasicTextField(
-            value = query,
-            onValueChange = onQueryChange,
-            singleLine = true,
-            textStyle = TextStyle(
-                color = AppColors.TextPrimary,
-                fontSize = AppType.BodySmall
-            ),
-            cursorBrush = SolidColor(AppColors.Accent),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { onSearch() }),
-            modifier = Modifier.weight(1f)
-        )
-    }
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSpace.md - AppSpace.xs, vertical = AppSpace.sm),
+            .padding(horizontal = 16.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (isLiquidGlass) {
-            LiquidGlassSurface(
-                controlEdge = true,
-                shape = AppRoundedCornerShape(50),
-                fallbackColor = AppColors.CardBg,
-                contentScrimColor = AppColors.CardBg.copy(alpha = 0.42f),
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(44.dp)
+                .clip(CircleShape)
+                .background(AppColors.BgGray, CircleShape)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ControlIcon(
+                imageVector = AppIcons.MagnifyingGlass,
+                contentDescription = null,
+                tint = AppColors.TextSecondary,
+                modifier = Modifier.size(17.dp)
+            )
+            Spacer(Modifier.width(8.dp))
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = TextStyle(color = AppColors.TextPrimary, fontSize = 16.sp),
+                cursorBrush = SolidColor(AppColors.Accent),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                 modifier = Modifier.weight(1f)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .padding(horizontal = AppSpace.md, vertical = 12.dp)
-                        .heightIn(min = 22.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    fieldContent()
-                }
-            }
-        } else {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(AppRoundedCornerShape(50))
-                    .background(AppColors.BgGray.copy(alpha = 0.65f))
-                    .padding(horizontal = AppSpace.md, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                fieldContent()
-            }
+            )
         }
-        Spacer(Modifier.size(AppSpace.md - AppSpace.xs))
-        LiquidGlassIconButton(
-            imageVector = AppIcons.ArrowClockwise,
+        Spacer(Modifier.width(8.dp))
+        ShelfCircleButton(
+            icon = AppIcons.ArrowClockwise,
             contentDescription = stringResource(R.string.reload_page),
             onClick = onReload
         )

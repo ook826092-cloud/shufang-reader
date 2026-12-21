@@ -1,46 +1,40 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.bookshelf
-import app.shufang.reader.ui.icons.AppIcons
+
+// Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 自定义封面来源选择：MochiSheet + 纯白分组行。
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.Book
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppRadius
-import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.LocalAppTheme
-import androidx.compose.ui.res.stringResource
-import app.shufang.reader.ui.components.AppBottomSheet
 
-/**
- * 「自定义封面」来源选择容器：选择图片 / 网络搜索
- * 液态玻璃主题下为悬浮玻璃面板，普通主题下为 ModalBottomSheet
- */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CustomCoverSourceSheet(
     book: Book,
@@ -48,32 +42,19 @@ fun CustomCoverSourceSheet(
     onPickImage: () -> Unit,
     onWebSearch: () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-
-    val sheetContent: @Composable () -> Unit = {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(app.shufang.reader.ui.components.appSheetPadding())
-        ) {
-            app.shufang.reader.ui.components.AppSheetHeader(
-                title = stringResource(R.string.cover_source_title), onClose = onDismiss)
-            Text(
-                text = book.title,
-                fontSize = AppType.Caption,
-                color = AppColors.TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = AppSpace.xs)
-            )
-            Spacer(Modifier.height(AppSpace.lg))
+    BookshelfMochiSheet(
+        onDismiss = onDismiss,
+        title = stringResource(R.string.cover_source_title),
+        subtitle = book.title
+    ) {
+        ShelfGroupCard {
             CoverSourceOptionRow(
                 icon = AppIcons.Image,
                 title = stringResource(R.string.cover_source_pick_image),
                 description = stringResource(R.string.cover_source_pick_image_desc),
                 onClick = onPickImage
             )
-            Spacer(Modifier.height(AppSpace.sm + AppSpace.xs))
+            ShelfHairline(startInset = 62.dp)
             CoverSourceOptionRow(
                 icon = AppIcons.Globe,
                 title = stringResource(R.string.cover_source_web_search),
@@ -82,8 +63,6 @@ fun CustomCoverSourceSheet(
             )
         }
     }
-
-    AppBottomSheet(onDismissRequest = onDismiss) { sheetContent() }
 }
 
 @Composable
@@ -93,48 +72,58 @@ private fun CoverSourceOptionRow(
     description: String,
     onClick: () -> Unit
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(AppRoundedCornerShape(AppRadius.md))
-            .background(AppColors.BgGray.copy(alpha = 0.42f))
-            .clickable(onClick = onClick)
-            .padding(horizontal = AppSpace.md, vertical = 14.dp),
+            .heightIn(min = 64.dp)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = null,
+                onClick = onClick
+            )
+            .shelfPress(interactionSource, pressedScale = 0.985f, label = "coverSourceRow")
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
+                .size(34.dp)
                 .clip(CircleShape)
-                .background(AppColors.Accent.copy(alpha = 0.14f)),
+                .background(AppColors.Accent.copy(alpha = 0.12f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
+            ControlIcon(
                 imageVector = icon,
-                contentDescription = title,
-                tint = AppColors.Accent,
-                modifier = Modifier.size(22.dp)
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = AppColors.Accent
             )
         }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = AppSpace.md)
-        ) {
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
             Text(
                 text = title,
-                fontSize = AppType.BodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = AppColors.TextPrimary
+                color = AppColors.TextPrimary,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
             Text(
                 text = description,
-                fontSize = AppType.Caption,
                 color = AppColors.TextSecondary,
+                fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp)
             )
         }
+        ControlIcon(
+            imageVector = AppIcons.CaretRight,
+            contentDescription = null,
+            modifier = Modifier.size(15.dp),
+            tint = AppColors.TextSecondary.copy(alpha = 0.7f)
+        )
     }
 }
