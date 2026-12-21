@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_story_appearance_eyebrow">Appearance</string>
-    <string name="welcome_story_appearance_title_pick">Choose a look</string>
-    <string name="welcome_story_appearance_subtitle_pick">Pick the one you like. You can change it later in Settings.</string>
-    <string name="welcome_theme_desc_liquid_glass">Clear, refractive glass that flows with your touch.</string>
-    <string name="welcome_theme_desc_flat">Clean and simple, so the content leads.</string>
-    <string name="welcome_theme_desc_material3">Colors from your wallpaper, with a native system feel.</string>
+    <string name="welcome_onboarding_skip">Skip</string>
+    <string name="welcome_onboarding_continue">Continue</string>
+    <string name="welcome_onboarding_start">Start reading</string>
+    <string name="welcome_onboarding_read_eyebrow">01 · Quiet reading</string>
+    <string name="welcome_onboarding_read_subtitle">Open a book and let the world go quiet.</string>
+    <string name="welcome_onboarding_shelf_eyebrow">02 · Bookshelf</string>
+    <string name="welcome_onboarding_shelf_title">Covers speak for themselves</string>
+    <string name="welcome_onboarding_shelf_subtitle">Two columns of big covers, no titles in the way—just a tiny progress line. Nothing but the books.</string>
+    <string name="welcome_onboarding_docs_eyebrow">03 · Every format</string>
+    <string name="welcome_onboarding_docs_title">Every format, beautifully set</string>
+    <string name="welcome_onboarding_docs_subtitle">From EPUB and PDF to FB2 and Markdown—formulas, highlights, callouts and diagrams all set cleanly.</string>
+    <string name="welcome_onboarding_save_eyebrow">04 · Saved</string>
+    <string name="welcome_onboarding_save_title">Collect and clip offline</string>
+    <string name="welcome_onboarding_save_subtitle">Save any good read to your collection in one tap; search in the built-in browser and keep articles offline.</string>
+    <string name="welcome_onboarding_url_hint">Search or enter URL</string>
+    <string name="welcome_onboarding_clip_action">Save offline</string>
+    <string name="welcome_onboarding_clipped">Saved offline</string>
+    <string name="welcome_onboarding_save_sample_title">Keep the long reads you love, quietly in your library</string>
 </resources>

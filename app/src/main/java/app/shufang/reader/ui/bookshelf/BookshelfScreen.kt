@@ -3418,7 +3418,8 @@ private fun BookGridItem(
     lifted: Boolean = false,
     dragCallbacks: ((onMenu: () -> Unit) -> BookDragCallbacks)? = null
 ) {
-    val coverCorner = if (LocalAppTheme.current == "liquid_glass") 16.dp else AppRadius.sm
+    // M2 UI 小尾巴：紧凑网格与 3 列网格统一为克制 6dp 书封圆角 + 0.5dp 细线，零重阴影。
+    val coverCorner = 6.dp
     // 是否为当前操作的目标书本（在组合期间读取，确保触发重组）
     val isTarget = contextMenuState.selectedBook?.id == book.id
     val isOverlayActive = contextMenuState.phase != ContextMenuPhase.Idle && isTarget
@@ -3555,9 +3556,9 @@ private fun BookGridItem(
                     scaleX = coverScale
                     scaleY = coverScale
                 }
-                .shadow(12.dp, AppRoundedCornerShape(coverCorner), ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
                 .clip(AppRoundedCornerShape(coverCorner))
                 .background(AppColors.BgGray)
+                .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(coverCorner))
         ) {
             if (book.coverPath != null) {
                 val imgContext = LocalContext.current
@@ -3600,14 +3601,16 @@ private fun BookGridItem(
             )
         }
 
-        Spacer(Modifier.height(AppSpace.sm))
+        Spacer(Modifier.height(10.dp))
 
         // 书名（收藏时加心形）
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = book.title,
-                fontSize = AppType.BodySmall,
+                fontSize = 14.sp,
+                lineHeight = 19.sp,
                 fontWeight = FontWeight.SemiBold,
+                letterSpacing = (-0.1).sp,
                 color = AppColors.TextPrimary,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
@@ -3643,13 +3646,33 @@ private fun BookGridItem(
         }
 
         // 作者
+        Spacer(Modifier.height(1.dp))
         Text(
             text = book.author,
-            fontSize = AppType.Caption,
+            fontSize = 12.sp,
             color = AppColors.TextSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+        val gridProgress = book.readingProgress.coerceIn(0f, 1f)
+        if ((gridProgress > 0f || book.isReadingFinished) && !book.isCloudOnly) {
+            Spacer(Modifier.height(7.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.5.dp)
+                    .clip(CircleShape)
+                    .background(AppColors.Divider)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(if (book.isReadingFinished) 1f else gridProgress)
+                        .fillMaxHeight()
+                        .clip(CircleShape)
+                        .background(AppColors.Accent)
+                )
+            }
+        }
         if (book.isMissing) {
             Text(
                 text = stringResource(R.string.book_file_unavailable),
@@ -3686,45 +3709,53 @@ private fun FolderListItem(
     onRemoveCover: () -> Unit,
     onMove: () -> Unit
 ) {
+    // Modified by 随身书房 (2026-12-21): M2 UI 小尾巴 —— 列表文件夹与书籍行共用冷白圆角卡片 + 0.5dp 细线语言。
     val eInkMode = LocalEInkMode.current
-    val shape = AppRoundedCornerShape(if (LocalAppTheme.current == "liquid_glass") 24.dp else 16.dp)
+    val shape = AppRoundedCornerShape(20.dp)
     Column(modifier = Modifier.fillMaxWidth()) {
-        LiquidGlassSurface(
-            shape = shape,
-            fallbackColor = AppColors.CardBg,
-            contentScrimColor = AppColors.CardBg.copy(alpha = 0.76f),
-            interactive = false,
-            effectPadding = 1.dp,
-            decorationModifier = Modifier,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(116.dp)
+                .heightIn(min = 112.dp)
                 .graphicsLayer { alpha = if (enabled) 1f else 0.62f }
+                .clip(shape)
+                .background(AppColors.CardBg)
+                .border(0.5.dp, AppColors.Divider, shape)
                 .combinedClickable(
                     enabled = enabled,
+                    indication = null,
+                    interactionSource = remember { MutableInteractionSource() },
                     onClick = onClick,
                     onLongClick = onLongClick
                 )
         ) {
             Row(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(12.dp),
+                    .fillMaxWidth()
+                    .heightIn(min = 112.dp)
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FolderCover(
-                    folder = folder,
-                    cornerRadius = 14.dp,
-                    previewBooks = previewBooks,
+                Box(
                     modifier = Modifier
-                        .width(69.dp)
-                        .height(92.dp)
-                )
-                Spacer(Modifier.width(16.dp))
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.Center
-                    ) {
+                        .width(68.dp)
+                        .height(94.dp)
+                        .clip(AppRoundedCornerShape(6.dp))
+                        .background(AppColors.BgGray)
+                        .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(6.dp))
+                ) {
+                    FolderCover(
+                        folder = folder,
+                        cornerRadius = 6.dp,
+                        previewBooks = previewBooks,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.Center
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -3732,9 +3763,10 @@ private fun FolderListItem(
                         Text(
                             text = folder.name,
                             color = AppColors.TextPrimary,
-                            fontSize = 18.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 21.sp,
                             fontWeight = FontWeight.SemiBold,
-                            fontFamily = resolveAppFontFamily(KaiTi),
+                            letterSpacing = (-0.2).sp,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f)
@@ -3746,11 +3778,11 @@ private fun FolderListItem(
                                 tint = if (folder.storageMissing) AppColors.Destructive else AppColors.Accent,
                                 modifier = Modifier
                                     .padding(start = 5.dp)
-                                    .size(16.dp)
+                                    .size(15.dp)
                             )
                         }
                     }
-                    Spacer(Modifier.height(3.dp))
+                    Spacer(Modifier.height(4.dp))
                     Text(
                         text = stringResource(R.string.bookshelf_book_counts_summary, bookCount, finishedBookCount),
                         color = AppColors.TextSecondary,
@@ -3904,7 +3936,7 @@ private fun FolderGridItem(
 @Composable
 private fun AddBookListItem(onClick: () -> Unit) {
     // M2-A：纯白圆角卡片 + 0.5dp 细线 + Apple 蓝圆钮，移除旧 LiquidGlass 壳。
-    val shape = AppRoundedCornerShape(18.dp)
+    val shape = AppRoundedCornerShape(20.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()

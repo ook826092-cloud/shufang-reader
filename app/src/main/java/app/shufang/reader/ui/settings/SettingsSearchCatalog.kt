@@ -135,8 +135,6 @@ internal fun settingsSearchCatalog(
     display.row(R.string.label_app_theme, "ying yong zhu ti")
     if (showAccentColor) display.row(R.string.label_app_accent_color, "zhu ti se | qiang diao se")
     display.row(R.string.label_dark_mode, "shen se mo shi | an se mo shi | ye jian mo shi", "深色模式", "夜间模式", "夜間模式", "Dark mode")
-    page(R.string.icon_style_title, "icon_style", Icon.Display, Tile.Blue, "ying yong tu biao", display)
-    display.row(R.string.app_ui_icon_style_title, "jie mian tu biao yang shi")
     display.section(R.string.settings_section_app_fonts, "display_fonts", "ying yong zi ti | zi ti")
     display.row(R.string.label_global_font, "quan ju zi ti | zi ti")
     display.row(
@@ -149,13 +147,6 @@ internal fun settingsSearchCatalog(
     display.row(R.string.label_splash_screen, "qi dong ping | kai ping dong hua")
     display.row(R.string.label_e_ink_mode, "mo shui ping mo shi | dian zi mo shui", "E Ink", "電子紙")
     val visual = page(R.string.settings_visual_motion, "visual_motion", Icon.Display, Tile.Blue, "shi jue yu dong xiao", display)
-    if (showGlassControls) {
-        visual.section(R.string.settings_section_glass, "visual_glass", "ye tai bo li", "Liquid Glass")
-        visual.row(R.string.liquid_glass_style, "bo li feng ge")
-        visual.row(R.string.liquid_glass_sampling_quality, "bo li cai yang zhi liang")
-        visual.row(R.string.liquid_glass_transparency, "ye tai bo li tou ming du")
-        if (showGlassHdr) visual.row(R.string.liquid_glass_hdr_highlight, "ye tai bo li gao guang | hdr")
-    }
     visual.row(R.string.label_card_outlines, "ka pian lun kuo | ka pian bian kuang")
     visual.row(R.string.reduce_transparency_label, "jiang di tou ming du | jian shao tou ming du")
     visual.row(R.string.label_predictive_back, "yu ce xing fan hui | yu ce fan hui")

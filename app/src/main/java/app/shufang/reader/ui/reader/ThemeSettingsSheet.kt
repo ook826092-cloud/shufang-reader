@@ -137,6 +137,12 @@ import app.shufang.reader.ui.theme.fangSongFamily
 import app.shufang.reader.ui.theme.KaiTi
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSwitch
+import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import android.provider.OpenableColumns
 import androidx.compose.ui.graphics.graphicsLayer
@@ -214,6 +220,87 @@ private val LightTextSecondary: Color @Composable get() = AppColors.TextSecondar
 private val LightBgGray: Color @Composable get() = AppColors.BgGray
 private val LightCardBg: Color @Composable get() = AppColors.CardBg
 private val LightDivider: Color @Composable get() = AppColors.Divider
+
+
+/** M2 UI 小尾巴：Aa 面板内确认对话框统一为冷白圆角卡 + mochi 胶囊按钮。 */
+@Composable
+private fun ThemeSettingsConfirmDialog(
+    title: String,
+    message: String,
+    confirmLabel: String,
+    destructive: Boolean = false,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    LiquidGlassDialog(
+        onDismissRequest = onDismiss,
+        shape = AppRoundedCornerShape(26.dp),
+        fallbackBlurRadius = 0.dp
+    ) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 22.dp)) {
+            Text(
+                title,
+                fontSize = AppType.Section,
+                fontWeight = FontWeight.SemiBold,
+                color = AppColors.TextPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                message,
+                fontSize = AppType.BodySmall,
+                color = LightTextSecondary,
+                textAlign = TextAlign.Center,
+                lineHeight = 19.sp,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(20.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MochiButton(
+                    onClick = onDismiss,
+                    style = MochiButtonStyle.Tonal,
+                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                    minHeight = 46.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.cancel),
+                        fontSize = AppType.BodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = AppColors.TextPrimary,
+                        maxLines = 1
+                    )
+                }
+                val filledColors = MochiButtonDefaults.colors(MochiButtonStyle.Filled).let { base ->
+                    if (destructive) base.copy(
+                        container = AppColors.Destructive,
+                        content = Color.White,
+                        disabledContainer = AppColors.Destructive.copy(alpha = 0.4f),
+                        disabledContent = Color.White.copy(alpha = 0.8f)
+                    ) else base
+                }
+                MochiButton(
+                    onClick = onConfirm,
+                    style = MochiButtonStyle.Filled,
+                    colors = filledColors,
+                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                    minHeight = 46.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text(
+                        confirmLabel,
+                        fontSize = AppType.BodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (destructive) Color.White
+                        else if (LocalIsDarkTheme.current) Color.Black else Color.White,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
 
 // 阅读主题颜色
 private val ReaderDayBg = Color(0xFFFFFFFF)
@@ -412,13 +499,21 @@ fun ThemeSettingsSheet(
                 onClose = { isClosing = true },
                 modifier = Modifier.padding(horizontal = 24.dp),
                 actions = {
-                LiquidGlassTextButton(
-                    text = stringResource(R.string.advanced_settings),
+                MochiButton(
                     onClick = { if (!isClosing && !requestClose) onOpenAdvanced() },
-                    modifier = Modifier.widthIn(min = 104.dp),
-                    tintedColor = if (isLiquidGlass) null else AppColors.BgGray,
-                    contentColor = AppColors.TextPrimary
-                )
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = 38.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
+                    modifier = Modifier.widthIn(min = 96.dp).semantics(mergeDescendants = true) {}
+                ) {
+                    Text(
+                        text = stringResource(R.string.advanced_settings),
+                        fontSize = AppType.BodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = AppColors.TextPrimary,
+                        maxLines = 1
+                    )
+                }
                 }
             )
 
@@ -693,23 +788,17 @@ fun ThemeSettingsSheet(
                     color = AppColors.TextPrimary
                 )
                 Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ModeButton(
-                        label = stringResource(R.string.epub_book_layout),
-                        isSelected = currentRenderMode == EpubRenderMode.BOOK_LAYOUT,
-                        onClick = { onRenderModeChange(EpubRenderMode.BOOK_LAYOUT) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    ModeButton(
-                        label = stringResource(R.string.epub_reader_layout),
-                        isSelected = currentRenderMode == EpubRenderMode.READER_LAYOUT,
-                        onClick = { onRenderModeChange(EpubRenderMode.READER_LAYOUT) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                MochiSegmentedControl(
+                    selectedIndex = if (currentRenderMode == EpubRenderMode.READER_LAYOUT) 1 else 0,
+                    onSelect = { index ->
+                        onRenderModeChange(if (index == 0) EpubRenderMode.BOOK_LAYOUT else EpubRenderMode.READER_LAYOUT)
+                    },
+                    items = persistentListOf(
+                        stringResource(R.string.epub_book_layout),
+                        stringResource(R.string.epub_reader_layout)
+                    ),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                )
                 Spacer(Modifier.height(4.dp))
                 Text(
                     text = stringResource(
@@ -732,23 +821,17 @@ fun ThemeSettingsSheet(
                     color = AppColors.TextPrimary
                 )
                 Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    ModeButton(
-                        label = stringResource(R.string.reader_writing_horizontal),
-                        isSelected = currentWritingMode == ReaderWritingMode.HORIZONTAL,
-                        onClick = { onWritingModeChange(ReaderWritingMode.HORIZONTAL) },
-                        modifier = Modifier.weight(1f)
-                    )
-                    ModeButton(
-                        label = stringResource(R.string.reader_writing_vertical),
-                        isSelected = currentWritingMode == ReaderWritingMode.VERTICAL_RL,
-                        onClick = { onWritingModeChange(ReaderWritingMode.VERTICAL_RL) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                MochiSegmentedControl(
+                    selectedIndex = if (currentWritingMode == ReaderWritingMode.VERTICAL_RL) 1 else 0,
+                    onSelect = { index ->
+                        onWritingModeChange(if (index == 0) ReaderWritingMode.HORIZONTAL else ReaderWritingMode.VERTICAL_RL)
+                    },
+                    items = persistentListOf(
+                        stringResource(R.string.reader_writing_horizontal),
+                        stringResource(R.string.reader_writing_vertical)
+                    ),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                )
                 Spacer(Modifier.height(16.dp))
             }
 
@@ -797,10 +880,7 @@ fun ThemeSettingsSheet(
                         color = AppColors.TextPrimary
                     )
                     Spacer(Modifier.weight(1f))
-                    LiquidGlassSwitch(
-                        checked = readerThemeSuiteBookScoped,
-                        onCheckedChange = onThemeSuiteBookScopedChange
-                    )
+                    MochiSwitch(checked = readerThemeSuiteBookScoped, onCheckedChange = onThemeSuiteBookScopedChange)
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(
@@ -815,10 +895,7 @@ fun ThemeSettingsSheet(
                         color = AppColors.TextPrimary,
                         modifier = Modifier.weight(1f)
                     )
-                    LiquidGlassSwitch(
-                        checked = readerButtonContrastEnabled,
-                        onCheckedChange = onReaderButtonContrastChange
-                    )
+                    MochiSwitch(checked = readerButtonContrastEnabled, onCheckedChange = onReaderButtonContrastChange)
                 }
             }
 
@@ -834,29 +911,17 @@ fun ThemeSettingsSheet(
                 modifier = Modifier.padding(horizontal = 24.dp)
             )
             Spacer(Modifier.height(12.dp))
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                ModeButton(
-                    label = stringResource(R.string.chinese_original),
-                    isSelected = currentChineseMode == "original",
-                    onClick = { onChineseModeChange("original") },
-                    modifier = Modifier.weight(1f)
-                )
-                ModeButton(
-                    label = stringResource(R.string.chinese_simplified),
-                    isSelected = currentChineseMode == "simplified",
-                    onClick = { onChineseModeChange("simplified") },
-                    modifier = Modifier.weight(1f)
-                )
-                ModeButton(
-                    label = stringResource(R.string.chinese_traditional),
-                    isSelected = currentChineseMode == "traditional",
-                    onClick = { onChineseModeChange("traditional") },
-                    modifier = Modifier.weight(1f)
-                )
-            }
+            val chineseModes = persistentListOf("original", "simplified", "traditional")
+            MochiSegmentedControl(
+                selectedIndex = chineseModes.indexOf(currentChineseMode).coerceAtLeast(0),
+                onSelect = { index -> onChineseModeChange(chineseModes.getOrElse(index) { "original" }) },
+                items = persistentListOf(
+                    stringResource(R.string.chinese_original),
+                    stringResource(R.string.chinese_simplified),
+                    stringResource(R.string.chinese_traditional)
+                ),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+            )
 
             Spacer(Modifier.height(16.dp))
             }
@@ -1047,10 +1112,7 @@ fun ThemeSettingsSheet(
                         Spacer(Modifier.height(2.dp))
                         Text(stringResource(R.string.optimize_layout_hint), fontSize = AppType.Caption, color = LightTextSecondary)
                     }
-                    LiquidGlassSwitch(
-                        checked = currentOptimizeLayout,
-                        onCheckedChange = onOptimizeLayoutChange
-                    )
+                    MochiSwitch(checked = currentOptimizeLayout, onCheckedChange = onOptimizeLayoutChange)
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -1068,31 +1130,16 @@ fun ThemeSettingsSheet(
             ReaderThemeSuites.GREEN_ID -> stringResource(R.string.theme_suite_green_name)
             else -> stringResource(R.string.theme_suite_day_name)
         }
-        LiquidGlassAlertDialog(
-            onDismissRequest = { showExportConfirm = false },
-            titleText = stringResource(R.string.theme_bundle_export_confirm_title),
-            text = {
-                Text(
-                    stringResource(R.string.theme_bundle_export_confirm_message, suiteName),
-                    color = LightTextSecondary
-                )
+        ThemeSettingsConfirmDialog(
+            title = stringResource(R.string.theme_bundle_export_confirm_title),
+            message = stringResource(R.string.theme_bundle_export_confirm_message, suiteName),
+            confirmLabel = stringResource(R.string.theme_bundle_export),
+            onConfirm = {
+                showExportConfirm = false
+                suite?.let { onExportThemeBundle(it.id) }
             },
-            actions = listOf(
-                AppDialogAction(
-                    text = stringResource(R.string.theme_bundle_export),
-                    onClick = {
-                        showExportConfirm = false
-                        suite?.let { onExportThemeBundle(it.id) }
-                    },
-                    role = AppDialogActionRole.Primary,
-                    tintedColor = AppColors.Accent
-                ),
-                AppDialogAction(
-                    text = stringResource(R.string.cancel),
-                    onClick = { showExportConfirm = false },
-                    role = AppDialogActionRole.Cancel
-                )
-            ))
+            onDismiss = { showExportConfirm = false }
+        )
     }
 }
 
@@ -1338,33 +1385,18 @@ private fun ReaderThemeSuiteSelector(
 
     pendingDeleteId?.let { suiteId ->
         val suiteName = displayedSuites.firstOrNull { it.id == suiteId }?.customName.orEmpty()
-        LiquidGlassAlertDialog(
-            onDismissRequest = { pendingDeleteId = null },
-            titleText = stringResource(R.string.delete_theme_suite_title),
-            text = {
-                Text(
-                    stringResource(R.string.delete_theme_suite_message, suiteName),
-                    color = LightTextSecondary,
-                    fontSize = AppType.BodySmall
-                )
+        ThemeSettingsConfirmDialog(
+            title = stringResource(R.string.delete_theme_suite_title),
+            message = stringResource(R.string.delete_theme_suite_message, suiteName),
+            confirmLabel = stringResource(R.string.delete),
+            destructive = true,
+            onConfirm = {
+                onDelete(suiteId)
+                armedId = null
+                pendingDeleteId = null
             },
-            actions = listOf(
-                AppDialogAction(
-                    text = stringResource(R.string.delete),
-                    onClick = {
-                        onDelete(suiteId)
-                        armedId = null
-                        pendingDeleteId = null
-                    },
-                    role = AppDialogActionRole.Destructive,
-                    tintedColor = AppColors.Destructive
-                ),
-                AppDialogAction(
-                    text = stringResource(R.string.cancel),
-                    onClick = { pendingDeleteId = null },
-                    role = AppDialogActionRole.Cancel
-                )
-            ))
+            onDismiss = { pendingDeleteId = null }
+        )
     }
 }
 
@@ -1556,15 +1588,14 @@ private fun NewThemeSuiteDialog(
 
     LiquidGlassDialog(
         onDismissRequest = onDismiss,
-        shape = AppRoundedCornerShape(24.dp),
-        transparencyOverride = (LocalLiquidGlassTransparency.current - 0.10f).coerceIn(0f, 0.90f),
-        fallbackBlurRadius = 12.dp
+        shape = AppRoundedCornerShape(26.dp),
+        fallbackBlurRadius = 0.dp
     ) {
-        Column(Modifier.padding(horizontal = 28.dp, vertical = 22.dp)) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 22.dp)) {
             Text(
                 stringResource(R.string.new_theme_suite_title),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+                fontSize = AppType.Section,
+                fontWeight = FontWeight.SemiBold,
                 color = AppColors.TextPrimary
             )
             Spacer(Modifier.height(18.dp))
@@ -1574,7 +1605,7 @@ private fun NewThemeSuiteDialog(
                     .clip(AppRoundedCornerShape(14.dp))
                     .background(LightBgGray)
                     .border(
-                        1.dp,
+                        0.5.dp,
                         if (name.isNotEmpty() && error != null) AppColors.Destructive else LightDivider,
                         AppRoundedCornerShape(14.dp)
                     )
@@ -1605,14 +1636,32 @@ private fun NewThemeSuiteDialog(
                 Text(stringResource(error), color = AppColors.Destructive, fontSize = AppType.Caption)
             }
             Spacer(Modifier.height(18.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                LiquidGlassTextButton(text = stringResource(R.string.cancel), onClick = onDismiss)
-                LiquidGlassTextButton(
-                    text = stringResource(R.string.confirm),
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MochiButton(
+                    onClick = onDismiss,
+                    style = MochiButtonStyle.Tonal,
+                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                    minHeight = 46.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall, fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
+                }
+                MochiButton(
                     onClick = { confirm() },
                     enabled = error == null,
-                    tintedColor = AccentColor
-                )
+                    style = MochiButtonStyle.Filled,
+                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                    minHeight = 46.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.confirm),
+                        fontSize = AppType.BodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (LocalIsDarkTheme.current) Color.Black else Color.White,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
@@ -1902,8 +1951,6 @@ private fun CustomBackgroundDialog(
     onPickPhoto: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val dialogTransparency = (LocalLiquidGlassTransparency.current - 0.10f)
-        .coerceIn(0f, 0.90f)
     var hue by remember { mutableFloatStateOf(35f) }
     var saturation by remember { mutableFloatStateOf(12f) }
     var lightness by remember { mutableFloatStateOf(96f) }
@@ -1917,118 +1964,130 @@ private fun CustomBackgroundDialog(
     LiquidGlassDialog(
         onDismissRequest = onDismiss,
         backdrop = backdrop,
-        shape = AppRoundedCornerShape(24.dp),
-        transparencyOverride = dialogTransparency
+        shape = AppRoundedCornerShape(26.dp),
+        fallbackBlurRadius = 0.dp
     ) {
-            Column(Modifier.padding(horizontal = 28.dp, vertical = 20.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.custom_background_title),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                            color = AppColors.TextPrimary
-                    )
-                    Spacer(Modifier.weight(1f))
-                    LiquidGlassTextButton(
-                        text = stringResource(R.string.cancel),
-                        onClick = onDismiss,
-                        contentColor = LightTextSecondary
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(Color(previewColorInt))
-                        .border(1.dp, LightDivider, CircleShape)
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.custom_background_title),
+                    fontSize = AppType.Section,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppColors.TextPrimary,
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.height(16.dp))
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(AppRoundedCornerShape(14.dp))
-                        .background(LightBgGray)
-                        .border(1.dp, LightDivider, AppRoundedCornerShape(14.dp))
-                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                MochiButton(
+                    onClick = onDismiss,
+                    style = MochiButtonStyle.Text,
+                    minHeight = 36.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+                    modifier = Modifier.semantics(mergeDescendants = true) {}
                 ) {
-                    BasicTextField(
-                        value = name,
-                        onValueChange = { name = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        textStyle = TextStyle(color = AppColors.TextPrimary, fontSize = AppType.Body),
-                        decorationBox = { inner ->
-                            if (name.isEmpty()) {
-                                Text(
-                                    stringResource(R.string.background_name_hint),
-                                    color = LightTextSecondary,
-                                    fontSize = AppType.Body
-                                )
-                            }
-                            inner()
-                        }
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-
-                BackgroundColorSlider(stringResource(R.string.background_hue), hue, 0f..360f) {
-                    hue = it
-                }
-                Spacer(Modifier.height(10.dp))
-                BackgroundColorSlider(
-                    stringResource(R.string.background_saturation),
-                    saturation,
-                    0f..100f
-                ) { saturation = it }
-                Spacer(Modifier.height(10.dp))
-                BackgroundColorSlider(
-                    stringResource(R.string.background_lightness),
-                    lightness,
-                    15f..100f
-                ) { lightness = it }
-                Spacer(Modifier.height(18.dp))
-
-                LiquidGlassTextButton(
-                    text = stringResource(R.string.background_add_color),
-                    onClick = {
-                        onAddColor(previewColorInt, name.trim())
-                        onDismiss()
-                    },
-                    enabled = name.trim().isNotEmpty(),
-                    modifier = Modifier.fillMaxWidth().height(44.dp),
-                    tintedColor = AccentColor
-                )
-                Spacer(Modifier.height(10.dp))
-                LiquidGlassButton(
-                    onClick = { onPickPhoto(name.trim()) },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 44.dp)
-                        .border(1.dp, LightDivider, AppRoundedCornerShape(22.dp))
-                ) {
-                        ControlIcon(
-                            imageVector = AppIcons.Image,
-                            contentDescription = null,
-                            tint = AppColors.TextPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.background_choose_photo),
-                            color = AppColors.TextPrimary,
-                            fontSize = AppType.BodySmall,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
+                    Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall, color = LightTextSecondary)
                 }
             }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = 4.dp)
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(Color(previewColorInt))
+                    .border(0.5.dp, LightDivider, CircleShape)
+            )
+            Spacer(Modifier.height(16.dp))
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(AppRoundedCornerShape(14.dp))
+                    .background(LightBgGray)
+                    .border(0.5.dp, LightDivider, AppRoundedCornerShape(14.dp))
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+            ) {
+                BasicTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    textStyle = TextStyle(color = AppColors.TextPrimary, fontSize = AppType.Body),
+                    decorationBox = { inner ->
+                        if (name.isEmpty()) {
+                            Text(
+                                stringResource(R.string.background_name_hint),
+                                color = LightTextSecondary,
+                                fontSize = AppType.Body
+                            )
+                        }
+                        inner()
+                    }
+                )
+            }
+            Spacer(Modifier.height(16.dp))
+
+            BackgroundColorSlider(stringResource(R.string.background_hue), hue, 0f..360f) {
+                hue = it
+            }
+            Spacer(Modifier.height(10.dp))
+            BackgroundColorSlider(
+                stringResource(R.string.background_saturation),
+                saturation,
+                0f..100f
+            ) { saturation = it }
+            Spacer(Modifier.height(10.dp))
+            BackgroundColorSlider(
+                stringResource(R.string.background_lightness),
+                lightness,
+                15f..100f
+            ) { lightness = it }
+            Spacer(Modifier.height(18.dp))
+
+            MochiButton(
+                onClick = {
+                    onAddColor(previewColorInt, name.trim())
+                    onDismiss()
+                },
+                enabled = name.trim().isNotEmpty(),
+                style = MochiButtonStyle.Filled,
+                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                minHeight = 46.dp
+            ) {
+                Text(
+                    stringResource(R.string.background_add_color),
+                    fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (LocalIsDarkTheme.current) Color.Black else Color.White
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            MochiButton(
+                onClick = { onPickPhoto(name.trim()) },
+                style = MochiButtonStyle.Tonal,
+                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                minHeight = 46.dp
+            ) {
+                ControlIcon(
+                    imageVector = AppIcons.Image,
+                    contentDescription = null,
+                    tint = AppColors.TextPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.background_choose_photo),
+                    color = AppColors.TextPrimary,
+                    fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                )
+            }
+        }
     }
 }
 
@@ -2090,39 +2149,6 @@ private fun ThemeButton(
             label,
             fontSize = AppType.BodySmall,
             color = textColor
-        )
-    }
-}
-
-/** 通用模式选择按钮（简繁转换、翻页效果等） */
-@Composable
-private fun ModeButton(
-    label: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Box(
-        modifier = modifier
-            .heightIn(min = 44.dp)
-            .clip(AppRoundedCornerShape(12.dp))
-            .then(
-                if (isSelected) Modifier.border(1.5.dp, AppColors.TextPrimary, AppRoundedCornerShape(12.dp))
-                else Modifier
-            )
-            .background(if (isSelected) LightBgGray else AppColors.CardBg)
-            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onClick() }
-            .padding(horizontal = 4.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            label,
-            fontSize = AppType.BodySmall,
-            maxLines = 1,
-            softWrap = false,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-            color = AppColors.TextPrimary
         )
     }
 }
@@ -2938,10 +2964,7 @@ fun AdvancedSettingsSheet(
                                                 color = LightTextSecondary
                                             )
                                         }
-                                        LiquidGlassSwitch(
-                                            checked = currentPreserveEpubBackground,
-                                            onCheckedChange = onPreserveEpubBackgroundChange
-                                        )
+                                        MochiSwitch(checked = currentPreserveEpubBackground, onCheckedChange = onPreserveEpubBackgroundChange)
                                     }
                                 }
                                 if (showPageImageCrop) {
@@ -2963,10 +2986,7 @@ fun AdvancedSettingsSheet(
                                                 color = LightTextSecondary
                                             )
                                         }
-                                        LiquidGlassSwitch(
-                                            checked = currentPageImageCrop,
-                                            onCheckedChange = onPageImageCropChange
-                                        )
+                                        MochiSwitch(checked = currentPageImageCrop, onCheckedChange = onPageImageCropChange)
                                     }
                                 }
                                 if (!publisherSuiteActive) {
@@ -3751,10 +3771,7 @@ private fun AdvancedToggleRow(
             Spacer(Modifier.height(2.dp))
             Text(hint, fontSize = AppType.Caption, color = LightTextSecondary)
         }
-        LiquidGlassSwitch(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
+        MochiSwitch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }
 
@@ -4572,8 +4589,6 @@ private fun TextColorDialog(
     onApply: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val dialogTransparency = (LocalLiquidGlassTransparency.current - 0.10f)
-        .coerceIn(0f, 0.90f)
     val initialHsv = remember(initialColor) {
         FloatArray(3).also { android.graphics.Color.colorToHSV(initialColor, it) }
     }
@@ -4591,62 +4606,74 @@ private fun TextColorDialog(
 
     LiquidGlassDialog(
         onDismissRequest = onDismiss,
-        shape = AppRoundedCornerShape(24.dp),
-        transparencyOverride = dialogTransparency
+        shape = AppRoundedCornerShape(26.dp),
+        fallbackBlurRadius = 0.dp
     ) {
-            Column(Modifier.padding(horizontal = 28.dp, vertical = 20.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.text_color_custom),
+                    fontSize = AppType.Section,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppColors.TextPrimary,
+                    modifier = Modifier.weight(1f)
+                )
+                MochiButton(
+                    onClick = onDismiss,
+                    style = MochiButtonStyle.Text,
+                    minHeight = 36.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
+                    modifier = Modifier.semantics(mergeDescendants = true) {}
                 ) {
-                    Text(
-                        text = stringResource(R.string.text_color_custom),
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = AppColors.TextPrimary
-                    )
-                    Spacer(Modifier.weight(1f))
-                    LiquidGlassTextButton(
-                        text = stringResource(R.string.cancel),
-                        onClick = onDismiss,
-                        contentColor = LightTextSecondary
-                    )
+                    Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall, color = LightTextSecondary)
                 }
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .size(56.dp)
-                        .clip(CircleShape)
-                        .background(Color(previewColor))
-                        .border(1.dp, LightDivider, CircleShape),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text("Aa", color = previewLabelColor, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.height(16.dp))
-                BackgroundColorSlider(stringResource(R.string.background_hue), hue, 0f..360f) {
-                    hue = it
-                }
-                Spacer(Modifier.height(10.dp))
-                BackgroundColorSlider(
-                    stringResource(R.string.background_saturation),
-                    saturation,
-                    0f..100f
-                ) { saturation = it }
-                Spacer(Modifier.height(10.dp))
-                BackgroundColorSlider(
-                    stringResource(R.string.background_lightness),
-                    lightness,
-                    5f..100f
-                ) { lightness = it }
-                Spacer(Modifier.height(18.dp))
-                LiquidGlassTextButton(
-                    text = stringResource(R.string.apply_text_color),
-                    onClick = { onApply(previewColor) },
-                    modifier = Modifier.fillMaxWidth().height(44.dp),
-                    tintedColor = AccentColor
+            }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .padding(top = 4.dp)
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(Color(previewColor))
+                    .border(0.5.dp, LightDivider, CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("Aa", color = previewLabelColor, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(16.dp))
+            BackgroundColorSlider(stringResource(R.string.background_hue), hue, 0f..360f) {
+                hue = it
+            }
+            Spacer(Modifier.height(10.dp))
+            BackgroundColorSlider(
+                stringResource(R.string.background_saturation),
+                saturation,
+                0f..100f
+            ) { saturation = it }
+            Spacer(Modifier.height(10.dp))
+            BackgroundColorSlider(
+                stringResource(R.string.background_lightness),
+                lightness,
+                5f..100f
+            ) { lightness = it }
+            Spacer(Modifier.height(18.dp))
+            MochiButton(
+                onClick = { onApply(previewColor) },
+                style = MochiButtonStyle.Filled,
+                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+                minHeight = 46.dp
+            ) {
+                Text(
+                    stringResource(R.string.apply_text_color),
+                    fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (LocalIsDarkTheme.current) Color.Black else Color.White
                 )
             }
+        }
     }
 }
 
@@ -4671,7 +4698,6 @@ private fun SliderValueInputDialog(
     onConfirm: (Float) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val dialogTransparency = (LocalLiquidGlassTransparency.current - 0.10f).coerceIn(0f, 0.90f)
     val focusRequester = remember { FocusRequester() }
 
     val initialText = remember(value) {
@@ -4693,21 +4719,19 @@ private fun SliderValueInputDialog(
 
     LiquidGlassDialog(
         onDismissRequest = onDismiss,
-        shape = AppRoundedCornerShape(24.dp),
-        transparencyOverride = dialogTransparency
+        shape = AppRoundedCornerShape(26.dp),
+        fallbackBlurRadius = 0.dp
     ) {
         LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
-        Column(Modifier.padding(horizontal = 28.dp, vertical = 20.dp)) {
-            // 标题行
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = label,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = AppType.Section,
+                    fontWeight = FontWeight.SemiBold,
                     color = AppColors.TextPrimary
                 )
                 Spacer(Modifier.weight(1f))
-                // 范围提示
                 Text(
                     text = "${format(range.start)} ~ ${format(range.endInclusive)}",
                     fontSize = AppType.Caption,
@@ -4717,10 +4741,9 @@ private fun SliderValueInputDialog(
 
             Spacer(Modifier.height(20.dp))
 
-            // 输入框
             val borderColor = when {
-                textFieldValue.text.isEmpty() -> LightTextSecondary.copy(alpha = 0.3f)
-                isValid -> AppColors.TextPrimary.copy(alpha = 0.4f)
+                textFieldValue.text.isEmpty() -> LightDivider
+                isValid -> LightDivider
                 else -> AppColors.Destructive
             }
             Box(
@@ -4728,7 +4751,7 @@ private fun SliderValueInputDialog(
                     .fillMaxWidth()
                     .clip(AppRoundedCornerShape(16.dp))
                     .background(LightBgGray)
-                    .border(1.5.dp, borderColor, AppRoundedCornerShape(16.dp))
+                    .border(0.5.dp, borderColor, AppRoundedCornerShape(16.dp))
                     .padding(vertical = 16.dp, horizontal = 20.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -4769,25 +4792,35 @@ private fun SliderValueInputDialog(
 
             Spacer(Modifier.height(20.dp))
 
-            // 底部按钮
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                LiquidGlassTextButton(
-                    text = stringResource(R.string.cancel),
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MochiButton(
                     onClick = onDismiss,
-                    modifier = Modifier.weight(1f).height(44.dp),
-                    contentColor = LightTextSecondary
-                )
-                LiquidGlassTextButton(
-                    text = stringResource(R.string.confirm),
+                    style = MochiButtonStyle.Tonal,
+                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                    minHeight = 46.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall, fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
+                }
+                MochiButton(
                     onClick = confirm,
                     enabled = isValid,
-                    modifier = Modifier.weight(1f).height(44.dp),
-                    tintedColor = if (isValid) AccentColor else LightTextSecondary
-                )
+                    style = MochiButtonStyle.Filled,
+                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                    minHeight = 46.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.confirm),
+                        fontSize = AppType.BodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (LocalIsDarkTheme.current) Color.Black else Color.White,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
-
 }
 
 @Composable
@@ -5058,16 +5091,15 @@ private fun FontImportNameDialog(
     LiquidGlassDialog(
         onDismissRequest = onDismiss,
         backdrop = backdrop,
-        shape = AppRoundedCornerShape(24.dp),
-        transparencyOverride = (LocalLiquidGlassTransparency.current - 0.10f).coerceIn(0f, 0.90f),
-        fallbackBlurRadius = 12.dp
+        shape = AppRoundedCornerShape(26.dp),
+        fallbackBlurRadius = 0.dp
     ) {
-        Column(Modifier.padding(horizontal = 28.dp, vertical = 22.dp)) {
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 22.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(R.string.font_import_name_title),
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = AppType.Section,
+                    fontWeight = FontWeight.SemiBold,
                     color = AppColors.TextPrimary
                 )
                 Spacer(Modifier.weight(1f))
@@ -5083,7 +5115,7 @@ private fun FontImportNameDialog(
                     .fillMaxWidth()
                     .clip(AppRoundedCornerShape(14.dp))
                     .background(LightBgGray)
-                    .border(1.dp, LightDivider, AppRoundedCornerShape(14.dp))
+                    .border(0.5.dp, LightDivider, AppRoundedCornerShape(14.dp))
                     .padding(horizontal = 16.dp, vertical = 14.dp)
             ) {
                 BasicTextField(
@@ -5114,14 +5146,32 @@ private fun FontImportNameDialog(
                 )
             }
             Spacer(Modifier.height(18.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                LiquidGlassTextButton(text = stringResource(R.string.cancel), onClick = onDismiss)
-                LiquidGlassTextButton(
-                    text = stringResource(R.string.confirm),
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MochiButton(
+                    onClick = onDismiss,
+                    style = MochiButtonStyle.Tonal,
+                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                    minHeight = 46.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall, fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
+                }
+                MochiButton(
                     onClick = confirm,
                     enabled = normalized.isNotEmpty(),
-                    tintedColor = AccentColor
-                )
+                    style = MochiButtonStyle.Filled,
+                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                    minHeight = 46.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.confirm),
+                        fontSize = AppType.BodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (LocalIsDarkTheme.current) Color.Black else Color.White,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }

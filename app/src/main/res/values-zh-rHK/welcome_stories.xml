@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_story_appearance_eyebrow">外觀</string>
-    <string name="welcome_story_appearance_title_pick">選擇外觀</string>
-    <string name="welcome_story_appearance_subtitle_pick">揀一個喜歡的樣子，之後亦可在設定中更換。</string>
-    <string name="welcome_theme_desc_liquid_glass">通透折射，隨手勢流動。</string>
-    <string name="welcome_theme_desc_flat">簡潔乾淨，專注於內容。</string>
-    <string name="welcome_theme_desc_material3">跟隨桌布取色，系統原生質感。</string>
+    <string name="welcome_onboarding_skip">跳過</string>
+    <string name="welcome_onboarding_continue">繼續</string>
+    <string name="welcome_onboarding_start">開始閱讀</string>
+    <string name="welcome_onboarding_read_eyebrow">01 · 靜閱</string>
+    <string name="welcome_onboarding_read_subtitle">輕輕翻開，世界安靜下來。</string>
+    <string name="welcome_onboarding_shelf_eyebrow">02 · 書架</string>
+    <string name="welcome_onboarding_shelf_title">無字大書封</string>
+    <string name="welcome_onboarding_shelf_subtitle">預設兩列大書封，不掛書名，只留一行極小進度——乾淨到只剩書。</string>
+    <string name="welcome_onboarding_docs_eyebrow">03 · 全格式</string>
+    <string name="welcome_onboarding_docs_title">全能文件與 Markdown</string>
+    <string name="welcome_onboarding_docs_subtitle">EPUB、PDF、FB2 到 Markdown，公式、高亮、Callout 與流程圖都清晰排好。</string>
+    <string name="welcome_onboarding_save_eyebrow">04 · 收藏</string>
+    <string name="welcome_onboarding_save_title">收藏與離線剪藏</string>
+    <string name="welcome_onboarding_save_subtitle">看到好文章，一鍵收進收藏；內建瀏覽器輕搜，隨時存為離線文章。</string>
+    <string name="welcome_onboarding_url_hint">搜尋或輸入網址</string>
+    <string name="welcome_onboarding_clip_action">存為離線文章</string>
+    <string name="welcome_onboarding_clipped">已離線保存</string>
+    <string name="welcome_onboarding_save_sample_title">把想讀的長文，安靜地留在書房裡</string>
 </resources>

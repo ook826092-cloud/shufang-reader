@@ -15,7 +15,6 @@ import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.BookOpenTransition
-import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
 
 @Composable
 fun VisualMotionDetail(viewModel: SettingsViewModel) {
@@ -51,42 +50,7 @@ internal fun VisualMotionContent(
     onBookTransition: (String) -> Unit,
     onGlassSamplingQuality: (String) -> Unit = {}
 ) {
-    val capability = LocalLiquidGlassCapability.current
-    val showGlassControls = uiState.appTheme == "liquid_glass" &&
-        !uiState.eInkModeEnabled && capability.supported
-
-    if (showGlassControls) {
-        SettingsSectionTitle(
-            stringResource(R.string.settings_section_glass),
-            sectionKey = "visual_glass"
-        )
-        DetailCard {
-            LiquidGlassStyleSettingRow(uiState.liquidGlassStyle, onGlassStyle)
-            SettingsDivider()
-            LiquidGlassSamplingSettingRow(uiState.liquidGlassSamplingQuality, onGlassSamplingQuality)
-            SettingsDivider()
-            SettingsSliderItem(
-                label = stringResource(R.string.liquid_glass_transparency),
-                searchLabel = R.string.liquid_glass_transparency,
-                value = uiState.liquidGlassTransparency,
-                range = 0f..1f,
-                valueText = "${(uiState.liquidGlassTransparency * 100).toInt()}%",
-                step = 0.05f,
-                onDragChange = onPreviewGlassTransparency,
-                onChange = onGlassTransparency
-            )
-            if (capability.hdrSupported) {
-                SettingsDivider()
-                SettingsSwitchRow(
-                    label = stringResource(R.string.liquid_glass_hdr_highlight),
-                    searchLabel = R.string.liquid_glass_hdr_highlight,
-                    checked = uiState.liquidGlassHdrHighlightEnabled,
-                    onCheckedChange = onHdrHighlight
-                )
-            }
-        }
-        Spacer(Modifier.height(8.dp))
-    }
+    // Modified by 随身书房 (2026-12-21): M2 清尾 —— 旧液态玻璃外观已下线，不再展示玻璃分档 / 采样 / 透明度控件。
 
     SettingsSectionTitle(
         stringResource(R.string.settings_section_visual_accessibility),

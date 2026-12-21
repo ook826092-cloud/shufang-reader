@@ -221,8 +221,6 @@ fun WelcomeScreen(
     onSelectAppTheme: (String) -> Unit = {}
 ) {
     val motionEnabled = LocalMotionEnabled.current
-    // Only an explicit tap counts: new installs already default to Liquid Glass.
-    var pickedTheme by rememberSaveable { mutableStateOf<String?>(null) }
     val hasThemeOptions = appThemeOptions.isNotEmpty()
     val pages = remember(shouldShowLanguageSetup, isNewInstallation, isEInkMode, hasThemeOptions) {
         welcomePages(shouldShowLanguageSetup, isNewInstallation, isEInkMode, hasThemeOptions)
@@ -317,14 +315,11 @@ fun WelcomeScreen(
                 onContinue = { currentPage = pages[(pages.indexOf(WelcomePage.INTRODUCTION) + 1).coerceAtMost(pages.lastIndex)] }
             )
 
+            // M2 UI 小尾巴：外观步骤升级为 4 屏纯 Compose 矢量新手引导；
+            // 跳过直达主页（onFinished），末屏「开始阅读」进入致谢页。外观仍可在设置 → 显示与外观随时切换。
             WelcomePage.FEATURES -> WelcomeFeatureStoriesPage(
-                themeOptions = appThemeOptions,
-                selectedTheme = pickedTheme?.takeIf { it in appThemeOptions },
-                onSelectTheme = { theme ->
-                    pickedTheme = theme
-                    onSelectAppTheme(theme)
-                },
-                onContinue = { currentPage = pages[(pages.indexOf(page) + 1).coerceAtMost(pages.lastIndex)] }
+                onContinue = { currentPage = pages[(pages.indexOf(page) + 1).coerceAtMost(pages.lastIndex)] },
+                onSkip = onFinished
             )
 
             // OSS 版本显示致谢与贡献者引导页。

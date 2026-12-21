@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.directionalIcon
@@ -34,7 +35,7 @@ fun AppSheetHeader(
             normalContainerColor = AppColors.BgGray
         )
         Text(title, color = AppColors.TextPrimary, fontSize = AppType.Section,
-            fontWeight = FontWeight.Bold, fontFamily = resolveAppFontFamily(KaiTi),
+            fontWeight = FontWeight.SemiBold, letterSpacing = (-0.2).sp,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(horizontal = AppSpace.sm))
         actions()

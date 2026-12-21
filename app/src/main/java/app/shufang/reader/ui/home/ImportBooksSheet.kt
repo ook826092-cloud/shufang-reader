@@ -93,6 +93,9 @@ import app.shufang.reader.ui.components.LiquidGlassIconButton
 import app.shufang.reader.ui.components.LiquidGlassSurface
 import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
 import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
+import app.shufang.reader.shufang.design.ShufangTheme
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
 import app.shufang.reader.ui.components.usesCardSheets
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.LocalAppTheme
@@ -172,23 +175,21 @@ private fun ImportDestinationButton(
     onClick: () -> Unit,
     primary: Boolean
 ) {
-    LiquidGlassButton(
+    val onFilled = ShufangTheme.colors.onPillButton
+    MochiButton(
         onClick = onClick,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 58.dp),
-        shape = AppRoundedCornerShape(16.dp),
-        tintedColor = if (primary) AppColors.Accent else AppColors.BgGray,
-        prominentShadow = primary,
-        contentColor = if (primary) AppColors.OnAccent else AppColors.TextPrimary
+        style = if (primary) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        minHeight = 58.dp,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+            modifier = Modifier.padding(vertical = 6.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
                 text = text,
-                color = if (primary) AppColors.OnAccent else AppColors.TextPrimary,
+                color = if (primary) onFilled else AppColors.TextPrimary,
                 fontSize = AppType.Body,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 2,
@@ -197,7 +198,7 @@ private fun ImportDestinationButton(
             detail?.let {
                 Text(
                     text = it,
-                    color = if (primary) AppColors.OnAccent.copy(alpha = 0.78f) else AppColors.TextSecondary,
+                    color = if (primary) onFilled.copy(alpha = 0.78f) else AppColors.TextSecondary,
                     fontSize = AppType.Caption,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -482,35 +483,19 @@ private fun ImportActionButton(
     enabled: Boolean = true,
     floatingShadow: Boolean = false
 ) {
-    val shape = AppRoundedCornerShape(16.dp)
-    val activePrimary = primary && enabled
-    val buttonColor = if (activePrimary) AppColors.Accent else AppColors.BgGray
-    val labelColor = if (activePrimary) AppColors.OnAccent else if (enabled) {
-        AppColors.TextPrimary
-    } else {
-        AppColors.TextSecondary
+    // M2 UI 小尾巴：导入动作统一走 mochi-compose 胶囊按钮（主操作实心、次操作浅灰），零大阴影。
+    val labelColor = when {
+        primary -> ShufangTheme.colors.onPillButton
+        enabled -> AppColors.TextPrimary
+        else -> AppColors.TextSecondary
     }
-    LiquidGlassButton(
+    MochiButton(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .then(
-                if (floatingShadow && enabled && LocalAppTheme.current != "liquid_glass") {
-                    Modifier.shadow(
-                        elevation = 28.dp, shape = shape, clip = false,
-                        ambientColor = Color.Black.copy(alpha = 0.10f),
-                        spotColor = Color.Black.copy(alpha = 0.08f)
-                    )
-                } else {
-                    Modifier
-                }
-            ),
-        shape = shape,
-        tintedColor = buttonColor,
-        prominentShadow = activePrimary,
-        contentColor = labelColor
+        style = if (primary) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+        modifier = modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        minHeight = 48.dp,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp)
     ) {
         Text(
             text = text,
@@ -574,17 +559,16 @@ private fun SelectedBooksStage(
                     onLayoutModeChange = onLayoutModeChange
                 )
                 Spacer(Modifier.width(10.dp))
-                LiquidGlassButton(
+                MochiButton(
                     onClick = onSelectAll,
-                    modifier = Modifier.heightIn(min = 44.dp),
-                    shape = AppRoundedCornerShape(50),
-                    tintedColor = AppColors.Accent,
-                    prominentShadow = false,
-                    contentColor = AppColors.OnAccent
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = 40.dp,
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
+                    modifier = Modifier.semantics(mergeDescendants = true) {}
                 ) {
                     Text(
                         text = stringResource(R.string.import_select_all),
-                        color = AppColors.OnAccent,
+                        color = AppColors.TextPrimary,
                         fontSize = AppType.BodySmall,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
@@ -799,24 +783,19 @@ private fun ImportLayoutSwitchButton(
     layoutMode: Int,
     onLayoutModeChange: (Int) -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val layoutModeDescription = stringResource(R.string.import_layout_mode)
-    LiquidGlassSurface(
-        controlEdge = true,
-        shape = CircleShape,
-        fallbackColor = if (isLiquidGlass) AppColors.CardBg else AppColors.Accent,
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.58f),
-        onClick = { onLayoutModeChange(layoutMode % 3 + 1) },
-        effectPadding = 1.dp,
+    Box(
         modifier = Modifier
-            .size(44.dp)
-            .semantics {
-                contentDescription = layoutModeDescription
-            }
+            .size(40.dp)
+            .clip(CircleShape)
+            .background(AppColors.Accent.copy(alpha = 0.12f))
+            .clickable { onLayoutModeChange(layoutMode % 3 + 1) }
+            .semantics { contentDescription = layoutModeDescription },
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = layoutMode.toString(),
-            color = if (isLiquidGlass) AppColors.TextPrimary else AppColors.OnAccent,
+            color = AppColors.Accent,
             fontSize = AppType.Subhead,
             fontWeight = FontWeight.Bold
         )
@@ -830,13 +809,12 @@ private fun ImportSearchField(
     modifier: Modifier = Modifier
 ) {
     val keyboardController = LocalSoftwareKeyboardController.current
-    LiquidGlassSurface(
-        controlEdge = true,
-        shape = CircleShape,
-        fallbackColor = AppColors.CardBg,
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.72f),
-        effectPadding = 1.dp,
-        modifier = modifier.height(44.dp),
+    Box(
+        modifier = modifier
+            .height(44.dp)
+            .clip(CircleShape)
+            .background(AppColors.CardBg)
+            .border(0.5.dp, AppColors.Divider, CircleShape),
         contentAlignment = Alignment.CenterStart
     ) {
         BasicTextField(

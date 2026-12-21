@@ -3,6 +3,7 @@ import app.shufang.reader.ui.icons.directionalIcon
 import app.shufang.reader.ui.icons.AppIcons
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -128,12 +129,13 @@ fun EditInputDialog(
                 modifier = Modifier.padding(bottom = AppSpace.sm)
             )
 
+            // M2 UI 小尾巴：输入框改为克制 14dp 圆角 + 0.5dp 细线，消除与冷白卡片混搭的旧圆角。
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(AppRoundedCornerShape(if (LocalAppTheme.current == "material3") AppRadius.lg
-                        else AppShapes.concentricRadius(AppPresentation.DialogCorner, AppSpace.lg)))
+                    .clip(AppRoundedCornerShape(14.dp))
                     .background(AppColors.BgGray)
+                    .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(14.dp))
                     .padding(horizontal = AppSpace.md, vertical = 14.dp)
             ) {
                 if (values[index].value.isEmpty()) {

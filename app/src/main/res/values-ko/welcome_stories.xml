@@ -1,9 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="welcome_story_appearance_eyebrow">외관</string>
-    <string name="welcome_story_appearance_title_pick">외관 선택</string>
-    <string name="welcome_story_appearance_subtitle_pick">마음에 드는 스타일을 고르세요. 나중에 설정에서 바꿀 수 있습니다.</string>
-    <string name="welcome_theme_desc_liquid_glass">투명한 굴절이 손짓을 따라 흐릅니다.</string>
-    <string name="welcome_theme_desc_flat">깔끔하고 단순하게, 콘텐츠에 집중합니다.</string>
-    <string name="welcome_theme_desc_material3">배경화면에서 색을 가져오는 시스템 본연의 질감.</string>
+    <string name="welcome_onboarding_skip">건너뛰기</string>
+    <string name="welcome_onboarding_continue">계속</string>
+    <string name="welcome_onboarding_start">읽기 시작</string>
+    <string name="welcome_onboarding_read_eyebrow">01 · 조용한 독서</string>
+    <string name="welcome_onboarding_read_subtitle">책을 펼치면 세상이 조용해집니다.</string>
+    <string name="welcome_onboarding_shelf_eyebrow">02 · 책장</string>
+    <string name="welcome_onboarding_shelf_title">글자 없는 큰 표지</string>
+    <string name="welcome_onboarding_shelf_subtitle">2열 큰 표지에 제목 없이, 작은 진행률만—책만 남는 여백.</string>
+    <string name="welcome_onboarding_docs_eyebrow">03 · 모든 형식</string>
+    <string name="welcome_onboarding_docs_title">모든 문서와 Markdown</string>
+    <string name="welcome_onboarding_docs_subtitle">EPUB, PDF, FB2부터 Markdown까지—수식, 하이라이트, 콜아웃, 다이어그램까지 깔끔하게.</string>
+    <string name="welcome_onboarding_save_eyebrow">04 · 컬렉션</string>
+    <string name="welcome_onboarding_save_title">모아두기와 오프라인 저장</string>
+    <string name="welcome_onboarding_save_subtitle">좋은 글은 탭 한 번으로 컬렉션에 저장. 내장 브라우저에서 검색하고 언제든 오프라인으로 보관하세요.</string>
+    <string name="welcome_onboarding_url_hint">검색 또는 URL 입력</string>
+    <string name="welcome_onboarding_clip_action">오프라인 저장</string>
+    <string name="welcome_onboarding_clipped">저장됨</string>
+    <string name="welcome_onboarding_save_sample_title">읽고 싶은 긴 글을 조용히 서재에</string>
 </resources>
