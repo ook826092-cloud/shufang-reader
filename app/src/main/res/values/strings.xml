@@ -80,7 +80,6 @@
     <string name="markdown_source_updated_body">原 Markdown 文件有变化。更新阅读内容后，无法重新定位的笔记会保留并标记为原文已变化。</string>
     <string name="markdown_source_update">更新阅读内容</string>
     <string name="markdown_keep_snapshot">继续使用当前版本</string>
-    <string name="markdown_source_unavailable">来源暂时不可用，正在阅读已保存的 Markdown 副本。</string>
     <string name="markdown_original_changed">原文已变化</string>
     <string name="markdown_update_failed">更新失败，当前版本和笔记已保留。</string>
     <string name="cbz_open_failed">无法打开该漫画文件</string>
@@ -258,6 +257,7 @@
     <string name="check_update">检查更新</string>
     <string name="checking_update">正在检查...</string>
     <string name="update_already_latest">目前已是最新版本</string>
+    <string name="update_config_unavailable">暂无远程更新配置，当前版本可继续使用</string>
     <string name="network_error">网络连接失败，请稍后重试</string>
     <string name="privacy_policy">隐私政策</string>
     <string name="terms_of_service">用户协议</string>
@@ -908,7 +908,7 @@
     <string name="webdav_sync_mode_manual">手动</string>
     <string name="webdav_last_sync_time">上次同步：%1$s</string>
     <string name="webdav_status_card_title">连接状态</string>
-    <string name="webdav_sync_path_hint">同步目录（可选，默认为 随身书房）</string>
+    <string name="webdav_sync_path_hint">同步目录（可选，默认为 Shufang）</string>
     <string name="webdav_required_fields">请填写服务器地址和账号</string>
     <string name="webdav_third_party_title">关于 WebDAV 同步</string>
     <string name="webdav_third_party_notice">WebDAV 同步使用你自行配置的 WebDAV 服务器。你选择的书籍文件和阅读数据将上传至该服务器。连接 NAS 或局域网服务器时，本地网络权限仅用于访问该地址；公网 WebDAV 不需要此权限。随身书房 不传输数据至自身服务器，也不控制第三方服务器的可用性与安全性。</string>

@@ -170,8 +170,16 @@ class BookImportPipeline @Inject constructor(
             var insertedBook: Book? = null
             runCatching {
                 val bookId = cloudBook?.id ?: FileUtils.generateBookId()
-                if (format == BookFormat.MARKDOWN && document.localFile == null) {
-                    runCatching { context.contentResolver.takePersistableUriPermission(document.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                // ACTION_GET_CONTENT 返回的 URI 没有可持久化的读权限：这种单文件 Markdown 只保留
+                // 快照，不保存 sourceUri，避免权限过期后每次打开都误报「源文件不可用」。
+                val persistedSourceGrant = if (format == BookFormat.MARKDOWN && document.localFile == null &&
+                    document.persistSourceUri
+                ) {
+                    runCatching {
+                        context.contentResolver.takePersistableUriPermission(document.uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }.isSuccess
+                } else {
+                    document.persistSourceUri
                 }
                 val markdownSnapshot = if (format == BookFormat.MARKDOWN) {
                     MarkdownSnapshotStore.createWithMetadata(
@@ -221,7 +229,7 @@ class BookImportPipeline @Inject constructor(
                         lastReadTime = now,
                         readingProgress = 0f,
                         createdAt = now,
-                        sourceUri = incomingUri.takeIf { document.persistSourceUri },
+                        sourceUri = incomingUri.takeIf { persistedSourceGrant },
                         sourceDocumentKey = incomingKey,
                         sourceParentUri = document.sourceDirectoryDocumentUri,
                         sourceSha256 = markdownMetadata?.optString("sourceSha256")?.takeIf { it.isNotBlank() } ?: incomingHash,

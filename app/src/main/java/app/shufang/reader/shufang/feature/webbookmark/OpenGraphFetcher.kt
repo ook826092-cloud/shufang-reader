@@ -1,3 +1,4 @@
+@file:OptIn(kotlinx.coroutines.InternalCoroutinesApi::class)
 package app.shufang.reader.shufang.feature.webbookmark
 
 // Modified by 随身书房 (2026-12-20): 轨道 B —— OG 网页收藏抓取器（防 SSRF + 128 KB 上限 + 逐跳重定向校验）。
@@ -26,7 +27,9 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.Dns
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -34,6 +37,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
+import java.util.concurrent.atomic.AtomicReference
 import app.shufang.reader.shufang.net.SsrfBlockReason
 import app.shufang.reader.shufang.net.SsrfBlockedHostException
 import app.shufang.reader.shufang.net.SsrfGuard
@@ -320,15 +324,16 @@ class OpenGraphFetcher(
     private val maxResponseBytes: Int = WebBookmarkLimits.MAX_RESPONSE_BYTES,
     private val connectTimeoutSeconds: Long = WebBookmarkLimits.CONNECT_TIMEOUT_SECONDS,
     private val readTimeoutSeconds: Long = WebBookmarkLimits.READ_TIMEOUT_SECONDS,
-    callTimeoutSeconds: Long = WebBookmarkLimits.CALL_TIMEOUT_SECONDS
+    private val callTimeoutSeconds: Long = WebBookmarkLimits.CALL_TIMEOUT_SECONDS
 ) {
     private val parser = OpenGraphParser()
 
-    private val client: OkHttpClient = OkHttpClient.Builder()
+    private val client: OkHttpClient = app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
+        .attachNetworkInterceptor(OkHttpClient.Builder())
         .connectTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
         .readTimeout(readTimeoutSeconds, TimeUnit.SECONDS)
         .writeTimeout(connectTimeoutSeconds, TimeUnit.SECONDS)
-        .callTimeout(callTimeoutSeconds, TimeUnit.SECONDS)
+        // 总超时由 fetch 跨跳累计并在每一跳 call.timeout() 上设置，不能用单跳 callTimeout。
         .followRedirects(false)
         .followSslRedirects(false)
         .retryOnConnectionFailure(false)
@@ -338,12 +343,30 @@ class OpenGraphFetcher(
         })
         .build()
 
+    private val callHolder = ThreadLocal<AtomicReference<Call?>?>()
+
     suspend fun fetchAsync(rawUrl: String): OpenGraphFetchResult = withContext(Dispatchers.IO) {
-        fetch(rawUrl)
+        val activeCall = AtomicReference<Call?>(null)
+        val handle = coroutineContext[Job]?.invokeOnCompletion(
+            onCancelling = true,
+            invokeImmediately = true
+        ) { cause ->
+            if (cause != null) activeCall.get()?.cancel()
+        }
+        callHolder.set(activeCall)
+        try {
+            fetch(rawUrl)
+        } finally {
+            callHolder.remove()
+            activeCall.set(null)
+            handle?.dispose()
+        }
     }
 
     /** 阻塞抓取（调用方确保不在主线程）。 */
     fun fetch(rawUrl: String): OpenGraphFetchResult {
+        val activeCall = callHolder.get()
+        val deadlineNanos = System.nanoTime() + TimeUnit.SECONDS.toNanos(callTimeoutSeconds)
         val trimmed = rawUrl.trim()
         val initialSafety = try {
             guard.validate(trimmed)
@@ -383,9 +406,21 @@ class OpenGraphFetcher(
                 // 不手动设置 Accept-Encoding：由 OkHttp 透明处理 gzip，128 KB 上限按解压后的字节计。
                 .build()
 
+            val remainingMs = TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime())
+            if (remainingMs <= 0L) {
+                return OpenGraphFetchResult.Failure(
+                    currentKey,
+                    OpenGraphFailureReason.TIMEOUT,
+                    "请求总时长超过 ${callTimeoutSeconds}s"
+                )
+            }
+            val call = client.newCall(request)
+            call.timeout().timeout(remainingMs, TimeUnit.MILLISECONDS)
+            activeCall?.set(call)
             val response = try {
-                client.newCall(request).execute()
+                call.execute()
             } catch (e: SocketTimeoutException) {
+                activeCall?.compareAndSet(call, null)
                 return OpenGraphFetchResult.Failure(
                     currentKey,
                     OpenGraphFailureReason.TIMEOUT,
@@ -393,6 +428,7 @@ class OpenGraphFetcher(
                     cause = e
                 )
             } catch (e: InterruptedIOException) {
+                activeCall?.compareAndSet(call, null)
                 // OkHttp callTimeout 抛出 InterruptedIOException("timeout")，同样归类为超时。
                 return OpenGraphFetchResult.Failure(
                     currentKey,
@@ -401,6 +437,7 @@ class OpenGraphFetcher(
                     cause = e
                 )
             } catch (e: SsrfBlockedHostException) {
+                activeCall?.compareAndSet(call, null)
                 return OpenGraphFetchResult.Failure(
                     currentKey,
                     OpenGraphFailureReason.BLOCKED_HOST,
@@ -408,6 +445,7 @@ class OpenGraphFetcher(
                     cause = e
                 )
             } catch (e: UnknownHostException) {
+                activeCall?.compareAndSet(call, null)
                 return OpenGraphFetchResult.Failure(
                     currentKey,
                     OpenGraphFailureReason.DNS_FAILURE,
@@ -415,6 +453,7 @@ class OpenGraphFetcher(
                     cause = e
                 )
             } catch (e: SSLException) {
+                activeCall?.compareAndSet(call, null)
                 return OpenGraphFetchResult.Failure(
                     currentKey,
                     OpenGraphFailureReason.NETWORK_ERROR,
@@ -422,6 +461,7 @@ class OpenGraphFetcher(
                     cause = e
                 )
             } catch (e: IOException) {
+                activeCall?.compareAndSet(call, null)
                 return OpenGraphFetchResult.Failure(
                     currentKey,
                     OpenGraphFailureReason.NETWORK_ERROR,
@@ -429,6 +469,7 @@ class OpenGraphFetcher(
                     cause = e
                 )
             } catch (e: RuntimeException) {
+                activeCall?.compareAndSet(call, null)
                 return OpenGraphFetchResult.Failure(
                     currentKey,
                     OpenGraphFailureReason.UNEXPECTED,
@@ -437,7 +478,7 @@ class OpenGraphFetcher(
                 )
             }
 
-            val outcome: OpenGraphFetchResult? = response.use { resp ->
+            val outcome: OpenGraphFetchResult? = try { response.use { resp ->
                 val status = resp.code
                 if (status in REDIRECT_STATUS_CODES) {
                     val location = resp.header("Location")?.trim().orEmpty()
@@ -554,6 +595,8 @@ class OpenGraphFetcher(
                         truncated = limited.truncated
                     )
                 )
+            } } finally {
+                activeCall?.compareAndSet(call, null)
             }
             if (outcome != null) return outcome
             // outcome == null 表示已把 currentUrl/redirectCount 更新到下一跳，继续 while 循环。
@@ -562,7 +605,7 @@ class OpenGraphFetcher(
 
     /**
      * 图片 / favicon 的二次 SSRF 校验：返回 null 表示丢弃该媒体地址（绝不交给 Coil 请求内网）。
-     * DNS 暂时解析失败不丢弃（可能只是瞬态），仍允许 Coil 尝试；内网 / 本机 / 链路本地立即丢弃。
+     * DNS 解析失败同样丢弃；内网 / 本机 / 链路本地立即丢弃。
      */
     private fun sanitizeMediaUrl(candidate: String?): String? {
         if (candidate.isNullOrBlank()) return null
@@ -573,7 +616,7 @@ class OpenGraphFetcher(
         if (guard.isStaticallyBlockedHost(parsed.host)) return null
         return when (val result = guard.validateHttpUrl(parsed)) {
             is SsrfUrlSafetyResult.Allowed -> parsed.toString()
-            is SsrfUrlSafetyResult.Blocked -> if (result.reason == SsrfBlockReason.DNS_FAILURE) parsed.toString() else null
+            is SsrfUrlSafetyResult.Blocked -> null
         }
     }
 

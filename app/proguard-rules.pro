@@ -12,13 +12,10 @@
 #   public *;
 #}
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renameSourcefileattribute SourceFile
+# Preserve line numbers and hide original source file names so release crash
+# stacks can be deobfuscated against the archived R8 mapping.txt artifact.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
 # Keep Hilt classes
 -keep class dagger.hilt.** { *; }

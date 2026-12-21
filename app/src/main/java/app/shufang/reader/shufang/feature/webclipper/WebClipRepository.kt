@@ -64,6 +64,9 @@ class WebClipRepository @Inject constructor(
                 BookImportPipeline.Document(
                     uri = Uri.fromFile(savedFile),
                     name = savedFile.name,
+                    // 规范化文章 URL 作为稳定去重键：同一网页再次剪藏时命中已有 MARKDOWN 书，
+                    // 不再因为 saved_at / 随机临时路径不同而重复入库。
+                    sourceDocumentKey = "webclip:" + article.sourceUrl.trim().substringBefore('#'),
                     localFile = savedFile,
                     // 临时剪藏文件在导入后被清理，不保留来源 URI。
                     persistSourceUri = false,

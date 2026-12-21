@@ -193,6 +193,7 @@ class ContinuousScrollReaderTest {
         val requestedLineHeight = 1.7f
         show(lineHeight = requestedLineHeight)
         compose.waitUntil(15_000) { restored }
+        awaitVisibleTextView()
 
         compose.runOnIdle {
             val view = visibleTextView()
@@ -531,22 +532,27 @@ class ContinuousScrollReaderTest {
         val revision = mutableStateOf(0L)
         val gate = java.util.concurrent.CountDownLatch(1)
         val delayDecode = java.util.concurrent.atomic.AtomicBoolean(false)
+        val decodeBlocked = java.util.concurrent.atomic.AtomicBoolean(false)
         loadChapter = { _, _ ->
-            if (delayDecode.get()) gate.await(10, java.util.concurrent.TimeUnit.SECONDS)
+            if (delayDecode.get()) {
+                decodeBlocked.set(true)
+                gate.await(30, java.util.concurrent.TimeUnit.SECONDS)
+            }
             text
         }
         show(revision = revision, initialOffset = targetOffset)
         compose.waitUntil(15_000) { restored }
         awaitVisibleTextView()
+        // 先确认初始恢复已经落到目标字符处的视口，再触发重排。
+        compose.waitUntil(15_000) {
+            runCatching { list.firstVisibleItemScrollOffset > 1000 }.getOrDefault(false)
+        }
         try {
             compose.runOnIdle { delayDecode.set(true); revision.value++ }
             compose.waitForIdle()
-            // 重排请求经 StateFlow + LaunchedEffect 异步落地：按真实时间等待视口回到原位，避免 CI 负载高时过早断言。
-            compose.waitUntil(15_000) {
-                runCatching {
-                    visibleTextView().text.isNotEmpty() && list.firstVisibleItemScrollOffset > 1000
-                }.getOrDefault(false)
-            }
+            // 等排版键更新真正发起新的解码请求（此刻仍被 gate 阻塞），再检查旧正文与视口。
+            compose.waitUntil(15_000) { decodeBlocked.get() }
+            compose.waitForIdle()
             compose.runOnIdle {
                 assertTrue("keep the displayed chapter during reflow", visibleTextView().text.isNotEmpty())
                 assertTrue("keep the existing viewport", list.firstVisibleItemScrollOffset > 1000)
@@ -864,11 +870,12 @@ class ContinuousScrollReaderTest {
             initialScroll = list.firstVisibleItemScrollOffset
         }
         compose.onRoot().performTouchInput { down(handle); moveTo(top, delayMillis = 100) }
+        compose.waitForIdle()
         var firstStart = 0
         compose.runOnIdle { firstStart = selectionController.currentSelection()!!.start }
         // 按住边缘自动滚动依赖帧时钟；多走几帧直到真的开始滚动，避免高负载 CI 下的时序抖动。
         var scrollFrames = 0
-        while (scrollFrames < 30) {
+        while (scrollFrames < 60) {
             advanceSelectionScrollFrames(1)
             scrollFrames++
             var started = false

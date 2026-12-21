@@ -252,7 +252,8 @@ def main():
         }""")
         task_calls = [c for c in calls(page) if c["name"] == "onTaskToggle"]
         check("§7 点击任务复选框可交互并回调持久化", toggled is not None and toggled["checked"] == "1" and task_calls
-              and task_calls[-1]["payload"]["checked"] is True and toggled["states"].get("1") is True, {"toggled": toggled, "calls": task_calls[-1:]})
+              and task_calls[-1]["payload"]["checked"] is True and toggled["states"].get("1") is True
+              and task_calls[-1]["payload"]["key"].startswith("t:"), {"toggled": toggled, "calls": task_calls[-1:]})
 
         # 8 链接
         links = page.evaluate("""() => [...document.querySelectorAll('.sf-flow a')].map(a => ({href: a.getAttribute('href'), text: a.textContent.trim().slice(0, 20), ext: a.getAttribute('data-sf-ext')}))""")
@@ -571,6 +572,36 @@ author: 元数据作者
         page3.evaluate("window.ShufangMd.setTheme('oled'); window.scrollTo(0, 0)")
         page3.wait_for_timeout(450)
         page3.screenshot(path=str(SHOTS / "09_OLED夜间首屏_390x844.png"))
+
+        # C-01: slug/anchor 对齐 —— 中文冒号、超 30 字、含下划线、重复标题
+        slug_check = page3.evaluate(r"""async () => {
+          await window.ShufangMd.open(
+            "# 第一章：概述\n\n正文\n\n" +
+            "## 第一章 从鸦片战争到五四运动的历史转折与中国近代社会转型（1840-1919）\n\n正文\n\n" +
+            "### foo_bar 的概念\n\n正文\n\n" +
+            "## C++ 与 Rust：对比\n\n正文\n\n" +
+            "## 重复标题\n\n正文\n\n" +
+            "## 重复标题\n\n正文\n"
+          );
+          const toc = window.ShufangMd.getToc();
+          const ids = toc.map(x => x.id);
+          const anchors = [
+            '第一章概述',
+            '第一章-从鸦片战争到五四运动的历史转折与中国近代社会转型1840-1919',
+            'foo-bar-的概念',
+            'c-与-rust对比',
+            '重复标题',
+            '重复标题-2'
+          ];
+          const matched = anchors.map(a => window.ShufangMd.goToAnchor(a) === true);
+          return { ids: ids, matched: matched };
+        }""")
+        check("§10 C-01 中文冒号/超 30 字/下划线/重复标题的目录 anchor 全部命中",
+              all(slug_check["matched"]) and
+              "h-0-第一章概述" in slug_check["ids"] and
+              "h-1-第一章-从鸦片战争到五四运动的历史转折与中国近代社会转型1840-1919" in slug_check["ids"] and
+              "h-2-foo-bar-的概念" in slug_check["ids"] and
+              "h-5-重复标题-2" in slug_check["ids"], slug_check)
         ctx3.close()
         browser.close()
 

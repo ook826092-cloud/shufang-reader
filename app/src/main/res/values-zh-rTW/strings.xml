@@ -179,6 +179,7 @@
     <string name="check_update">檢查更新</string>
     <string name="checking_update">正在檢查...</string>
     <string name="update_already_latest">目前已是最新版本</string>
+    <string name="update_config_unavailable">暫無遠程更新配置，當前版本可繼續使用</string>
     <string name="network_error">網路連線失敗，請稍後重試</string>
     <string name="privacy_policy">隱私權政策</string>
     <string name="terms_of_service">使用條款</string>
@@ -638,7 +639,7 @@
     <string name="webdav_sync_mode_manual">手動</string>
     <string name="webdav_last_sync_time">上次同步：%1$s</string>
     <string name="webdav_status_card_title">連線狀態</string>
-    <string name="webdav_sync_path_hint">同步目錄（可選，預設為 随身书房）</string>
+    <string name="webdav_sync_path_hint">同步目錄（可選，預設為 Shufang）</string>
     <string name="webdav_required_fields">請填寫伺服器位址和帳號</string>
     <string name="webdav_third_party_title">關於 WebDAV 同步</string>
     <string name="webdav_third_party_notice">WebDAV 同步使用您自行設定的 WebDAV 伺服器。您選擇的書籍檔案和閱讀資料將上傳至該伺服器。連線至 NAS 或區域網路伺服器時，本機網路權限只用於存取該位址；公網 WebDAV 不需要此權限。随身书房 不傳輸資料至自身伺服器，也不管控第三方伺服器的可用性與安全性。</string>

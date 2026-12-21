@@ -146,8 +146,29 @@ object PortableSnapshotMerger {
             // Vocabulary is global (not tied to a surviving book) and keyed by the word itself.
             vocabulary = mergeLatest(
                 local.vocabulary, remote.vocabulary, { it.normalized }, { it.updatedAt }, { it.id }
-            )
+            ),
+            webBookmarks = mergeLatest(
+                local.webBookmarks, remote.webBookmarks, { it.url }, { it.updatedAt }, { it.domain }
+            ).sortedByDescending { it.createdAt },
+            markdownTaskStates = mergeTaskStates(local.markdownTaskStates, remote.markdownTaskStates)
         )
+    }
+
+    private fun mergeTaskStates(
+        local: Map<String, Map<String, Boolean>>?,
+        remote: Map<String, Map<String, Boolean>>?
+    ): Map<String, Map<String, Boolean>>? = when {
+        local == null -> remote
+        remote == null -> local
+        else -> {
+            val merged = LinkedHashMap<String, Map<String, Boolean>>()
+            (local.keys + remote.keys).forEach { bookId ->
+                val entries = LinkedHashMap(local[bookId].orEmpty())
+                entries.putAll(remote[bookId].orEmpty())
+                if (entries.isNotEmpty()) merged[bookId] = entries
+            }
+            merged
+        }
     }
 
     private fun mergeBooks(

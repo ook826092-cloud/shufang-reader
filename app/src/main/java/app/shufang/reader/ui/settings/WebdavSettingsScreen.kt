@@ -215,7 +215,7 @@ fun WebdavConfigurationDetail(
             enabled = true,
             serverUrl = draftServerUrl.trim(),
             username = draftUsername.trim(),
-            syncPath = draftSyncPath.trim().ifEmpty { "LumiBooks" },
+            syncPath = draftSyncPath.trim().ifEmpty { app.shufang.reader.domain.model.WebdavConfig.DEFAULT_SYNC_PATH },
             lastSyncTime = currentConfig.lastSyncTime,
             syncMode = currentConfig.syncMode,
             syncBookFiles = currentConfig.syncBookFiles,

@@ -179,6 +179,7 @@
     <string name="check_update">업데이트 확인</string>
     <string name="checking_update">확인 중...</string>
     <string name="update_already_latest">현재 최신 버전입니다</string>
+    <string name="update_config_unavailable">원격 업데이트 설정이 없습니다. 현재 버전을 계속 사용할 수 있습니다</string>
     <string name="network_error">네트워크 연결에 실패했습니다. 나중에 다시 시도해 주세요</string>
     <string name="privacy_policy">개인정보 처리방침</string>
     <string name="terms_of_service">이용약관</string>

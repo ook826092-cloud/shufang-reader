@@ -13,6 +13,9 @@ interface WebBookmarkDao {
     @Query("SELECT * FROM web_bookmarks ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<WebBookmarkEntity>>
 
+    @Query("SELECT * FROM web_bookmarks ORDER BY createdAt DESC")
+    suspend fun getAll(): List<WebBookmarkEntity>
+
     @Query("SELECT * FROM web_bookmarks WHERE id = :id LIMIT 1")
     suspend fun getById(id: Long): WebBookmarkEntity?
 
@@ -24,6 +27,9 @@ interface WebBookmarkDao {
 
     @Query("DELETE FROM web_bookmarks WHERE id = :id")
     suspend fun deleteById(id: Long)
+
+    @Query("DELETE FROM web_bookmarks")
+    suspend fun clearAll()
 
     @Query(
         "UPDATE web_bookmarks SET readState = :state, lastOpenedAt = :openedAt, updatedAt = :updatedAt " +

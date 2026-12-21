@@ -173,6 +173,13 @@ jobs:
           mkdir -p dist
           cp "$MAIN_APK" dist/shufang-reader-release.apk
           (cd dist && sha256sum *.apk > SHA256SUMS.txt)
+          MAPPING_FILE="$(find app/build -type f -path '*/outputs/mapping/release/mapping.txt' | head -n 1 || true)"
+          if [ -z "$MAPPING_FILE" ] || [ ! -s "$MAPPING_FILE" ]; then
+            echo "::error::未找到 R8 mapping.txt（*/outputs/mapping/release/mapping.txt），无法归档崩溃反混淆文件"
+            exit 1
+          fi
+          cp "$MAPPING_FILE" dist/mapping.txt
+          echo "R8 mapping 已归档：dist/mapping.txt ($(stat -c%s dist/mapping.txt) bytes)"
           echo "=== 产物清单 ==="
           ls -l dist
           cat dist/SHA256SUMS.txt
@@ -191,6 +198,14 @@ jobs:
           path: |
             dist/*.apk
             dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 上传 R8 mapping（崩溃反混淆归档，不挂公开 Release）
+        uses: actions/upload-artifact@v4
+        with:
+          name: shufang-reader-release-mapping
+          path: dist/mapping.txt
           if-no-files-found: error
           retention-days: 30
 

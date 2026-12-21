@@ -38,6 +38,7 @@ import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
+import app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -57,8 +58,11 @@ class DictionaryRepository @Inject constructor(
     private val started = AtomicBoolean(false)
     private var clearing = false
     private val downloads = context.getSystemService(DownloadManager::class.java)
-    private val client = OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
-        .readTimeout(30, TimeUnit.SECONDS).followRedirects(false).build()
+    private val client = ShufangLogCenter.attachNetworkInterceptor(OkHttpClient.Builder())
+        .connectTimeout(15, TimeUnit.SECONDS)
+        .readTimeout(30, TimeUnit.SECONDS)
+        .followRedirects(false)
+        .build()
     val state: StateFlow<DictionaryState>
         field = MutableStateFlow<DictionaryState>(DictionaryState())
     internal val personalEntries = personalDao.observeActive()

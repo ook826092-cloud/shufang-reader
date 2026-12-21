@@ -42,6 +42,7 @@ class WebBookmarksViewModel @Inject constructor(
         field = MutableStateFlow<Set<Long>>(emptySet())
 
     private var addJob: kotlinx.coroutines.Job? = null
+    private val clipGuard = ClipInFlightGuard()
 
     fun toggleFavorite(id: Long) {
         val current = favorites.value
@@ -111,8 +112,10 @@ class WebBookmarksViewModel @Inject constructor(
     }
 
     private fun clipUrl(id: Long?, url: String) {
+        val key = id?.let { "id:$it" } ?: "url:${url.trim().substringBefore('#')}"
+        if (!clipGuard.tryAcquire(key)) return
+        if (id != null) clippingIds.value = clippingIds.value + id
         viewModelScope.launch {
-            if (id != null) clippingIds.value = clippingIds.value + id
             try {
                 when (val outcome = clipRepository.clipToLibrary(url)) {
                     is WebClipOutcome.Success -> {
@@ -126,6 +129,7 @@ class WebBookmarksViewModel @Inject constructor(
                         message.value = WebBookmarkMessage(R.string.wb_msg_clip_failed, outcome.message)
                 }
             } finally {
+                clipGuard.release(key)
                 if (id != null) clippingIds.value = clippingIds.value - id
             }
         }
@@ -140,5 +144,16 @@ class WebBookmarksViewModel @Inject constructor(
         return runCatching {
             android.net.Uri.parse(url).host?.removePrefix("www.").orEmpty()
         }.getOrDefault("").ifBlank { raw.take(40) }
+    }
+}
+
+/** Rejects duplicate clip taps while the first request for the same card/URL is still running. */
+internal class ClipInFlightGuard {
+    private val active = HashSet<String>()
+
+    fun tryAcquire(key: String): Boolean = active.add(key)
+
+    fun release(key: String) {
+        active.remove(key)
     }
 }

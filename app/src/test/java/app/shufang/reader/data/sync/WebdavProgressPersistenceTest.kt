@@ -134,7 +134,7 @@ class WebdavProgressPersistenceTest {
                     createdAt = 10, metadataUpdatedAt = 20
                 ) })
             }
-            remoteFiles["/LumiBooks/state-v1/state.json"] = cloud.toJson()
+            remoteFiles["/Shufang/state-v1/state.json"] = cloud.toJson()
             val config = WebdavConfig(enabled = true, serverUrl = server.url("/").toString(),
                 username = "test", syncProfileAndSettings = false, syncLibraryOrganization = true)
             val sync = WebdavPortableStateSync(context, WebdavClient(), manager)
@@ -150,7 +150,7 @@ class WebdavProgressPersistenceTest {
             assertEquals("source:local", row.sourceDocumentKey)
             assertEquals("a".repeat(64), row.sourceSha256)
             val uploaded = app.shufang.reader.data.backup.PortableSnapshot.fromJson(
-                remoteFiles.getValue("/LumiBooks/state-v1/state.json"))
+                remoteFiles.getValue("/Shufang/state-v1/state.json"))
             assertEquals("cloud", uploaded.books.single().id)
             assertEquals(0.65f, uploaded.books.single().readingProgress)
         } finally {
@@ -198,7 +198,7 @@ class WebdavProgressPersistenceTest {
             assertEquals(0, sync.sync(config, "test").uploadedAssets)
 
             val state = app.shufang.reader.data.backup.PortableSnapshot.fromJson(
-                remoteFiles.getValue("/LumiBooks/state-v1/state.json").toString(Charsets.UTF_8))
+                remoteFiles.getValue("/Shufang/state-v1/state.json").toString(Charsets.UTF_8))
             assertEquals(3, state.books.map { it.coverAssetId }.toSet().size)
             assertEquals(1, state.assets.map { it.fileName }.toSet().size)
             assertEquals(1, remoteFiles.keys.count { "/state-v1/assets/" in it })

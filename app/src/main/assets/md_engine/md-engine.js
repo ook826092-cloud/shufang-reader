@@ -35,15 +35,17 @@
     return String(el.textContent || '').replace(/\s+/g, ' ').trim();
   }
   function slugify(text) {
-    var t = String(text || '').toLowerCase()
-      .replace(/<[^>]*>/g, '')
+    // 与原生 MarkdownRenderer.slug 保持完全一致：NFC → 小写 → 删除非字母/数字/组合符/空白/_/-
+    // → 连续空白或下划线折成连字符；绝不按 30 字符截断。目录 anchor 才能直接命中标题。
+    var t = String(text || '');
+    try { if (t.normalize) t = t.normalize('NFC'); } catch (e) { /* keep */ }
+    t = t.toLowerCase()
       .replace(/%%SF_[A-Z_]+_\d+%%/g, '')
-      .replace(/[`*_~\[\]()#>!]/g, '')
       .trim();
     var s;
-    try { s = t.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, ''); }
-    catch (e) { s = t.replace(/[^\w\u4e00-\u9fff]+/g, '-').replace(/^-+|-+$/g, ''); }
-    return s.slice(0, 30) || 'section';
+    try { s = t.replace(/[^\p{L}\p{N}\p{M}\s_-]/gu, '').replace(/[\s_]+/g, '-'); }
+    catch (e) { s = t.replace(/[^\w\u4e00-\u9fff\s-]+/g, '').replace(/[\s_]+/g, '-'); }
+    return s || 'heading';
   }
   function shorten(s, n) {
     s = String(s || '');
@@ -256,6 +258,7 @@
     var callouts = [];
     var defLists = [];
     var taskDefs = [];
+    var taskKeyCounts = {};
     var footIndex = {};       // id -> num (按首次引用顺序编号)
     var footOrderIds = [];    // num-1 -> id
     var footDefsRaw = {};     // id -> processed markdown
@@ -588,7 +591,12 @@
           var taskChecked = taskM[3].toLowerCase() === 'x';
           var taskRest = taskM[4].replace(/^\s+/, '');
           var taskId = taskDefs.length;
-          taskDefs.push({ id: taskId, text: taskRest, defaultChecked: taskChecked });
+          var taskNormText = taskRest.replace(/\s+/g, ' ').trim();
+          var taskBaseKey = 't:' + taskNormText;
+          var taskOccurrence = taskKeyCounts[taskBaseKey] || 0;
+          taskKeyCounts[taskBaseKey] = taskOccurrence + 1;
+          taskDefs.push({ id: taskId, text: taskRest, defaultChecked: taskChecked,
+            key: taskBaseKey + '#' + taskOccurrence });
           normLine = taskM[1] + taskM[2] + ' [' + (taskChecked ? 'x' : ' ') + '] %%SF_TASK_' + taskId + '%%' +
             (taskRest ? ' ' + taskRest : '');
         }
@@ -674,6 +682,7 @@
   function analyze(md) {
     var lines = md.split('\n');
     var headings = [];
+    var usedSlugs = {};
     var inFence = false;
     for (var i = 0; i < lines.length; i++) {
       var line = lines[i];
@@ -686,10 +695,16 @@
           .replace(/<[^>]*>/g, '')
           .replace(/%%SF_[A-Z_]+_\d+%%/g, '')
           .replace(/`([^`]*)`/g, '$1')
-          .replace(/[*_~]/g, '')
+          // 只剥离成对强调标记；词内下划线（foo_bar）按 CommonMark 原样保留给 slugify 折成连字符。
+          .replace(/(^|[\s(])_([^_]+)_($|[\s).,!?:;，。！？：；）])/g, '$1$2$3')
+          .replace(/[*~]/g, '')
           .trim();
         var idx = headings.length;
-        var slug = slugify(title);
+        var baseSlug = slugify(title) || 'heading';
+        var slug = baseSlug;
+        var duplicate = 2;
+        while (usedSlugs[slug]) slug = baseSlug + '-' + (duplicate++);
+        usedSlugs[slug] = true;
         headings.push({
           index: idx,
           id: 'h-' + idx + '-' + slug,
@@ -1327,7 +1342,9 @@
         }
         var def = taskId >= 0 ? state.taskDefs[taskId] : null;
         var checked = (inp.checked || inp.hasAttribute('checked'));
-        if (taskId >= 0 && state.taskStates && Object.prototype.hasOwnProperty.call(state.taskStates, String(taskId))) {
+        if (def && def.key && state.taskStates && Object.prototype.hasOwnProperty.call(state.taskStates, def.key)) {
+          checked = !!state.taskStates[def.key];
+        } else if (taskId >= 0 && state.taskStates && Object.prototype.hasOwnProperty.call(state.taskStates, String(taskId))) {
           checked = !!state.taskStates[String(taskId)];
         }
         var btn = DOCUMENT.createElement('button');
@@ -2031,8 +2048,10 @@
     var def = (id >= 0 && state.taskDefs[id]) ? state.taskDefs[id] : null;
     var text = def ? def.text : '';
     btn.setAttribute('aria-label', (next ? '已完成：' : '未完成：') + (text ? shorten(text, 40) : '任务'));
+    var stableKey = (def && def.key) ? def.key : ('task-' + id);
     if (id >= 0) state.taskStates[String(id)] = next;
-    bridgeEmit('onTaskToggle', { id: id, checked: next, text: text, key: 'task-' + id });
+    state.taskStates[stableKey] = next;
+    bridgeEmit('onTaskToggle', { id: id, checked: next, text: text, key: stableKey });
   }
 
   function toggleCallout(aside) {

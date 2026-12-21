@@ -244,6 +244,7 @@
     <string name="check_update">Check for Updates</string>
     <string name="checking_update">Checking...</string>
     <string name="update_already_latest">You already have the latest version</string>
+    <string name="update_config_unavailable">No remote update configuration is available; you can keep using this version</string>
     <string name="network_error">Network connection failed. Please try again later</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="terms_of_service">Terms of Service</string>

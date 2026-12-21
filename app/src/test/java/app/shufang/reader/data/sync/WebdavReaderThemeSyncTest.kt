@@ -307,8 +307,8 @@ class WebdavReaderThemeSyncTest {
     }
 
     companion object {
-        private const val STATE_PATH = "/LumiBooks/state-v1/state.json"
-        private const val ASSET_PATH = "/LumiBooks/state-v1/assets/"
+        private const val STATE_PATH = "/Shufang/state-v1/state.json"
+        private const val ASSET_PATH = "/Shufang/state-v1/assets/"
         private const val CLOUD_TIME = Long.MAX_VALUE - 1
     }
 }

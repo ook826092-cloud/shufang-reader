@@ -9,7 +9,7 @@ data class WebdavConfig(
     val enabled: Boolean = false,
     val serverUrl: String = "",       // e.g. https://dav.example.com/remote.php/dav/
     val username: String = "",
-    val syncPath: String = "LumiBooks", // root directory on WebDAV server
+    val syncPath: String = DEFAULT_SYNC_PATH, // root directory on WebDAV server
     val lastSyncTime: Long = 0,         // epoch millis
     val syncMode: String = "auto",      // "auto" | "manual"
     val syncBookFiles: Boolean = true,
@@ -33,8 +33,13 @@ data class WebdavConfig(
     fun normalized(): WebdavConfig = copy(
         serverUrl = serverUrl.trim().trimEnd('/'),
         username = username.trim(),
-        syncPath = syncPath.trim().trimEnd('/').ifEmpty { "LumiBooks" }
+        syncPath = syncPath.trim().trimEnd('/').ifEmpty { DEFAULT_SYNC_PATH }
     )
+
+    companion object {
+        /** 新配置默认目录；已保存的旧目录值（包括历史 `LumiBooks`）原样保留，不丢同步路径。 */
+        const val DEFAULT_SYNC_PATH = "Shufang"
+    }
 }
 
 enum class WebdavSyncContent {

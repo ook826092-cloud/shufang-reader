@@ -15,6 +15,7 @@ import app.shufang.reader.data.sync.SyncIdentityStore
 import app.shufang.reader.edition.EditionActivityObserver
 import app.shufang.reader.tts.ExternalTtsTokenStore
 import app.shufang.reader.util.BookFileAccess
+import app.shufang.reader.util.markdown.MarkdownTaskStateStore
 import app.shufang.reader.util.FileUtils
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -194,7 +195,11 @@ class PortableSnapshotManager internal constructor(
                 highlightRuleExclusions = database.highlightRuleDao().getAllExclusions(),
                 journalEvents = database.readingJournalDao().getAll(),
                 vocabulary = database.vocabularyDao().getAll(),
-                personalDictionary = if (includePersonalDictionary) database.personalDictionaryDao().getAll() else null
+                personalDictionary = if (includePersonalDictionary) database.personalDictionaryDao().getAll() else null,
+                webBookmarks = database.webBookmarkDao().getAll(),
+                markdownTaskStates = if (includePreferences) {
+                    MarkdownTaskStateStore.exportAll(context).takeIf { it.isNotEmpty() }
+                } else null
             ),
             assetSources = sources,
             originalPreferences = originalPreferences,
@@ -216,6 +221,7 @@ class PortableSnapshotManager internal constructor(
         // Freeze this installation's pre-existing history before restore/sync can replace it.
         beforeApply()
         val oldPreferences = if (expectedThemePreferences == null) dataStoreManager.exportPortablePreferences(deviceId) else null
+        val previousTaskStates = if (snapshot.markdownTaskStates != null) MarkdownTaskStateStore.exportAll(context) else null
         val preparedAssets = prepareAssets(snapshot, assetFiles, replaceAssetDirectories, restoreAppThemes)
         val assetPaths = preparedAssets.paths
         val preferences = snapshot.preferences.map { it.mapAssetReferences(assetPaths::get) }
@@ -279,6 +285,7 @@ class PortableSnapshotManager internal constructor(
                     database.highlightRuleDao().clearRules()
                     database.readingJournalDao().deleteAll()
                     database.vocabularyDao().deleteAll()
+                    database.webBookmarkDao().clearAll()
                 }
                 if (restoredBooks.isNotEmpty()) bookDao.upsertBooks(restoredBooks)
                 val knownFolderIds = if (replace) emptySet() else existingFolders.mapTo(mutableSetOf()) { it.id }
@@ -357,7 +364,21 @@ class PortableSnapshotManager internal constructor(
                 snapshot.personalDictionary?.let {
                     database.personalDictionaryDao().applySnapshot(it, replace)
                 }
+                val webBookmarkDao = database.webBookmarkDao()
+                val existingWebBookmarks = if (replace) emptyMap() else webBookmarkDao.getAll().associateBy { it.url }
+                snapshot.webBookmarks.forEach { bookmark ->
+                    val existing = existingWebBookmarks[bookmark.url]
+                    when {
+                        replace || existing == null -> webBookmarkDao.upsert(bookmark.copy(id = 0L))
+                        bookmark.updatedAt >= existing.updatedAt ->
+                            webBookmarkDao.upsert(bookmark.copy(id = existing.id))
+                    }
+                }
                 applyTombstones(snapshot)
+            }
+            snapshot.markdownTaskStates?.let { states ->
+                if (replace) MarkdownTaskStateStore.replaceAll(context, states)
+                else MarkdownTaskStateStore.mergeAll(context, states)
             }
             if (expectedThemePreferences != null) {
                 dataStoreManager.applyPortablePreferences(preferences, expectedThemePreferences)
@@ -366,6 +387,9 @@ class PortableSnapshotManager internal constructor(
         } catch (error: Throwable) {
             if (oldPreferences != null) {
                 runCatching { dataStoreManager.replacePortablePreferences(oldPreferences, deviceId) }
+            }
+            if (previousTaskStates != null) {
+                runCatching { MarkdownTaskStateStore.replaceAll(context, previousTaskStates) }
             }
             preparedAssets.rollback()
             throw error
@@ -454,7 +478,11 @@ class PortableSnapshotManager internal constructor(
     }
 
     private fun validateSnapshot(snapshot: PortableSnapshot, files: Map<String, File>) {
-        require(snapshot.schemaVersion == PortableSnapshot.CURRENT_VERSION) { "Unsupported snapshot version" }
+        require(snapshot.schemaVersion in 1..PortableSnapshot.CURRENT_VERSION) { "Unsupported snapshot version" }
+        require(snapshot.webBookmarks.all { it.url.isNotBlank() }) { "Web bookmark without URL" }
+        require(snapshot.webBookmarks.map { it.url }.distinct().size == snapshot.webBookmarks.size) {
+            "Duplicate web bookmark URLs"
+        }
         require(snapshot.assets.map { it.id }.distinct().size == snapshot.assets.size) { "Duplicate asset IDs" }
         require(snapshot.books.map { it.id }.distinct().size == snapshot.books.size) { "Duplicate book IDs" }
         require(snapshot.folders.map { it.id }.distinct().size == snapshot.folders.size) { "Duplicate folder IDs" }

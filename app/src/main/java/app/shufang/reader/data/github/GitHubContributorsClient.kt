@@ -23,7 +23,7 @@ data class Contributor(
 @Singleton
 class GitHubContributorsClient @Inject constructor() {
 
-    private val client = OkHttpClient.Builder()
+    private val client = app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter.attachNetworkInterceptor(OkHttpClient.Builder())
         .connectTimeout(10, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .build()

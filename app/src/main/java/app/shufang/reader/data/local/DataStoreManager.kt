@@ -1489,7 +1489,7 @@ class DataStoreManager @Inject constructor(
             enabled = preferences[WEBDAV_ENABLED] ?: false,
             serverUrl = preferences[WEBDAV_SERVER_URL] ?: "",
             username = preferences[WEBDAV_USERNAME] ?: "",
-            syncPath = preferences[WEBDAV_SYNC_PATH] ?: "LumiBooks",
+            syncPath = preferences[WEBDAV_SYNC_PATH] ?: WebdavConfig.DEFAULT_SYNC_PATH,
             lastSyncTime = preferences[WEBDAV_LAST_SYNC_TIME] ?: 0L,
             syncMode = preferences[WEBDAV_SYNC_MODE] ?: "auto",
             syncBookFiles = preferences[WEBDAV_SYNC_BOOK_FILES] ?: true,

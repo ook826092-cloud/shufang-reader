@@ -12,6 +12,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
 import java.io.File
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -248,6 +249,12 @@ object ShufangLogCenter {
     }
 
     fun peek(): LogCenterController? = instance
+
+    /** Adds the process-wide request-log interceptor to [builder] when the center is initialized. */
+    fun attachNetworkInterceptor(builder: OkHttpClient.Builder): OkHttpClient.Builder {
+        peek()?.networkInterceptor?.let { builder.addInterceptor(it) }
+        return builder
+    }
 
     /** 测试用：释放单例（不会卸载全局异常处理器）。 */
     internal fun resetForTests() {

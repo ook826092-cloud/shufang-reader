@@ -104,64 +104,81 @@ object UpdateChecker {
 
     // Public models: keep fields compatible with the old update_config.json and the new app-config.json.
 
-    /**
-     * Fetch static config from GitHub Raw.
-     * @return UpdateConfig on success, or null for network/JSON failures.
-     */
-    suspend fun fetchUpdateConfig(): UpdateConfig? {
-        return withContext(Dispatchers.IO) {
-            fetchConfiguredUpdate()
-        }
+    /** 区分远程配置缺失（如 404）与真正的网络故障，便于 UI 给出不误导的提示。 */
+    sealed interface ConfigFetchResult {
+        data class Success(val config: UpdateConfig) : ConfigFetchResult
+        data object Missing : ConfigFetchResult
+        data object NetworkError : ConfigFetchResult
     }
 
-    private fun fetchConfiguredUpdate(): UpdateConfig? {
-        return try {
-            val cacheBustedUrl = "$CONFIG_URL?t=${System.currentTimeMillis() / (60 * 60 * 1000)}"
-            val json = JSONObject(openJsonConnection(cacheBustedUrl))
-            val updateJson = json.optJSONObject("update")
+    private class MissingConfigException : Exception()
 
-            UpdateConfig(
-                latestVersion = updateJson.optStringCompat(
-                    keys = arrayOf("latest_version_name", "latest_version"),
-                    fallback = json.optString("latest_version", "")
-                ),
-                latestVersionCode = updateJson.optLongCompat(
-                    keys = arrayOf("latest_version_code"),
-                    fallback = json.optLong("latest_version_code", 0L)
-                ),
-                releaseUrl = resolveUpdateDownloadUrl(
-                    updateJson,
-                    json.optString("release_url", "")
-                ),
-                updateTitle = updateJson.optStringCompat(
-                    keys = arrayOf("title"),
-                    fallback = json.optString("update_title", "")
-                ),
-                updateMessage = updateJson.optStringCompat(
-                    keys = arrayOf("message"),
-                    fallback = json.optString("update_message", "")
-                ),
-                changelog = updateJson.optChangelog(
-                    fallback = json.optChangelog(fallback = "")
-                ),
-                forceUpdateBelowVersionCode = updateJson.optLongCompat(
-                    keys = arrayOf("force_update_below_version_code", "min_supported_version_code"),
-                    fallback = json.optLong("force_update_below_version_code", 0L)
-                ),
-                termsVersion = json.optInt("terms_version", 0),
-                privacyVersion = json.optInt("privacy_version", 0),
-                remoteFonts = parseRemoteFonts(json.optJSONArray("fonts")),
-                blockedOpdsUrls = json.optJSONArray("blocked_opds_urls")?.let { array ->
-                    (0 until array.length()).mapNotNull { index ->
-                        array.optString(index).trim().takeIf(String::isNotBlank)
-                    }
-                }.orEmpty(),
-                beta = parseBeta(json.optJSONObject("beta"))
-            )
-        } catch (e: Exception) {
-            Log.w(TAG, "Failed to fetch update config: ${e.message}")
-            null
-        }
+    /**
+     * Fetch static config from GitHub Raw.
+     * @return UpdateConfig on success, or null for missing config / network / JSON failures.
+     */
+    suspend fun fetchUpdateConfig(): UpdateConfig? = when (val result = fetchConfigResult()) {
+        is ConfigFetchResult.Success -> result.config
+        else -> null
+    }
+
+    suspend fun fetchConfigResult(): ConfigFetchResult = withContext(Dispatchers.IO) {
+        fetchConfiguredResult()
+    }
+
+    private fun fetchConfiguredResult(): ConfigFetchResult = try {
+        val cacheBustedUrl = "$CONFIG_URL?t=${System.currentTimeMillis() / (60 * 60 * 1000)}"
+        val json = JSONObject(openJsonConnection(cacheBustedUrl))
+        ConfigFetchResult.Success(parseConfig(json))
+    } catch (_: MissingConfigException) {
+        Log.w(TAG, "Remote update config is missing (HTTP 404)")
+        ConfigFetchResult.Missing
+    } catch (e: Exception) {
+        Log.w(TAG, "Failed to fetch update config: ${e.message}")
+        ConfigFetchResult.NetworkError
+    }
+
+    private fun parseConfig(json: JSONObject): UpdateConfig {
+        val updateJson = json.optJSONObject("update")
+
+        return UpdateConfig(
+            latestVersion = updateJson.optStringCompat(
+                keys = arrayOf("latest_version_name", "latest_version"),
+                fallback = json.optString("latest_version", "")
+            ),
+            latestVersionCode = updateJson.optLongCompat(
+                keys = arrayOf("latest_version_code"),
+                fallback = json.optLong("latest_version_code", 0L)
+            ),
+            releaseUrl = resolveUpdateDownloadUrl(
+                updateJson,
+                json.optString("release_url", "")
+            ),
+            updateTitle = updateJson.optStringCompat(
+                keys = arrayOf("title"),
+                fallback = json.optString("update_title", "")
+            ),
+            updateMessage = updateJson.optStringCompat(
+                keys = arrayOf("message"),
+                fallback = json.optString("update_message", "")
+            ),
+            changelog = updateJson.optChangelog(
+                fallback = json.optChangelog(fallback = "")
+            ),
+            forceUpdateBelowVersionCode = updateJson.optLongCompat(
+                keys = arrayOf("force_update_below_version_code", "min_supported_version_code"),
+                fallback = json.optLong("force_update_below_version_code", 0L)
+            ),
+            termsVersion = json.optInt("terms_version", 0),
+            privacyVersion = json.optInt("privacy_version", 0),
+            remoteFonts = parseRemoteFonts(json.optJSONArray("fonts")),
+            blockedOpdsUrls = json.optJSONArray("blocked_opds_urls")?.let { array ->
+                (0 until array.length()).mapNotNull { index ->
+                    array.optString(index).trim().takeIf(String::isNotBlank)
+                }
+            }.orEmpty(),
+            beta = parseBeta(json.optJSONObject("beta"))
+        )
     }
 
     /** URL block checks share the update config so admins can block reported OPDS catalogs. */
@@ -253,6 +270,7 @@ object UpdateChecker {
         conn.setRequestProperty("Cache-Control", "no-cache")
 
         return try {
+            if (conn.responseCode == HttpURLConnection.HTTP_NOT_FOUND) throw MissingConfigException()
             if (conn.responseCode != HttpURLConnection.HTTP_OK) {
                 throw IllegalStateException("HTTP ${conn.responseCode}")
             }
