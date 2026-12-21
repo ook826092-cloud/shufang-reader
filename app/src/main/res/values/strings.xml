@@ -1831,6 +1831,9 @@
     <string name="image_picker_open_failed">无法打开图片选择器</string>
     <!-- M3 工具箱：纯本地 AI 上下文块（Issue #41） -->
     <string name="toolbox_title">小工具箱</string>
+    <string name="toolbox_entry_title">AI 上下文块工具箱</string>
+    <string name="toolbox_entry_summary">把整本、当前章节或所选笔记整理成 Markdown，一键复制给 AI 助手</string>
+    <string name="reader_copy_ai_context">复制 AI 上下文块</string>
     <string name="toolbox_local_only_note">全部工具仅在本机离线运行，不发起任何网络请求。</string>
     <string name="toolbox_ai_context_section">AI 上下文块</string>
     <string name="toolbox_ai_context_description">把整本书、当前章节或所选笔记与高亮，整理成带出处的 Markdown 上下文块，一键复制给任意 AI 助手。</string>

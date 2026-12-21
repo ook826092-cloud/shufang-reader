@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.shufang.reader.R
 import app.shufang.reader.edition.editionSettingsSearchEntries
+import app.shufang.reader.shufang.feature.toolbox.ToolboxLauncher
 import app.shufang.reader.ui.animation.shufangPressable
 import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.ui.components.DisclosureChevron
@@ -173,6 +174,15 @@ fun SettingsScreen(
                     tileColor = SettingsTileColors.Blue
                 ) {
                     context.startActivity(Intent(context, AuthorizedFoldersActivity::class.java))
+                }
+                SettingsDivider(inset = SettingsDividerInset.Tile)
+                CategoryItem(
+                    icon = AppIcons.FileText,
+                    label = stringResource(R.string.toolbox_entry_title),
+                    supportingText = stringResource(R.string.toolbox_entry_summary),
+                    tileColor = SettingsTileColors.Indigo
+                ) {
+                    context.startActivity(ToolboxLauncher.createIntent(context))
                 }
             }
             Spacer(Modifier.height(AppSpace.lg))

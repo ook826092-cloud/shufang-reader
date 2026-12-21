@@ -586,6 +586,7 @@ internal fun HighlightRuleEditorSheet(
             Column(
                 Modifier
                     .fillMaxSize()
+                    .imePadding()
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
             ) {
