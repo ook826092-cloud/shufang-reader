@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber", "ReturnCount")
+@file:Suppress("MagicNumber", "ReturnCount", "TooManyFunctions")
 
 package app.shufang.reader.shufang.feature.themepalette
 

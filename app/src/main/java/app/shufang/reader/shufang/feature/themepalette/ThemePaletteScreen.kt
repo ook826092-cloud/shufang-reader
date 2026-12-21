@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber")
+@file:Suppress("MagicNumber", "FunctionNaming")
 
 package app.shufang.reader.shufang.feature.themepalette
 
@@ -30,7 +30,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -73,11 +72,12 @@ import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.shape.MochiRoundedRectangle
 
 private val PageMargin = 16.dp
-private val PreviewShape = RoundedCornerShape(22.dp)
-private val TileSwatchShape = RoundedCornerShape(14.dp)
-private val TileShape = RoundedCornerShape(18.dp)
+private val PreviewShape = MochiRoundedRectangle(22.dp)
+private val TileSwatchShape = MochiRoundedRectangle(14.dp)
+private val TileShape = MochiRoundedRectangle(18.dp)
 private val StatusGreen = Color(0xFF34C759)
 private val StatusOrange = Color(0xFFFF9500)
 private val StatusRed = Color(0xFFFF3B30)
@@ -365,31 +365,7 @@ private fun ThemePalettePreviewCard(palette: CustomThemePalette, modifier: Modif
             .semantics { contentDescription = previewDesc }
             .padding(horizontal = 20.dp, vertical = 18.dp)
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .width(3.dp)
-                    .height(14.dp)
-                    .clip(CircleShape)
-                    .background(accent)
-            )
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.theme_palette_preview_chapter),
-                color = accent,
-                fontSize = 12.sp,
-                lineHeight = 16.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.sp
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = stringResource(R.string.theme_palette_preview_progress),
-                color = foreground,
-                fontSize = 12.sp,
-                lineHeight = 16.sp
-            )
-        }
+        PreviewHeaderRow(foreground = foreground, accent = accent)
         Spacer(Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.theme_palette_preview_heading),
@@ -408,21 +384,61 @@ private fun ThemePalettePreviewCard(palette: CustomThemePalette, modifier: Modif
             letterSpacing = 0.sp
         )
         Spacer(Modifier.height(14.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = stringResource(R.string.theme_palette_preview_footer),
-                color = foreground,
-                fontSize = 12.sp,
-                lineHeight = 16.sp
-            )
-            Spacer(Modifier.weight(1f))
-            Box(
-                modifier = Modifier
-                    .size(8.dp)
-                    .clip(CircleShape)
-                    .background(accent)
-            )
-        }
+        PreviewFooterRow(foreground = foreground, accent = accent)
+    }
+}
+
+@Composable
+private fun PreviewHeaderRow(foreground: Color, accent: Color, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .width(3.dp)
+                .height(14.dp)
+                .clip(CircleShape)
+                .background(accent)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.theme_palette_preview_chapter),
+            color = accent,
+            fontSize = 12.sp,
+            lineHeight = 16.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.sp
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = stringResource(R.string.theme_palette_preview_progress),
+            color = foreground,
+            fontSize = 12.sp,
+            lineHeight = 16.sp
+        )
+    }
+}
+
+@Composable
+private fun PreviewFooterRow(foreground: Color, accent: Color, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(R.string.theme_palette_preview_footer),
+            color = foreground,
+            fontSize = 12.sp,
+            lineHeight = 16.sp
+        )
+        Spacer(Modifier.weight(1f))
+        Box(
+            modifier = Modifier
+                .size(8.dp)
+                .clip(CircleShape)
+                .background(accent)
+        )
     }
 }
 
@@ -525,7 +541,6 @@ private fun SavedPaletteTile(
         else R.string.theme_palette_tile_desc
     val tileDesc = stringResource(descRes, displayName)
     val activeBadge = stringResource(R.string.theme_palette_active_badge)
-    val glyph = stringResource(R.string.theme_palette_tile_glyph)
     Column(
         modifier = modifier
             .width(72.dp)
@@ -541,53 +556,7 @@ private fun SavedPaletteTile(
             .padding(vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .size(64.dp)
-                .clip(TileSwatchShape)
-                .background(Color(palette.backgroundArgb))
-                .border(
-                    width = if (isSelected) 2.dp else 0.5.dp,
-                    color = if (isSelected) colors.pillButton else colors.separator,
-                    shape = TileSwatchShape
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                text = glyph,
-                color = Color(palette.textArgb),
-                fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.sp
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 9.dp)
-                    .width(14.dp)
-                    .height(3.dp)
-                    .clip(CircleShape)
-                    .background(Color(palette.accentArgb))
-            )
-            if (isActive) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(4.dp)
-                        .size(18.dp)
-                        .clip(CircleShape)
-                        .background(colors.pillButton),
-                    contentAlignment = Alignment.Center
-                ) {
-                    ControlIcon(
-                        imageVector = AppIcons.Check,
-                        contentDescription = null,
-                        modifier = Modifier.size(11.dp),
-                        tint = colors.onPillButton
-                    )
-                }
-            }
-        }
+        SavedPaletteSwatch(palette = palette, isActive = isActive, isSelected = isSelected)
         Spacer(Modifier.height(5.dp))
         Text(
             text = displayName,
@@ -606,6 +575,64 @@ private fun SavedPaletteTile(
                     fontSize = 11.sp,
                     lineHeight = 13.sp,
                     maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SavedPaletteSwatch(
+    palette: CustomThemePalette,
+    isActive: Boolean,
+    isSelected: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val colors = ShufangTheme.colors
+    val glyph = stringResource(R.string.theme_palette_tile_glyph)
+    Box(
+        modifier = modifier
+            .size(64.dp)
+            .clip(TileSwatchShape)
+            .background(Color(palette.backgroundArgb))
+            .border(
+                width = if (isSelected) 2.dp else 0.5.dp,
+                color = if (isSelected) colors.pillButton else colors.separator,
+                shape = TileSwatchShape
+            ),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = glyph,
+            color = Color(palette.textArgb),
+            fontSize = 22.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.sp
+        )
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 9.dp)
+                .width(14.dp)
+                .height(3.dp)
+                .clip(CircleShape)
+                .background(Color(palette.accentArgb))
+        )
+        if (isActive) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(4.dp)
+                    .size(18.dp)
+                    .clip(CircleShape)
+                    .background(colors.pillButton),
+                contentAlignment = Alignment.Center
+            ) {
+                ControlIcon(
+                    imageVector = AppIcons.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(11.dp),
+                    tint = colors.onPillButton
                 )
             }
         }
@@ -701,7 +728,8 @@ private fun ActionButton(
 private fun DeletePaletteDialog(
     paletteName: String,
     onConfirm: () -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     MochiDialog(
         visible = true,
@@ -718,7 +746,8 @@ private fun DeletePaletteDialog(
                 role = MochiDialogActionRole.Destructive,
                 onClick = onConfirm
             )
-        )
+        ),
+        modifier = modifier
     ) {
         Text(
             text = stringResource(R.string.theme_palette_delete_confirm_message, paletteName),

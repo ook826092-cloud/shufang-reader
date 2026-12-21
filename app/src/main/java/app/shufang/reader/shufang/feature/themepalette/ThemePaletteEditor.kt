@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber")
+@file:Suppress("MagicNumber", "FunctionNaming")
 
 package app.shufang.reader.shufang.feature.themepalette
 
@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -33,9 +32,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
@@ -47,6 +47,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
@@ -59,14 +60,17 @@ import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSegmentedDefaults
 import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import kotlin.math.roundToInt
 
-private val EditorCardShape = RoundedCornerShape(18.dp)
+private val EditorCardShape = MochiRoundedRectangle(18.dp)
+private val EditorSwatchShape = MochiRoundedRectangle(10.dp)
+private val PaperPresetShape = MochiRoundedRectangle(11.dp)
 private val SliderThumbRadius = 13.dp
 private val SliderTouchHeight = 48.dp
 private val SliderTrackHeight = 10.dp
 private val PresetTouchSize = 44.dp
-private val PresetPressScale = 0.94f
+private const val PresetPressScale = 0.94f
 private const val HUE_RANGE_MAX = 360f
 private const val HUE_STOPS = 6
 
@@ -135,39 +139,51 @@ internal fun PaletteEditorCard(
 }
 
 @Composable
-private fun PaletteNameField(name: String, onNameChange: (String) -> Unit) {
+private fun PaletteNameField(
+    name: String,
+    onNameChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val colors = ShufangTheme.colors
-    Text(
-        text = stringResource(R.string.theme_palette_name_label),
-        color = colors.textSecondary,
-        fontSize = AppType.Footnote,
-        fontWeight = FontWeight.Medium
-    )
-    Spacer(Modifier.height(6.dp))
-    MochiTextField(
-        value = name,
-        onValueChange = { raw -> onNameChange(raw.take(CustomThemePalette.MAX_NAME_LENGTH)) },
-        placeholder = stringResource(R.string.theme_palette_name_placeholder),
-        singleLine = true,
-        modifier = Modifier.fillMaxWidth()
-    )
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.theme_palette_name_label),
+            color = colors.textSecondary,
+            fontSize = AppType.Footnote,
+            fontWeight = FontWeight.Medium
+        )
+        Spacer(Modifier.height(6.dp))
+        MochiTextField(
+            value = name,
+            onValueChange = { raw -> onNameChange(raw.take(CustomThemePalette.MAX_NAME_LENGTH)) },
+            placeholder = stringResource(R.string.theme_palette_name_placeholder),
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+    }
 }
 
 @Composable
-private fun EditorDivider() {
+private fun EditorDivider(modifier: Modifier = Modifier) {
     val colors = ShufangTheme.colors
-    Spacer(Modifier.height(16.dp))
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(0.5.dp)
-            .background(colors.separator)
-    )
-    Spacer(Modifier.height(14.dp))
+    Column(modifier = modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(16.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(0.5.dp)
+                .background(colors.separator)
+        )
+        Spacer(Modifier.height(14.dp))
+    }
 }
 
 @Composable
-private fun PaletteChannelPicker(channel: PaletteChannel, onChannelSelect: (PaletteChannel) -> Unit) {
+private fun PaletteChannelPicker(
+    channel: PaletteChannel,
+    onChannelSelect: (PaletteChannel) -> Unit,
+    modifier: Modifier = Modifier
+) {
     val behavior = remember { MochiSegmentedDefaults.behavior(height = 44.dp) }
     MochiSegmentedControl(
         selectedIndex = channel.ordinal,
@@ -178,24 +194,30 @@ private fun PaletteChannelPicker(channel: PaletteChannel, onChannelSelect: (Pale
             stringResource(R.string.theme_palette_channel_accent)
         ),
         behavior = behavior,
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth()
     )
 }
 
 @Composable
-private fun PaletteChannelHeader(channel: PaletteChannel, argb: Int) {
+private fun PaletteChannelHeader(
+    channel: PaletteChannel,
+    argb: Int,
+    modifier: Modifier = Modifier
+) {
     val colors = ShufangTheme.colors
     val channelLabel = stringResource(channel.labelRes)
     val hex = PaletteColorMath.hex(argb)
     val swatchDesc = stringResource(R.string.theme_palette_color_swatch_desc, channelLabel, hex)
-    val swatchShape = RoundedCornerShape(10.dp)
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Box(
             modifier = Modifier
                 .size(34.dp)
-                .clip(swatchShape)
+                .clip(EditorSwatchShape)
                 .background(Color(argb))
-                .border(0.5.dp, colors.separator, swatchShape)
+                .border(0.5.dp, colors.separator, EditorSwatchShape)
                 .semantics { contentDescription = swatchDesc }
         )
         Spacer(Modifier.width(12.dp))
@@ -221,7 +243,8 @@ private fun PaletteChannelHeader(channel: PaletteChannel, argb: Int) {
 private fun PaletteSlidersSection(
     hsv: PaletteHsv,
     currentArgb: Int,
-    onHsvChange: (PaletteHsv) -> Unit
+    onHsvChange: (PaletteHsv) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val hueDegrees = hsv.hue.roundToInt().coerceIn(0, 360)
     val saturationPercent = (hsv.saturation * 100f).roundToInt().coerceIn(0, 100)
@@ -230,35 +253,37 @@ private fun PaletteSlidersSection(
     val saturationBrush = remember(hsv.hue, hsv.brightness) { saturationBrush(hsv) }
     val brightnessBrush = remember(hsv.hue, hsv.saturation) { brightnessBrush(hsv) }
     val swatch = Color(currentArgb)
-    ColorChannelSlider(
-        label = stringResource(R.string.theme_palette_slider_hue),
-        valueText = stringResource(R.string.theme_palette_slider_value_degree, hueDegrees),
-        description = stringResource(R.string.theme_palette_slider_hue_desc, hueDegrees),
-        fraction = (hsv.hue / HUE_RANGE_MAX).coerceIn(0f, 1f),
-        brush = hueBrush,
-        swatchColor = swatch,
-        onFractionChange = { fraction ->
-            onHsvChange(hsv.copy(hue = (fraction * HUE_RANGE_MAX).coerceIn(0f, HUE_RANGE_MAX)))
-        }
-    )
-    ColorChannelSlider(
-        label = stringResource(R.string.theme_palette_slider_saturation),
-        valueText = stringResource(R.string.theme_palette_slider_value_percent, saturationPercent),
-        description = stringResource(R.string.theme_palette_slider_saturation_desc, saturationPercent),
-        fraction = hsv.saturation.coerceIn(0f, 1f),
-        brush = saturationBrush,
-        swatchColor = swatch,
-        onFractionChange = { fraction -> onHsvChange(hsv.copy(saturation = fraction)) }
-    )
-    ColorChannelSlider(
-        label = stringResource(R.string.theme_palette_slider_brightness),
-        valueText = stringResource(R.string.theme_palette_slider_value_percent, brightnessPercent),
-        description = stringResource(R.string.theme_palette_slider_brightness_desc, brightnessPercent),
-        fraction = hsv.brightness.coerceIn(0f, 1f),
-        brush = brightnessBrush,
-        swatchColor = swatch,
-        onFractionChange = { fraction -> onHsvChange(hsv.copy(brightness = fraction)) }
-    )
+    Column(modifier = modifier.fillMaxWidth()) {
+        ColorChannelSlider(
+            label = stringResource(R.string.theme_palette_slider_hue),
+            valueText = stringResource(R.string.theme_palette_slider_value_degree, hueDegrees),
+            description = stringResource(R.string.theme_palette_slider_hue_desc, hueDegrees),
+            fraction = (hsv.hue / HUE_RANGE_MAX).coerceIn(0f, 1f),
+            brush = hueBrush,
+            swatchColor = swatch,
+            onFractionChange = { fraction ->
+                onHsvChange(hsv.copy(hue = (fraction * HUE_RANGE_MAX).coerceIn(0f, HUE_RANGE_MAX)))
+            }
+        )
+        ColorChannelSlider(
+            label = stringResource(R.string.theme_palette_slider_saturation),
+            valueText = stringResource(R.string.theme_palette_slider_value_percent, saturationPercent),
+            description = stringResource(R.string.theme_palette_slider_saturation_desc, saturationPercent),
+            fraction = hsv.saturation.coerceIn(0f, 1f),
+            brush = saturationBrush,
+            swatchColor = swatch,
+            onFractionChange = { fraction -> onHsvChange(hsv.copy(saturation = fraction)) }
+        )
+        ColorChannelSlider(
+            label = stringResource(R.string.theme_palette_slider_brightness),
+            valueText = stringResource(R.string.theme_palette_slider_value_percent, brightnessPercent),
+            description = stringResource(R.string.theme_palette_slider_brightness_desc, brightnessPercent),
+            fraction = hsv.brightness.coerceIn(0f, 1f),
+            brush = brightnessBrush,
+            swatchColor = swatch,
+            onFractionChange = { fraction -> onHsvChange(hsv.copy(brightness = fraction)) }
+        )
+    }
 }
 
 private fun hueBrush(): Brush = Brush.horizontalGradient(
@@ -345,18 +370,22 @@ private fun ColorChannelSlider(
             val centerY = size.height / 2f
             val trackHeightPx = SliderTrackHeight.toPx()
             val trackTop = centerY - trackHeightPx / 2f
-            val corner = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
-            drawRoundRect(
-                brush = brush,
-                topLeft = Offset(0f, trackTop),
-                size = Size(size.width, trackHeightPx),
-                cornerRadius = corner
-            )
-            drawRoundRect(
+            val trackRadius = CornerRadius(trackHeightPx / 2f, trackHeightPx / 2f)
+            val trackPath = Path().apply {
+                addRoundRect(
+                    RoundRect(
+                        left = 0f,
+                        top = trackTop,
+                        right = size.width,
+                        bottom = trackTop + trackHeightPx,
+                        cornerRadius = trackRadius
+                    )
+                )
+            }
+            drawPath(path = trackPath, brush = brush)
+            drawPath(
+                path = trackPath,
                 color = trackHairline,
-                topLeft = Offset(0f, trackTop),
-                size = Size(size.width, trackHeightPx),
-                cornerRadius = corner,
                 style = Stroke(width = 0.5.dp.toPx())
             )
             val thumbX = thumbRadiusPx + (size.width - thumbRadiusPx * 2f) * clampedFraction
@@ -378,55 +407,58 @@ private fun PalettePresetsSection(
     channel: PaletteChannel,
     palette: CustomThemePalette,
     onChannelColorPick: (Int) -> Unit,
-    onPaperPick: (ThemePaletteColorPreset) -> Unit
+    onPaperPick: (ThemePaletteColorPreset) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val colors = ShufangTheme.colors
     val currentArgb = palette.colorFor(channel)
-    Text(
-        text = stringResource(R.string.theme_palette_section_paper),
-        color = colors.textSecondary,
-        fontSize = AppType.Footnote,
-        fontWeight = FontWeight.Medium
-    )
-    Spacer(Modifier.height(4.dp))
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ThemePalettePresets.paperPresets.forEach { preset ->
-            PresetColorDot(
-                preset = preset,
-                selected = channel == PaletteChannel.BACKGROUND && palette.backgroundArgb == preset.argb,
-                onClick = { onPaperPick(preset) },
-                shape = RoundedCornerShape(11.dp),
-                visualSize = 30.dp
-            )
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.theme_palette_section_paper),
+            color = colors.textSecondary,
+            fontSize = AppType.Footnote,
+            fontWeight = FontWeight.Medium
+        )
+        Spacer(Modifier.height(4.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ThemePalettePresets.paperPresets.forEach { preset ->
+                PresetColorDot(
+                    preset = preset,
+                    selected = channel == PaletteChannel.BACKGROUND && palette.backgroundArgb == preset.argb,
+                    onClick = { onPaperPick(preset) },
+                    shape = PaperPresetShape,
+                    visualSize = 30.dp
+                )
+            }
         }
-    }
-    Spacer(Modifier.height(10.dp))
-    Text(
-        text = stringResource(R.string.theme_palette_section_presets),
-        color = colors.textSecondary,
-        fontSize = AppType.Footnote,
-        fontWeight = FontWeight.Medium
-    )
-    Spacer(Modifier.height(4.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
-        ThemePalettePresets.applePresetRows().forEach { rowPresets ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                rowPresets.forEach { preset ->
-                    PresetColorDot(
-                        preset = preset,
-                        selected = currentArgb == preset.argb,
-                        onClick = { onChannelColorPick(preset.argb) },
-                        shape = CircleShape,
-                        visualSize = 30.dp
-                    )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = stringResource(R.string.theme_palette_section_presets),
+            color = colors.textSecondary,
+            fontSize = AppType.Footnote,
+            fontWeight = FontWeight.Medium
+        )
+        Spacer(Modifier.height(4.dp))
+        Column {
+            ThemePalettePresets.applePresetRows().forEach { rowPresets ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    rowPresets.forEach { preset ->
+                        PresetColorDot(
+                            preset = preset,
+                            selected = currentArgb == preset.argb,
+                            onClick = { onChannelColorPick(preset.argb) },
+                            shape = CircleShape,
+                            visualSize = 30.dp
+                        )
+                    }
                 }
             }
         }
@@ -439,7 +471,7 @@ private fun PresetColorDot(
     selected: Boolean,
     onClick: () -> Unit,
     shape: Shape,
-    visualSize: androidx.compose.ui.unit.Dp,
+    visualSize: Dp,
     modifier: Modifier = Modifier
 ) {
     val label = stringResource(preset.labelRes)

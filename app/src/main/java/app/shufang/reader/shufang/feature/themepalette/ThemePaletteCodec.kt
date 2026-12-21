@@ -44,8 +44,7 @@ object ThemePaletteCodec {
         val seenIds = mutableSetOf<String>()
         val palettes = buildList {
             for (index in 0 until array.length()) {
-                val item = array.optJSONObject(index) ?: continue
-                val palette = item.toPalette() ?: continue
+                val palette = array.optJSONObject(index)?.toPalette() ?: continue
                 if (seenIds.add(palette.id)) add(palette)
             }
         }
