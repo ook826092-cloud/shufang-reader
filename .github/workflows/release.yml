@@ -42,6 +42,11 @@ on:
         description: "发布版本 tag（如 v0.1.0-m0；留空自动取 app versionName 并加 v 前缀）"
         required: false
         type: string
+      skip_ci:
+        description: "内部预览包专用：跳过前置 ci.yml 门禁直奔编译 APK（仅 workflow_dispatch 生效）"
+        required: false
+        default: false
+        type: boolean
   push:
     tags:
       - 'v*'
@@ -57,6 +62,7 @@ concurrency:
 jobs:
   static-checks:
     name: 静态检查门禁（复用 ci.yml）
+    if: ${{ !(github.event_name == 'workflow_dispatch' && inputs.skip_ci == true) }}
     uses: ./.github/workflows/ci.yml
     with:
       force_full: true
@@ -64,6 +70,7 @@ jobs:
   build-release:
     name: 编译 release APK（严格只编 release）
     needs: static-checks
+    if: ${{ !cancelled() && (needs.static-checks.result == 'success' || (needs.static-checks.result == 'skipped' && github.event_name == 'workflow_dispatch' && inputs.skip_ci == true)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     permissions:
