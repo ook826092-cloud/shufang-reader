@@ -28,8 +28,10 @@
 #       * 编译 / KSP / lintAnalyzeRelease / detekt / testDebugUnitTest 均为 Gradle @CacheableTask：
 #         同一份构建输入（同 commit 重跑、纯 CI / 文档改动、squash 合并后内容一致的 main 推送）直接 FROM-CACHE；
 #         输入变化（任何源码改动）则自动 miss 重新执行，失败任务不会写入缓存，门禁语义不变。
-#       * 只读/写入策略：每类仅一个写入者（static-checks 写 release、detekt 写 detekt、unit-tests 仅 shard 0 写 test），
+#       * 只读/写入策略：每类仅一个全量写入者（static-checks 写 release、detekt 写 detekt、unit-tests 仅 shard 0 写 test），
 #         写入精确主键（内容哈希），已有同名缓存（命中）则跳过写入，并发 PR 互不覆盖。
+#         shard 1-3 在共享编译缓存命中时，仅把本次新增的 testDebugUnitTest 结果条目打成小增量
+#         （bcache-${os}-test-${hash}-s${shard}）保存，下次热跑四片全部 FROM-CACHE。
 #       * build-cache 写入使用 continue-on-error，缓存服务偶发冲突不会把绿灯门禁 errored。
 #   - 预热与重试：原“先 ./gradlew -q help 预热 3 次”会重复一次 JVM 启动 / 配置 / NDK 安装；
 #     现合并为单次任务构建，仅在“配置 / 依赖解析阶段”失败（日志尚未出现 `> Task :`）时最多重试 3 次，
@@ -363,7 +365,7 @@ jobs:
           echo "value=$HASH" >> "$GITHUB_OUTPUT"
           echo "Build Cache 输入内容哈希：$HASH"
 
-      - name: 还原 Gradle Build Cache（单元测试 · 4 分片共用同一只读 key，仅 shard 0 负责写入）
+      - name: 还原 Gradle Build Cache（单元测试 · 4 分片共用同一只读 key，仅 shard 0 负责写入全量缓存）
         id: build-cache
         uses: actions/cache/restore@v4
         with:
@@ -371,6 +373,27 @@ jobs:
           key: bcache-${{ runner.os }}-test-${{ steps.content-hash.outputs.value }}
           restore-keys: |
             bcache-${{ runner.os }}-test-
+
+      - name: 还原本分片 Build Cache 增量（仅 shard 1-3 · 本分片测试结果缓存）
+        if: matrix.shard != 0
+        id: build-cache-shard
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/bcache-delta
+          key: bcache-${{ runner.os }}-test-${{ steps.content-hash.outputs.value }}-s${{ matrix.shard }}
+
+      - name: 合并本分片 Build Cache 增量并记录运行前快照
+        run: |
+          set -euo pipefail
+          BC_DIR="$HOME/.gradle/caches/build-cache-1"
+          mkdir -p "$BC_DIR"
+          DELTA="$RUNNER_TEMP/bcache-delta"
+          if [ "${{ matrix.shard }}" != "0" ] && [ -d "$DELTA" ] && [ -n "$(ls -A "$DELTA" 2>/dev/null || true)" ]; then
+            cp -a "$DELTA"/. "$BC_DIR"/
+          fi
+          export LC_ALL=C
+          find "$BC_DIR" -type f | sort > "$RUNNER_TEMP/bcache-before.txt"
+          echo "运行前 Build Cache 条目数：$(wc -l < "$RUNNER_TEMP/bcache-before.txt")"
 
       - name: 计算单元测试分片（确定性全覆盖，零重复零遗漏）
         id: shard
@@ -454,10 +477,44 @@ jobs:
             grep -E '^> Task .* FROM-CACHE$' "$LOG" | head -40 || true
           fi
 
-      - name: 保存 Gradle Build Cache（单元测试，仅 shard 0 负责写入，成败均保存；已有同名缓存则跳过）
+      - name: 保存 Gradle Build Cache（单元测试，仅 shard 0 负责写入全量缓存，成败均保存；已有同名缓存则跳过）
         if: always() && matrix.shard == 0 && steps.build-cache.outputs.cache-hit != 'true'
         continue-on-error: true
         uses: actions/cache/save@v4
         with:
           path: ~/.gradle/caches/build-cache-1
           key: ${{ steps.build-cache.outputs.cache-primary-key }}
+
+      - name: 打包本分片 Build Cache 增量（仅 shard 1-3 · 仅在共享编译缓存已命中时，收集本次新增的测试结果缓存条目）
+        id: pack-delta
+        if: always() && matrix.shard != 0 && steps.build-cache.outputs.cache-hit == 'true' && steps.build-cache-shard.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          BC_DIR="$HOME/.gradle/caches/build-cache-1"
+          OUT="$RUNNER_TEMP/bcache-delta"
+          find "$BC_DIR" -type f | sort > "$RUNNER_TEMP/bcache-after.txt"
+          comm -13 "$RUNNER_TEMP/bcache-before.txt" "$RUNNER_TEMP/bcache-after.txt" > "$RUNNER_TEMP/bcache-new.txt" || true
+          echo "本次新增 Build Cache 条目数：$(wc -l < "$RUNNER_TEMP/bcache-new.txt")"
+          rm -rf "$OUT"
+          mkdir -p "$OUT"
+          while IFS= read -r f; do
+            [ -n "$f" ] || continue
+            rel="${f#"$BC_DIR"/}"
+            mkdir -p "$OUT/$(dirname "$rel")"
+            cp -a "$f" "$OUT/$rel"
+          done < "$RUNNER_TEMP/bcache-new.txt"
+          if [ -n "$(ls -A "$OUT")" ]; then
+            du -sh "$OUT" || true
+            echo "has_delta=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_delta=0" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 保存本分片 Build Cache 增量（仅 shard 1-3，成败均保存；已有同名缓存则跳过）
+        if: always() && matrix.shard != 0 && steps.pack-delta.outputs.has_delta == '1' && steps.build-cache-shard.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/bcache-delta
+          key: ${{ steps.build-cache-shard.outputs.cache-primary-key }}
