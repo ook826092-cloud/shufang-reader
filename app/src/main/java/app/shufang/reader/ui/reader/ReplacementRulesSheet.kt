@@ -1,3 +1,17 @@
+@file:Suppress(
+    "FunctionNaming",
+    "MagicNumber",
+    "LongMethod",
+    "CyclomaticComplexMethod",
+    "TooManyFunctions",
+    "UnusedParameter",
+    "LongParameterList",
+    "ReturnCount",
+    "NestedBlockDepth",
+    "ComplexCondition",
+    "UnusedPrivateMember"
+)
+
 package app.shufang.reader.ui.reader
 
 import android.content.Intent
@@ -21,30 +35,28 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -53,6 +65,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
@@ -63,31 +76,23 @@ import app.shufang.reader.replacement.ReplacementError
 import app.shufang.reader.replacement.ReplacementPreview
 import app.shufang.reader.replacement.ReplacementProgram
 import app.shufang.reader.replacement.ReplacementRule
-import app.shufang.reader.ui.components.AppBottomSheet
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
-import app.shufang.reader.ui.components.AppSheetHeader
-import app.shufang.reader.ui.components.LiquidGlassAlertDialog
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassSegmentedControl
-import app.shufang.reader.ui.components.LiquidGlassSwitch
 import app.shufang.reader.ui.components.ShufangTextField
-import app.shufang.reader.ui.components.appSheetMaxHeight
-import app.shufang.reader.ui.components.appSheetPadding
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import java.util.UUID
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-
-private val CardShape @Composable get() = AppRoundedCornerShape(AppRadius.lg)
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSwitch
 
 /** One critically damped spring for every size change, so nested resizes stay in step; snaps without motion. */
 private class SheetMotion(enabled: Boolean) {
@@ -104,6 +109,7 @@ private fun rememberSheetMotion(): SheetMotion {
     val enabled = LocalMotionEnabled.current && !LocalEInkMode.current
     return remember(enabled) { SheetMotion(enabled) }
 }
+
 private val RegexFont = FontFamily.Monospace
 
 @Composable
@@ -119,8 +125,8 @@ internal fun ReplacementRulesPane(
 }
 
 /**
- * Purification rules inside the reader's rule sheet. The list uses the sheet's header; the editor
- * brings its own Back/Save row so Save stays reachable above the keyboard.
+ * Purification rules inside the reader's rule sheet. Pure-white list chrome with a centred-title
+ * editor header (back / help / confirm 44dp circles); the draft is kept until saved or discarded.
  */
 @Composable
 internal fun ReplacementRulesPane(
@@ -171,143 +177,148 @@ internal fun ReplacementRulesPane(
         }
     }
     val save: () -> Unit = {
-        // Validate the draft at click time; the header's enabled state is from the last composition.
         val rule = draft
         if (rule != null && ReplacementProgram.validate(rule) == null) {
             update({ it.upsert(rule) }) { draft = null }
         }
     }
 
-    // Keeps the outgoing editor drawable while it fades out after Back or Save clears the draft.
     var lastDraft by remember { mutableStateOf<ReplacementRule?>(null) }
     if (editor != null) lastDraft = editor
     val motion = rememberSheetMotion()
 
     val editing = editor != null
     LaunchedEffect(editing) { onEditingChange(editing) }
-    // The back gesture steps back from the editor; otherwise the sheet handles it.
     BackHandler(enabled = editing, onBack = goBack)
-    // Children carry their own top gap so that collapsing rows animate their spacing too.
     Column(modifier.fillMaxWidth()) {
         AnimatedVisibility(editing, enter = motion.expand, exit = motion.collapse) {
-            AppSheetHeader(
-                title = stringResource(if (isNew) R.string.replacement_new else R.string.replacement_edit),
-                onClose = goBack,
-                onBack = goBack,
-                // Save lives in the header so it stays reachable while the keyboard covers the sheet.
-                onConfirm = if (editor != null) save else null,
-                confirmEnabled = error == null && !saving,
-                actions = {
-                    LiquidGlassIconButton(
-                        imageVector = AppIcons.Info,
-                        contentDescription = stringResource(R.string.replacement_help_title),
-                        onClick = {
-                            keyboard?.hide()
-                            context.startActivity(Intent(context, ReplacementRuleHelpActivity::class.java))
-                        },
-                        size = 44.dp,
-                        iconSize = 20.dp,
-                        normalContainerColor = AppColors.BgGray
-                    )
-                    Spacer(Modifier.width(8.dp))
-                }
-            )
-        }
-            AnimatedVisibility(saveFailed, enter = motion.expand, exit = motion.collapse) {
-                Text(stringResource(R.string.replacement_save_failed), color = AppColors.Destructive,
-                    fontSize = AppType.Footnote,
-                    modifier = Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                SheetCircleButton(
+                    icon = AppIcons.ArrowLeft,
+                    contentDescription = stringResource(R.string.back),
+                    onClick = goBack
+                )
+                Text(
+                    text = stringResource(if (isNew) R.string.replacement_new else R.string.replacement_edit),
+                    fontSize = AppType.Headline,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppColors.TextPrimary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(horizontal = 6.dp)
+                )
+                SheetCircleButton(
+                    icon = AppIcons.Info,
+                    contentDescription = stringResource(R.string.replacement_help_title),
+                    onClick = {
+                        keyboard?.hide()
+                        context.startActivity(Intent(context, ReplacementRuleHelpActivity::class.java))
+                    }
+                )
+                Spacer(Modifier.width(6.dp))
+                val confirmEnabled = error == null && !saving && editor != null
+                SheetCircleButton(
+                    icon = AppIcons.Check,
+                    contentDescription = stringResource(R.string.confirm),
+                    onClick = save,
+                    enabled = confirmEnabled,
+                    containerColor = if (confirmEnabled) AppColors.Accent else AppColors.BgGray,
+                    contentColor = if (confirmEnabled) AppColors.OnAccent else AppColors.TextSecondary
+                )
             }
-            Box(Modifier.weight(1f, fill = false).padding(top = 12.dp).verticalScroll(rememberScrollState())) {
-                // The page swap springs the sheet height while the pages cross-fade.
-                AnimatedContent(
-                    targetState = editor?.id,
-                    transitionSpec = {
-                        (fadeIn(motion.fadeIn) togetherWith fadeOut(motion.fadeOut))
-                            .using(SizeTransform(clip = false) { _, _ -> motion.size })
-                    },
-                    label = "replacementPage"
-                ) { id ->
-                    // Changes within a page (mode, notices, preview states, rule count) resize smoothly.
-                    Column(
-                        Modifier.fillMaxWidth().animateContentSize(motion.size),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        val rule = if (id == null) null else draft?.takeIf { it.id == id } ?: lastDraft?.takeIf { it.id == id }
-                        if (rule == null) {
-                            val export = app.shufang.reader.ui.settings.rememberRuleExporter("application/json")
-                            PurificationList(settings, { action -> update(action) }, { draft = it }) { ids ->
-                                val json = app.shufang.reader.replacement.ReplacementRuleTransfer.encode(
-                                    settings.rules.filter { it.id in ids })
-                                export("shufang-rules.json", json.toByteArray())
-                            }
-                        } else {
-                            val active = draft?.id == id
-                            val ruleError = remember(rule) { ReplacementProgram.validate(rule) }
-                            ReplacementRuleEditor(rule, ruleError, !saving && active,
-                                { if (active) draft = it }, settings, chapter) {
-                                if (active) previewChapter(chapter, settings, rule) else null
-                            }
+        }
+        AnimatedVisibility(saveFailed, enter = motion.expand, exit = motion.collapse) {
+            Text(stringResource(R.string.replacement_save_failed), color = AppColors.Destructive,
+                fontSize = AppType.Footnote,
+                modifier = Modifier.padding(top = 12.dp).semantics { liveRegion = LiveRegionMode.Polite })
+        }
+        Box(Modifier.weight(1f, fill = false).padding(top = 12.dp).verticalScroll(rememberScrollState())) {
+            AnimatedContent(
+                targetState = editor?.id,
+                transitionSpec = {
+                    (fadeIn(motion.fadeIn) togetherWith fadeOut(motion.fadeOut))
+                        .using(SizeTransform(clip = false) { _, _ -> motion.size })
+                },
+                label = "replacementPage"
+            ) { id ->
+                Column(
+                    Modifier.fillMaxWidth().animateContentSize(motion.size),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    val rule = if (id == null) null else draft?.takeIf { it.id == id } ?: lastDraft?.takeIf { it.id == id }
+                    if (rule == null) {
+                        val export = app.shufang.reader.ui.settings.rememberRuleExporter("application/json")
+                        PurificationList(settings, { action -> update(action) }, { draft = it }) { ids ->
+                            val json = app.shufang.reader.replacement.ReplacementRuleTransfer.encode(
+                                settings.rules.filter { it.id in ids })
+                            export("shufang-rules.json", json.toByteArray())
+                        }
+                    } else {
+                        val active = draft?.id == id
+                        val ruleError = remember(rule) { ReplacementProgram.validate(rule) }
+                        ReplacementRuleEditor(rule, ruleError, !saving && active,
+                            { if (active) draft = it }, settings, chapter) {
+                            if (active) previewChapter(chapter, settings, rule) else null
                         }
                     }
                 }
             }
-            AnimatedVisibility(editor == null, enter = motion.expand, exit = motion.collapse) {
-                Box(Modifier.padding(top = 12.dp)) {
-                    LiquidGlassButton(
-                        onClick = { draft = ReplacementRule(UUID.randomUUID().toString(), enabled = false) },
-                        enabled = !saving,
-                        tintedColor = AppColors.Accent,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(AppIcons.Plus, null, Modifier.size(18.dp), tint = AppColors.OnAccent)
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.replacement_add), color = AppColors.OnAccent,
-                            fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold)
-                    }
+        }
+        AnimatedVisibility(editor == null, enter = motion.expand, exit = motion.collapse) {
+            Box(Modifier.padding(top = 12.dp)) {
+                MochiButton(
+                    onClick = { draft = ReplacementRule(UUID.randomUUID().toString(), enabled = false) },
+                    enabled = !saving,
+                    style = MochiButtonStyle.Filled,
+                    modifier = Modifier.fillMaxWidth(),
+                    minHeight = 48.dp
+                ) {
+                    Icon(AppIcons.Plus, null, Modifier.size(18.dp), tint = AppColors.OnAccent)
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.replacement_add), color = AppColors.OnAccent,
+                        fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold)
                 }
             }
+        }
     }
     pendingDelete?.let { rule ->
-        LiquidGlassAlertDialog(
-            onDismissRequest = { pendingDelete = null },
-            titleText = stringResource(R.string.replacement_delete),
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    ReplacementMapping(rule, maxLines = 3)
-                    Text(stringResource(R.string.replacement_shared_delete), color = AppColors.TextSecondary,
-                        fontSize = AppType.Footnote)
-                }
+        SheetAlertDialog(
+            title = stringResource(R.string.replacement_delete),
+            confirmLabel = stringResource(R.string.delete),
+            destructive = true,
+            onConfirm = {
+                pendingDelete = null
+                update({ rules -> rules.copy(rules = rules.rules.filterNot { it.id == rule.id }) })
             },
-            contentScrimColor = AppColors.CardBg.copy(alpha = 0.82f),
-            actions = listOf(
-                AppDialogAction(stringResource(R.string.cancel), { pendingDelete = null }, AppDialogActionRole.Cancel),
-                AppDialogAction(stringResource(R.string.delete), {
-                    pendingDelete = null
-                    update({ rules -> rules.copy(rules = rules.rules.filterNot { it.id == rule.id }) })
-                }, AppDialogActionRole.Destructive)
-            )
-        )
+            onDismiss = { pendingDelete = null }
+        ) {
+            ReplacementMapping(rule, maxLines = 3)
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.replacement_shared_delete), color = AppColors.TextSecondary,
+                fontSize = AppType.Footnote)
+        }
     }
     if (confirmDiscard) {
-        LiquidGlassAlertDialog(
-            onDismissRequest = { confirmDiscard = false },
-            titleText = stringResource(R.string.replacement_discard_title),
-            contentScrimColor = AppColors.CardBg.copy(alpha = 0.82f),
-            actions = listOf(
-                AppDialogAction(stringResource(R.string.replacement_keep_editing), { confirmDiscard = false },
-                    AppDialogActionRole.Cancel),
-                AppDialogAction(stringResource(R.string.replacement_discard), {
-                    confirmDiscard = false
-                    draft = null
-                }, AppDialogActionRole.Destructive)
-            )
+        SheetAlertDialog(
+            title = stringResource(R.string.replacement_discard_title),
+            confirmLabel = stringResource(R.string.replacement_discard),
+            dismissLabel = stringResource(R.string.replacement_keep_editing),
+            destructive = true,
+            onConfirm = {
+                confirmDiscard = false
+                draft = null
+            },
+            onDismiss = { confirmDiscard = false }
         )
     }
 }
 
 // ----------------------------------------------------------------------------------------------
-// Rule list
+// Rule list (standalone API, also used by previews)
 // ----------------------------------------------------------------------------------------------
 
 @Composable
@@ -322,9 +333,9 @@ internal fun ReplacementRuleList(
 ) {
     val activeCount = settings.rules.count { it.enabled }
     val bookLabel = stringResource(R.string.replacement_enable_book)
-    Surface(Modifier.fillMaxWidth(), shape = CardShape, color = AppColors.BgGray) {
+    Column(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().heightIn(min = 52.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f).padding(end = 12.dp)) {
@@ -339,56 +350,55 @@ internal fun ReplacementRuleList(
                     color = AppColors.TextSecondary, fontSize = AppType.Caption
                 )
             }
-            LiquidGlassSwitch(
+            MochiSwitch(
                 checked = settings.enabled,
                 onCheckedChange = onBookToggle,
                 modifier = Modifier.semantics { contentDescription = bookLabel },
                 enabled = enabled
             )
         }
-    }
-
-    Text(stringResource(R.string.replacement_shared_hint), color = AppColors.TextSecondary,
-        fontSize = AppType.Footnote, modifier = Modifier.padding(horizontal = 4.dp))
-
-    if (settings.rules.isEmpty()) {
-        ReplacementEmptyState()
-        return
-    }
-
-    Text(
-        stringResource(if (settings.enabled) R.string.replacement_rules_order else R.string.replacement_rules_paused),
-        color = AppColors.TextSecondary, fontSize = AppType.Footnote,
-        modifier = Modifier.padding(start = 4.dp, top = 4.dp).semantics { heading() }
-    )
-    settings.rules.forEachIndexed { index, rule ->
-        key(rule.id) {
-            ReplacementRuleCard(
-                rule = rule,
-                bookEnabled = settings.enabled,
-                canMoveUp = index > 0,
-                canMoveDown = index < settings.rules.lastIndex,
-                enabled = enabled,
-                onToggle = { onRuleToggle(rule, it) },
-                onEdit = { onEdit(rule) },
-                onMove = { onMove(rule, it) },
-                onDelete = { onDelete(rule) }
-            )
+        InsetHairline(startIndent = 0.dp)
+        Spacer(Modifier.height(10.dp))
+        Text(stringResource(R.string.replacement_shared_hint), color = AppColors.TextSecondary,
+            fontSize = AppType.Footnote)
+        if (settings.rules.isEmpty()) {
+            ReplacementEmptyState()
+            return@Column
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            stringResource(if (settings.enabled) R.string.replacement_rules_order else R.string.replacement_rules_paused),
+            color = AppColors.TextSecondary, fontSize = AppType.Footnote,
+            modifier = Modifier.semantics { heading() }
+        )
+        Spacer(Modifier.height(4.dp))
+        InsetHairline(startIndent = 0.dp)
+        settings.rules.forEachIndexed { index, rule ->
+            key(rule.id) {
+                ReplacementRuleCard(
+                    rule = rule,
+                    bookEnabled = settings.enabled,
+                    canMoveUp = index > 0,
+                    canMoveDown = index < settings.rules.lastIndex,
+                    enabled = enabled,
+                    onToggle = { onRuleToggle(rule, it) },
+                    onEdit = { onEdit(rule) },
+                    onMove = { onMove(rule, it) },
+                    onDelete = { onDelete(rule) }
+                )
+            }
         }
     }
 }
 
 @Composable
 private fun ReplacementEmptyState() {
-    val eInk = LocalEInkMode.current
     Column(
         Modifier.fillMaxWidth().padding(top = 28.dp, bottom = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
-            Modifier.size(56.dp)
-                .background(if (eInk) Color.White else AppColors.BgGray, CircleShape)
-                .then(if (eInk) Modifier.border(1.dp, Color.Black, CircleShape) else Modifier),
+            Modifier.size(56.dp).background(AppColors.BgGray, CircleShape),
             contentAlignment = Alignment.Center
         ) {
             Icon(AppIcons.ArrowsLeftRight, null, Modifier.size(24.dp), tint = AppColors.TextSecondary)
@@ -421,10 +431,12 @@ private fun ReplacementRuleCard(
     val mode = stringResource(if (rule.regex) R.string.replacement_regex else R.string.replacement_plain)
     val mapping = mappingDescription(rule)
     val editLabel = stringResource(R.string.replacement_edit)
-    Surface(Modifier.fillMaxWidth(), shape = CardShape, color = AppColors.BgGray) {
+    Column(Modifier.fillMaxWidth()) {
         Column(
-            Modifier.clickable(enabled = enabled, onClickLabel = editLabel, onClick = onEdit)
-                .padding(start = 14.dp, end = 10.dp, top = 10.dp, bottom = 6.dp)
+            Modifier
+                .fillMaxWidth()
+                .pressClickable(enabled = enabled, onClickLabel = editLabel, onClick = onEdit)
+                .padding(top = 10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(
@@ -446,7 +458,7 @@ private fun ReplacementRuleCard(
                     ReplacementMapping(rule, maxLines = 3)
                 }
                 val switchLabel = stringResource(R.string.replacement_rule_switch, label)
-                LiquidGlassSwitch(
+                MochiSwitch(
                     checked = rule.enabled,
                     onCheckedChange = onToggle,
                     modifier = Modifier.semantics { contentDescription = switchLabel },
@@ -455,7 +467,7 @@ private fun ReplacementRuleCard(
             }
             Row(
                 Modifier.fillMaxWidth().padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End)
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End)
             ) {
                 RuleActionButton(AppIcons.CaretUp, stringResource(R.string.move_up), enabled && canMoveUp) { onMove(-1) }
                 RuleActionButton(AppIcons.CaretDown, stringResource(R.string.move_down), enabled && canMoveDown) { onMove(1) }
@@ -463,6 +475,7 @@ private fun ReplacementRuleCard(
                 RuleActionButton(AppIcons.Trash, stringResource(R.string.delete), enabled, AppColors.Destructive, onDelete)
             }
         }
+        InsetHairline(startIndent = 0.dp)
     }
 }
 
@@ -512,17 +525,15 @@ private fun ReplacementMapping(rule: ReplacementRule, maxLines: Int) {
 
 @Composable
 private fun ReplacementModeBadge(regex: Boolean) {
-    val eInk = LocalEInkMode.current
     val color = if (regex) AppColors.Accent else AppColors.TextSecondary
     Text(
         stringResource(if (regex) R.string.replacement_regex else R.string.replacement_plain),
-        color = if (eInk) Color.Black else color,
+        color = color,
         fontSize = AppType.Caption2,
         fontWeight = FontWeight.SemiBold,
         fontFamily = if (regex) RegexFont else null,
         modifier = Modifier
-            .background(if (eInk) Color.White else color.copy(alpha = 0.14f), AppRoundedCornerShape(AppRadius.sm))
-            .then(if (eInk) Modifier.border(1.dp, Color.Black, AppRoundedCornerShape(AppRadius.sm)) else Modifier)
+            .background(color.copy(alpha = 0.14f), AppRoundedCornerShape(6.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp)
     )
 }
@@ -535,15 +546,14 @@ private fun RuleActionButton(
     tint: Color = AppColors.TextSecondary,
     onClick: () -> Unit
 ) {
-    LiquidGlassIconButton(
-        imageVector = icon,
+    SheetCircleButton(
+        icon = icon,
         contentDescription = description,
         onClick = onClick,
         enabled = enabled,
         size = 44.dp,
-        iconSize = 18.dp,
-        contentColor = if (enabled) tint else tint.copy(alpha = 0.35f),
-        normalContainerColor = AppColors.BgGray
+        contentColor = tint,
+        iconSize = 18.dp
     )
 }
 
@@ -562,7 +572,7 @@ internal fun ReplacementRuleEditor(
     previewChapter: suspend () -> ReplacementPreview?
 ) {
     Text(stringResource(R.string.replacement_shared_edit_hint), color = AppColors.TextSecondary,
-        fontSize = AppType.Footnote, modifier = Modifier.padding(horizontal = 4.dp))
+        fontSize = AppType.Footnote)
     ReplacementRuleFields(draft, error, enabled, onChange) {
         ReplacementPreviewCard(draft, error, settings, chapter, previewChapter)
     }
@@ -585,25 +595,19 @@ internal fun ReplacementRuleFields(
         return
     }
     val codeStyle = TextStyle(fontSize = AppType.BodySmall, fontFamily = RegexFont)
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        val modes = listOf(stringResource(R.string.replacement_plain), stringResource(R.string.replacement_regex))
-        LiquidGlassSegmentedControl(
-            itemCount = 2,
-            selectedIndex = if (draft.regex) 1 else 0,
-            onSelected = { onChange(draft.copy(regex = it == 1)) },
-            modifier = Modifier.fillMaxWidth(),
-            enabled = enabled
-        ) { index, selected ->
-            Text(modes[index], color = if (selected) AppColors.TextPrimary else AppColors.TextSecondary,
-                fontSize = AppType.Footnote,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
-        }
-        Text(
-            stringResource(if (draft.regex) R.string.replacement_mode_regex_hint else R.string.replacement_mode_plain_hint),
-            color = AppColors.TextSecondary, fontSize = AppType.Caption,
-            modifier = Modifier.padding(horizontal = 4.dp)
-        )
-    }
+    val modes = listOf(stringResource(R.string.replacement_plain), stringResource(R.string.replacement_regex))
+    MochiSegmentedControl(
+        selectedIndex = if (draft.regex) 1 else 0,
+        onSelect = { index -> if (enabled) onChange(draft.copy(regex = index == 1)) },
+        items = persistentListOf(modes[0], modes[1]),
+        modifier = Modifier.fillMaxWidth(),
+        enabled = enabled
+    )
+    Text(
+        stringResource(if (draft.regex) R.string.replacement_mode_regex_hint else R.string.replacement_mode_plain_hint),
+        color = AppColors.TextSecondary, fontSize = AppType.Caption,
+        modifier = Modifier.padding(horizontal = 4.dp)
+    )
     ShufangTextField(
         draft.find, { onChange(draft.copy(find = it)) }, Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.replacement_find)) },
@@ -641,9 +645,7 @@ internal fun ReplacementRuleFields(
     AnimatedVisibility(draft.replacement.isEmpty(), enter = motion.expand, exit = motion.collapse) {
         ReplacementDeleteNotice()
     }
-
     preview?.invoke()
-
     ShufangTextField(
         draft.name, { onChange(draft.copy(name = it)) }, Modifier.fillMaxWidth(),
         label = { Text(stringResource(R.string.replacement_name)) },
@@ -654,9 +656,9 @@ internal fun ReplacementRuleFields(
 
 @Composable
 private fun DefaultRuleSwitch(draft: ReplacementRule, enabled: Boolean, onChange: (ReplacementRule) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.pur_default_rule), Modifier.weight(1f), color = AppColors.TextPrimary)
-        LiquidGlassSwitch(draft.defaultOn, { onChange(draft.copy(defaultOn = it)) }, enabled = enabled)
+        MochiSwitch(draft.defaultOn, { onChange(draft.copy(defaultOn = it)) }, enabled = enabled)
     }
 }
 
@@ -665,7 +667,7 @@ private fun ReplacementDeleteNotice() {
     Row(
         Modifier.fillMaxWidth()
             .background(AppColors.Destructive.copy(alpha = if (LocalEInkMode.current) 0f else 0.08f),
-                AppRoundedCornerShape(AppRadius.md))
+                AppRoundedCornerShape(12.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -696,38 +698,40 @@ private fun ReplacementPreviewCard(
             ReplacementPreviewState.Unavailable
         }
     }
-    Surface(Modifier.fillMaxWidth(), shape = CardShape, color = AppColors.BgGray) {
-        Column(
-            Modifier.padding(14.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            val state = preview
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.replacement_preview), color = AppColors.TextPrimary,
-                    fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f).semantics { heading() })
-                if (error == null && state is ReplacementPreviewState.Ready && state.result.count > 0) {
-                    Text(stringResource(R.string.replacement_matches, state.result.count),
-                        color = AppColors.Accent, fontSize = AppType.Caption, fontWeight = FontWeight.SemiBold)
-                }
-            }
-            when {
-                error == ReplacementError.EMPTY_FIND ->
-                    PreviewMessage(stringResource(R.string.replacement_preview_hint_empty))
-                error != null ->
-                    PreviewMessage(stringResource(R.string.replacement_preview_fix_error), AppIcons.Warning, AppColors.Destructive)
-                state == ReplacementPreviewState.Loading ->
-                    PreviewMessage(stringResource(R.string.replacement_preview_loading))
-                state == ReplacementPreviewState.Unavailable ->
-                    PreviewMessage(stringResource(R.string.replacement_preview_unavailable))
-                state is ReplacementPreviewState.Ready && state.result.count == 0 -> {
-                    PreviewMessage(stringResource(R.string.replacement_no_match), AppIcons.MagnifyingGlass)
-                    Text(stringResource(R.string.replacement_no_match_hint), color = AppColors.TextSecondary,
-                        fontSize = AppType.Caption)
-                }
-                state is ReplacementPreviewState.Ready -> PreviewComparison(state.result)
+    Column(
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        InsetHairline(startIndent = 0.dp)
+        Spacer(Modifier.height(2.dp))
+        val state = preview
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.replacement_preview), color = AppColors.TextPrimary,
+                fontSize = AppType.Subhead, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f).semantics { heading() })
+            if (error == null && state is ReplacementPreviewState.Ready && state.result.count > 0) {
+                Text(stringResource(R.string.replacement_matches, state.result.count),
+                    color = AppColors.Accent, fontSize = AppType.Caption, fontWeight = FontWeight.SemiBold)
             }
         }
+        when {
+            error == ReplacementError.EMPTY_FIND ->
+                PreviewMessage(stringResource(R.string.replacement_preview_hint_empty))
+            error != null ->
+                PreviewMessage(stringResource(R.string.replacement_preview_fix_error), AppIcons.Warning, AppColors.Destructive)
+            state == ReplacementPreviewState.Loading ->
+                PreviewMessage(stringResource(R.string.replacement_preview_loading))
+            state == ReplacementPreviewState.Unavailable ->
+                PreviewMessage(stringResource(R.string.replacement_preview_unavailable))
+            state is ReplacementPreviewState.Ready && state.result.count == 0 -> {
+                PreviewMessage(stringResource(R.string.replacement_no_match), AppIcons.MagnifyingGlass)
+                Text(stringResource(R.string.replacement_no_match_hint), color = AppColors.TextSecondary,
+                    fontSize = AppType.Caption)
+            }
+            state is ReplacementPreviewState.Ready -> PreviewComparison(state.result)
+        }
+        Spacer(Modifier.height(2.dp))
+        InsetHairline(startIndent = 0.dp)
     }
 }
 
@@ -751,7 +755,6 @@ private fun PreviewComparison(preview: ReplacementPreview) {
         textDecoration = TextDecoration.LineThrough,
         background = if (eInk) Color.Unspecified else AppColors.Destructive.copy(alpha = 0.12f)
     )
-    // Neutral rather than accent: several accents are red and would read as another deletion.
     val added = SpanStyle(
         color = AppColors.TextPrimary,
         fontWeight = FontWeight.Bold,
@@ -772,7 +775,7 @@ private fun PreviewLine(label: String, text: AnnotatedString) {
         Text(label, color = AppColors.TextSecondary, fontSize = AppType.Caption, fontWeight = FontWeight.Medium)
         Text(text, color = AppColors.TextPrimary, fontSize = AppType.BodySmall,
             modifier = Modifier.fillMaxWidth()
-                .background(AppColors.CardBg, AppRoundedCornerShape(AppRadius.sm))
+                .background(AppColors.BgGray, AppRoundedCornerShape(8.dp))
                 .padding(horizontal = 10.dp, vertical = 8.dp))
     }
 }

@@ -1,48 +1,76 @@
+@file:Suppress(
+    "FunctionNaming",
+    "MagicNumber",
+    "LongMethod",
+    "CyclomaticComplexMethod",
+    "TooManyFunctions",
+    "UnusedParameter",
+    "LongParameterList",
+    "ReturnCount",
+    "NestedBlockDepth",
+    "ComplexCondition",
+    "UnusedPrivateMember"
+)
+
 package app.shufang.reader.ui.reader
 
-import app.shufang.reader.ui.icons.ControlIcon
-
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import app.shufang.reader.ui.animation.VisualMotion.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.shufang.reader.R
 import app.shufang.reader.dictionary.*
-import app.shufang.reader.ui.components.*
+import app.shufang.reader.translation.TranslationResultCard
+import app.shufang.reader.translation.TranslationState
+import app.shufang.reader.ui.animation.VisualMotion.tween
+import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
+import app.shufang.reader.ui.components.adaptiveSheetFrame
+import app.shufang.reader.ui.components.animateBottomSheetIn
+import app.shufang.reader.ui.components.animateBottomSheetOut
+import app.shufang.reader.ui.components.materialBottomSheetMotion
 import app.shufang.reader.ui.icons.AppIcons
-import app.shufang.reader.ui.theme.*
+import app.shufang.reader.ui.icons.ControlIcon
+import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
+import app.shufang.reader.ui.theme.AppType
+import app.shufang.reader.ui.theme.LocalAppTheme
+import app.shufang.reader.ui.theme.LocalEInkMode
+import app.shufang.reader.ui.theme.LocalMotionEnabled
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
 
 /**
  * Foreign-language mode hooks of the dictionary sheet. [autoRecord] adds every looked-up word
@@ -93,7 +121,7 @@ fun LocalDictionarySheet(query: String?, glassBackdrop: Backdrop?, forceSolid: B
 private fun rememberDictionaryVocabularyBar(
     query: String,
     result: DictionaryLookupResult?,
-    translation: app.shufang.reader.translation.TranslationState,
+    translation: TranslationState,
     options: DictionaryVocabularyOptions
 ): (@Composable () -> Unit)? {
     val vocabularyViewModel: app.shufang.reader.vocabulary.VocabularyReaderViewModel = hiltViewModel()
@@ -111,7 +139,7 @@ private fun rememberDictionaryVocabularyBar(
     }
     val current = receipt?.takeIf { it.normalized == key }
     LaunchedEffect(translation, current) {
-        val text = (translation as? app.shufang.reader.translation.TranslationState.Success)?.text
+        val text = (translation as? TranslationState.Success)?.text
         if (text != null && current != null) vocabularyViewModel.applyAiFallback(current.normalized, text)
     }
     if (key == null) return null
@@ -122,7 +150,6 @@ private fun rememberDictionaryVocabularyBar(
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.dictionary_vocabulary_added), fontSize = AppType.BodySmall,
                     color = AppColors.TextSecondary, modifier = Modifier.weight(1f))
-                // recordedQuery stays set: a later re-search of the same query must not re-add the word.
                 DictionaryVocabularyChip(stringResource(R.string.dictionary_vocabulary_undo)) {
                     vocabularyViewModel.undo(current)
                 }
@@ -143,15 +170,22 @@ private fun rememberDictionaryVocabularyBar(
 
 @Composable
 private fun DictionaryVocabularyChip(label: String, onClick: () -> Unit) {
-    Text(label, fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold, color = AppColors.Accent,
-        modifier = Modifier.clip(AppRoundedCornerShape(12.dp)).background(AppColors.Accent.copy(alpha = 0.12f))
-            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 6.dp))
+    Box(
+        modifier = Modifier
+            .heightIn(min = 44.dp)
+            .clip(AppRoundedCornerShape(12.dp))
+            .pressClickable(onClickLabel = label, onClick = onClick)
+            .padding(horizontal = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold, color = AppColors.Accent)
+    }
 }
 
 @Composable
 internal fun LocalDictionarySheetContent(query: String, result: DictionaryLookupResult?, glassBackdrop: Backdrop?, forceSolid: Boolean,
     onDismiss: () -> Unit, onExternal: () -> Unit, onWebSearch: () -> Unit,
-    translation: app.shufang.reader.translation.TranslationState = app.shufang.reader.translation.TranslationState.Hidden,
+    translation: TranslationState = TranslationState.Hidden,
     onRetryTranslation: () -> Unit = {},
     vocabularyBar: (@Composable () -> Unit)? = null,
     editPersonalEntry: (() -> Unit)? = null,
@@ -165,16 +199,11 @@ internal fun LocalDictionarySheetContent(query: String, result: DictionaryLookup
     val motion = LocalMotionEnabled.current && !LocalEInkMode.current
     val listState = rememberLazyListState()
     val detailState = rememberLazyListState()
-    // The AI item can appear before local lookup finishes. Do not let LazyColumn
-    // anchor to that item when dictionary hits are subsequently inserted above it.
     LaunchedEffect(query, result) { listState.scrollToItem(0) }
     val popupBackdrop = rememberLayerBackdrop()
     val capturePopupBackdrop = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
     LaunchedEffect(query) { if (motion) offset.animateBottomSheetIn() else offset.snapTo(0f) }
     LaunchedEffect(closing) { if (closing) { if (motion) offset.animateBottomSheetOut() else offset.snapTo(1f); onDismiss() } }
-    // Recreate the handler when changing dictionary levels. A completed predictive
-    // back keeps progress at 1 until its UI is removed; level two stays in the
-    // same sheet, so the level-one container must receive a fresh progress value.
     val backProgress = key(detailId) {
         ConfigurableBottomSheetBackHandler(enabled = !showSource && !showingPersonalEditor) {
             if (detailId != null) detailId = null else closing = true
@@ -182,111 +211,163 @@ internal fun LocalDictionarySheetContent(query: String, result: DictionaryLookup
     }
     val detail = result?.results?.firstOrNull { it.dictionary.id == detailId }
     LaunchedEffect(detailId) { detailState.scrollToItem(0) }
+    val pageId = detailId
+    val headerTitle = if (pageId == null) query else detail?.dictionary?.name ?: stringResource(R.string.menu_dictionary)
+
     Box(Modifier.fillMaxSize().then(if (capturePopupBackdrop) Modifier.layerBackdrop(popupBackdrop) else Modifier)) {
-        Box(Modifier.fillMaxSize().background(AppColors.Scrim.copy(alpha = 0.20f * (1f - offset.value.coerceIn(0f, 1f))))
-            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { closing = true })
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(heightFraction = 0.7f)
-                .materialBottomSheetMotion(offset.value, if (detailId == null) backProgress else 0f),
-            contentModifier = Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 24.dp, vertical = 16.dp),
-            fallbackColor = AppColors.CardBg, shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner),
-            backdrop = glassBackdrop, forceFallback = forceSolid || LocalEInkMode.current
+        Box(
+            Modifier.fillMaxSize()
+                .background(AppColors.Scrim.copy(alpha = 0.20f * (1f - offset.value.coerceIn(0f, 1f))))
+                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { closing = true }
+        )
+        Box(
+            adaptiveSheetFrame(heightFraction = 0.70f)
+                .materialBottomSheetMotion(offset.value, if (detailId == null) backProgress else 0f)
+                .clip(AppRoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(AppColors.CardBg)
         ) {
-                AnimatedContent(targetState = detailId, modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.CenterStart,
+            Column(
+                Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 16.dp)
+            ) {
+                AppleSheetGrabber(Modifier.align(Alignment.CenterHorizontally))
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    SheetCircleButton(
+                        icon = if (pageId == null) AppIcons.X else AppIcons.ArrowLeft,
+                        contentDescription = if (pageId == null) stringResource(R.string.close)
+                        else stringResource(R.string.dictionary_back_results),
+                        onClick = { if (pageId == null) closing = true else detailId = null }
+                    )
+                    AnimatedContent(
+                        targetState = pageId,
+                        modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+                        contentAlignment = Alignment.CenterStart,
+                        transitionSpec = { dictionaryPageTransition(initialState != null, targetState != null, motion).using(null) },
+                        label = "dictionaryHeader"
+                    ) { id ->
+                        Text(
+                            text = if (id == null) query else result?.results?.firstOrNull { it.dictionary.id == id }
+                                ?.dictionary?.name ?: stringResource(R.string.menu_dictionary),
+                            color = AppColors.TextPrimary,
+                            fontSize = AppType.Headline,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    if (result != null && editPersonalEntry != null &&
+                        (pageId == null || pageId == PERSONAL_DICTIONARY_ID)) {
+                        val addEntryLabel = stringResource(R.string.personal_dictionary_add_entry)
+                        Box(
+                            modifier = Modifier
+                                .height(44.dp)
+                                .widthIn(min = 44.dp)
+                                .clip(AppRoundedCornerShape(22.dp))
+                                .background(AppColors.BgGray)
+                                .pressClickable(onClickLabel = addEntryLabel, onClick = editPersonalEntry)
+                                .semantics(mergeDescendants = true) {}
+                                .padding(horizontal = 12.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = addEntryLabel,
+                                fontSize = AppType.BodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = AppColors.TextPrimary,
+                                maxLines = 1
+                            )
+                        }
+                    } else if (pageId != null) {
+                        SheetCircleButton(
+                            icon = AppIcons.X,
+                            contentDescription = stringResource(R.string.close),
+                            onClick = { closing = true }
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                if (detailId == null) vocabularyBar?.invoke()
+                if (result == null) {
+                    LinearProgressIndicator(Modifier.fillMaxWidth(), color = AppColors.Accent,
+                        trackColor = AppColors.BgGray)
+                    Spacer(Modifier.height(6.dp))
+                }
+                AnimatedContent(
+                    targetState = detailId,
+                    modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
                     transitionSpec = { dictionaryPageTransition(initialState != null, targetState != null, motion).using(null) },
-                    label = "dictionaryHeader") { pageId ->
-                    app.shufang.reader.ui.components.AppSheetHeader(
-                        title = if (pageId == null) query else result?.results?.firstOrNull { it.dictionary.id == pageId }?.dictionary?.name
-                            ?: stringResource(R.string.menu_dictionary),
-                        onClose = { closing = true }, onBack = if (pageId != null) ({ detailId = null }) else null,
-                        backContentDescription = stringResource(R.string.dictionary_back_results),
-                        actions = {
-                            if (result != null && editPersonalEntry != null &&
-                                (pageId == null || pageId == PERSONAL_DICTIONARY_ID)) {
-                                LiquidGlassButton(
-                                    onClick = editPersonalEntry,
-                                    modifier = Modifier.height(44.dp),
-                                    tintedColor = if (LocalAppTheme.current == "liquid_glass") null else AppColors.BgGray,
-                                    contentColor = AppColors.TextPrimary
-                                ) {
+                    label = "dictionaryPage"
+                ) { id ->
+                    if (id == null) {
+                        Column(Modifier.fillMaxSize()) {
+                            LazyColumn(
+                                modifier = Modifier.weight(1f).fillMaxWidth().testTag("dictionary-results"),
+                                state = listState
+                            ) {
+                                items(result?.results.orEmpty(), key = { it.dictionary.id }) { hit ->
+                                    DictionaryResultRow(hit) { detailId = hit.dictionary.id }
+                                    InsetHairline(startIndent = 0.dp)
+                                }
+                                if (result != null && result.results.isEmpty()) item {
                                     Text(
-                                        text = stringResource(R.string.personal_dictionary_add_entry),
-                                        fontSize = AppType.BodySmall,
-                                        fontWeight = FontWeight.SemiBold,
-                                        maxLines = 1
+                                        stringResource(when {
+                                            result.filtered -> R.string.dictionary_all_filtered
+                                            result.enabledCount == 0 -> R.string.dictionary_no_installed
+                                            else -> R.string.dictionary_no_result
+                                        }),
+                                        modifier = Modifier.padding(vertical = 20.dp),
+                                        color = AppColors.TextSecondary,
+                                        fontSize = AppType.Body
                                     )
                                 }
-                            } else if (pageId != null) {
-                                LiquidGlassIconButton(imageVector = AppIcons.X, size = 44.dp,
-                                    contentDescription = stringResource(R.string.close), onClick = { closing = true })
-                            }
-                        }
-                    )
-                }
-            Spacer(Modifier.height(12.dp))
-            if (detailId == null) vocabularyBar?.invoke()
-            if (result == null) LinearProgressIndicator(Modifier.fillMaxWidth())
-            AnimatedContent(targetState = detailId, modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
-                transitionSpec = { dictionaryPageTransition(initialState != null, targetState != null, motion).using(null) },
-                label = "dictionaryPage") { pageId ->
-                if (pageId == null) {
-                    Column(Modifier.fillMaxSize()) {
-                        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag("dictionary-results"),
-                            state = listState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(result?.results.orEmpty(), key = { it.dictionary.id }) { hit ->
-                                val interaction = remember { MutableInteractionSource() }
-                                val pressed by interaction.collectIsPressedAsState()
-                                Column(Modifier.fillMaxWidth().clip(AppRoundedCornerShape(8.dp))
-                                    .background(AppColors.TextPrimary.copy(alpha = if (pressed) 0.08f else 0f))
-                                    .clickable(interactionSource = interaction, indication = null) { detailId = hit.dictionary.id }
-                                    .padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    val first = hit.entries.first()
-                                    Text(first.headword, color = AppColors.TextPrimary, fontSize = AppType.Section, fontWeight = FontWeight.Bold)
-                                    if (first.pronunciation.isNotBlank()) Text(first.pronunciation, fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
-                                    Text(hit.entries.flatMap { it.senses }.take(2).joinToString("\n") { if (it.partOfSpeech.isBlank()) it.definition else "${it.partOfSpeech}  ${it.definition}" }, maxLines = 4, overflow = TextOverflow.Ellipsis,
-                                        fontSize = AppType.Body, color = AppColors.TextPrimary)
-                                    Text(hit.dictionary.name, fontSize = AppType.Caption, color = AppColors.TextSecondary)
-                                    if (hit.partiallyFiltered) Text(stringResource(R.string.dictionary_partial_filtered), fontSize = AppType.Caption, color = AppColors.TextSecondary)
+                                if (result?.failedDictionaries?.isNotEmpty() == true) item {
+                                    Text(stringResource(R.string.dictionary_lookup_failed),
+                                        color = AppColors.TextSecondary, fontSize = AppType.BodySmall,
+                                        modifier = Modifier.padding(vertical = 8.dp))
                                 }
-                                HorizontalDivider(color = AppColors.Divider)
+                                if (translation != TranslationState.Hidden) item(key = "ai-translation") {
+                                    Box(Modifier.padding(vertical = 10.dp)) {
+                                        TranslationResultCard(translation, onRetryTranslation)
+                                    }
+                                }
+                                item {
+                                    Column(Modifier.padding(vertical = 10.dp)) {
+                                        DictionaryDisclaimerFooter { showSource = true }
+                                    }
+                                }
                             }
-                            if (result != null && result.results.isEmpty()) item {
-                                Text(stringResource(when {
-                                    result.filtered -> R.string.dictionary_all_filtered
-                                    result.enabledCount == 0 -> R.string.dictionary_no_installed
-                                    else -> R.string.dictionary_no_result
-                                }), modifier = Modifier.padding(vertical = 20.dp), color = AppColors.TextSecondary)
+                            InsetHairline(startIndent = 0.dp)
+                            DictionaryAction(stringResource(R.string.dictionary_web), AppIcons.Globe, onWebSearch)
+                            InsetHairline(startIndent = 0.dp)
+                            DictionaryAction(stringResource(R.string.dictionary_external), AppIcons.BookOpen, onExternal)
+                            InsetHairline(startIndent = 0.dp)
+                            DictionaryAction(stringResource(R.string.dictionary_manage), AppIcons.Gear) {
+                                openDictionarySettings(context)
                             }
-                            if (result?.failedDictionaries?.isNotEmpty() == true) item {
-                                Text(stringResource(R.string.dictionary_lookup_failed), color = AppColors.TextSecondary, fontSize = AppType.BodySmall)
+                        }
+                    } else {
+                        val selected = result?.results?.firstOrNull { it.dictionary.id == id }
+                        LazyColumn(Modifier.fillMaxSize(), state = detailState) {
+                            val isPersonal = id == PERSONAL_DICTIONARY_ID
+                            items(selected?.entries.orEmpty(), key = { it.id }) { entry ->
+                                DictionaryEntryContent(entry, numberSenses = !isPersonal)
+                                InsetHairline(startIndent = 0.dp)
                             }
-                            if (translation != app.shufang.reader.translation.TranslationState.Hidden) item(key = "ai-translation") {
-                                app.shufang.reader.translation.TranslationResultCard(translation, onRetryTranslation)
+                            if (selected?.partiallyFiltered == true && selected.entries.none { it.partiallyFiltered }) item {
+                                Text(stringResource(R.string.dictionary_partial_filtered), fontSize = AppType.Caption,
+                                    color = AppColors.TextSecondary, modifier = Modifier.padding(vertical = 8.dp))
                             }
-                            item { DictionaryDisclaimerFooter { showSource = true } }
+                            if (result != null && selected == null) item {
+                                Text(stringResource(R.string.dictionary_all_filtered), color = AppColors.TextSecondary)
+                            }
+                            if (!isPersonal) item {
+                                Column(Modifier.padding(vertical = 10.dp)) {
+                                    DictionaryDisclaimerFooter { showSource = true }
+                                }
+                            }
                         }
-                        HorizontalDivider(color = AppColors.Divider)
-                        DictionaryAction(stringResource(R.string.dictionary_web), AppIcons.Globe, onWebSearch)
-                        HorizontalDivider(color = AppColors.Divider)
-                        DictionaryAction(stringResource(R.string.dictionary_external), AppIcons.BookOpen, onExternal)
-                        HorizontalDivider(color = AppColors.Divider)
-                        DictionaryAction(stringResource(R.string.dictionary_manage), AppIcons.Gear) { openDictionarySettings(context) }
-                    }
-                } else {
-                    val selected = result?.results?.firstOrNull { it.dictionary.id == pageId }
-                    LazyColumn(Modifier.fillMaxSize(), state = detailState, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        val isPersonal = pageId == PERSONAL_DICTIONARY_ID
-                        items(selected?.entries.orEmpty(), key = { it.id }) { entry ->
-                            DictionaryEntryContent(entry, numberSenses = !isPersonal)
-                        }
-                        if (selected?.partiallyFiltered == true && selected.entries.none { it.partiallyFiltered }) item {
-                            Text(stringResource(R.string.dictionary_partial_filtered), fontSize = AppType.Caption, color = AppColors.TextSecondary)
-                        }
-                        if (result != null && selected == null) item {
-                            Text(stringResource(R.string.dictionary_all_filtered), color = AppColors.TextSecondary)
-                        }
-                        if (!isPersonal) item { DictionaryDisclaimerFooter { showSource = true } }
                     }
                 }
             }
@@ -299,34 +380,65 @@ internal fun LocalDictionarySheetContent(query: String, result: DictionaryLookup
     }
 }
 
+@Composable
+private fun DictionaryResultRow(hit: DictionaryResult, onClick: () -> Unit) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .pressClickable(onClickLabel = hit.dictionary.name, onClick = onClick)
+            .padding(vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        val first = hit.entries.firstOrNull() ?: return@Column
+        Text(first.headword, color = AppColors.TextPrimary, fontSize = AppType.Section, fontWeight = FontWeight.Bold)
+        if (first.pronunciation.isNotBlank()) {
+            Text(first.pronunciation, fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
+        }
+        Text(
+            hit.entries.flatMap { it.senses }.take(2).joinToString("\n") {
+                if (it.partOfSpeech.isBlank()) it.definition else "${it.partOfSpeech}  ${it.definition}"
+            },
+            maxLines = 4,
+            overflow = TextOverflow.Ellipsis,
+            fontSize = AppType.Body,
+            color = AppColors.TextPrimary
+        )
+        Text(hit.dictionary.name, fontSize = AppType.Caption, color = AppColors.TextSecondary)
+        if (hit.partiallyFiltered) {
+            Text(stringResource(R.string.dictionary_partial_filtered), fontSize = AppType.Caption,
+                color = AppColors.TextSecondary)
+        }
+    }
+}
+
 private fun dictionaryPageTransition(fromDetail: Boolean, toDetail: Boolean, motion: Boolean) =
     if (!motion) {
         fadeIn(tween(0)) togetherWith fadeOut(tween(0))
     } else if (!fromDetail && toDetail) {
-        (slideInHorizontally(tween(280), initialOffsetX = { it }) +
-            fadeIn(tween(280))) togetherWith
-            (slideOutHorizontally(tween(280), targetOffsetX = { -it }) +
-                fadeOut(tween(280)))
+        (slideInHorizontally(tween(280), initialOffsetX = { it }) + fadeIn(tween(280))) togetherWith
+            (slideOutHorizontally(tween(280), targetOffsetX = { -it }) + fadeOut(tween(280)))
     } else {
-        (slideInHorizontally(tween(280), initialOffsetX = { -it }) +
-            fadeIn(tween(280))) togetherWith
-            (slideOutHorizontally(tween(280), targetOffsetX = { it }) +
-                fadeOut(tween(280)))
+        (slideInHorizontally(tween(280), initialOffsetX = { -it }) + fadeIn(tween(280))) togetherWith
+            (slideOutHorizontally(tween(280), targetOffsetX = { it }) + fadeOut(tween(280)))
     }
 
 @Composable
 private fun DictionaryAction(text: String, icon: ImageVector, action: () -> Unit) {
-    Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 44.dp).clickable(onClick = action).padding(horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 48.dp).pressClickable(onClickLabel = text, onClick = action)
+            .padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
         ControlIcon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = AppColors.TextSecondary)
-        Text(text, color = AppColors.TextSecondary, fontSize = AppType.BodySmall)
+        Text(text, color = AppColors.TextSecondary, fontSize = AppType.Body)
     }
 }
 
 @Composable
 internal fun DictionaryEntryContent(entry: DictionaryEntry, numberSenses: Boolean = true) {
     val context = LocalContext.current
-    Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(entry.headword, fontSize = AppType.Section, fontWeight = FontWeight.Bold, color = AppColors.TextPrimary)
         if (entry.pronunciation.isNotBlank()) Text(entry.pronunciation, color = AppColors.TextSecondary, fontSize = AppType.BodySmall)
         if (entry.kind.isNotBlank()) Text(entry.kind, color = AppColors.TextSecondary, fontSize = AppType.Caption)
@@ -337,16 +449,22 @@ internal fun DictionaryEntryContent(entry: DictionaryEntry, numberSenses: Boolea
             sense.examples.forEach { example ->
                 Column(Modifier.padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(example.text, color = AppColors.TextPrimary, fontSize = AppType.BodySmall)
-                    if (example.translation.isNotBlank()) Text(example.translation, color = AppColors.TextSecondary, fontSize = AppType.BodySmall)
+                    if (example.translation.isNotBlank()) {
+                        Text(example.translation, color = AppColors.TextSecondary, fontSize = AppType.BodySmall)
+                    }
                 }
             }
-            if (sense.related.isNotEmpty()) Text(sense.related.joinToString(" · "), color = AppColors.TextSecondary, fontSize = AppType.BodySmall)
+            if (sense.related.isNotEmpty()) {
+                Text(sense.related.joinToString(" · "), color = AppColors.TextSecondary, fontSize = AppType.BodySmall)
+            }
         }
-        if (entry.partiallyFiltered) Text(stringResource(R.string.dictionary_partial_filtered), fontSize = AppType.Caption, color = AppColors.TextSecondary)
+        if (entry.partiallyFiltered) {
+            Text(stringResource(R.string.dictionary_partial_filtered), fontSize = AppType.Caption,
+                color = AppColors.TextSecondary)
+        }
         if (entry.sourceUrl.startsWith("https://")) Text(stringResource(R.string.dictionary_entry_source),
-            modifier = Modifier.clickable {
+            modifier = Modifier.pressClickable {
                 app.shufang.reader.util.AppBrowser.open(context, entry.sourceUrl)
             }.padding(vertical = 10.dp), fontSize = AppType.Caption, color = AppColors.TextSecondary)
-        HorizontalDivider(color = AppColors.Divider)
     }
 }

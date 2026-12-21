@@ -1,36 +1,34 @@
+@file:Suppress(
+    "FunctionNaming",
+    "MagicNumber",
+    "LongMethod",
+    "CyclomaticComplexMethod",
+    "TooManyFunctions",
+    "UnusedParameter",
+    "LongParameterList",
+    "ReturnCount",
+    "NestedBlockDepth",
+    "ComplexCondition",
+    "UnusedPrivateMember"
+)
+
 package app.shufang.reader.ui.reader
 
-import app.shufang.reader.ui.components.LumiMorphText
-import androidx.compose.animation.core.Animatable
-import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
-import app.shufang.reader.ui.components.animateBottomSheetIn
-import app.shufang.reader.ui.components.animateBottomSheetOut
-import app.shufang.reader.ui.components.materialBottomSheetMotion
-import app.shufang.reader.ui.components.adaptiveSheetFrame
-import app.shufang.reader.util.readerLetterSpacingEm
-import app.shufang.reader.ui.icons.ControlIcon
-
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
-
-import androidx.compose.foundation.layout.heightIn
-import app.shufang.reader.ui.components.horizontalBleed
-import app.shufang.reader.ui.components.liquidGlassMenuAnchor
-import app.shufang.reader.ui.icons.AppIcons
-import app.shufang.reader.ui.icons.IconPair
-
+import android.annotation.SuppressLint
 import android.net.Uri
+import android.provider.OpenableColumns
 import android.widget.ImageView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import app.shufang.reader.ui.animation.VisualMotion.spring
-import app.shufang.reader.ui.animation.VisualMotion.tween
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -39,182 +37,139 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import app.shufang.reader.ui.theme.drawAppShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.text.TextRange
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.foundation.pager.HorizontalPager
-import kotlinx.coroutines.launch
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalDensity
-import app.shufang.reader.ui.theme.fangSongFamily
+import androidx.compose.ui.window.Dialog
+import androidx.core.graphics.ColorUtils
+import app.shufang.reader.R
+import app.shufang.reader.data.local.DataStoreManager
+import app.shufang.reader.domain.model.CustomFontPreset
+import app.shufang.reader.domain.model.ReaderBackgroundPreset
+import app.shufang.reader.domain.model.ReaderBackgroundType
+import app.shufang.reader.domain.model.ReaderCornerContent
+import app.shufang.reader.domain.model.ReaderCornerMargins
+import app.shufang.reader.domain.model.ReaderImageAdjustments
+import app.shufang.reader.domain.model.ReaderLayoutTarget
+import app.shufang.reader.domain.model.ReaderPageCorner
+import app.shufang.reader.domain.model.ReaderPunctuationWidth
+import app.shufang.reader.domain.model.ReaderTextAlignment
+import app.shufang.reader.domain.model.ReaderThemeSettings
+import app.shufang.reader.domain.model.ReaderThemeSuite
+import app.shufang.reader.domain.model.ReaderThemeSuites
+import app.shufang.reader.domain.model.ReaderVolumeKeyAction
+import app.shufang.reader.domain.model.ReaderWritingMode
+import app.shufang.reader.domain.model.normalizeReaderThemeSuiteName
+import app.shufang.reader.domain.model.readerThemeSuiteNameCodePointCount
+import app.shufang.reader.domain.model.resolveImageSource
+import app.shufang.reader.ui.components.AppDropdownMenu
+import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
+import app.shufang.reader.ui.components.LocalReaderStatusBarVisible
+import app.shufang.reader.ui.components.LumiMorphText
+import app.shufang.reader.ui.components.PillSlider
+import app.shufang.reader.ui.components.adaptiveSheetFrame
+import app.shufang.reader.ui.components.animateBottomSheetIn
+import app.shufang.reader.ui.components.animateBottomSheetOut
+import app.shufang.reader.ui.components.horizontalBleed
+import app.shufang.reader.ui.components.materialBottomSheetMotion
+import app.shufang.reader.ui.components.snapSliderValue
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
+import app.shufang.reader.ui.reader.engine.readerVariableWeightRange
+import app.shufang.reader.ui.reader.engine.resolveReaderTypeface
+import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
+import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.KaiTi
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.testTag
+import app.shufang.reader.ui.theme.LocalEInkMode
+import app.shufang.reader.ui.theme.LocalIsDarkTheme
+import app.shufang.reader.ui.theme.LocalMotionEnabled
+import app.shufang.reader.ui.theme.fangSongFamily
+import app.shufang.reader.ui.theme.resolveAppFontFamily
+import app.shufang.reader.util.epub.EpubRenderMode
+import app.shufang.reader.util.readerLetterSpacingEm
+import coil3.compose.AsyncImage
+import java.io.File
+import java.util.Locale
+import kotlin.math.roundToInt
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSwitch
-import kotlinx.collections.immutable.persistentListOf
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import android.provider.OpenableColumns
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.zIndex
-import coil3.compose.AsyncImage
-import androidx.core.graphics.ColorUtils
-import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.LocalAppTheme
-import app.shufang.reader.ui.theme.LocalMotionEnabled
-import app.shufang.reader.ui.theme.LocalUseMaterial3Theme
-import app.shufang.reader.ui.theme.usesFlatLumiChrome
-import app.shufang.reader.ui.theme.LocalEInkMode
-import app.shufang.reader.ui.theme.LocalIsDarkTheme
-import app.shufang.reader.ui.theme.LocalLiquidGlassTransparency
-import app.shufang.reader.ui.theme.resolveAppFontFamily
-import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.R
-import app.shufang.reader.data.local.DataStoreManager
-import app.shufang.reader.domain.model.ReaderBackgroundPreset
-import app.shufang.reader.ui.reader.engine.resolveReaderTypeface
-import app.shufang.reader.util.epub.EpubRenderMode
-import app.shufang.reader.domain.model.ReaderBackgroundType
-import app.shufang.reader.domain.model.ReaderCornerContent
-import app.shufang.reader.domain.model.ReaderCornerMargins
-import app.shufang.reader.domain.model.ReaderImageAdjustments
-import app.shufang.reader.domain.model.ReaderVolumeKeyAction
-import app.shufang.reader.domain.model.ReaderPunctuationWidth
-import app.shufang.reader.domain.model.ReaderTextAlignment
-import app.shufang.reader.ui.components.LocalReaderStatusBarVisible
-import app.shufang.reader.domain.model.ReaderWritingMode
-import app.shufang.reader.domain.model.ReaderPageCorner
-import app.shufang.reader.domain.model.CustomFontPreset
-import app.shufang.reader.domain.model.ReaderThemeSuite
-import app.shufang.reader.domain.model.ReaderThemeSuites
-import app.shufang.reader.domain.model.ReaderThemeSettings
-import app.shufang.reader.domain.model.ReaderLayoutTarget
-import app.shufang.reader.domain.model.resolveImageSource
-import app.shufang.reader.domain.model.normalizeReaderThemeSuiteName
-import app.shufang.reader.domain.model.readerThemeSuiteNameCodePointCount
-import app.shufang.reader.ui.components.LocalLiquidGlassBackdrop
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassDialog
-import app.shufang.reader.ui.components.LiquidGlassAlertDialog
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassTextButton
-import app.shufang.reader.ui.components.LiquidGlassSwitch
-import app.shufang.reader.ui.components.LiquidGlassSegmentedControl
-import app.shufang.reader.ui.components.lumiRowClickable
-import app.shufang.reader.ui.components.LiquidGlassMenuHost
-import app.shufang.reader.ui.components.LiquidGlassMenuItem
-import app.shufang.reader.ui.components.LiquidGlassMenuSpec
-import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
-import androidx.compose.ui.res.stringResource
-import java.io.File
-import java.util.Locale
-import kotlin.math.roundToInt
-import app.shufang.reader.ui.components.AppDropdownMenu
 
-// 设计规范颜色
 private val AccentColor: Color @Composable get() = AppColors.Accent
 private val LightTextSecondary: Color @Composable get() = AppColors.TextSecondary
 private val LightBgGray: Color @Composable get() = AppColors.BgGray
 private val LightCardBg: Color @Composable get() = AppColors.CardBg
 private val LightDivider: Color @Composable get() = AppColors.Divider
 
+// Reader paper colour seeds used by the theme-suite preview cards.
+private val ReaderDayBg = Color(0xFFFFFFFF)
+private val ReaderNightBg = Color(0xFF1C1C1E)
 
-/** M2 UI 小尾巴：Aa 面板内确认对话框统一为冷白圆角卡 + mochi 胶囊按钮。 */
+private const val LIGHT_GRAY_BACKGROUND_ARGB = 0xFFF2F2F7.toInt()
+private const val OLED_BACKGROUND_ARGB = 0xFF000000.toInt()
+
+// ---------------------------------------------------------------------------------------------
+// Dialogs
+// ---------------------------------------------------------------------------------------------
+
 @Composable
 private fun ThemeSettingsConfirmDialog(
     title: String,
@@ -224,88 +179,171 @@ private fun ThemeSettingsConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    LiquidGlassDialog(
-        onDismissRequest = onDismiss,
-        shape = AppRoundedCornerShape(26.dp),
-        fallbackBlurRadius = 0.dp
-    ) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 22.dp)) {
-            Text(
-                title,
-                fontSize = AppType.Section,
-                fontWeight = FontWeight.SemiBold,
-                color = AppColors.TextPrimary,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                message,
-                fontSize = AppType.BodySmall,
-                color = LightTextSecondary,
-                textAlign = TextAlign.Center,
-                lineHeight = 19.sp,
-                modifier = Modifier.fillMaxWidth()
-            )
-            Spacer(Modifier.height(20.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MochiButton(
-                    onClick = onDismiss,
-                    style = MochiButtonStyle.Tonal,
-                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
-                    minHeight = 46.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.cancel),
-                        fontSize = AppType.BodySmall,
-                        fontWeight = FontWeight.Medium,
-                        color = AppColors.TextPrimary,
-                        maxLines = 1
-                    )
-                }
-                val filledColors = MochiButtonDefaults.colors(MochiButtonStyle.Filled).let { base ->
-                    if (destructive) base.copy(
-                        container = AppColors.Destructive,
-                        content = Color.White,
-                        disabledContainer = AppColors.Destructive.copy(alpha = 0.4f),
-                        disabledContent = Color.White.copy(alpha = 0.8f)
-                    ) else base
-                }
-                MochiButton(
-                    onClick = onConfirm,
-                    style = MochiButtonStyle.Filled,
-                    colors = filledColors,
-                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
-                    minHeight = 46.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
-                ) {
-                    Text(
-                        confirmLabel,
-                        fontSize = AppType.BodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (destructive) Color.White
-                        else if (LocalIsDarkTheme.current) Color.Black else Color.White,
-                        maxLines = 1
-                    )
-                }
+    SheetDialogCard(onDismissRequest = onDismiss) {
+        Text(
+            title,
+            fontSize = AppType.Headline,
+            fontWeight = FontWeight.SemiBold,
+            color = AppColors.TextPrimary,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            message,
+            fontSize = AppType.BodySmall,
+            color = LightTextSecondary,
+            textAlign = TextAlign.Center,
+            lineHeight = 19.sp,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Spacer(Modifier.height(20.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                modifier = Modifier.weight(1f),
+                minHeight = 46.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp)
+            ) {
+                Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
+            }
+            val filledColors = MochiButtonDefaults.colors(MochiButtonStyle.Filled).let { base ->
+                if (destructive) base.copy(container = AppColors.Destructive, content = Color.White) else base
+            }
+            MochiButton(
+                onClick = onConfirm,
+                style = MochiButtonStyle.Filled,
+                colors = filledColors,
+                modifier = Modifier.weight(1f),
+                minHeight = 46.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp)
+            ) {
+                Text(confirmLabel, fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
             }
         }
     }
 }
 
-// 阅读主题颜色
-private val ReaderDayBg = Color(0xFFFFFFFF)
-private val ReaderDayText = Color(0xFF000000)
-private val ReaderNightBg = Color(0xFF1C1C1E)
-private val ReaderNightText = Color(0xFFEBEBF5)
-private val ReaderSepiaBg = Color(0xFFF5E6D3)
-private val ReaderSepiaText = Color(0xFF3E2723)
-private val ReaderGreenBg = Color(0xFFE8F5E9)
-private val ReaderGreenText = Color(0xFF1B5E20)
+@Composable
+private fun SliderValueInputDialog(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    step: Float,
+    format: (Float) -> String,
+    onConfirm: (Float) -> Unit,
+    onDismiss: () -> Unit,
+    inlineOverlay: Boolean = false
+) {
+    val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
+    val initialText = remember(value) {
+        if (value == value.toLong().toFloat()) value.toLong().toString() else value.toString()
+    }
+    var textFieldValue by remember {
+        mutableStateOf(TextFieldValue(initialText, selection = TextRange(0, initialText.length)))
+    }
+    val parsedFloat = textFieldValue.text.toFloatOrNull()
+    val isValid = parsedFloat != null && parsedFloat >= range.start && parsedFloat <= range.endInclusive
+    val confirm = {
+        val v = textFieldValue.text.toFloatOrNull()?.coerceIn(range.start, range.endInclusive)
+        if (v != null) {
+            onConfirm(v)
+            onDismiss()
+        }
+    }
+
+    val dialogContent: @Composable ColumnScope.() -> Unit = {
+        LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, fontSize = AppType.Headline, fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
+            Spacer(Modifier.weight(1f))
+            Text(
+                "${format(range.start)} ~ ${format(range.endInclusive)}",
+                fontSize = AppType.Caption,
+                color = LightTextSecondary
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        val borderColor = if (textFieldValue.text.isNotEmpty() && !isValid) AppColors.Destructive else LightDivider
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clip(AppRoundedCornerShape(14.dp))
+                .background(LightBgGray)
+                .border(0.5.dp, borderColor, AppRoundedCornerShape(14.dp))
+                .padding(vertical = 12.dp, horizontal = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            BasicTextField(
+                value = textFieldValue,
+                onValueChange = { textFieldValue = it },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = if (range.start < 0f) KeyboardType.Text else KeyboardType.Decimal,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(onDone = { confirm() }),
+                textStyle = TextStyle(
+                    fontSize = AppType.Title,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isValid || textFieldValue.text.isEmpty()) AppColors.TextPrimary else AppColors.Destructive,
+                    textAlign = TextAlign.Center
+                ),
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                decorationBox = { inner ->
+                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        if (textFieldValue.text.isEmpty()) {
+                            Text(
+                                format(value),
+                                fontSize = AppType.Title,
+                                fontWeight = FontWeight.SemiBold,
+                                color = LightTextSecondary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        inner()
+                    }
+                }
+            )
+        }
+        Spacer(Modifier.height(18.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SheetPillButton(
+                text = stringResource(R.string.cancel),
+                onClick = onDismiss,
+                modifier = Modifier.weight(1f),
+                filled = false
+            )
+            SheetPillButton(
+                text = stringResource(R.string.confirm),
+                onClick = confirm,
+                modifier = Modifier.weight(1f),
+                enabled = isValid,
+                filled = true
+            )
+        }
+    }
+    if (inlineOverlay) {
+        SheetOverlayCard(onDismissRequest = onDismiss, content = dialogContent)
+    } else {
+        SheetDialogCard(onDismissRequest = onDismiss, content = dialogContent)
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Aa panel
+// ---------------------------------------------------------------------------------------------
 
 /**
- * 主题设置弹窗（Page6 设计规范）
+ * 阅读外观（Aa）面板。首屏只保留最高频的五组控件：文字/亮度排版滑块与 A−/A+ 步进、
+ * 冷白/浅灰/OLED 纯黑背景圆卡、显示与翻页分段、以及「更多排版…」二级入口。
+ * 行距、段距、边距、字体与阅读控制收进「高级设置」；主题套装、书写模式、简繁与主题包
+ * 收进同窗展开的「更多排版」区。外壳为顶圆底方 28dp 纯白面板 + grabber + 弹簧动效。
  */
 @Composable
 fun ThemeSettingsSheet(
@@ -377,18 +415,16 @@ fun ThemeSettingsSheet(
     if (!visible) return
 
     val fontContext = LocalContext.current
-    val variableWeightRange by androidx.compose.runtime.produceState<ClosedFloatingPointRange<Float>?>(
+    val variableWeightRange by produceState<ClosedFloatingPointRange<Float>?>(
         null, currentFontType, currentCustomFontPath
     ) {
         value = null
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            app.shufang.reader.ui.reader.engine.readerVariableWeightRange(
-                fontContext, currentFontType, currentCustomFontPath)
+            readerVariableWeightRange(fontContext, currentFontType, currentCustomFontPath)
         }
     }
 
     val sheetOffset = remember { Animatable(1f) }
-
     LaunchedEffect(visible) {
         if (visible) {
             sheetOffset.snapTo(1f)
@@ -399,6 +435,9 @@ fun ThemeSettingsSheet(
     var isClosing by remember { mutableStateOf(false) }
     var showExportConfirm by remember { mutableStateOf(false) }
     var activeSlider by remember { mutableStateOf<String?>(null) }
+    var showMore by remember { mutableStateOf(false) }
+    var showFontSizeDialog by remember { mutableStateOf(false) }
+    var showBodyFontWeightDialog by remember { mutableStateOf(false) }
     val suiteSelectorLayout = if (supportsBookLayout && currentRenderMode == EpubRenderMode.BOOK_LAYOUT) {
         ReaderLayoutTarget.BOOK_LAYOUT
     } else {
@@ -409,13 +448,9 @@ fun ThemeSettingsSheet(
     DisposableEffect(Unit) { onDispose { onLayoutPreviewActiveChange(false) } }
     val predictiveBackProgress = ConfigurableBottomSheetBackHandler(enabled = !requestClose) { isClosing = true }
 
-    // 监听 requestClose 状态，触发关闭
     LaunchedEffect(requestClose) {
-        if (requestClose && !isClosing) {
-            isClosing = true
-        }
+        if (requestClose && !isClosing) isClosing = true
     }
-
     LaunchedEffect(isClosing) {
         if (isClosing) {
             if (eInkModeEnabled) sheetOffset.snapTo(1f) else sheetOffset.animateBottomSheetOut()
@@ -423,655 +458,648 @@ fun ThemeSettingsSheet(
         }
     }
 
-    // 亮度值：-1f=跟随系统，0f~1f=自定义
     val brightnessPercent = if (currentBrightness < 0f) 80f else currentBrightness * 100f
-    val isDark = isAppDark
-    val scrimColor = AppColors.Scrim
-    // M2 UI 尾巴：Aa 面板外壳保持同窗口内绘制（保证滑杆触摸与预览坐标稳定），
-    // 视觉改为 Mochi 规范：顶圆底方 28dp 面板、顶部 grabber、弹簧进出场与预测性返回，
-    // 去掉上游 liquidGlassSheetSurface / 玻璃底层 / 折射 backdrop 全部残余。
     val sheetShape = AppRoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    val sheetPadding = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
 
+    val supportedWeightRange = variableWeightRange?.let {
+        it.start.coerceAtLeast(100f)..it.endInclusive.coerceAtMost(900f)
+    }?.takeIf { it.start < it.endInclusive }
+    val weightRange = supportedWeightRange ?: (100f..900f)
+    val weightStep = 0.1f
+    var previewWeight by remember(currentFontType, currentCustomFontPath, currentBodyFontWeight) {
+        mutableFloatStateOf(currentBodyFontWeight)
+    }
+
+    val themeScrimColor = AppColors.Scrim
+    Box(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxSize()) {
         Box(
-            Modifier.fillMaxSize()
+            Modifier
+                .fillMaxSize()
                 .drawBehind {
                     val visibility = 1f - sheetOffset.value.coerceIn(0f, 1f)
-                    drawRect(scrimColor.copy(alpha = 0.08f * visibility))
+                    drawRect(themeScrimColor.copy(alpha = 0.12f * visibility))
                 }
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { isClosing = true }
         )
         Box(
-            adaptiveSheetFrame(heightFraction = 0.60f)
+            adaptiveSheetFrame(heightFraction = 0.62f)
                 .materialBottomSheetMotion({ sheetOffset.value }, predictiveBackProgress)
                 .clip(sheetShape)
-                .background(AppColors.CardBg)
+                .background(LightCardBg)
         ) {
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 8.dp)
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(AppRoundedCornerShape(2.dp))
-                    .background(AppColors.Divider.copy(alpha = 0.55f))
-            )
             Column(
                 Modifier
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .clip(sheetShape)
-                    .then(sheetPadding)
                     .navigationBarsPadding()
-                    .verticalScroll(rememberScrollState())
-                    .padding(top = 24.dp, bottom = 24.dp)
             ) {
-            // 标题栏
-            ui.feice.mochi.basic.MochiSheetHeader(
-                title = stringResource(R.string.theme_settings_title),
-                modifier = Modifier.padding(horizontal = 16.dp),
-                navigationIcon = {
-                    ui.feice.mochi.basic.MochiBarIconButton(onClick = { isClosing = true }) {
-                        ControlIcon(AppIcons.X, stringResource(R.string.close), modifier = Modifier.size(20.dp))
-                    }
-                },
-                actions = {
-                MochiButton(
-                    onClick = { if (!isClosing && !requestClose) onOpenAdvanced() },
-                    style = MochiButtonStyle.Tonal,
-                    minHeight = 38.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
-                    modifier = Modifier.widthIn(min = 96.dp).semantics(mergeDescendants = true) {}
-                ) {
+                AppleSheetGrabber(Modifier.align(Alignment.CenterHorizontally))
+                Box(Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                    SheetCircleButton(
+                        icon = AppIcons.X,
+                        contentDescription = stringResource(R.string.close),
+                        onClick = { if (!isClosing) isClosing = true },
+                        modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp)
+                    )
                     Text(
-                        text = stringResource(R.string.advanced_settings),
-                        fontSize = AppType.BodySmall,
-                        fontWeight = FontWeight.Medium,
+                        text = stringResource(R.string.theme_settings_title),
+                        fontSize = AppType.Headline,
+                        fontWeight = FontWeight.SemiBold,
                         color = AppColors.TextPrimary,
-                        maxLines = 1
+                        maxLines = 1,
+                        modifier = Modifier.align(Alignment.Center)
                     )
                 }
-                }
-            )
 
-            Spacer(Modifier.height(24.dp))
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(bottom = 24.dp)
+                ) {
+                    Spacer(Modifier.height(10.dp))
 
-            var showFontSizeDialog by remember { mutableStateOf(false) }
-            var showBodyFontWeightDialog by remember { mutableStateOf(false) }
-            val supportedWeightRange = variableWeightRange?.let {
-                it.start.coerceAtLeast(100f)..it.endInclusive.coerceAtMost(900f)
-            }?.takeIf { it.start < it.endInclusive }
-            val weightRange = supportedWeightRange ?: (100f..900f)
-            val weightStep = 0.1f
-            var previewWeight by remember(currentFontType, currentCustomFontPath,
-                currentBodyFontWeight) { mutableFloatStateOf(currentBodyFontWeight) }
-
-            ReaderExpandingSliderRow(
-                activeSide = when (activeSlider) { "font-size" -> 0; "font-weight" -> 1; else -> null },
-                animate = !eInkModeEnabled,
-                modifier = Modifier.padding(horizontal = 24.dp),
-                first = { compressed ->
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            stringResource(R.string.label_font_size),
-                            Modifier.weight(1f).padding(vertical = 4.dp),
-                            fontSize = AppType.BodySmall,
-                            color = LightTextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (!compressed) {
-                            Box(
-                                modifier = Modifier.clip(AppRoundedCornerShape(8.dp)).clickable(
-                                    indication = null,
-                                    interactionSource = remember { MutableInteractionSource() }
-                                ) { showFontSizeDialog = true }.padding(start = 6.dp, top = 4.dp, bottom = 4.dp)
+                    // ① 排版与亮度滑块（两对行内展开滑块）＋ A−/A+ 字号步进。
+                    ReaderExpandingSliderRow(
+                        activeSide = when (activeSlider) { "font-size" -> 0; "font-weight" -> 1; else -> null },
+                        animate = !eInkModeEnabled,
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        first = { compressed ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                LumiMorphText(String.format(Locale.getDefault(), "%.1f sp", currentFontSize),
-                                    fontSize = AppType.BodySmall, color = LightTextSecondary,
-                                    fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                Text(
+                                    stringResource(R.string.label_font_size),
+                                    Modifier.weight(1f),
+                                    fontSize = AppType.Footnote,
+                                    color = LightTextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (!compressed) {
+                                    Box(
+                                        modifier = Modifier
+                                            .heightIn(min = 44.dp)
+                                            .widthIn(min = 44.dp)
+                                            .pressClickable { showFontSizeDialog = true },
+                                        contentAlignment = Alignment.CenterEnd
+                                    ) {
+                                        LumiMorphText(
+                                            String.format(Locale.getDefault(), "%.1f sp", currentFontSize),
+                                            fontSize = AppType.Footnote,
+                                            color = LightTextSecondary,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
                             }
-                        }
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    app.shufang.reader.ui.components.PillSlider(
-                        adaptiveWidthDuringDrag = true,
-                        enabled = activeSlider == null || activeSlider == "font-size",
-                        onDragStateChange = { dragging ->
-                            if (dragging) {
-                                if (activeSlider == null) { activeSlider = "font-size"; true } else false
-                            } else {
-                                if (activeSlider == "font-size") activeSlider = null
-                                true
-                            }
+                            Spacer(Modifier.height(2.dp))
+                            PillSlider(
+                                adaptiveWidthDuringDrag = true,
+                                enabled = activeSlider == null || activeSlider == "font-size",
+                                onDragStateChange = { dragging ->
+                                    if (dragging) {
+                                        if (activeSlider == null) { activeSlider = "font-size"; true } else false
+                                    } else {
+                                        if (activeSlider == "font-size") activeSlider = null
+                                        true
+                                    }
+                                },
+                                value = currentFontSize,
+                                onValueChange = { onFontSizeChange((it * 10f).roundToInt() / 10f) },
+                                valueRange = suiteSelectorLayout.fontSizeRange,
+                                step = 0.1f,
+                                onDragValueChange = { value -> onFontSizePreview((value * 10f).roundToInt() / 10f) },
+                                modifier = Modifier.fillMaxWidth().testTag("reader-font-size-slider")
+                            )
                         },
-                        value = currentFontSize,
-                        onValueChange = { onFontSizeChange((it * 10f).roundToInt() / 10f) },
-                        valueRange = suiteSelectorLayout.fontSizeRange,
-                        step = 0.1f,
-                        onDragValueChange = { value ->
-                            val precise = (value * 10f).roundToInt() / 10f
-                            onFontSizePreview(precise)
-                        },
-                        modifier = Modifier.fillMaxWidth().testTag("reader-font-size-slider")
-                    )
-                    if (showFontSizeDialog) {
-                        SliderValueInputDialog(
-                            label = stringResource(R.string.label_font_size),
-                            value = currentFontSize,
-                            range = suiteSelectorLayout.fontSizeRange,
-                            step = 0.1f,
-                            format = { String.format(Locale.getDefault(), "%.1f sp", it) },
-                            onConfirm = { onFontSizeChange((it * 10f).roundToInt() / 10f) },
-                            onDismiss = { showFontSizeDialog = false }
-                        )
-                    }
-                },
-                second = { compressed ->
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            stringResource(R.string.body_font_weight),
-                            Modifier.weight(1f).padding(vertical = 4.dp),
-                            fontSize = AppType.BodySmall,
-                            color = LightTextSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (!compressed) {
-                            Box(
-                                modifier = Modifier
-                                    .clip(AppRoundedCornerShape(8.dp))
-                                    .clickable(
-                                        indication = null,
-                                        interactionSource = remember { MutableInteractionSource() }
-                                    ) { showBodyFontWeightDialog = true }
-                                    .padding(start = 6.dp, top = 4.dp, bottom = 4.dp)
-                                    .testTag("reader-body-font-weight-value")
+                        second = { compressed ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                LumiMorphText(String.format(Locale.getDefault(), "%.1f", previewWeight.coerceIn(weightRange)),
-                                    fontSize = AppType.BodySmall, color = LightTextSecondary, maxLines = 1)
+                                Text(
+                                    stringResource(R.string.body_font_weight),
+                                    Modifier.weight(1f),
+                                    fontSize = AppType.Footnote,
+                                    color = LightTextSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                if (!compressed) {
+                                    Box(
+                                        modifier = Modifier
+                                            .heightIn(min = 44.dp)
+                                            .widthIn(min = 44.dp)
+                                            .pressClickable { showBodyFontWeightDialog = true }
+                                            .testTag("reader-body-font-weight-value"),
+                                        contentAlignment = Alignment.CenterEnd
+                                    ) {
+                                        LumiMorphText(
+                                            String.format(Locale.getDefault(), "%.1f", previewWeight.coerceIn(weightRange)),
+                                            fontSize = AppType.Footnote,
+                                            color = LightTextSecondary,
+                                            fontWeight = FontWeight.SemiBold,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
                             }
+                            Spacer(Modifier.height(2.dp))
+                            PillSlider(
+                                adaptiveWidthDuringDrag = true,
+                                enabled = activeSlider == null || activeSlider == "font-weight",
+                                onDragStateChange = { dragging ->
+                                    if (dragging) {
+                                        if (activeSlider == null) { activeSlider = "font-weight"; true } else false
+                                    } else {
+                                        if (activeSlider == "font-weight") activeSlider = null
+                                        true
+                                    }
+                                },
+                                value = currentBodyFontWeight.coerceIn(weightRange),
+                                onValueChange = {
+                                    previewWeight = (it * 10f).roundToInt() / 10f
+                                    onBodyFontWeightChange(previewWeight)
+                                },
+                                onDragValueChange = {
+                                    previewWeight = snapSliderValue(it, weightRange, weightStep)
+                                    onBodyFontWeightPreview(previewWeight)
+                                },
+                                valueRange = weightRange,
+                                step = weightStep,
+                                modifier = Modifier.fillMaxWidth().testTag("reader-font-weight-slider")
+                            )
                         }
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    app.shufang.reader.ui.components.PillSlider(
-                        adaptiveWidthDuringDrag = true,
-                        enabled = activeSlider == null || activeSlider == "font-weight",
-                        onDragStateChange = { dragging ->
-                            if (dragging) {
-                                if (activeSlider == null) { activeSlider = "font-weight"; true } else false
-                            } else {
-                                if (activeSlider == "font-weight") activeSlider = null
-                                true
-                            }
-                        },
-                        value = currentBodyFontWeight.coerceIn(weightRange),
-                        onValueChange = {
-                            previewWeight = (it * 10f).roundToInt() / 10f
-                            onBodyFontWeightChange(previewWeight)
-                        },
-                        onDragValueChange = {
-                            previewWeight = app.shufang.reader.ui.components
-                                .snapSliderValue(it, weightRange, weightStep)
-                            onBodyFontWeightPreview(previewWeight)
-                        },
-                        valueRange = weightRange,
-                        step = weightStep,
-                        modifier = Modifier.fillMaxWidth().testTag("reader-font-weight-slider")
                     )
-                    if (showBodyFontWeightDialog) {
-                        SliderValueInputDialog(
-                            label = stringResource(R.string.body_font_weight),
-                            value = previewWeight.coerceIn(weightRange),
-                            range = weightRange,
-                            step = weightStep,
-                            format = { String.format(Locale.getDefault(), "%.1f", it) },
-                            onConfirm = { value ->
-                                previewWeight = app.shufang.reader.ui.components
-                                    .snapSliderValue(value, weightRange, weightStep)
-                                onBodyFontWeightChange(previewWeight)
-                            },
-                            onDismiss = { showBodyFontWeightDialog = false }
-                        )
-                    }
-                }
-            )
 
-            Spacer(Modifier.height(10.dp))
-
-            ReaderExpandingSliderRow(
-                activeSide = when (activeSlider) { "brightness" -> 0; "mask" -> 1; else -> null },
-                animate = !eInkModeEnabled,
-                modifier = Modifier.padding(horizontal = 24.dp),
-                first = { compressed ->
+                    Spacer(Modifier.height(8.dp))
+                    val decreaseLabel = stringResource(R.string.reader_font_size_decrease)
+                    val increaseLabel = stringResource(R.string.reader_font_size_increase)
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 24.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.brightness), Modifier.weight(1f),
-                            fontSize = AppType.BodySmall, color = LightTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (!compressed) LumiMorphText(if (currentBrightness < 0f) stringResource(R.string.brightness_auto)
-                            else "${(currentBrightness * 100).toInt()}%",
-                            fontSize = AppType.BodySmall, color = LightTextSecondary, maxLines = 1)
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        app.shufang.reader.ui.components.PillSlider(
-                            adaptiveWidthDuringDrag = true,
-                            enabled = activeSlider == null || activeSlider == "brightness",
-                            onDragStateChange = { dragging ->
-                                if (dragging) {
-                                    if (activeSlider == null) { activeSlider = "brightness"; true } else false
-                                } else {
-                                    if (activeSlider == "brightness") activeSlider = null
-                                    true
-                                }
+                        MochiButton(
+                            onClick = {
+                                val next = (((currentFontSize - 1f) * 10f).roundToInt() / 10f)
+                                    .coerceIn(suiteSelectorLayout.fontSizeRange)
+                                onFontSizeChange(next)
                             },
-                            value = brightnessPercent,
-                            onValueChange = { pct -> onBrightnessChange(pct / 100f) },
-                            valueRange = 0f..100f,
-                            step = 1f,
-                            onDragValueChange = { onBrightnessChange(it / 100f) },
-                            modifier = Modifier.weight(1f).testTag("reader-brightness-slider")
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        val isAutoBrightness = currentBrightness < 0f
-                        val autoBrightnessDescription = stringResource(R.string.brightness_auto)
-                        Box(
-                            modifier = Modifier.size(32.dp).clip(CircleShape)
-                                .then(if (isAutoBrightness) Modifier.background(AppColors.Accent)
-                                    else Modifier.border(1.5.dp, AppColors.TextPrimary, CircleShape))
-                                .semantics { contentDescription = autoBrightnessDescription }
-                                .clickable {
-                                    onBrightnessChange(if (isAutoBrightness) brightnessPercent / 100f else -1f)
-                                }
-                                .testTag("reader-brightness-auto-toggle"),
-                            contentAlignment = Alignment.Center
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = 44.dp,
+                            modifier = Modifier.weight(1f).semantics { contentDescription = decreaseLabel },
+                            contentPadding = PaddingValues(horizontal = 10.dp)
                         ) {
-                            Text("A", color = if (isAutoBrightness) AppColors.OnAccent else AppColors.TextPrimary,
-                                fontSize = AppType.Footnote, fontWeight = FontWeight.SemiBold)
+                            Text("A−", fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold,
+                                color = AppColors.TextPrimary, maxLines = 1)
+                        }
+                        MochiButton(
+                            onClick = {
+                                val next = (((currentFontSize + 1f) * 10f).roundToInt() / 10f)
+                                    .coerceIn(suiteSelectorLayout.fontSizeRange)
+                                onFontSizeChange(next)
+                            },
+                            style = MochiButtonStyle.Tonal,
+                            minHeight = 44.dp,
+                            modifier = Modifier.weight(1f).semantics { contentDescription = increaseLabel },
+                            contentPadding = PaddingValues(horizontal = 10.dp)
+                        ) {
+                            Text("A+", fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold,
+                                color = AppColors.TextPrimary, maxLines = 1)
                         }
                     }
-                },
-                second = { compressed ->
+
+                    Spacer(Modifier.height(10.dp))
+                    ReaderExpandingSliderRow(
+                        activeSide = when (activeSlider) { "brightness" -> 0; "mask" -> 1; else -> null },
+                        animate = !eInkModeEnabled,
+                        modifier = Modifier.padding(horizontal = 24.dp),
+                        first = { compressed ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 24.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(stringResource(R.string.brightness), Modifier.weight(1f),
+                                    fontSize = AppType.Footnote, color = LightTextSecondary,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (!compressed) LumiMorphText(
+                                    if (currentBrightness < 0f) stringResource(R.string.brightness_auto)
+                                    else "${(currentBrightness * 100).toInt()}%",
+                                    fontSize = AppType.Footnote, color = LightTextSecondary, maxLines = 1
+                                )
+                            }
+                            Spacer(Modifier.height(2.dp))
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                PillSlider(
+                                    adaptiveWidthDuringDrag = true,
+                                    enabled = activeSlider == null || activeSlider == "brightness",
+                                    onDragStateChange = { dragging ->
+                                        if (dragging) {
+                                            if (activeSlider == null) { activeSlider = "brightness"; true } else false
+                                        } else {
+                                            if (activeSlider == "brightness") activeSlider = null
+                                            true
+                                        }
+                                    },
+                                    value = brightnessPercent,
+                                    onValueChange = { pct -> onBrightnessChange(pct / 100f) },
+                                    valueRange = 0f..100f,
+                                    step = 1f,
+                                    onDragValueChange = { onBrightnessChange(it / 100f) },
+                                    modifier = Modifier.weight(1f).testTag("reader-brightness-slider")
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                val isAutoBrightness = currentBrightness < 0f
+                                val autoBrightnessDescription = stringResource(R.string.brightness_auto)
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .semantics { contentDescription = autoBrightnessDescription }
+                                        .pressClickable { onBrightnessChange(if (isAutoBrightness) brightnessPercent / 100f else -1f) }
+                                        .testTag("reader-brightness-auto-toggle"),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(32.dp)
+                                            .clip(CircleShape)
+                                            .then(
+                                                if (isAutoBrightness) Modifier.background(AppColors.Accent)
+                                                else Modifier.border(1.5.dp, AppColors.TextPrimary, CircleShape)
+                                            ),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text("A",
+                                            color = if (isAutoBrightness) AppColors.OnAccent else AppColors.TextPrimary,
+                                            fontSize = AppType.Footnote, fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        },
+                        second = { compressed ->
+                            Row(
+                                Modifier.fillMaxWidth().heightIn(min = 24.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(stringResource(R.string.reader_dark_mask), Modifier.weight(1f),
+                                    fontSize = AppType.Footnote, color = LightTextSecondary,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                if (!compressed) LumiMorphText("${(currentDarkMaskOpacity * 100f).roundToInt()}%",
+                                    fontSize = AppType.Footnote, color = LightTextSecondary, maxLines = 1)
+                            }
+                            Spacer(Modifier.height(2.dp))
+                            PillSlider(
+                                adaptiveWidthDuringDrag = true,
+                                enabled = activeSlider == null || activeSlider == "mask",
+                                onDragStateChange = { dragging ->
+                                    if (dragging) {
+                                        if (activeSlider == null) { activeSlider = "mask"; true } else false
+                                    } else {
+                                        if (activeSlider == "mask") activeSlider = null
+                                        true
+                                    }
+                                },
+                                value = (currentDarkMaskOpacity * 100f).coerceIn(0f, 80f),
+                                onValueChange = { onDarkMaskOpacityChange(it / 100f) },
+                                valueRange = 0f..80f,
+                                step = 1f,
+                                onDragValueChange = { onDarkMaskOpacityPreview(it / 100f) },
+                                modifier = Modifier.fillMaxWidth().testTag("reader-mask-slider")
+                            )
+                        }
+                    )
+
+                    Spacer(Modifier.height(14.dp))
+                    InsetHairline()
+
+                    // ② 背景圆卡：冷白 / 浅灰 / OLED 纯黑。
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        stringResource(R.string.reader_bg_section_title),
+                        fontSize = AppType.Footnote,
+                        color = LightTextSecondary,
+                        modifier = Modifier.padding(horizontal = 24.dp)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    val grayLabel = stringResource(R.string.reader_bg_light_gray)
+                    val oledLabel = stringResource(R.string.reader_bg_oled_black)
+                    val grayPreset = customBackgrounds.firstOrNull {
+                        it.type == ReaderBackgroundType.COLOR && it.value.equals("#FFF2F2F7", ignoreCase = true)
+                    }
+                    val oledPreset = customBackgrounds.firstOrNull {
+                        it.type == ReaderBackgroundType.COLOR && it.value.equals("#FF000000", ignoreCase = true)
+                    }
                     Row(
-                        Modifier.fillMaxWidth().heightIn(min = 24.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(20.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.reader_dark_mask), Modifier.weight(1f),
-                            fontSize = AppType.BodySmall, color = LightTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (!compressed) LumiMorphText("${(currentDarkMaskOpacity * 100f).roundToInt()}%",
-                            fontSize = AppType.BodySmall, color = LightTextSecondary, maxLines = 1)
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    app.shufang.reader.ui.components.PillSlider(
-                        adaptiveWidthDuringDrag = true,
-                        enabled = activeSlider == null || activeSlider == "mask",
-                        onDragStateChange = { dragging ->
-                            if (dragging) {
-                                if (activeSlider == null) { activeSlider = "mask"; true } else false
-                            } else {
-                                if (activeSlider == "mask") activeSlider = null
-                                true
-                            }
-                        },
-                        value = (currentDarkMaskOpacity * 100f).coerceIn(0f, 80f),
-                        onValueChange = { onDarkMaskOpacityChange(it / 100f) },
-                        valueRange = 0f..80f,
-                        step = 1f,
-                        onDragValueChange = { onDarkMaskOpacityPreview(it / 100f) },
-                        modifier = Modifier.fillMaxWidth().testTag("reader-mask-slider")
-                    )
-                }
-            )
-
-            Spacer(Modifier.height(16.dp))
-
-            if (supportsBookLayout) {
-                Text(
-                    text = stringResource(R.string.epub_render_mode),
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = AppColors.TextPrimary
-                )
-                Spacer(Modifier.height(8.dp))
-                MochiSegmentedControl(
-                    selectedIndex = if (currentRenderMode == EpubRenderMode.READER_LAYOUT) 1 else 0,
-                    onSelect = { index ->
-                        onRenderModeChange(if (index == 0) EpubRenderMode.BOOK_LAYOUT else EpubRenderMode.READER_LAYOUT)
-                    },
-                    items = persistentListOf(
-                        stringResource(R.string.epub_book_layout),
-                        stringResource(R.string.epub_reader_layout)
-                    ),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = stringResource(
-                        if (currentRenderMode == EpubRenderMode.BOOK_LAYOUT) R.string.epub_book_layout_hint
-                        else R.string.epub_reader_layout_hint
-                    ),
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    fontSize = AppType.Caption,
-                    color = LightTextSecondary
-                )
-                Spacer(Modifier.height(16.dp))
-            }
-
-            if (supportsWritingMode) {
-                Text(
-                    text = stringResource(R.string.reader_writing_mode),
-                    modifier = Modifier.padding(horizontal = 24.dp),
-                    fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = AppColors.TextPrimary
-                )
-                Spacer(Modifier.height(8.dp))
-                MochiSegmentedControl(
-                    selectedIndex = if (currentWritingMode == ReaderWritingMode.VERTICAL_RL) 1 else 0,
-                    onSelect = { index ->
-                        onWritingModeChange(if (index == 0) ReaderWritingMode.HORIZONTAL else ReaderWritingMode.VERTICAL_RL)
-                    },
-                    items = persistentListOf(
-                        stringResource(R.string.reader_writing_horizontal),
-                        stringResource(R.string.reader_writing_vertical)
-                    ),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
-                )
-                Spacer(Modifier.height(16.dp))
-            }
-
-            // 主题套装区域
-            Text(
-                stringResource(R.string.reader_theme_suites),
-                fontSize = AppType.BodySmall,
-                color = LightTextSecondary,
-                modifier = Modifier.padding(horizontal = 24.dp)
-            )
-            Spacer(Modifier.height(12.dp))
-
-            if (eInkModeEnabled) {
-                Text(
-                    stringResource(R.string.e_ink_reader_fixed_theme_hint),
-                    fontSize = AppType.Footnote,
-                    color = LightTextSecondary,
-                    modifier = Modifier.padding(horizontal = 24.dp)
-                )
-            } else {
-                ReaderThemeSuiteSelector(
-                    // 「原排版」只属于书籍原排版，阅读器排版不展示。
-                    suites = readerThemeSuites.filter {
-                        ReaderThemeSuites.supportsLayout(it, suiteSelectorLayout)
-                    },
-                    activeSuiteId = activeReaderThemeSuiteId,
-                    customBackgrounds = customBackgrounds,
-                    customFonts = customFonts,
-                    layout = suiteSelectorLayout,
-                    editingDark = editingDark,
-                    onSelect = onThemeSuiteSelect,
-                    onCreate = onThemeSuiteCreate,
-                    onDelete = onThemeSuiteDelete,
-                    onReorder = onThemeSuitesReorder
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.reader_theme_suite_apply_to_book),
-                        fontSize = AppType.BodySmall,
-                        color = AppColors.TextPrimary
-                    )
-                    Spacer(Modifier.weight(1f))
-                    MochiSwitch(checked = readerThemeSuiteBookScoped, onCheckedChange = onThemeSuiteBookScopedChange)
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = stringResource(R.string.reader_increase_button_contrast),
-                        fontSize = AppType.BodySmall,
-                        color = AppColors.TextPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    MochiSwitch(checked = readerButtonContrastEnabled, onCheckedChange = onReaderButtonContrastChange)
-                }
-            }
-
-
-            Spacer(Modifier.height(16.dp))
-
-            if (supportsChineseConversion) {
-            // 简繁转换
-            Text(
-                stringResource(R.string.chinese_convert_label),
-                fontSize = AppType.BodySmall,
-                color = LightTextSecondary,
-                modifier = Modifier.padding(horizontal = 24.dp)
-            )
-            Spacer(Modifier.height(12.dp))
-            val chineseModes = persistentListOf("original", "simplified", "traditional")
-            MochiSegmentedControl(
-                selectedIndex = chineseModes.indexOf(currentChineseMode).coerceAtLeast(0),
-                onSelect = { index -> onChineseModeChange(chineseModes.getOrElse(index) { "original" }) },
-                items = persistentListOf(
-                    stringResource(R.string.chinese_original),
-                    stringResource(R.string.chinese_simplified),
-                    stringResource(R.string.chinese_traditional)
-                ),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
-            )
-
-            Spacer(Modifier.height(16.dp))
-            }
-
-            // 翻页效果 + 显示效果（上下两行全宽模块）
-            Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-                if (supportsPageTransitions) {
-                if (eInkModeEnabled) {
-                    ReaderModeModule(
-                        title = stringResource(R.string.page_turn_module_label),
-                        modifier = Modifier.fillMaxWidth(),
-                        showIcons = false,
-                        items = listOf(
-                            ReaderModeOption(
-                                key = "none",
-                                label = stringResource(R.string.transition_none),
-                                shortLabel = stringResource(R.string.transition_none),
-                                icon = ReaderIconPageSlide
-                            ),
-                            ReaderModeOption(
-                                key = "fade",
-                                label = stringResource(R.string.transition_fade),
-                                shortLabel = stringResource(R.string.page_animation_fade_short),
-                                icon = ReaderIconPageFade
-                            ),
-                            ReaderModeOption(
-                                key = "wave",
-                                label = stringResource(R.string.transition_wave),
-                                shortLabel = stringResource(R.string.page_animation_wave_short),
-                                icon = ReaderIconPageSlide
-                            )
-                        ),
-                        selectedKey = currentPageTransition,
-                        onSelect = onPageTransitionChange,
-                        glass = false
-                    )
-                } else {
-                    ReaderModeModule(
-                        title = stringResource(R.string.page_turn_module_label),
-                        modifier = Modifier.fillMaxWidth(),
-                        showIcons = false,
-                        items = buildList {
-                            add(
-                                ReaderModeOption(
-                                    key = "none",
-                                    label = stringResource(R.string.transition_none),
-                                    shortLabel = stringResource(R.string.transition_none),
-                                    icon = ReaderIconPageSlide
-                                )
-                            )
-                            add(
-                                ReaderModeOption(
-                                    key = "slide",
-                                    label = stringResource(R.string.transition_slide),
-                                    shortLabel = stringResource(R.string.page_animation_slide_short),
-                                    icon = ReaderIconPageSlide
-                                )
-                            )
-                            if (currentWritingMode != ReaderWritingMode.VERTICAL_RL) {
-                                add(
-                                    ReaderModeOption(
-                                        key = "continuous",
-                                        label = stringResource(R.string.transition_scroll),
-                                        shortLabel = stringResource(R.string.page_turn_continuous_short),
-                                        icon = ReaderIconPageScroll
-                                    )
-                                )
-                                add(
-                                    ReaderModeOption(
-                                        key = "scroll",
-                                        label = stringResource(R.string.transition_vertical_paging),
-                                        shortLabel = stringResource(R.string.page_animation_scroll_short),
-                                        icon = ReaderIconPageVerticalPaging
-                                    )
-                                )
-                            }
-                            add(
-                                ReaderModeOption(
-                                    key = "fade",
-                                    label = stringResource(R.string.transition_fade),
-                                    shortLabel = stringResource(R.string.page_animation_fade_short),
-                                    icon = ReaderIconPageFade
-                                )
-                            )
-                            add(
-                                ReaderModeOption(
-                                    key = "curl",
-                                    label = stringResource(R.string.transition_curl),
-                                    shortLabel = stringResource(R.string.page_animation_curl_short),
-                                    icon = ReaderIconPageCurl
-                                )
-                            )
-                            add(
-                                ReaderModeOption(
-                                    key = "wave",
-                                    label = stringResource(R.string.transition_wave),
-                                    shortLabel = stringResource(R.string.page_animation_wave_short),
-                                    icon = ReaderIconPageSlide
-                                )
-                            )
-                        },
-                        selectedKey = currentPageTransition,
-                        onSelect = onPageTransitionChange,
-                        glass = false
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                }
-                ReaderModeModule(
-                    title = stringResource(R.string.display_module_label),
-                    modifier = Modifier.fillMaxWidth(),
-                    enabled = !eInkModeEnabled,
-                    glass = false,
-                    items = listOf(
-                        ReaderModeOption(
-                            key = "day",
-                            label = stringResource(R.string.display_mode_day),
-                            shortLabel = stringResource(R.string.display_mode_day_short),
-                            icon = ReaderIconDisplayDay
-                        ),
-                        ReaderModeOption(
-                            key = "night",
-                            label = stringResource(R.string.display_mode_night),
-                            shortLabel = stringResource(R.string.display_mode_night_short),
-                            icon = ReaderIconDisplayNight
-                        ),
-                        ReaderModeOption(
-                            key = "auto",
-                            label = stringResource(R.string.display_mode_auto),
-                            shortLabel = stringResource(R.string.display_mode_auto_short),
-                            icon = ReaderIconDisplayAuto
+                        BackgroundCircleCard(
+                            label = stringResource(R.string.reader_bg_cool_white),
+                            swatch = Color(0xFFFBFBFC),
+                            isSelected = currentBackgroundSelection == ReaderThemeSuites.DAY_ID,
+                            onClick = { onBackgroundSelect(ReaderThemeSuites.DAY_ID) }
                         )
-                    ),
-                    selectedKey = if (eInkModeEnabled) "auto" else currentDisplayMode,
-                    onSelect = onDisplayModeChange
-                )
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                LiquidGlassButton(
-                    onClick = onImportThemeBundle,
-                    modifier = Modifier.weight(1f),
-                    tintedColor = LightBgGray,
-                    contentColor = AppColors.TextPrimary
-                ) {
-                    ControlIcon(AppIcons.UploadSimple, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        stringResource(R.string.theme_bundle_import),
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                LiquidGlassButton(
-                    onClick = { showExportConfirm = true },
-                    modifier = Modifier.weight(1f),
-                    tintedColor = LightBgGray,
-                    contentColor = AppColors.TextPrimary
-                ) {
-                    ControlIcon(AppIcons.DownloadSimple, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        stringResource(R.string.theme_bundle_export),
-                        maxLines = 1,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Spacer(Modifier.height(16.dp))
-
-            if (!supportsBookLayout) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.optimize_layout), fontSize = AppType.BodySmall, color = AppColors.TextPrimary)
-                        Spacer(Modifier.height(2.dp))
-                        Text(stringResource(R.string.optimize_layout_hint), fontSize = AppType.Caption, color = LightTextSecondary)
+                        BackgroundCircleCard(
+                            label = grayLabel,
+                            swatch = Color(LIGHT_GRAY_BACKGROUND_ARGB),
+                            isSelected = grayPreset != null && currentBackgroundSelection == grayPreset.selectionKey,
+                            onClick = {
+                                if (grayPreset != null) onBackgroundSelect(grayPreset.selectionKey)
+                                else onAddBackgroundColor(LIGHT_GRAY_BACKGROUND_ARGB, grayLabel)
+                            }
+                        )
+                        BackgroundCircleCard(
+                            label = oledLabel,
+                            swatch = Color(OLED_BACKGROUND_ARGB),
+                            isSelected = oledPreset != null && currentBackgroundSelection == oledPreset.selectionKey,
+                            onClick = {
+                                if (oledPreset != null) onBackgroundSelect(oledPreset.selectionKey)
+                                else onAddBackgroundColor(OLED_BACKGROUND_ARGB, oledLabel)
+                            }
+                        )
                     }
-                    MochiSwitch(checked = currentOptimizeLayout, onCheckedChange = onOptimizeLayoutChange)
+
+                    Spacer(Modifier.height(14.dp))
+                    InsetHairline()
+                    Spacer(Modifier.height(14.dp))
+
+                    // ③ 主题与翻页：显示模式 / 翻页效果 / 版式（书页原版 or 重排）。
+                    Text(
+                        stringResource(R.string.reader_theme_and_turning),
+                        fontSize = AppType.Footnote,
+                        color = LightTextSecondary,
+                        modifier = Modifier.padding(horizontal = 24.dp)
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    if (supportsBookLayout) {
+                        MochiSegmentedControl(
+                            selectedIndex = if (currentRenderMode == EpubRenderMode.READER_LAYOUT) 1 else 0,
+                            onSelect = { index ->
+                                onRenderModeChange(if (index == 0) EpubRenderMode.BOOK_LAYOUT else EpubRenderMode.READER_LAYOUT)
+                            },
+                            items = persistentListOf(
+                                stringResource(R.string.epub_book_layout),
+                                stringResource(R.string.epub_reader_layout)
+                            ),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = stringResource(
+                                if (currentRenderMode == EpubRenderMode.BOOK_LAYOUT) R.string.epub_book_layout_hint
+                                else R.string.epub_reader_layout_hint
+                            ),
+                            modifier = Modifier.padding(horizontal = 24.dp),
+                            fontSize = AppType.Caption,
+                            color = LightTextSecondary
+                        )
+                        Spacer(Modifier.height(12.dp))
+                    }
+                    if (!eInkModeEnabled) {
+                        val displayModes = listOf("day", "night", "auto")
+                        MochiSegmentedControl(
+                            selectedIndex = displayModes.indexOf(currentDisplayMode).coerceAtLeast(2),
+                            onSelect = { index -> onDisplayModeChange(displayModes.getOrElse(index) { "auto" }) },
+                            items = persistentListOf(
+                                stringResource(R.string.display_mode_day_short),
+                                stringResource(R.string.display_mode_night_short),
+                                stringResource(R.string.display_mode_auto_short)
+                            ),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
+                    if (supportsPageTransitions) {
+                        val transitions: List<Pair<String, String>> = when {
+                            eInkModeEnabled -> listOf(
+                                "none" to stringResource(R.string.transition_none),
+                                "fade" to stringResource(R.string.page_animation_fade_short),
+                                "wave" to stringResource(R.string.page_animation_wave_short)
+                            )
+                            currentWritingMode == ReaderWritingMode.VERTICAL_RL -> listOf(
+                                "none" to stringResource(R.string.transition_none),
+                                "slide" to stringResource(R.string.page_animation_slide_short),
+                                "fade" to stringResource(R.string.page_animation_fade_short),
+                                "curl" to stringResource(R.string.page_animation_curl_short),
+                                "wave" to stringResource(R.string.page_animation_wave_short)
+                            )
+                            else -> listOf(
+                                "none" to stringResource(R.string.transition_none),
+                                "slide" to stringResource(R.string.page_animation_slide_short),
+                                "continuous" to stringResource(R.string.page_turn_continuous_short),
+                                "scroll" to stringResource(R.string.page_animation_scroll_short),
+                                "fade" to stringResource(R.string.page_animation_fade_short),
+                                "curl" to stringResource(R.string.page_animation_curl_short),
+                                "wave" to stringResource(R.string.page_animation_wave_short)
+                            )
+                        }
+                        MochiSegmentedControl(
+                            selectedIndex = transitions.indexOfFirst { it.first == currentPageTransition }.coerceAtLeast(0),
+                            onSelect = { index -> onPageTransitionChange(transitions.getOrElse(index) { "none" to "" }.first) },
+                            items = transitions.map { it.second }.toImmutableList(),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                        )
+                    }
+
+                    Spacer(Modifier.height(14.dp))
+                    InsetHairline()
+                    Spacer(Modifier.height(6.dp))
+
+                    // ④ 更多排版…（同窗展开：主题套装 / 书写模式 / 简繁 / 主题包 / 高级设置）
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 52.dp)
+                            .pressClickable { showMore = !showMore }
+                            .padding(horizontal = 24.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                stringResource(R.string.reader_more_typesetting),
+                                fontSize = AppType.Body,
+                                color = AppColors.TextPrimary
+                            )
+                            Text(
+                                stringResource(R.string.reader_more_typesetting_hint),
+                                fontSize = AppType.Caption,
+                                color = LightTextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        ControlIcon(
+                            imageVector = if (showMore) AppIcons.CaretUp else AppIcons.CaretDown,
+                            contentDescription = null,
+                            tint = LightTextSecondary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+
+                    AnimatedVisibility(
+                        visible = showMore,
+                        enter = if (eInkModeEnabled) EnterTransition.None
+                        else expandVertically(tween(220)) + fadeIn(tween(160)),
+                        exit = if (eInkModeEnabled) ExitTransition.None
+                        else shrinkVertically(tween(180)) + fadeOut(tween(100))
+                    ) {
+                        Column(Modifier.fillMaxWidth()) {
+                            InsetHairline()
+                            Spacer(Modifier.height(12.dp))
+                            ThemeSuiteSection(
+                                suites = readerThemeSuites.filter {
+                                    ReaderThemeSuites.supportsLayout(it, suiteSelectorLayout)
+                                },
+                                activeSuiteId = activeReaderThemeSuiteId,
+                                customBackgrounds = customBackgrounds,
+                                customFonts = customFonts,
+                                layout = suiteSelectorLayout,
+                                editingDark = editingDark,
+                                eInkModeEnabled = eInkModeEnabled,
+                                bookScoped = readerThemeSuiteBookScoped,
+                                buttonContrastEnabled = readerButtonContrastEnabled,
+                                onSelect = onThemeSuiteSelect,
+                                onCreate = onThemeSuiteCreate,
+                                onDelete = onThemeSuiteDelete,
+                                onBookScopedChange = onThemeSuiteBookScopedChange,
+                                onButtonContrastChange = onReaderButtonContrastChange
+                            )
+                            if (supportsWritingMode) {
+                                Spacer(Modifier.height(14.dp))
+                                InsetHairline()
+                                Spacer(Modifier.height(12.dp))
+                                SectionLabel(stringResource(R.string.reader_writing_mode))
+                                MochiSegmentedControl(
+                                    selectedIndex = if (currentWritingMode == ReaderWritingMode.VERTICAL_RL) 1 else 0,
+                                    onSelect = { index ->
+                                        onWritingModeChange(if (index == 0) ReaderWritingMode.HORIZONTAL else ReaderWritingMode.VERTICAL_RL)
+                                    },
+                                    items = persistentListOf(
+                                        stringResource(R.string.reader_writing_horizontal),
+                                        stringResource(R.string.reader_writing_vertical)
+                                    ),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                                )
+                            }
+                            if (supportsChineseConversion) {
+                                Spacer(Modifier.height(14.dp))
+                                InsetHairline()
+                                Spacer(Modifier.height(12.dp))
+                                SectionLabel(stringResource(R.string.chinese_convert_label))
+                                val chineseModes = listOf("original", "simplified", "traditional")
+                                MochiSegmentedControl(
+                                    selectedIndex = chineseModes.indexOf(currentChineseMode).coerceAtLeast(0),
+                                    onSelect = { index -> onChineseModeChange(chineseModes.getOrElse(index) { "original" }) },
+                                    items = persistentListOf(
+                                        stringResource(R.string.chinese_original),
+                                        stringResource(R.string.chinese_simplified),
+                                        stringResource(R.string.chinese_traditional)
+                                    ),
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
+                                )
+                            }
+                            if (!supportsBookLayout) {
+                                Spacer(Modifier.height(14.dp))
+                                InsetHairline(startIndent = 24.dp)
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(stringResource(R.string.optimize_layout), fontSize = AppType.Body,
+                                            color = AppColors.TextPrimary)
+                                        Text(stringResource(R.string.optimize_layout_hint), fontSize = AppType.Caption,
+                                            color = LightTextSecondary)
+                                    }
+                                    MochiSwitch(checked = currentOptimizeLayout, onCheckedChange = onOptimizeLayoutChange)
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            InsetHairline()
+                            Spacer(Modifier.height(6.dp))
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                MochiButton(
+                                    onClick = onImportThemeBundle,
+                                    style = MochiButtonStyle.Tonal,
+                                    minHeight = 44.dp,
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 10.dp)
+                                ) {
+                                    ControlIcon(AppIcons.UploadSimple, contentDescription = null, modifier = Modifier.size(16.dp),
+                                        tint = AppColors.TextPrimary)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(stringResource(R.string.theme_bundle_import), fontSize = AppType.Footnote,
+                                        color = AppColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                MochiButton(
+                                    onClick = { showExportConfirm = true },
+                                    style = MochiButtonStyle.Tonal,
+                                    minHeight = 44.dp,
+                                    modifier = Modifier.weight(1f),
+                                    contentPadding = PaddingValues(horizontal = 10.dp)
+                                ) {
+                                    ControlIcon(AppIcons.DownloadSimple, contentDescription = null, modifier = Modifier.size(16.dp),
+                                        tint = AppColors.TextPrimary)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(stringResource(R.string.theme_bundle_export), fontSize = AppType.Footnote,
+                                        color = AppColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            Spacer(Modifier.height(10.dp))
+                            InsetHairline()
+                            SheetActionRow(
+                                title = stringResource(R.string.advanced_settings),
+                                subtitle = stringResource(R.string.reader_advanced_typesetting_hint),
+                                modifier = Modifier.padding(horizontal = 24.dp),
+                                onClick = { if (!isClosing && !requestClose) onOpenAdvanced() },
+                                trailing = {
+                                    ControlIcon(AppIcons.CaretRight, contentDescription = null,
+                                        tint = LightTextSecondary, modifier = Modifier.size(16.dp))
+                                }
+                            )
+                        }
+                    }
                 }
-            }
-            Spacer(Modifier.height(16.dp))
             }
         }
+    }
+
+    if (showFontSizeDialog) {
+        SliderValueInputDialog(
+            label = stringResource(R.string.label_font_size),
+            value = currentFontSize,
+            range = suiteSelectorLayout.fontSizeRange,
+            step = 0.1f,
+            format = { String.format(Locale.getDefault(), "%.1f sp", it) },
+            onConfirm = { onFontSizeChange((it * 10f).roundToInt() / 10f) },
+            onDismiss = { showFontSizeDialog = false },
+            inlineOverlay = true
+        )
+    }
+    if (showBodyFontWeightDialog) {
+        SliderValueInputDialog(
+            label = stringResource(R.string.body_font_weight),
+            value = previewWeight.coerceIn(weightRange),
+            range = weightRange,
+            step = weightStep,
+            format = { String.format(Locale.getDefault(), "%.1f", it) },
+            onConfirm = { value ->
+                previewWeight = snapSliderValue(value, weightRange, weightStep)
+                onBodyFontWeightChange(previewWeight)
+            },
+            onDismiss = { showBodyFontWeightDialog = false },
+            inlineOverlay = true
+        )
     }
     if (showExportConfirm) {
         val suite = readerThemeSuites.firstOrNull { it.id == activeReaderThemeSuiteId }
@@ -1093,234 +1121,162 @@ fun ThemeSettingsSheet(
             onDismiss = { showExportConfirm = false }
         )
     }
+    }
 }
 
 @Composable
-private fun ReaderThemeSuiteSelector(
+private fun SectionLabel(text: String) {
+    Text(
+        text,
+        fontSize = AppType.Footnote,
+        color = LightTextSecondary,
+        modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp)
+    )
+}
+
+@Composable
+private fun BackgroundCircleCard(
+    label: String,
+    swatch: Color,
+    isSelected: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.widthIn(min = 64.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(54.dp)
+                .clip(CircleShape)
+                .pressClickable(onClickLabel = label, onClick = onClick)
+                .semantics { selected = isSelected },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(if (isSelected) 52.dp else 44.dp)
+                    .clip(CircleShape)
+                    .then(if (isSelected) Modifier.border(2.dp, AccentColor, CircleShape) else Modifier)
+                    .padding(if (isSelected) 4.dp else 0.dp)
+                    .clip(CircleShape)
+                    .background(swatch)
+                    .border(0.5.dp, LightDivider, CircleShape)
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            label,
+            fontSize = AppType.Caption2,
+            color = if (isSelected) AppColors.TextPrimary else LightTextSecondary,
+            maxLines = 1,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Compact theme suite strip (inside 更多排版)
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun ThemeSuiteSection(
     suites: List<ReaderThemeSuite>,
     activeSuiteId: String,
     customBackgrounds: List<ReaderBackgroundPreset>,
     customFonts: List<CustomFontPreset>,
     layout: ReaderLayoutTarget,
     editingDark: Boolean,
+    eInkModeEnabled: Boolean,
+    bookScoped: Boolean,
+    buttonContrastEnabled: Boolean,
     onSelect: (String) -> Unit,
     onCreate: (String) -> Unit,
     onDelete: (String) -> Unit,
-    onReorder: (List<String>) -> Unit
+    onBookScopedChange: (Boolean) -> Unit,
+    onButtonContrastChange: (Boolean) -> Unit
 ) {
-    var displayedSuites by remember(suites) { mutableStateOf(suites) }
-    var armedId by remember { mutableStateOf<String?>(null) }
-    var draggingId by remember { mutableStateOf<String?>(null) }
-    var draggedInitialOffset by remember { mutableFloatStateOf(0f) }
-    var totalDragDistance by remember { mutableFloatStateOf(0f) }
-    var autoScrollSpeed by remember { mutableFloatStateOf(0f) }
-    var didDrag by remember { mutableStateOf(false) }
     var showNameDialog by remember { mutableStateOf(false) }
     var pendingDeleteId by remember { mutableStateOf<String?>(null) }
-    val haptics = LocalHapticFeedback.current
-    val edgeScrollZonePx = with(LocalDensity.current) { 52.dp.toPx() }
-    val maxAutoScrollPx = with(LocalDensity.current) { 14.dp.toPx() }
-    val listState = rememberLazyListState()
-    val draggedItemInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull {
-        it.key == draggingId
-    }
-    val draggedTranslationX = if (draggingId != null && draggedItemInfo != null) {
-        draggedInitialOffset + totalDragDistance - draggedItemInfo.offset
-    } else {
-        0f
-    }
-
-    fun reorderDraggedSuiteToPointer() {
-        val draggedId = draggingId ?: return
-        val currentInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == draggedId }
-            ?: return
-        val currentIndex = displayedSuites.indexOfFirst { it.id == draggedId }
-        if (currentIndex < 0) return
-        // LazyRow can expose the previous key/index mapping for a frame after a move.
-        if (currentInfo.index != currentIndex) return
-        val pointerCenter = draggedInitialOffset + currentInfo.size / 2f + totalDragDistance
-        val visibleItems = listState.layoutInfo.visibleItemsInfo
-
-        // Move by one insertion slot at a time. This prevents a missing/stale
-        // candidate from turning a neighboring move into a jump to the tail.
-        val nextIndex = currentIndex + 1
-        val nextInfo = displayedSuites.getOrNull(nextIndex)?.let { nextSuite ->
-            visibleItems.firstOrNull { it.index == nextIndex && it.key == nextSuite.id }
-        }
-        val previousIndex = currentIndex - 1
-        val previousInfo = displayedSuites.getOrNull(previousIndex)?.let { previousSuite ->
-            visibleItems.firstOrNull { it.index == previousIndex && it.key == previousSuite.id }
-        }
-        val targetIndex = when {
-            nextInfo != null && pointerCenter > nextInfo.offset + nextInfo.size / 2f -> nextIndex
-            previousInfo != null && pointerCenter < previousInfo.offset + previousInfo.size / 2f -> previousIndex
-            else -> return
-        }
-
-        val mutable = displayedSuites.toMutableList()
-        val moved = mutable.removeAt(currentIndex)
-        mutable.add(targetIndex, moved)
-        // Keep the viewport at the same numeric slot. Without this override,
-        // LazyRow follows the old first-visible key when that key moves right,
-        // shifting every following card under the stationary pointer.
-        listState.requestScrollToItem(
-            index = listState.firstVisibleItemIndex,
-            scrollOffset = listState.firstVisibleItemScrollOffset
-        )
-        displayedSuites = mutable
-        didDrag = true
-    }
-
-    LaunchedEffect(draggingId) {
-        while (draggingId != null) {
-            if (autoScrollSpeed != 0f) listState.scrollBy(autoScrollSpeed)
-            // Re-evaluate every frame so a move rejected during LazyRow's stale
-            // layout frame is applied as soon as the new key/index map is ready.
-            reorderDraggedSuiteToPointer()
-            withFrameNanos { }
-        }
-    }
-
+    var armedId by remember { mutableStateOf<String?>(null) }
     val dayName = stringResource(R.string.theme_day)
     val nightName = stringResource(R.string.theme_night)
     val sepiaName = stringResource(R.string.theme_sepia)
     val greenName = stringResource(R.string.theme_green)
     val publisherName = stringResource(R.string.reader_theme_publisher)
+    fun displayName(suite: ReaderThemeSuite): String = when (suite.id) {
+        ReaderThemeSuites.DAY_ID -> dayName
+        ReaderThemeSuites.NIGHT_ID -> nightName
+        ReaderThemeSuites.SEPIA_ID -> sepiaName
+        ReaderThemeSuites.GREEN_ID -> greenName
+        ReaderThemeSuites.PUBLISHER_ID -> publisherName
+        else -> suite.customName.orEmpty()
+    }
     val usedNames = buildSet {
-        add(dayName.lowercase())
-        add(nightName.lowercase())
-        add(sepiaName.lowercase())
-        add(greenName.lowercase())
+        add(dayName.lowercase()); add(nightName.lowercase()); add(sepiaName.lowercase()); add(greenName.lowercase())
         suites.mapNotNullTo(this) { it.customName?.trim()?.lowercase() }
     }
 
-    LazyRow(
-        modifier = Modifier
-            .fillMaxWidth()
-            .pointerInput(Unit) {
-                detectDragGesturesAfterLongPress(
-                    onDragStart = { offset ->
-                        val touchedInfo = listState.layoutInfo.visibleItemsInfo.firstOrNull {
-                            offset.x >= it.offset && offset.x < it.offset + it.size
-                        } ?: return@detectDragGesturesAfterLongPress
-                        val touchedSuite = displayedSuites.getOrNull(touchedInfo.index)
-                            ?.takeIf { it.id == touchedInfo.key }
-                            ?: return@detectDragGesturesAfterLongPress
-
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                        armedId = touchedSuite.id.takeUnless { touchedSuite.isBuiltIn }
-                        draggingId = touchedSuite.id
-                        draggedInitialOffset = touchedInfo.offset.toFloat()
-                        totalDragDistance = 0f
-                        autoScrollSpeed = 0f
-                        didDrag = false
-                    },
-                    onDrag = { change, amount ->
-                        val draggedId = draggingId
-                        if (draggedId != null) {
-                            change.consume()
-                            totalDragDistance += amount.x
-                            reorderDraggedSuiteToPointer()
-
-                            val layoutInfo = listState.layoutInfo
-                            val draggedSize = layoutInfo.visibleItemsInfo
-                                .firstOrNull { it.key == draggedId }
-                                ?.size
-                                ?: 0
-                            val pointerCenter = draggedInitialOffset +
-                                draggedSize / 2f +
-                                totalDragDistance
-                            val startEdge = layoutInfo.viewportStartOffset + edgeScrollZonePx
-                            val endEdge = layoutInfo.viewportEndOffset - edgeScrollZonePx
-                            autoScrollSpeed = when {
-                                pointerCenter < startEdge -> -(
-                                    3f + (startEdge - pointerCenter) * 0.18f
-                                ).coerceAtMost(maxAutoScrollPx)
-                                pointerCenter > endEdge -> (
-                                    3f + (pointerCenter - endEdge) * 0.18f
-                                ).coerceAtMost(maxAutoScrollPx)
-                                else -> 0f
-                            }
-                        }
-                    },
-                    onDragEnd = {
-                        if (draggingId != null && didDrag) {
-                            onReorder(displayedSuites.map(ReaderThemeSuite::id))
-                        }
-                        draggingId = null
-                        totalDragDistance = 0f
-                        autoScrollSpeed = 0f
-                        if (didDrag) armedId = null
-                    },
-                    onDragCancel = {
-                        displayedSuites = suites
-                        draggingId = null
-                        totalDragDistance = 0f
-                        autoScrollSpeed = 0f
-                        armedId = null
-                    }
-                )
-            },
-        state = listState,
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 24.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        items(displayedSuites, key = ReaderThemeSuite::id) { suite ->
-            val isDragging = draggingId == suite.id
-            ThemeSuiteCard(
-                suite = suite,
-                displayName = when (suite.id) {
-                    ReaderThemeSuites.DAY_ID -> dayName
-                    ReaderThemeSuites.NIGHT_ID -> nightName
-                    ReaderThemeSuites.SEPIA_ID -> sepiaName
-                    ReaderThemeSuites.GREEN_ID -> greenName
-                    ReaderThemeSuites.PUBLISHER_ID -> publisherName
-                    else -> suite.customName.orEmpty()
-                },
-                isSelected = activeSuiteId == suite.id,
-                isArmed = armedId == suite.id,
-                isDragging = isDragging,
-                customBackgrounds = customBackgrounds,
-                customFonts = customFonts,
-                layout = layout,
-                editingDark = editingDark,
-                modifier = Modifier
-                    .then(
-                        if (!isDragging) {
-                            Modifier.animateItem(
-                                fadeInSpec = null,
-                                fadeOutSpec = null,
-                                placementSpec = tween(180, easing = FastOutSlowInEasing)
-                            )
+    SectionLabel(stringResource(R.string.reader_theme_suites))
+    if (eInkModeEnabled) {
+        Text(
+            stringResource(R.string.e_ink_reader_fixed_theme_hint),
+            fontSize = AppType.Caption,
+            color = LightTextSecondary,
+            modifier = Modifier.padding(horizontal = 24.dp)
+        )
+    } else {
+        LazyRow(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            items(suites, key = ReaderThemeSuite::id) { suite ->
+                val isSelected = activeSuiteId == suite.id
+                val isArmed = armedId == suite.id
+                ThemeSuiteCard(
+                    suite = suite,
+                    displayName = displayName(suite),
+                    isSelected = isSelected,
+                    isArmed = isArmed,
+                    customBackgrounds = customBackgrounds,
+                    customFonts = customFonts,
+                    layout = layout,
+                    editingDark = editingDark,
+                    onClick = {
+                        if (isArmed) {
+                            armedId = null
                         } else {
-                            Modifier
+                            armedId = null
+                            onSelect(suite.id)
                         }
-                    )
-                    .zIndex(if (isDragging) 2f else 0f)
-                    .graphicsLayer {
-                        translationX = if (isDragging) draggedTranslationX else 0f
-                        scaleX = if (isDragging) 1.035f else 1f
-                        scaleY = if (isDragging) 1.035f else 1f
-                        shadowElevation = if (isDragging) 12.dp.toPx() else 0f
                     },
-                onClick = {
-                    if (armedId == suite.id) {
-                        armedId = null
-                    } else {
-                        armedId = null
-                        onSelect(suite.id)
-                    }
-                },
-                onDeleteClick = { pendingDeleteId = suite.id }
-            )
-        }
-        item(key = "add-theme-suite") {
-            AddThemeSuiteCard(
-                onClick = {
+                    onLongPress = { if (!suite.isBuiltIn) armedId = suite.id },
+                    onDeleteClick = { pendingDeleteId = suite.id }
+                )
+            }
+            item(key = "add-theme-suite") {
+                AddThemeSuiteCard(onClick = {
                     armedId = null
                     showNameDialog = true
-                }
-            )
+                })
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(stringResource(R.string.reader_theme_suite_apply_to_book), fontSize = AppType.BodySmall,
+                color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
+            MochiSwitch(checked = bookScoped, onCheckedChange = onBookScopedChange)
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(stringResource(R.string.reader_increase_button_contrast), fontSize = AppType.BodySmall,
+                color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
+            MochiSwitch(checked = buttonContrastEnabled, onCheckedChange = onButtonContrastChange)
         }
     }
 
@@ -1334,9 +1290,8 @@ private fun ReaderThemeSuiteSelector(
             onDismiss = { showNameDialog = false }
         )
     }
-
     pendingDeleteId?.let { suiteId ->
-        val suiteName = displayedSuites.firstOrNull { it.id == suiteId }?.customName.orEmpty()
+        val suiteName = suites.firstOrNull { it.id == suiteId }?.customName.orEmpty()
         ThemeSettingsConfirmDialog(
             title = stringResource(R.string.delete_theme_suite_title),
             message = stringResource(R.string.delete_theme_suite_message, suiteName),
@@ -1358,166 +1313,138 @@ private fun ThemeSuiteCard(
     displayName: String,
     isSelected: Boolean,
     isArmed: Boolean,
-    isDragging: Boolean,
     customBackgrounds: List<ReaderBackgroundPreset>,
     customFonts: List<CustomFontPreset>,
     layout: ReaderLayoutTarget,
     editingDark: Boolean,
-    modifier: Modifier = Modifier,
     onClick: () -> Unit,
+    onLongPress: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
     val shape = AppRoundedCornerShape(14.dp)
     val settings = suite.settingsFor(layout, editingDark)
-    val backgroundPreset = customBackgrounds.firstOrNull {
-        it.selectionKey == settings.backgroundSelection
-    }
+    val backgroundPreset = customBackgrounds.firstOrNull { it.selectionKey == settings.backgroundSelection }
     val baseBackgroundPreset = customBackgrounds.firstOrNull {
         it.selectionKey == settings.backgroundColorSelection && it.type == ReaderBackgroundType.COLOR
     }
     val fallbackBackground = suiteBackgroundColor(settings, backgroundPreset, baseBackgroundPreset, editingDark)
     val textColor = suiteTextColor(settings, backgroundPreset, fallbackBackground, editingDark)
     val fontFamily = rememberSuiteFontFamily(settings, customFonts)
-    val backgroundImageSource = backgroundPreset
-        ?.resolveImageSource(settings.backgroundImageBlurDp)
+    val backgroundImageSource = backgroundPreset?.resolveImageSource(settings.backgroundImageBlurDp)
+    val latestClick by rememberUpdatedState(onClick)
+    val latestLongPress by rememberUpdatedState(onLongPress)
 
-    Box(
-        modifier = modifier
-            .size(width = 104.dp, height = 132.dp)
-            .semantics { selected = isSelected },
-        contentAlignment = Alignment.Center
+    Column(
+        modifier = Modifier.width(92.dp).semantics { selected = isSelected },
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
             modifier = Modifier
-                .size(width = 104.dp, height = 132.dp)
-                .then(if (isSelected) Modifier.border(2.dp, AccentColor, AppRoundedCornerShape(18.dp)) else Modifier)
-                .padding(4.dp),
-            contentAlignment = Alignment.Center
+                .size(width = 92.dp, height = 112.dp)
+                .clip(shape)
+                .background(fallbackBackground)
+                .border(
+                    if (isSelected) 1.5.dp else 0.5.dp,
+                    if (isSelected) AccentColor else LightDivider,
+                    shape
+                )
+                .then(Modifier.pointerInput(suite.id, isArmed) {
+                    detectTapGestures(
+                        onTap = { latestClick() },
+                        onLongPress = { latestLongPress() }
+                    )
+                }),
         ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(shape)
-                    .background(fallbackBackground)
-                    .clickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() },
-                        onClick = onClick
+            if (backgroundPreset?.type == ReaderBackgroundType.IMAGE) {
+                AsyncImage(
+                    model = backgroundImageSource?.path?.let(::File),
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
+                )
+            }
+            Column(Modifier.fillMaxSize().padding(horizontal = 11.dp, vertical = 10.dp)) {
+                Text("Aa", color = textColor, fontFamily = fontFamily,
+                    fontSize = AppType.Body, fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(R.string.theme_suite_preview_text),
+                    color = textColor,
+                    fontFamily = fontFamily,
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.weight(1f))
+                Text(
+                    displayName,
+                    color = textColor,
+                    fontFamily = fontFamily,
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (isArmed) {
+                Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)))
+                Box(Modifier.align(Alignment.TopEnd).padding(4.dp)) {
+                    SheetCircleButton(
+                        icon = AppIcons.Trash,
+                        contentDescription = stringResource(R.string.delete_theme_suite),
+                        onClick = onDeleteClick,
+                        size = 44.dp,
+                        containerColor = Color.Black.copy(alpha = 0.66f),
+                        contentColor = Color.White
                     )
-            ) {
-                if (backgroundPreset?.type == ReaderBackgroundType.IMAGE) {
-                    AsyncImage(
-                        model = backgroundImageSource?.path?.let(::File),
-                        contentDescription = null,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .blur((backgroundImageSource?.runtimeBlurDp ?: 0f).dp),
-                        contentScale = ContentScale.Crop
-                    )
-                }
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 13.dp, vertical = 12.dp)
-                ) {
-                    Text(
-                        text = "Aa",
-                        color = textColor,
-                        fontFamily = fontFamily,
-                        fontSize = AppType.Headline,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        text = stringResource(R.string.theme_suite_preview_text),
-                        color = textColor,
-                        fontFamily = fontFamily,
-                        fontSize = 25.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Text(
-                        text = displayName,
-                        color = textColor,
-                        fontFamily = fontFamily,
-                        fontSize = if (displayName.codePointCount(0, displayName.length) > 10) 11.sp else 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                if (isArmed && !isDragging) {
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.28f)))
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .padding(8.dp)
-                            .size(34.dp)
-                            .clip(CircleShape)
-                            .background(Color.Black.copy(alpha = 0.58f))
-                            .clickable(onClick = onDeleteClick),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            AppIcons.Trash,
-                            contentDescription = stringResource(R.string.delete_theme_suite),
-                            tint = Color.White,
-                            modifier = Modifier.size(19.dp)
-                        )
-                    }
                 }
             }
         }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            displayName,
+            fontSize = AppType.Caption2,
+            color = if (isSelected) AppColors.TextPrimary else LightTextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
 @Composable
 private fun AddThemeSuiteCard(onClick: () -> Unit) {
     val shape = AppRoundedCornerShape(14.dp)
-    val strokeColor = LightTextSecondary
-    Box(
-        modifier = Modifier
-            .size(width = 104.dp, height = 132.dp)
-            .padding(4.dp)
-            .drawBehind {
-                drawAppShape(
-                    shape = shape,
-                    color = strokeColor,
-                    style = Stroke(
-                        width = 1.5.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(
-                            floatArrayOf(7.dp.toPx(), 6.dp.toPx())
-                        )
-                    )
-                )
-            }
-            .clip(shape)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 13.dp, vertical = 12.dp)
+    Column(
+        modifier = Modifier.width(92.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(Modifier.fillMaxSize()) {
-            Text("Aa", color = strokeColor, fontSize = AppType.Headline, fontWeight = FontWeight.SemiBold)
-            Text(
-                stringResource(R.string.theme_suite_preview_text),
-                color = strokeColor,
-                fontSize = 25.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                ControlIcon(
-                    AppIcons.Plus,
-                    contentDescription = stringResource(R.string.add_theme_suite),
-                    tint = strokeColor,
-                    modifier = Modifier.size(30.dp)
-                )
-            }
-            Text(
-                stringResource(R.string.background_add),
-                color = strokeColor,
-                fontSize = AppType.Footnote,
-                fontWeight = FontWeight.SemiBold
+        Box(
+            modifier = Modifier
+                .size(width = 92.dp, height = 112.dp)
+                .clip(shape)
+                .background(LightBgGray)
+                .pressClickable(onClickLabel = stringResource(R.string.add_theme_suite), onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            ControlIcon(
+                AppIcons.Plus,
+                contentDescription = stringResource(R.string.add_theme_suite),
+                tint = LightTextSecondary,
+                modifier = Modifier.size(26.dp)
             )
         }
+        Spacer(Modifier.height(4.dp))
+        Text(stringResource(R.string.background_add), fontSize = AppType.Caption2, color = LightTextSecondary, maxLines = 1)
     }
+}
+
+@Composable
+private fun ThemeSettingsNewSuiteNameDialogContent(
+    usedNames: Set<String>,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    NewThemeSuiteDialog(usedNames, onConfirm, onDismiss)
 }
 
 @Composable
@@ -1526,7 +1453,7 @@ private fun NewThemeSuiteDialog(
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val focusRequester = remember { FocusRequester() }
+    val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
     var name by remember { mutableStateOf("") }
     val normalized = normalizeReaderThemeSuiteName(name)
     val count = readerThemeSuiteNameCodePointCount(normalized)
@@ -1538,82 +1465,67 @@ private fun NewThemeSuiteDialog(
     }
     val confirm = { if (error == null) onConfirm(normalized) }
 
-    LiquidGlassDialog(
-        onDismissRequest = onDismiss,
-        shape = AppRoundedCornerShape(26.dp),
-        fallbackBlurRadius = 0.dp
-    ) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 22.dp)) {
-            Text(
-                stringResource(R.string.new_theme_suite_title),
-                fontSize = AppType.Section,
-                fontWeight = FontWeight.SemiBold,
-                color = AppColors.TextPrimary
-            )
-            Spacer(Modifier.height(18.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(AppRoundedCornerShape(14.dp))
-                    .background(LightBgGray)
-                    .border(
-                        0.5.dp,
-                        if (name.isNotEmpty() && error != null) AppColors.Destructive else LightDivider,
-                        AppRoundedCornerShape(14.dp)
-                    )
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
-            ) {
-                BasicTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-                    singleLine = true,
-                    textStyle = TextStyle(color = AppColors.TextPrimary, fontSize = AppType.Body),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { confirm() }),
-                    decorationBox = { inner ->
-                        if (name.isEmpty()) {
-                            Text(
-                                stringResource(R.string.theme_suite_name_hint),
-                                color = LightTextSecondary,
-                                fontSize = AppType.Body
-                            )
-                        }
-                        inner()
-                    }
+    SheetDialogCard(onDismissRequest = onDismiss) {
+        Text(stringResource(R.string.new_theme_suite_title), fontSize = AppType.Headline,
+            fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
+        Spacer(Modifier.height(16.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(AppRoundedCornerShape(14.dp))
+                .background(LightBgGray)
+                .border(
+                    0.5.dp,
+                    if (name.isNotEmpty() && error != null) AppColors.Destructive else LightDivider,
+                    AppRoundedCornerShape(14.dp)
                 )
-            }
-            if (name.isNotEmpty() && error != null) {
-                Spacer(Modifier.height(6.dp))
-                Text(stringResource(error), color = AppColors.Destructive, fontSize = AppType.Caption)
-            }
-            Spacer(Modifier.height(18.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MochiButton(
-                    onClick = onDismiss,
-                    style = MochiButtonStyle.Tonal,
-                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
-                    minHeight = 46.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
-                ) {
-                    Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall, fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            BasicTextField(
+                value = name,
+                onValueChange = { name = it },
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                singleLine = true,
+                textStyle = TextStyle(color = AppColors.TextPrimary, fontSize = AppType.Body),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { confirm() }),
+                decorationBox = { inner ->
+                    if (name.isEmpty()) {
+                        Text(stringResource(R.string.theme_suite_name_hint), color = LightTextSecondary,
+                            fontSize = AppType.Body)
+                    }
+                    inner()
                 }
-                MochiButton(
-                    onClick = { confirm() },
-                    enabled = error == null,
-                    style = MochiButtonStyle.Filled,
-                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
-                    minHeight = 46.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.confirm),
-                        fontSize = AppType.BodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (LocalIsDarkTheme.current) Color.Black else Color.White,
-                        maxLines = 1
-                    )
-                }
+            )
+        }
+        if (name.isNotEmpty() && error != null) {
+            Spacer(Modifier.height(6.dp))
+            Text(stringResource(error), color = AppColors.Destructive, fontSize = AppType.Caption)
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                modifier = Modifier.weight(1f),
+                minHeight = 46.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp)
+            ) {
+                Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
+            }
+            MochiButton(
+                onClick = { confirm() },
+                enabled = error == null,
+                style = MochiButtonStyle.Filled,
+                modifier = Modifier.weight(1f),
+                minHeight = 46.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp)
+            ) {
+                Text(stringResource(R.string.confirm), fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
             }
         }
     }
@@ -1621,10 +1533,7 @@ private fun NewThemeSuiteDialog(
 }
 
 @Composable
-private fun rememberSuiteFontFamily(
-    settings: ReaderThemeSettings,
-    customFonts: List<CustomFontPreset>
-): FontFamily {
+private fun rememberSuiteFontFamily(settings: ReaderThemeSettings, customFonts: List<CustomFontPreset>): FontFamily {
     val fontType = settings.fontType
     val customPath = customFonts.firstOrNull { fontType == "custom:${it.id}" }?.path
     val fangSongFamilyValue = fangSongFamily()
@@ -1642,15 +1551,9 @@ private fun rememberSuiteFontFamily(
 }
 
 @Composable
-private fun rememberCustomReaderFontFamily(
-    fontType: String,
-    path: String?,
-    weight: Float = 400f
-): FontFamily {
+private fun rememberCustomReaderFontFamily(fontType: String, path: String?, weight: Float = 400f): FontFamily {
     val context = LocalContext.current
-    val family by androidx.compose.runtime.produceState<FontFamily>(
-        FontFamily.Default, context, fontType, path, weight
-    ) {
+    val family by produceState<FontFamily>(FontFamily.Default, context, fontType, path, weight) {
         value = if (fontType.startsWith("custom") && path != null) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                 FontFamily(resolveReaderTypeface(context, fontType, path, weight).typeface)
@@ -1667,9 +1570,7 @@ private fun suiteBackgroundColor(
     dark: Boolean
 ): Color = when {
     preset?.type == ReaderBackgroundType.COLOR -> runCatching {
-        android.graphics.Color.parseColor(preset.value).let {
-            Color(if (dark) darkenReaderSolidColor(it) else it)
-        }
+        android.graphics.Color.parseColor(preset.value).let { Color(if (dark) darkenReaderSolidColor(it) else it) }
     }.getOrDefault(ReaderDayBg)
     preset?.type == ReaderBackgroundType.IMAGE && basePreset != null -> runCatching {
         Color(android.graphics.Color.parseColor(basePreset.value))
@@ -1690,825 +1591,16 @@ private fun suiteTextColor(
         } else {
             preset.dominantColor ?: backgroundColor.toArgb()
         }
-        return if (ColorUtils.calculateLuminance(themeColor) < 0.42) {
-            Color(0xFFE8E8EA)
-        } else {
-            Color(0xFF333333)
-        }
+        return if (ColorUtils.calculateLuminance(themeColor) < 0.42) Color(0xFFE8E8EA) else Color(0xFF333333)
     }
     return Color(readerPresetTextColor(settings.backgroundSelection, dark))
 }
 
-@Composable
-private fun ReaderBackgroundSelector(
-    currentSelection: String,
-    customBackgrounds: List<ReaderBackgroundPreset>,
-    editingDark: Boolean,
-    onSelect: (String) -> Unit,
-    onAddColor: (Int, String) -> Unit,
-    onAddImage: (Uri, String) -> Unit,
-    onDelete: (String) -> Unit,
-    horizontalPadding: Dp = 24.dp,
-    /** Padding between this row and the clipping card edge; the row scrolls through it. */
-    edgeBleed: Dp = 0.dp
-) {
-    var showCustomizer by remember { mutableStateOf(false) }
-    var pendingImageName by remember { mutableStateOf("") }
-    var deleteArmedId by remember { mutableStateOf<String?>(null) }
-    val photoPicker = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.PickVisualMedia()
-    ) { uri ->
-        if (uri != null) onAddImage(uri, pendingImageName)
-        pendingImageName = ""
-    }
+// ---------------------------------------------------------------------------------------------
+// Advanced settings sheet (line spacing / margins / fonts / reading controls)
+// ---------------------------------------------------------------------------------------------
 
-    LaunchedEffect(currentSelection, customBackgrounds) {
-        val armedId = deleteArmedId
-        if (armedId != null &&
-            (currentSelection != "custom:$armedId" || customBackgrounds.none { it.id == armedId })
-        ) {
-            deleteArmedId = null
-        }
-    }
-
-    Row(
-        modifier = Modifier
-            .horizontalBleed(edgeBleed)
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = horizontalPadding + edgeBleed),
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        readerPresetBackgroundSelections.forEach { selection ->
-            BackgroundPresetItem(
-                label = stringResource(when (selection) {
-                    "night" -> R.string.theme_night
-                    "sepia" -> R.string.theme_sepia
-                    "green" -> R.string.theme_green
-                    else -> R.string.theme_day
-                }),
-                isSelected = currentSelection == selection,
-                onClick = { deleteArmedId = null; onSelect(selection) }
-            ) {
-                Box(Modifier.fillMaxSize().background(Color(readerPresetBackgroundColor(selection, editingDark))))
-            }
-        }
-
-        customBackgrounds.forEachIndexed { index, preset ->
-            val isSelected = currentSelection == preset.selectionKey
-            val isDeleteArmed = deleteArmedId == preset.id
-            BackgroundPresetItem(
-                label = preset.displayName(
-                    stringResource(R.string.custom_background_numbered_name, index + 1)
-                ),
-                isSelected = isSelected,
-                onClick = {
-                    if (isDeleteArmed) {
-                        onDelete(preset.id)
-                        deleteArmedId = null
-                    } else {
-                        deleteArmedId = null
-                        onSelect(preset.selectionKey)
-                    }
-                },
-                onLongPress = {
-                    if (isSelected) deleteArmedId = preset.id
-                }
-            ) {
-                when (preset.type) {
-                    ReaderBackgroundType.COLOR -> {
-                        val fallbackColor = LightBgGray
-                        val color = remember(preset.value, fallbackColor, editingDark) {
-                            runCatching {
-                                android.graphics.Color.parseColor(preset.value).let {
-                                    Color(if (editingDark) darkenReaderSolidColor(it) else it)
-                                }
-                            }.getOrDefault(fallbackColor)
-                        }
-                        Box(Modifier.fillMaxSize().background(color))
-                    }
-                    ReaderBackgroundType.IMAGE -> {
-                        AsyncImage(
-                            model = File(preset.value),
-                            contentDescription = stringResource(R.string.background_custom),
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-                }
-                if (isDeleteArmed) {
-                    Box(
-                        modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = AppIcons.Trash,
-                            contentDescription = stringResource(R.string.delete_custom_background),
-                            tint = Color.White,
-                            modifier = Modifier.size(23.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        BackgroundPresetItem(
-            label = stringResource(R.string.background_add),
-            isSelected = false,
-            onClick = { deleteArmedId = null; showCustomizer = true }
-        ) {
-            Box(
-                modifier = Modifier.fillMaxSize().background(LightBgGray),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = AppIcons.Plus,
-                    contentDescription = stringResource(R.string.background_add),
-                    tint = LightTextSecondary,
-                    modifier = Modifier.size(24.dp)
-                )
-            }
-        }
-    }
-
-    if (showCustomizer) {
-        CustomBackgroundDialog(
-            onAddColor = onAddColor,
-            onPickPhoto = {
-                pendingImageName = it
-                showCustomizer = false
-                photoPicker.launch(
-                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                )
-            },
-            onDismiss = { showCustomizer = false }
-        )
-    }
-}
-
-@Composable
-private fun BackgroundPresetItem(
-    label: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    onLongPress: (() -> Unit)? = null,
-    content: @Composable () -> Unit
-) {
-    val latestOnClick by rememberUpdatedState(onClick)
-    val latestOnLongPress by rememberUpdatedState(onLongPress)
-
-    Column(
-        modifier = Modifier.width(58.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Box(
-            modifier = Modifier
-                .size(58.dp)
-                .then(
-                    if (isSelected) Modifier.border(2.dp, AccentColor, CircleShape)
-                    else Modifier
-                )
-                .padding(4.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(CircleShape)
-                    .border(1.dp, LightDivider, CircleShape)
-                    .pointerInput(Unit) {
-                        detectTapGestures(
-                            onTap = { latestOnClick() },
-                            onLongPress = { latestOnLongPress?.invoke() }
-                        )
-                    }
-            ) {
-                content()
-            }
-        }
-        Spacer(Modifier.height(5.dp))
-        Text(
-            text = label,
-            fontSize = AppType.Caption2,
-            color = if (isSelected) AppColors.TextPrimary else LightTextSecondary,
-            maxLines = 1,
-            textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-private fun CustomBackgroundDialog(
-    onAddColor: (Int, String) -> Unit,
-    onPickPhoto: (String) -> Unit,
-    onDismiss: () -> Unit
-) {
-    var hue by remember { mutableFloatStateOf(35f) }
-    var saturation by remember { mutableFloatStateOf(12f) }
-    var lightness by remember { mutableFloatStateOf(96f) }
-    val previewColorInt = android.graphics.Color.HSVToColor(
-        floatArrayOf(hue, saturation / 100f, lightness / 100f)
-    )
-    val defaultName = stringResource(R.string.background_name_default)
-    var name by remember { mutableStateOf(defaultName) }
-    val backdrop = LocalLiquidGlassBackdrop.current
-
-    LiquidGlassDialog(
-        onDismissRequest = onDismiss,
-        backdrop = backdrop,
-        shape = AppRoundedCornerShape(26.dp),
-        fallbackBlurRadius = 0.dp
-    ) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.custom_background_title),
-                    fontSize = AppType.Section,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppColors.TextPrimary,
-                    modifier = Modifier.weight(1f)
-                )
-                MochiButton(
-                    onClick = onDismiss,
-                    style = MochiButtonStyle.Text,
-                    minHeight = 36.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
-                    modifier = Modifier.semantics(mergeDescendants = true) {}
-                ) {
-                    Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall, color = LightTextSecondary)
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(top = 4.dp)
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(Color(previewColorInt))
-                    .border(0.5.dp, LightDivider, CircleShape)
-            )
-            Spacer(Modifier.height(16.dp))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(AppRoundedCornerShape(14.dp))
-                    .background(LightBgGray)
-                    .border(0.5.dp, LightDivider, AppRoundedCornerShape(14.dp))
-                    .padding(horizontal = 16.dp, vertical = 12.dp)
-            ) {
-                BasicTextField(
-                    value = name,
-                    onValueChange = { name = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    textStyle = TextStyle(color = AppColors.TextPrimary, fontSize = AppType.Body),
-                    decorationBox = { inner ->
-                        if (name.isEmpty()) {
-                            Text(
-                                stringResource(R.string.background_name_hint),
-                                color = LightTextSecondary,
-                                fontSize = AppType.Body
-                            )
-                        }
-                        inner()
-                    }
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-
-            BackgroundColorSlider(stringResource(R.string.background_hue), hue, 0f..360f) {
-                hue = it
-            }
-            Spacer(Modifier.height(10.dp))
-            BackgroundColorSlider(
-                stringResource(R.string.background_saturation),
-                saturation,
-                0f..100f
-            ) { saturation = it }
-            Spacer(Modifier.height(10.dp))
-            BackgroundColorSlider(
-                stringResource(R.string.background_lightness),
-                lightness,
-                15f..100f
-            ) { lightness = it }
-            Spacer(Modifier.height(18.dp))
-
-            MochiButton(
-                onClick = {
-                    onAddColor(previewColorInt, name.trim())
-                    onDismiss()
-                },
-                enabled = name.trim().isNotEmpty(),
-                style = MochiButtonStyle.Filled,
-                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-                minHeight = 46.dp
-            ) {
-                Text(
-                    stringResource(R.string.background_add_color),
-                    fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (LocalIsDarkTheme.current) Color.Black else Color.White
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            MochiButton(
-                onClick = { onPickPhoto(name.trim()) },
-                style = MochiButtonStyle.Tonal,
-                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-                minHeight = 46.dp
-            ) {
-                ControlIcon(
-                    imageVector = AppIcons.Image,
-                    contentDescription = null,
-                    tint = AppColors.TextPrimary,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.background_choose_photo),
-                    color = AppColors.TextPrimary,
-                    fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun BackgroundColorSlider(
-    label: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    onValueChange: (Float) -> Unit
-) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, fontSize = AppType.Footnote, color = LightTextSecondary)
-        Spacer(Modifier.weight(1f))
-        LumiMorphText(value.toInt().toString(), fontSize = AppType.Caption, color = LightTextSecondary)
-    }
-    Spacer(Modifier.height(3.dp))
-    app.shufang.reader.ui.components.PillSlider(
-        value = value,
-        onValueChange = onValueChange,
-        valueRange = range,
-        step = 1f,
-        onDragValueChange = onValueChange
-    )
-}
-
-@Composable
-private fun ThemeButton(
-    label: String,
-    bgColor: Color,
-    textColor: Color,
-    isSelected: Boolean,
-    hasBorder: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    // 选中边框颜色：夜间用白色，其他用黑色
-    val borderColor = when {
-        !isSelected -> LightDivider
-        bgColor == ReaderNightBg -> Color.White
-        else -> Color.Black
-    }
-
-    Box(
-        modifier = modifier
-            .height(48.dp)
-            .clip(AppRoundedCornerShape(12.dp))
-            .then(
-                if (isSelected || hasBorder) {
-                    Modifier.border(1.dp, borderColor, AppRoundedCornerShape(12.dp))
-                } else {
-                    Modifier
-                }
-            )
-            .background(bgColor)
-            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onClick() },
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            label,
-            fontSize = AppType.BodySmall,
-            color = textColor
-        )
-    }
-}
-
-/** 页边距滑块当前调节的对象：正文，还是四角信息区（页眉/页脚）。 */
-private enum class ReaderMarginTarget { BODY, CORNER }
-
-private enum class ReaderMarginControl {
-    BODY_TOP,
-    BODY_BOTTOM,
-    BODY_LEFT,
-    BODY_RIGHT,
-    CORNER_TOP,
-    CORNER_BOTTOM,
-    CORNER_LEFT,
-    CORNER_RIGHT
-}
-
-private data class ReaderSliderPreview(
-    val key: String,
-    val bounds: Rect,
-    val value: Float,
-    val range: ClosedFloatingPointRange<Float>,
-    val step: Float
-)
-
-/**
- * 页边距区域左上角的选择 tag：一个胶囊里并排两段，切换下面四个滑块调的是正文还是页眉/页脚。
- *
- * 只占自身内容宽度、左对齐，不铺满整个容器；两段宽度按各自文字实测宽度 + 左右内边距，
- * 因此短标签（「正文」）也有足够的留白，系统字体放大时容器跟着变宽而不是挤压文字。
- */
-@Composable
-private fun ReaderMarginTargetTag(
-    selected: ReaderMarginTarget,
-    onSelect: (ReaderMarginTarget) -> Unit,
-    animate: Boolean = true
-) {
-    val options = listOf(
-        ReaderMarginTarget.BODY to stringResource(R.string.label_margin_target_body),
-        ReaderMarginTarget.CORNER to stringResource(R.string.label_margin_target_corner)
-    )
-    ReaderSettingsSegmentedTag(
-        labels = options.map { it.second },
-        selectedIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0),
-        onSelect = { onSelect(options[it].first) },
-        animate = animate
-    )
-}
-
-/** Shared segmented tag used for reading target and light/dark theme editing mode. */
-@Composable
-fun ReaderSettingsSegmentedTag(
-    labels: List<String>,
-    selectedIndex: Int,
-    onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier,
-    animate: Boolean = true,
-    /** 详细设置底部的分页 tag 用大号：更高、字号更大、整体胶囊形。 */
-    large: Boolean = false
-) {
-    if (labels.isEmpty()) return
-    val density = LocalDensity.current
-    val textMeasurer = rememberTextMeasurer()
-    val labelFontSize = if (large) AppType.Subhead else AppType.Footnote
-    val segmentHeight = if (large) LargeSegmentHeight else MarginTargetSegmentHeight
-    val segmentPadding = if (large) LargeSegmentHorizontalPadding else SegmentHorizontalPadding
-    val trackShape = if (large) CircleShape else MarginTargetTagShape
-    val segmentShape = if (large) CircleShape else MarginTargetSegmentShape
-    val labelStyle = TextStyle(fontSize = labelFontSize, fontWeight = FontWeight.Medium)
-    val segmentWidths = labels.map { label ->
-        with(density) {
-            textMeasurer.measure(text = label, style = labelStyle, maxLines = 1)
-                .size.width.toDp()
-        } + segmentPadding * 2
-    }
-
-    val safeSelectedIndex = selectedIndex.coerceIn(0, labels.lastIndex)
-    val selectedSegmentColor = if (LocalIsDarkTheme.current && !LocalEInkMode.current) {
-        Color(0xFF1C1C1E)
-    } else {
-        LightCardBg
-    }
-    if (LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current) {
-        LiquidGlassSegmentedControl(
-            itemCount = labels.size,
-            selectedIndex = safeSelectedIndex,
-            onSelected = onSelect,
-            modifier = modifier,
-            segmentWidths = segmentWidths,
-            trackHeight = segmentHeight + SegmentTrackPadding * 2,
-            trackPadding = SegmentTrackPadding
-        ) { index, isSelected ->
-            Text(
-                text = labels[index],
-                fontSize = labelFontSize,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (isSelected) AppColors.TextPrimary.copy(alpha = 0.86f) else LightTextSecondary,
-                maxLines = 1
-            )
-        }
-        return
-    }
-
-    val indicatorTargetOffset = segmentWidths.take(safeSelectedIndex).fold(0.dp) { sum, width ->
-        sum + width
-    }
-    val indicatorSpec = if (animate) {
-        spring<Dp>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
-    } else {
-        tween<Dp>(0)
-    }
-    val indicatorOffset by animateDpAsState(
-        targetValue = indicatorTargetOffset,
-        animationSpec = indicatorSpec,
-        label = "marginTargetIndicatorOffset"
-    )
-    val indicatorWidth by animateDpAsState(
-        targetValue = segmentWidths[safeSelectedIndex],
-        animationSpec = indicatorSpec,
-        label = "marginTargetIndicatorWidth"
-    )
-
-    Box(
-        modifier = modifier
-            .clip(trackShape)
-            .background(LightBgGray)
-            .padding(SegmentTrackPadding)
-    ) {
-        Box(
-            modifier = Modifier
-                .offset(x = indicatorOffset)
-                .width(indicatorWidth)
-                .height(segmentHeight)
-                .clip(segmentShape)
-                .background(selectedSegmentColor)
-        )
-        Row {
-            labels.forEachIndexed { index, label ->
-                val isSelected = index == safeSelectedIndex
-                Box(
-                    modifier = Modifier
-                        .width(segmentWidths[index])
-                        .height(segmentHeight)
-                        .clip(segmentShape)
-                        .clickable(
-                            indication = null,
-                            interactionSource = remember { MutableInteractionSource() }
-                        ) { onSelect(index) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = label,
-                        fontSize = labelFontSize,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (isSelected) AppColors.TextPrimary else LightTextSecondary,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
-
-private val MarginTargetTagShape: androidx.compose.ui.graphics.Shape
-    @Composable get() = AppRoundedCornerShape(14.dp)
-private val MarginTargetSegmentShape: androidx.compose.ui.graphics.Shape
-    @Composable get() = AppRoundedCornerShape(11.dp)
-private val MarginTargetSegmentHeight = 30.dp
-private val SegmentTrackPadding = 3.dp
-private val SegmentHorizontalPadding = 16.dp
-private val LargeSegmentHeight = 40.dp
-private val LargeSegmentHorizontalPadding = 22.dp
-
-/** 阅读模式图标选项（翻页效果 / 显示效果共用） */
-private data class ReaderModeOption(
-    val key: String,
-    val label: String,
-    val shortLabel: String,
-    val icon: IconPair
-)
-
-/**
- * 并排图标选择模块：标题在上，图标置于圆角浅灰容器内，
- * 选中项为白底圆角块（截图「翻页 / 显示」样式）。
- */
-@Composable
-private fun ReaderModeModule(
-    title: String,
-    items: List<ReaderModeOption>,
-    selectedKey: String,
-    onSelect: (String) -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    glass: Boolean = false,
-    showIcons: Boolean = true
-) {
-    Column(modifier) {
-        Text(
-            title,
-            fontSize = AppType.BodySmall,
-            color = LightTextSecondary
-        )
-        Spacer(Modifier.height(8.dp))
-        if (LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current) {
-            val selectedIndex = items.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
-            LiquidGlassSegmentedControl(
-                itemCount = items.size,
-                selectedIndex = selectedIndex,
-                onSelected = { onSelect(items[it].key) },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = enabled,
-                spacing = 4.dp,
-                trackHeight = 48.dp,
-                trackPadding = 4.dp
-            ) { index, isSelected ->
-                val item = items[index]
-                val contentColor = when {
-                    !enabled -> LightTextSecondary.copy(alpha = 0.35f)
-                    isSelected -> AppColors.TextPrimary.copy(alpha = 0.86f)
-                    else -> LightTextSecondary
-                }
-                Row(
-                    modifier = Modifier.semantics {
-                        contentDescription = item.label
-                    },
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (showIcons) {
-                        ControlIcon(
-                            imageVector = item.icon.resolve(isSelected),
-                            contentDescription = null,
-                            tint = contentColor,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.width(3.dp))
-                    }
-                    Text(
-                        text = item.shortLabel,
-                        color = contentColor,
-                        fontSize = AppType.Caption2,
-                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
-            return@Column
-        }
-
-        val shape = AppRoundedCornerShape(12.dp)
-        val containerModifier = if (glass) {
-            val isDark = LocalIsDarkTheme.current
-            val transparency = LocalLiquidGlassTransparency.current
-            val surfaceAlpha = if (isDark) {
-                0.43f - transparency * 0.12f
-            } else {
-                0.59f - transparency * 0.18f
-            }
-            Modifier
-                .clip(shape)
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(
-                            LightCardBg.copy(alpha = (surfaceAlpha + 0.06f).coerceAtMost(0.62f)),
-                            LightCardBg.copy(alpha = surfaceAlpha)
-                        )
-                    )
-                )
-                .border(
-                    width = 0.7.dp,
-                    brush = Brush.verticalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = if (isDark) 0.24f else 0.72f),
-                            Color.White.copy(alpha = if (isDark) 0.08f else 0.20f)
-                        )
-                    ),
-                    shape = shape
-                )
-                .padding(4.dp)
-        } else {
-            Modifier
-                .clip(shape)
-                .background(AppColors.BgGray)
-                .padding(4.dp)
-        }
-        val itemSpacing = 4.dp
-        val containerPadding = 4.dp
-        val density = LocalDensity.current
-        var containerWidthPx by remember { mutableIntStateOf(0) }
-        val itemCount = items.size
-        val paddingPx = with(density) { containerPadding.toPx() }
-        val spacingPx = with(density) { itemSpacing.toPx() }
-        val contentWidthPx = (containerWidthPx - paddingPx * 2f).coerceAtLeast(0f)
-        val cellWidthPx = if (itemCount > 0) {
-            ((contentWidthPx - spacingPx * (itemCount - 1)) / itemCount).coerceAtLeast(0f)
-        } else {
-            0f
-        }
-        val selectedIndex = items.indexOfFirst { it.key == selectedKey }.coerceAtLeast(0)
-        val indicatorTargetX = if (itemCount > 0) {
-            selectedIndex * (cellWidthPx + spacingPx)
-        } else {
-            0f
-        }
-        val indicatorX by animateDpAsState(
-            targetValue = with(density) { indicatorTargetX.toDp() },
-            animationSpec = if (!LocalMotionEnabled.current) snap() else spring(
-                dampingRatio = Spring.DampingRatioNoBouncy,
-                stiffness = Spring.StiffnessMediumLow
-            ),
-            label = "readerModeIndicatorX"
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .onSizeChanged { containerWidthPx = it.width }
-                .then(containerModifier)
-        ) {
-            if (itemCount > 0 && containerWidthPx > 0) {
-                // 选中底色滑块：随点击连贯滑动到新位置
-                Box(
-                    modifier = Modifier
-                        .offset(x = indicatorX)
-                        .width(with(density) { cellWidthPx.toDp() })
-                        .height(40.dp)
-                        .clip(AppRoundedCornerShape(8.dp))
-                        .background(AppColors.CardBg)
-                )
-            }
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(itemSpacing)
-            ) {
-                items.forEach { item ->
-                    ReaderModeIconButton(
-                        icon = item.icon.takeIf { showIcons },
-                        label = item.shortLabel,
-                        contentDescription = item.label,
-                        isSelected = item.key == selectedKey,
-                        enabled = enabled,
-                        onClick = { onSelect(item.key) },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReaderModeIconButton(
-    icon: IconPair?,
-    label: String,
-    contentDescription: String,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true
-) {
-    Row(
-        modifier = modifier
-            .height(40.dp)
-            .clickable(
-                enabled = enabled,
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) { onClick() }
-            .semantics {
-                this.contentDescription = contentDescription
-                this.selected = isSelected
-            },
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (icon != null) {
-            ControlIcon(
-                imageVector = icon.resolve(isSelected),
-                contentDescription = null,
-                tint = when {
-                    !enabled -> LightTextSecondary.copy(alpha = 0.35f)
-                    isSelected -> AppColors.TextPrimary
-                    else -> LightTextSecondary
-                },
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(Modifier.width(3.dp))
-        }
-        Text(
-            text = label,
-            color = when {
-                !enabled -> LightTextSecondary.copy(alpha = 0.35f)
-                isSelected -> AppColors.TextPrimary
-                else -> LightTextSecondary
-            },
-            fontSize = AppType.Caption2,
-            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1,
-            softWrap = false
-        )
-    }
-}
-
-/**
- * 高级排版设置弹窗——比主题设置更高的底部弹出容器。
- * 布局（从上到下）：预览框 → 行距 → 字间距 → 页边距 → 字体选择
- */
+@SuppressLint("ComposeParameterOrder")
 @Composable
 fun AdvancedSettingsSheet(
     visible: Boolean,
@@ -2520,20 +1612,18 @@ fun AdvancedSettingsSheet(
     currentTextAlignment: ReaderTextAlignment = ReaderTextAlignment.NATURAL,
     currentFontType: String,
     customFontPath: String? = null,
-    customFonts: List<app.shufang.reader.domain.model.CustomFontPreset> = emptyList(),
+    customFonts: List<CustomFontPreset> = emptyList(),
     currentBackgroundSelection: String,
     customBackgrounds: List<ReaderBackgroundPreset>,
     currentPreserveEpubBackground: Boolean = true,
     showPreserveEpubBackground: Boolean = false,
     currentPageImageCrop: Boolean = false,
     showPageImageCrop: Boolean = false,
-    /** 「原排版」套装激活：阅读器不参与配色，隐藏背景与文字颜色相关设置。 */
     publisherSuiteActive: Boolean = false,
     currentMarginLeft: Float,
     currentMarginRight: Float,
     currentMarginTop: Float,
     currentMarginBottom: Float,
-    /** 四角信息区（页眉/页脚）边距；空字段表示跟随正文边距 / 沿用旧版默认位置。 */
     currentCornerMargins: ReaderCornerMargins = ReaderCornerMargins(),
     currentBgColor: Color,
     currentBackgroundImagePath: String?,
@@ -2595,7 +1685,6 @@ fun AdvancedSettingsSheet(
     punctuationWidth: ReaderPunctuationWidth = ReaderPunctuationWidth.DEFAULT,
     onPunctuationWidthChange: (ReaderPunctuationWidth) -> Unit = {},
     onShowReaderStatusBarChange: (Boolean) -> Unit = {},
-    /** Null hides the row (base edition, or a layout without foreign-language mode). */
     foreignLanguageModeEnabled: Boolean? = null,
     pageBottomAligned: Boolean = false,
     comicModeEnabled: Boolean = false,
@@ -2619,8 +1708,8 @@ fun AdvancedSettingsSheet(
     val settingsPages = remember(eInkModeEnabled, imageAdjustmentsEnabled) {
         advancedSettingsPages(eInkModeEnabled, imageAdjustmentsEnabled)
     }
-    val pagerState = androidx.compose.foundation.pager.rememberPagerState { settingsPages.size }
-    val pagerScope = rememberCoroutineScope()
+    var pageIndex by rememberSaveable { mutableIntStateOf(0) }
+    val safePageIndex = pageIndex.coerceIn(0, settingsPages.lastIndex.coerceAtLeast(0))
     var marginPreview by remember { mutableStateOf<ReaderSliderPreview?>(null) }
     val marginSheetAlpha = if (marginPreview == null) 1f else 0f
     SideEffect { onLayoutPreviewActiveChange(marginPreview != null) }
@@ -2632,17 +1721,9 @@ fun AdvancedSettingsSheet(
     LaunchedEffect(visible) {
         if (!eInkModeEnabled) sheetOffset.animateBottomSheetIn()
     }
-
     var isClosing by remember { mutableStateOf(false) }
     val predictiveBackProgress = ConfigurableBottomSheetBackHandler { isClosing = true }
-
-    // 监听 requestClose 状态，触发关闭
-    LaunchedEffect(requestClose) {
-        if (requestClose && !isClosing) {
-            isClosing = true
-        }
-    }
-
+    LaunchedEffect(requestClose) { if (requestClose && !isClosing) isClosing = true }
     LaunchedEffect(isClosing) {
         if (isClosing) {
             if (eInkModeEnabled) sheetOffset.snapTo(1f) else sheetOffset.animateBottomSheetOut()
@@ -2650,27 +1731,19 @@ fun AdvancedSettingsSheet(
         }
     }
 
-    // 预览文本用的字体（自定义字体从文件路径加载，与阅读页保持一致）
-    val previewCustomPath = customFonts.firstOrNull { it.fontTypeKey == currentFontType }?.path
-        ?: customFontPath
+    val previewCustomPath = customFonts.firstOrNull { it.fontTypeKey == currentFontType }?.path ?: customFontPath
     val resolvedPreviewText = previewText.ifBlank { stringResource(R.string.preview_text) }
-    val previewParagraphs = remember(resolvedPreviewText) {
-        buildPreviewParagraphs(resolvedPreviewText)
-    }
+    val previewParagraphs = remember(resolvedPreviewText) { buildPreviewParagraphs(resolvedPreviewText) }
     val previewLeftPadding = currentMarginLeft.coerceIn(ReaderThemeSettings.HORIZONTAL_MARGIN_RANGE).dp
     val previewRightPadding = currentMarginRight.coerceIn(ReaderThemeSettings.HORIZONTAL_MARGIN_RANGE).dp
     val screenHeight = LocalConfiguration.current.screenHeightDp.toFloat()
     val previewHeight = (screenHeight * 0.28f).coerceIn(120f, 240f).dp
-    // Scale vertical margins to the compact sample so they do not consume its text area.
     val previewMarginScale = (previewHeight.value - 62f) / (screenHeight - 62f).coerceAtLeast(1f)
     val previewTopPadding = (currentMarginTop.coerceIn(ReaderThemeSettings.VERTICAL_MARGIN_RANGE) * previewMarginScale).dp
     val previewBottomPadding = (currentMarginBottom.coerceIn(ReaderThemeSettings.VERTICAL_MARGIN_RANGE) * previewMarginScale).dp
-    val previewLineHeight = currentLineHeight
-    val previewLetterSpacing = currentLetterSpacing
-    val previewParagraphSpacing = currentParagraphSpacing
-    val previewFirstLineIndent = currentFirstLineIndent
+    val previewParagraphSpacing = currentParagraphSpacing.coerceIn(0f, 30f)
     val previewContext = LocalContext.current
-    val previewTypeface by androidx.compose.runtime.produceState(
+    val previewTypeface by produceState(
         android.graphics.Typeface.DEFAULT, previewContext, currentFontType, previewCustomPath
     ) {
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
@@ -2678,15 +1751,14 @@ fun AdvancedSettingsSheet(
         }
     }
 
-    // M2 UI 尾巴：高级设置（Aa → 高级设置）外壳同样保持同窗口内绘制，视觉走 Mochi 规范
-    // （顶圆底方 28dp 面板、顶部 grabber、弹簧进出场与预测性返回），无任何液态玻璃外壳残留。
-    val scrimColor = AppColors.Scrim
-    LiquidGlassMenuHost(modifier = Modifier.fillMaxSize()) {
+    val advancedScrimColor = AppColors.Scrim
+    Box(Modifier.fillMaxSize()) {
         Box(
-            Modifier.fillMaxSize()
+            Modifier
+                .fillMaxSize()
                 .drawBehind {
                     val visibility = 1f - sheetOffset.value.coerceIn(0f, 1f)
-                    drawRect(scrimColor.copy(alpha = 0.20f * marginSheetAlpha * visibility))
+                    drawRect(advancedScrimColor.copy(alpha = 0.16f * marginSheetAlpha * visibility))
                 }
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { isClosing = true }
         )
@@ -2698,710 +1770,256 @@ fun AdvancedSettingsSheet(
                 .clip(AppRoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
                 .background(LightCardBg)
         ) {
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = 8.dp)
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(AppRoundedCornerShape(2.dp))
-                    .background(LightTextSecondary.copy(alpha = 0.35f))
-            )
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .navigationBarsPadding()
-            ) {
-            // 顶部预览区域：背景直接铺到容器顶部，操作按钮悬浮在预览之上。
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(previewHeight)
-                    .clip(androidx.compose.ui.graphics.RectangleShape)
-                    .background(currentBgColor)
-            ) {
-                currentBackgroundImagePath?.let { path ->
-                    AsyncImage(
-                        model = File(path),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                }
-                if (currentWritingMode.isVertical && !preservePublisherLayout) {
-                    VerticalAdvancedPreview(
-                        text = previewParagraphs.joinToString("\n"),
-                        fontSizeSp = currentFontSizeSp,
-                        textColor = currentTextColor,
-                        typeface = previewTypeface,
-                        lineHeight = previewLineHeight,
-                        letterSpacingDp = previewLetterSpacing,
-                        paragraphSpacingDp = previewParagraphSpacing,
-                        firstLineIndentCharacters = previewFirstLineIndent,
-                        marginLeft = previewLeftPadding,
-                        marginTop = 62.dp + previewTopPadding,
-                        marginRight = previewRightPadding,
-                        marginBottom = previewBottomPadding,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(top = 62.dp)
-                            .padding(
-                                start = previewLeftPadding,
-                                top = previewTopPadding,
-                                end = previewRightPadding,
-                                bottom = previewBottomPadding
-                            ),
-                        verticalArrangement = Arrangement.spacedBy(
-                            previewParagraphSpacing.coerceIn(0f, 30f).dp
+            Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+                // Preview area: background reaches the top edge; close/confirm float above it.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(previewHeight)
+                        .background(currentBgColor)
+                ) {
+                    currentBackgroundImagePath?.let { path ->
+                        AsyncImage(
+                            model = File(path),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
                         )
-                    ) {
-                        previewParagraphs.forEach { paragraph ->
-                            val density = LocalDensity.current
-                            val sizePx = with(density) { currentFontSizeSp.sp.toPx() }
-                            val trackingPx = with(density) { previewLetterSpacing.dp.toPx() }
-                            val preview = remember(paragraph, sizePx, previewFirstLineIndent, currentTextAlignment, punctuationWidth) {
-                                val formatted = app.shufang.reader.ui.reader.engine.ReaderParagraphFormatter.applyFirstLineIndent(
-                                    paragraph, previewFirstLineIndent, sizePx, 0f, false
-                                )
-                                val aligned = applyReaderTextAlignment(formatted, currentTextAlignment)
-                                val styled = prepareReaderEnglishHyphenation(aligned)
-                                if (punctuationWidth == ReaderPunctuationWidth.FULL || usesReaderEnglishHyphenation(styled)) styled
-                                else
-                                    app.shufang.reader.ui.reader.engine.applyReaderPunctuationCompression(styled)
-                            }
-                            AndroidView(
-                                factory = { app.shufang.reader.ui.reader.engine.RoundedHighlightTextView(it) },
-                                modifier = Modifier.fillMaxWidth(),
-                                update = { view ->
-                                    view.includeFontPadding = false
-                                    view.typeface = previewTypeface
-                                    view.setTextColor(currentTextColor.toArgb())
-                                    view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
-                                    view.setLineSpacing(0f, previewLineHeight)
-                                    view.letterSpacing = readerLetterSpacingEm(trackingPx, sizePx)
-                                    view.breakStrategy = currentTextAlignment.readerBreakStrategyForText(preview)
-                                    view.hyphenationFrequency = readerHyphenationFrequency(preview)
-                                    view.readerJustificationMode = currentTextAlignment.readerJustificationForText(preview)
-                                    view.setText(preview, android.widget.TextView.BufferType.SPANNABLE)
+                    }
+                    if (currentWritingMode.isVertical && !preservePublisherLayout) {
+                        VerticalAdvancedPreview(
+                            text = previewParagraphs.joinToString("\n"),
+                            fontSizeSp = currentFontSizeSp,
+                            textColor = currentTextColor,
+                            typeface = previewTypeface,
+                            lineHeight = currentLineHeight,
+                            letterSpacingDp = currentLetterSpacing,
+                            paragraphSpacingDp = currentParagraphSpacing,
+                            firstLineIndentCharacters = currentFirstLineIndent,
+                            marginLeft = previewLeftPadding,
+                            marginTop = 62.dp + previewTopPadding,
+                            marginRight = previewRightPadding,
+                            marginBottom = previewBottomPadding,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    } else {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(top = 62.dp)
+                                .padding(
+                                    start = previewLeftPadding,
+                                    top = previewTopPadding,
+                                    end = previewRightPadding,
+                                    bottom = previewBottomPadding
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(previewParagraphSpacing.coerceIn(0f, 30f).dp)
+                        ) {
+                            previewParagraphs.forEach { paragraph ->
+                                val density = LocalDensity.current
+                                val sizePx = with(density) { currentFontSizeSp.sp.toPx() }
+                                val trackingPx = with(density) { currentLetterSpacing.dp.toPx() }
+                                val preview = remember(paragraph, sizePx, currentFirstLineIndent, currentTextAlignment, punctuationWidth) {
+                                    val formatted = app.shufang.reader.ui.reader.engine.ReaderParagraphFormatter.applyFirstLineIndent(
+                                        paragraph, currentFirstLineIndent, sizePx, 0f, false
+                                    )
+                                    val aligned = applyReaderTextAlignment(formatted, currentTextAlignment)
+                                    val styled = prepareReaderEnglishHyphenation(aligned)
+                                    if (punctuationWidth == ReaderPunctuationWidth.FULL || usesReaderEnglishHyphenation(styled)) styled
+                                    else app.shufang.reader.ui.reader.engine.applyReaderPunctuationCompression(styled)
                                 }
-                            )
+                                AndroidView(
+                                    factory = { app.shufang.reader.ui.reader.engine.RoundedHighlightTextView(it) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    update = { view ->
+                                        view.includeFontPadding = false
+                                        view.typeface = previewTypeface
+                                        view.setTextColor(currentTextColor.toArgb())
+                                        view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, sizePx)
+                                        view.setLineSpacing(0f, currentLineHeight)
+                                        view.letterSpacing = readerLetterSpacingEm(trackingPx, sizePx)
+                                        view.breakStrategy = currentTextAlignment.readerBreakStrategyForText(preview)
+                                        view.hyphenationFrequency = readerHyphenationFrequency(preview)
+                                        view.readerJustificationMode = currentTextAlignment.readerJustificationForText(preview)
+                                        view.setText(preview, android.widget.TextView.BufferType.SPANNABLE)
+                                    }
+                                )
+                            }
                         }
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        SheetCircleButton(
+                            icon = AppIcons.X,
+                            contentDescription = stringResource(R.string.close),
+                            onClick = { isClosing = true },
+                            containerColor = LightBgGray.copy(alpha = 0.92f)
+                        )
+                        Spacer(Modifier.weight(1f))
+                        SheetCircleButton(
+                            icon = AppIcons.Check,
+                            contentDescription = stringResource(R.string.confirm),
+                            onClick = { isClosing = true },
+                            containerColor = AppColors.Accent,
+                            contentColor = AppColors.OnAccent
+                        )
                     }
                 }
 
-                Row(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
+                Text(
+                    text = stringResource(
+                        if (preservePublisherLayout) R.string.reader_layout_editing_book
+                        else R.string.reader_layout_editing_reader
+                    ),
+                    fontSize = AppType.Caption,
+                    color = LightTextSecondary,
+                    modifier = Modifier.padding(start = 24.dp, top = 12.dp, end = 24.dp, bottom = 6.dp)
+                )
+
+                Box(
+                    Modifier
+                        .weight(1f)
                         .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 20.dp),
-                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    LiquidGlassIconButton(
-                        imageVector = AppIcons.X,
-                        contentDescription = stringResource(R.string.close),
-                        onClick = { isClosing = true },
-                        size = 44.dp,
-                        iconSize = 20.dp,
-                        contentColor = AppColors.TextPrimary,
-                        normalContainerColor = LightBgGray.copy(alpha = 0.92f)
-                    )
-                    Spacer(Modifier.weight(1f))
-                    LiquidGlassIconButton(
-                        imageVector = AppIcons.Check,
-                        contentDescription = stringResource(R.string.confirm),
-                        onClick = { isClosing = true },
-                        size = 44.dp,
-                        iconSize = 20.dp,
-                        contentColor = AppColors.OnAccent,
-                        normalContainerColor = AppColors.Accent,
-                        liquidContainerColor = AppColors.Accent,
-                        liquidScrimColor = AppColors.Accent.copy(alpha = 0.72f)
-                    )
-                }
-            }
-
-            Text(
-                text = stringResource(
-                    if (preservePublisherLayout) R.string.reader_layout_editing_book
-                    else R.string.reader_layout_editing_reader
-                ),
-                fontSize = AppType.Caption,
-                color = LightTextSecondary,
-                modifier = Modifier.padding(start = 24.dp, top = 16.dp, end = 24.dp, bottom = 10.dp)
-            )
-
-            // 分页调节区：每页独立滚动，底部悬浮选择 tag，内容在 tag 后面渐变淡出。
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-            ) {
-                HorizontalPager(
-                    state = pagerState,
-                    key = { settingsPages[it].name },
-                    userScrollEnabled = marginPreview == null,
-                    beyondViewportPageCount = 1,
-                    verticalAlignment = Alignment.Top,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(
-                            if (eInkModeEnabled) Modifier
-                            else Modifier.advancedSettingsBottomFade(AdvancedSettingsTabFadeHeight)
-                        )
-                ) { pageIndex ->
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(start = 24.dp, end = 24.dp, bottom = AdvancedSettingsTabContentPadding)
+                            .padding(start = 24.dp, end = 24.dp, bottom = AdvanceTabContentPadding)
                     ) {
-                    when (settingsPages[pageIndex]) {
-                        AdvancedSettingsPage.APPEARANCE -> {
-                        if (!eInkModeEnabled) {
-                            AdvancedSettingsSection(
-                                title = stringResource(R.string.reader_settings_appearance),
-                                summary = stringResource(R.string.reader_settings_appearance_summary),
-                                collapsible = false,
-                                eInkModeEnabled = eInkModeEnabled
-                            ) {
-                                ReaderSettingsSegmentedTag(
-                                        labels = listOf(
-                                            stringResource(R.string.reader_theme_mode_light),
-                                            stringResource(R.string.reader_theme_mode_dark)
-                                        ),
-                                        selectedIndex = if (editingDark) 1 else 0,
-                                        onSelect = { onThemeEditModeChange(it == 1) }
-                                    )
-                                Spacer(Modifier.height(18.dp))
-                                if (publisherSuiteActive) {
-                                    // 「原排版」用书籍自带配色：底色与文字颜色都不可改。
-                                    Text(
-                                        stringResource(R.string.reader_theme_publisher_locked_background),
-                                        fontSize = AppType.Footnote,
-                                        color = LightTextSecondary
-                                    )
-                                } else {
-                                    Text(
-                                        stringResource(R.string.reading_background),
-                                        fontSize = AppType.BodySmall,
-                                        color = LightTextSecondary
-                                    )
-                                    Spacer(Modifier.height(12.dp))
-                                    ReaderBackgroundSelector(
-                                        currentSelection = currentBackgroundSelection,
-                                        customBackgrounds = customBackgrounds,
-                                        editingDark = editingDark,
-                                        onSelect = onBackgroundSelect,
-                                        onAddColor = onAddBackgroundColor,
-                                        onAddImage = onAddBackgroundImage,
-                                        onDelete = onDeleteBackground,
-                                        horizontalPadding = 0.dp,
-                                        // AdvancedSettingsSection clips and pads its content by 16.dp.
-                                        edgeBleed = 16.dp
-                                    )
-                                }
-                                if (showPreserveEpubBackground && !publisherSuiteActive) {
-                                    Spacer(Modifier.height(16.dp))
-                                    Row(
-                                        Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text(
-                                                stringResource(R.string.preserve_epub_background),
-                                                fontSize = AppType.BodySmall,
-                                                color = AppColors.TextPrimary
-                                            )
-                                            Spacer(Modifier.height(2.dp))
-                                            Text(
-                                                stringResource(if (preservePublisherLayout) R.string.preserve_epub_background_hint
-                                                    else R.string.reader_preserve_epub_background_hint),
-                                                fontSize = AppType.Caption,
-                                                color = LightTextSecondary
-                                            )
-                                        }
-                                        MochiSwitch(checked = currentPreserveEpubBackground, onCheckedChange = onPreserveEpubBackgroundChange)
-                                    }
-                                }
-                                if (showPageImageCrop) {
-                                    Spacer(Modifier.height(16.dp))
-                                    Row(
-                                        Modifier.fillMaxWidth(),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text(
-                                                stringResource(R.string.reader_image_page_crop),
-                                                fontSize = AppType.BodySmall,
-                                                color = AppColors.TextPrimary
-                                            )
-                                            Spacer(Modifier.height(2.dp))
-                                            Text(
-                                                stringResource(R.string.reader_image_page_crop_hint),
-                                                fontSize = AppType.Caption,
-                                                color = LightTextSecondary
-                                            )
-                                        }
-                                        MochiSwitch(checked = currentPageImageCrop, onCheckedChange = onPageImageCropChange)
-                                    }
-                                }
-                                if (!publisherSuiteActive) {
-                                    Spacer(Modifier.height(18.dp))
-                                    TextColorSetting(
-                                        currentOverride = currentTextColorOverride,
-                                        effectiveTextColor = currentTextColor,
-                                        onColorChange = onTextColorChange,
-                                        // AdvancedSettingsSection clips and pads its content by 16.dp.
-                                        edgeBleed = 16.dp
-                                    )
-                                }
-                            }
-                            Spacer(Modifier.height(12.dp))
-                        }
-                        if (!eInkModeEnabled || imageAdjustmentsEnabled) {
-                            AdvancedSettingsSection(
-                                title = stringResource(R.string.reader_settings_page_image),
-                                summary = stringResource(R.string.reader_settings_page_image_summary),
-                                collapsible = false,
-                                eInkModeEnabled = eInkModeEnabled
-                            ) {
-                                if (imageAdjustmentsEnabled) {
-                                    val imageAdjustmentsExpanded = isGroupExpanded("image_adjustments")
-                                    Row(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .clickable(
-                                                indication = null,
-                                                interactionSource = remember { MutableInteractionSource() }
-                                            ) { expandedGroups["image_adjustments"] = !imageAdjustmentsExpanded },
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Column(Modifier.weight(1f)) {
-                                            Text(stringResource(R.string.reader_image_adjustment), fontSize = AppType.BodySmall, color = AppColors.TextPrimary)
-                                            Text(stringResource(R.string.reader_image_adjustment_hint), fontSize = AppType.Caption, color = LightTextSecondary)
-                                        }
-                                        Icon(
-                                            if (imageAdjustmentsExpanded) AppIcons.CaretUp else AppIcons.CaretDown,
-                                            null,
-                                            tint = LightTextSecondary,
-                                            modifier = Modifier.size(18.dp)
-                                        )
-                                    }
-                                    AnimatedVisibility(
-                                        visible = imageAdjustmentsExpanded,
-                                        enter = if (eInkModeEnabled) androidx.compose.animation.EnterTransition.None else expandVertically(tween(220)) + fadeIn(tween(160)),
-                                        exit = if (eInkModeEnabled) androidx.compose.animation.ExitTransition.None else shrinkVertically(tween(180)) + fadeOut(tween(100))
-                                    ) {
-                                        val adjustments = ReaderImageAdjustments(
-                                            currentImageBrightness, currentImageContrast, currentImageSharpen
-                                        )
-                                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                            if (previewImage != null) {
-                                                val imageScope = rememberCoroutineScope()
-                                                val image = remember(previewImage) { AdjustedReaderDrawable(previewImage) }
-                                                AndroidView(
-                                                    factory = { context ->
-                                                        ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
-                                                    },
-                                                    update = { view ->
-                                                        if (view.drawable !== image) view.setImageDrawable(image)
-                                                        image.update(adjustments.forDisplay(eInkModeEnabled), imageScope) {
-                                                            view.invalidate()
-                                                        }
-                                                    },
-                                                    modifier = Modifier.fillMaxWidth().height(120.dp)
-                                                        .testTag("reader-image-adjustment-preview")
-                                                )
-                                            }
-                                            ImageAdjustmentControls(
-                                                settings = adjustments,
-                                                eInk = eInkModeEnabled,
-                                                onBrightness = onImageBrightnessChange,
-                                                onContrast = onImageContrastChange,
-                                                onSharpen = onImageSharpenChange,
-                                                onReset = {
-                                                    onImageBrightnessChange(0f)
-                                                    onImageContrastChange(1f)
-                                                    onImageSharpenChange(0f)
-                                                }
-                                            )
-                                        }
-                                    }
-                                    Spacer(Modifier.height(16.dp))
-                                }
-                                AdvancedToggleRow(
-                                    title = stringResource(R.string.comic_mode),
-                                    hint = stringResource(R.string.comic_mode_hint),
-                                    checked = comicModeEnabled,
-                                    onCheckedChange = onComicModeChange
-                                )
-                            }
-                            Spacer(Modifier.height(12.dp))
-                        }
-                        }
-                        AdvancedSettingsPage.TEXT -> {
-                        AdvancedSettingsSection(
-                            title = stringResource(R.string.reader_settings_font),
-                            summary = stringResource(R.string.reader_settings_font_summary),
-                            collapsible = false,
-                            eInkModeEnabled = eInkModeEnabled
-                        ) {
-                            Text(stringResource(R.string.font_label), fontSize = AppType.BodySmall, color = LightTextSecondary)
-                            Spacer(Modifier.height(12.dp))
-                            FontSelector(
-                                currentFont = currentFontType,
+                        when (settingsPages[safePageIndex]) {
+                            AdvancedSettingsPage.APPEARANCE -> AppearancePage(
+                                eInkModeEnabled = eInkModeEnabled,
+                                editingDark = editingDark,
+                                onThemeEditModeChange = onThemeEditModeChange,
+                                publisherSuiteActive = publisherSuiteActive,
+                                currentBackgroundSelection = currentBackgroundSelection,
+                                customBackgrounds = customBackgrounds,
+                                onBackgroundSelect = onBackgroundSelect,
+                                onAddBackgroundColor = onAddBackgroundColor,
+                                onAddBackgroundImage = onAddBackgroundImage,
+                                onDeleteBackground = onDeleteBackground,
+                                showPreserveEpubBackground = showPreserveEpubBackground,
+                                currentPreserveEpubBackground = currentPreserveEpubBackground,
+                                onPreserveEpubBackgroundChange = onPreserveEpubBackgroundChange,
+                                preservePublisherLayout = preservePublisherLayout,
+                                showPageImageCrop = showPageImageCrop,
+                                currentPageImageCrop = currentPageImageCrop,
+                                onPageImageCropChange = onPageImageCropChange,
+                                currentTextColorOverride = currentTextColorOverride,
+                                currentTextColor = currentTextColor,
+                                onTextColorChange = onTextColorChange,
+                                imageAdjustmentsEnabled = imageAdjustmentsEnabled,
+                                previewImage = previewImage,
+                                currentImageBrightness = currentImageBrightness,
+                                currentImageContrast = currentImageContrast,
+                                currentImageSharpen = currentImageSharpen,
+                                onImageBrightnessChange = onImageBrightnessChange,
+                                onImageContrastChange = onImageContrastChange,
+                                onImageSharpenChange = onImageSharpenChange,
+                                comicModeEnabled = comicModeEnabled,
+                                onComicModeChange = onComicModeChange,
+                                isGroupExpanded = { key, def -> isGroupExpanded(key, def) },
+                                onToggleGroup = { key -> expandedGroups[key] = !isGroupExpanded(key) }
+                            )
+                            AdvancedSettingsPage.TEXT -> TextSettingsPage(
+                                currentFontType = currentFontType,
                                 customFontPath = customFontPath,
                                 customFonts = customFonts,
-                                onFontChange = onFontTypeChange,
+                                onFontTypeChange = onFontTypeChange,
                                 onImportFont = onImportFont,
                                 onDeleteCustomFont = onDeleteCustomFont,
-                                usePublisherFontLabel = preservePublisherLayout,
-                                downloadingKey = fontDownloadKey,
-                                fontDownloadFailed = fontDownloadFailed
+                                preservePublisherLayout = preservePublisherLayout,
+                                fontDownloadKey = fontDownloadKey,
+                                fontDownloadFailed = fontDownloadFailed,
+                                currentTextAlignment = currentTextAlignment,
+                                onTextAlignmentChange = onTextAlignmentChange,
+                                eInkModeEnabled = eInkModeEnabled,
+                                punctuationWidth = punctuationWidth,
+                                onPunctuationWidthChange = onPunctuationWidthChange,
+                                bionicReadingEnabled = bionicReadingEnabled,
+                                onBionicReadingEnabledChange = onBionicReadingEnabledChange,
+                                foreignLanguageModeEnabled = foreignLanguageModeEnabled,
+                                onForeignLanguageModeChange = onForeignLanguageModeChange,
+                                currentLineHeight = currentLineHeight,
+                                onLineHeightChange = onLineHeightChange,
+                                onLineHeightPreview = onLineHeightPreview,
+                                currentLetterSpacing = currentLetterSpacing,
+                                onLetterSpacingChange = onLetterSpacingChange,
+                                onLetterSpacingPreview = onLetterSpacingPreview,
+                                currentParagraphSpacing = currentParagraphSpacing,
+                                onParagraphSpacingChange = onParagraphSpacingChange,
+                                onParagraphSpacingPreview = onParagraphSpacingPreview,
+                                currentFirstLineIndent = currentFirstLineIndent,
+                                onFirstLineIndentChange = onFirstLineIndentChange,
+                                onFirstLineIndentPreview = onFirstLineIndentPreview,
+                                marginPreview = marginPreview,
+                                onMarginPreviewChange = { marginPreview = it }
+                            )
+                            AdvancedSettingsPage.PAGE -> PageSettingsPage(
+                                eInkModeEnabled = eInkModeEnabled,
+                                onShowReaderStatusBarChange = onShowReaderStatusBarChange,
+                                currentMarginLeft = currentMarginLeft,
+                                currentMarginRight = currentMarginRight,
+                                currentMarginTop = currentMarginTop,
+                                currentMarginBottom = currentMarginBottom,
+                                currentCornerMargins = currentCornerMargins,
+                                onMarginLeftChange = onMarginLeftChange,
+                                onMarginRightChange = onMarginRightChange,
+                                onMarginTopChange = onMarginTopChange,
+                                onMarginBottomChange = onMarginBottomChange,
+                                onMarginLeftPreview = onMarginLeftPreview,
+                                onMarginRightPreview = onMarginRightPreview,
+                                onMarginTopPreview = onMarginTopPreview,
+                                onMarginBottomPreview = onMarginBottomPreview,
+                                onCornerMarginsChange = onCornerMarginsChange,
+                                onCornerMarginsPreview = onCornerMarginsPreview,
+                                pageBottomAligned = pageBottomAligned,
+                                onPageBottomAlignedChange = onPageBottomAlignedChange,
+                                marginPreview = marginPreview,
+                                onMarginPreviewChange = { marginPreview = it },
+                                readerTopLeftContent = readerTopLeftContent,
+                                readerTopRightContent = readerTopRightContent,
+                                readerBottomLeftContent = readerBottomLeftContent,
+                                readerBottomRightContent = readerBottomRightContent,
+                                onReaderCornerContentChange = onReaderCornerContentChange
+                            )
+                            AdvancedSettingsPage.CONTROLS -> ControlsSettingsPage(
+                                screenSleepTimeoutSeconds = screenSleepTimeoutSeconds,
+                                onScreenSleepTimeoutChange = onScreenSleepTimeoutChange,
+                                volumeKeyUpAction = volumeKeyUpAction,
+                                volumeKeyDownAction = volumeKeyDownAction,
+                                onVolumeKeyActionsChange = onVolumeKeyActionsChange,
+                                bookmarkRemarkPromptEnabled = bookmarkRemarkPromptEnabled,
+                                onBookmarkRemarkPromptEnabledChange = onBookmarkRemarkPromptEnabledChange,
+                                onResetSettings = onResetSettings
                             )
                         }
-                        Spacer(Modifier.height(16.dp))
-                        Spacer(Modifier.height(12.dp))
-                        AdvancedSettingsSection(
-                            title = stringResource(R.string.reader_settings_text_layout),
-                            summary = stringResource(R.string.reader_settings_text_layout_summary),
-                            collapsible = false,
-                            eInkModeEnabled = eInkModeEnabled
-                        ) {
-                            TextAlignmentSetting(
-                                selected = currentTextAlignment,
-                                forceSolidMenu = eInkModeEnabled || (preservePublisherLayout && LocalLiquidGlassBackdrop.current == null),
-                                onSelected = onTextAlignmentChange
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            Text(
-                                stringResource(R.string.reader_punctuation_width),
-                                fontSize = AppType.BodySmall,
-                                color = AppColors.TextPrimary
-                            )
-                            Spacer(Modifier.height(8.dp))
-                            val options = ReaderPunctuationWidth.entries
-                            LiquidGlassSegmentedControl(
-                                itemCount = options.size,
-                                selectedIndex = punctuationWidth.ordinal,
-                                onSelected = { onPunctuationWidthChange(options[it]) },
-                                modifier = Modifier.fillMaxWidth()
-                            ) { index, _ ->
-                                val label = when (options[index]) {
-                                    ReaderPunctuationWidth.DEFAULT -> R.string.reader_punctuation_default
-                                    ReaderPunctuationWidth.HALF -> R.string.reader_punctuation_half
-                                    ReaderPunctuationWidth.FULL -> R.string.reader_punctuation_full
-                                }
-                                Text(stringResource(label), fontSize = AppType.Footnote, color = AppColors.TextPrimary)
-                            }
-                            if (!eInkModeEnabled) {
-                                Spacer(Modifier.height(16.dp))
-                                AdvancedToggleRow(
-                                    title = stringResource(R.string.bionic_reading),
-                                    hint = stringResource(R.string.bionic_reading_hint),
-                                    checked = bionicReadingEnabled,
-                                    onCheckedChange = onBionicReadingEnabledChange
-                                )
-                            }
-                            if (foreignLanguageModeEnabled != null) {
-                                Spacer(Modifier.height(16.dp))
-                                AdvancedToggleRow(
-                                    title = stringResource(R.string.foreign_mode_title),
-                                    hint = stringResource(R.string.foreign_mode_summary),
-                                    checked = foreignLanguageModeEnabled,
-                                    onCheckedChange = onForeignLanguageModeChange
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        AdvancedSettingsSection(
-                            title = stringResource(R.string.reader_settings_text_spacing),
-                            summary = stringResource(R.string.reader_settings_text_spacing_summary),
-                            collapsible = false,
-                            eInkModeEnabled = eInkModeEnabled
-                        ) {
-                            PreviewableSettingSlider(
-                                key = "line-height", label = stringResource(R.string.label_line_height),
-                                value = currentLineHeight, range = ReaderThemeSettings.LINE_HEIGHT_RANGE, step = 0.1f,
-                                format = { String.format("%.1fx", it) }, onChange = onLineHeightChange,
-                                onPreview = onLineHeightPreview, activePreview = marginPreview,
-                                onActivePreviewChange = { marginPreview = it }
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            PreviewableSettingSlider(
-                                key = "letter-spacing", label = stringResource(R.string.label_letter_spacing),
-                                value = currentLetterSpacing, range = ReaderThemeSettings.LETTER_SPACING_RANGE, step = 0.5f,
-                                format = { String.format("%.1f sp", it) }, onChange = onLetterSpacingChange,
-                                onPreview = onLetterSpacingPreview, activePreview = marginPreview,
-                                onActivePreviewChange = { marginPreview = it }
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            PreviewableSettingSlider(
-                                key = "paragraph-spacing",
-                                label = stringResource(R.string.label_paragraph_spacing),
-                                value = currentParagraphSpacing,
-                                range = 0f..30f,
-                                step = 0.5f,
-                                format = {
-                                    if (it % 1f == 0f) "${it.toInt()} dp"
-                                    else String.format("%.1f dp", it)
-                                },
-                                onChange = onParagraphSpacingChange,
-                                onPreview = onParagraphSpacingPreview,
-                                activePreview = marginPreview,
-                                onActivePreviewChange = { marginPreview = it }
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            val characterUnit = stringResource(R.string.reader_unit_character)
-                            PreviewableSettingSlider(
-                                key = "first-line-indent",
-                                label = stringResource(R.string.label_first_line_indent),
-                                value = currentFirstLineIndent,
-                                range = 0f..4f,
-                                step = 0.5f,
-                                format = { "$it $characterUnit" },
-                                onChange = onFirstLineIndentChange,
-                                onPreview = onFirstLineIndentPreview,
-                                activePreview = marginPreview,
-                                onActivePreviewChange = { marginPreview = it }
-                            )
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        }
-                        AdvancedSettingsPage.PAGE -> {
-                        AdvancedSettingsSection(
-                            title = stringResource(R.string.reader_settings_page_layout),
-                            summary = stringResource(R.string.reader_settings_page_layout_summary),
-                            collapsible = false,
-                            eInkModeEnabled = eInkModeEnabled
-                        ) {
-                            ReaderStatusBarToggle(onShowReaderStatusBarChange)
-                            Spacer(Modifier.height(16.dp))
-                            // 左上角只占内容宽度的选择 tag：决定下面四个滑块调正文还是页眉/页脚。
-                            var marginTarget by rememberSaveable { mutableStateOf(ReaderMarginTarget.BODY) }
-                            ReaderMarginTargetTag(
-                                selected = marginTarget,
-                                onSelect = { marginTarget = it },
-                                animate = !eInkModeEnabled
-                            )
-                            Spacer(Modifier.height(12.dp))
-                            if (marginTarget == ReaderMarginTarget.BODY) {
-                                MarginSettingSlider(
-                                    control = ReaderMarginControl.BODY_TOP,
-                                    stringResource(R.string.label_margin_top),
-                                    currentMarginTop,
-                                    ReaderThemeSettings.VERTICAL_MARGIN_RANGE,
-                                    2f,
-                                    { "${it.toInt()} dp" },
-                                    onMarginTopChange,
-                                    onMarginTopPreview,
-                                    marginPreview,
-                                    { marginPreview = it }
-                                )
-                                Spacer(Modifier.height(12.dp))
-                                MarginSettingSlider(
-                                    control = ReaderMarginControl.BODY_BOTTOM,
-                                    stringResource(R.string.label_margin_bottom),
-                                    currentMarginBottom,
-                                    ReaderThemeSettings.VERTICAL_MARGIN_RANGE,
-                                    2f,
-                                    { "${it.toInt()} dp" },
-                                    onMarginBottomChange,
-                                    onMarginBottomPreview,
-                                    marginPreview,
-                                    { marginPreview = it }
-                                )
-                                Spacer(Modifier.height(12.dp))
-                                MarginSettingSlider(
-                                    control = ReaderMarginControl.BODY_LEFT,
-                                    stringResource(R.string.label_margin_left),
-                                    currentMarginLeft,
-                                    ReaderThemeSettings.HORIZONTAL_MARGIN_RANGE,
-                                    2f,
-                                    { "${it.toInt()} dp" },
-                                    onMarginLeftChange,
-                                    onMarginLeftPreview,
-                                    marginPreview,
-                                    { marginPreview = it }
-                                )
-                                Spacer(Modifier.height(12.dp))
-                                MarginSettingSlider(
-                                    control = ReaderMarginControl.BODY_RIGHT,
-                                    stringResource(R.string.label_margin_right),
-                                    currentMarginRight,
-                                    ReaderThemeSettings.HORIZONTAL_MARGIN_RANGE,
-                                    2f,
-                                    { "${it.toInt()} dp" },
-                                    onMarginRightChange,
-                                    onMarginRightPreview,
-                                    marginPreview,
-                                    { marginPreview = it }
-                                )
-                                Spacer(Modifier.height(16.dp))
-                                AdvancedToggleRow(
-                                    title = stringResource(R.string.reader_page_bottom_aligned),
-                                    hint = stringResource(R.string.reader_page_bottom_aligned_hint),
-                                    checked = pageBottomAligned,
-                                    onCheckedChange = onPageBottomAlignedChange
-                                )
-                            } else {
-                                // 页眉/页脚：未单独设置过的边沿用正文边距 / 旧版默认位置。
-                                val cornerMarginRange = ReaderCornerMargins.VERTICAL_RANGE
-                                val cornerHorizontalRange = ReaderCornerMargins.HORIZONTAL_RANGE
-                                MarginSettingSlider(
-                                    control = ReaderMarginControl.CORNER_TOP,
-                                    stringResource(R.string.label_margin_top),
-                                    currentCornerMargins.resolvedTopDp(),
-                                    cornerMarginRange,
-                                    2f,
-                                    { "${it.toInt()} dp" },
-                                    { value -> onCornerMarginsChange(currentCornerMargins.copy(topDp = value)) },
-                                    { value -> onCornerMarginsPreview(currentCornerMargins.copy(topDp = value)) },
-                                    marginPreview,
-                                    { marginPreview = it }
-                                )
-                                Spacer(Modifier.height(12.dp))
-                                MarginSettingSlider(
-                                    control = ReaderMarginControl.CORNER_BOTTOM,
-                                    stringResource(R.string.label_margin_bottom),
-                                    currentCornerMargins.resolvedBottomDp(),
-                                    cornerMarginRange,
-                                    2f,
-                                    { "${it.toInt()} dp" },
-                                    { value -> onCornerMarginsChange(currentCornerMargins.copy(bottomDp = value)) },
-                                    { value -> onCornerMarginsPreview(currentCornerMargins.copy(bottomDp = value)) },
-                                    marginPreview,
-                                    { marginPreview = it }
-                                )
-                                Spacer(Modifier.height(12.dp))
-                                MarginSettingSlider(
-                                    control = ReaderMarginControl.CORNER_LEFT,
-                                    stringResource(R.string.label_margin_left),
-                                    currentCornerMargins.resolvedLeftDp(currentMarginLeft),
-                                    cornerHorizontalRange,
-                                    2f,
-                                    { "${it.toInt()} dp" },
-                                    { value -> onCornerMarginsChange(currentCornerMargins.copy(leftDp = value)) },
-                                    { value -> onCornerMarginsPreview(currentCornerMargins.copy(leftDp = value)) },
-                                    marginPreview,
-                                    { marginPreview = it }
-                                )
-                                Spacer(Modifier.height(12.dp))
-                                MarginSettingSlider(
-                                    control = ReaderMarginControl.CORNER_RIGHT,
-                                    stringResource(R.string.label_margin_right),
-                                    currentCornerMargins.resolvedRightDp(currentMarginRight),
-                                    cornerHorizontalRange,
-                                    2f,
-                                    { "${it.toInt()} dp" },
-                                    { value -> onCornerMarginsChange(currentCornerMargins.copy(rightDp = value)) },
-                                    { value -> onCornerMarginsPreview(currentCornerMargins.copy(rightDp = value)) },
-                                    marginPreview,
-                                    { marginPreview = it }
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Column(
-                            Modifier
-                                .fillMaxWidth()
-                                .readerPanelSectionSurface(eInkModeEnabled)
-                                .padding(16.dp)
-                        ) {
-                            ReaderCornerLayoutSettings(
-                                topLeft = readerTopLeftContent,
-                                topRight = readerTopRightContent,
-                                bottomLeft = readerBottomLeftContent,
-                                bottomRight = readerBottomRightContent,
-                                forceSolidMenus = eInkModeEnabled || (preservePublisherLayout && LocalLiquidGlassBackdrop.current == null),
-                                onContentChange = onReaderCornerContentChange
-                            )
-                        }
-                        }
-                        AdvancedSettingsPage.CONTROLS -> {
-                        AdvancedSettingsSection(
-                            title = stringResource(R.string.reader_settings_reader_controls),
-                            summary = stringResource(R.string.reader_settings_reader_controls_summary),
-                            collapsible = false,
-                            eInkModeEnabled = eInkModeEnabled
-                        ) {
-                            if (ReaderCustomization.enabled) {
-                                ReaderTapZoneCustomizationEntry()
-                                Spacer(Modifier.height(16.dp))
-                            }
-                            ScreenSleepTimeoutSetting(
-                                selectedSeconds = screenSleepTimeoutSeconds,
-                                forceSolidMenu = preservePublisherLayout && LocalLiquidGlassBackdrop.current == null,
-                                onSelected = onScreenSleepTimeoutChange
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            VolumeKeyActionsSetting(
-                                upAction = volumeKeyUpAction,
-                                downAction = volumeKeyDownAction,
-                                forceSolidMenu = preservePublisherLayout && LocalLiquidGlassBackdrop.current == null,
-                                onSelected = onVolumeKeyActionsChange
-                            )
-                            Spacer(Modifier.height(16.dp))
-                            AdvancedToggleRow(
-                                title = stringResource(R.string.bookmark_remark_prompt_setting),
-                                hint = stringResource(R.string.bookmark_remark_prompt_setting_hint),
-                                checked = bookmarkRemarkPromptEnabled,
-                                onCheckedChange = onBookmarkRemarkPromptEnabledChange
-                            )
-                        }
-                        Spacer(Modifier.height(12.dp))
-                        Spacer(Modifier.height(4.dp))
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .clip(AppRoundedCornerShape(24.dp))
-                                .background(LightBgGray)
-                                .clickable(
-                                    indication = null,
-                                    interactionSource = remember { MutableInteractionSource() }
-                                ) { onResetSettings() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.reset_reader_settings),
-                                color = AccentColor,
-                                fontSize = AppType.BodySmall,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        }
-                    }
                     }
                 }
 
-                ReaderSettingsSegmentedTag(
-                    labels = settingsPages.map { stringResource(it.labelRes) },
-                    selectedIndex = pagerState.targetPage.coerceIn(0, settingsPages.lastIndex),
-                    onSelect = { index ->
-                        pagerScope.launch {
-                            if (eInkModeEnabled) pagerState.scrollToPage(index)
-                            else pagerState.animateScrollToPage(index)
-                        }
-                    },
-                    animate = !eInkModeEnabled,
-                    large = true,
+                MochiSegmentedControl(
+                    selectedIndex = safePageIndex,
+                    onSelect = { index -> pageIndex = index },
+                    items = settingsPages.map { stringResource(it.labelRes) }.toImmutableList(),
                     modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 32.dp)
+                        .align(Alignment.CenterHorizontally)
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp, vertical = 10.dp)
                         .testTag("reader-advanced-settings-tabs")
                 )
             }
-          }
         }
 
         marginPreview?.let { preview ->
             val density = LocalDensity.current
-            app.shufang.reader.ui.components.PillSlider(
+            PillSlider(
                 value = preview.value,
                 onValueChange = {},
                 valueRange = preview.range,
@@ -3418,6 +2036,576 @@ fun AdvancedSettingsSheet(
         }
     }
 }
+
+@Composable
+private fun AppearancePage(
+    eInkModeEnabled: Boolean,
+    editingDark: Boolean,
+    onThemeEditModeChange: (Boolean) -> Unit,
+    publisherSuiteActive: Boolean,
+    currentBackgroundSelection: String,
+    customBackgrounds: List<ReaderBackgroundPreset>,
+    onBackgroundSelect: (String) -> Unit,
+    onAddBackgroundColor: (Int, String) -> Unit,
+    onAddBackgroundImage: (Uri, String) -> Unit,
+    onDeleteBackground: (String) -> Unit,
+    showPreserveEpubBackground: Boolean,
+    currentPreserveEpubBackground: Boolean,
+    onPreserveEpubBackgroundChange: (Boolean) -> Unit,
+    preservePublisherLayout: Boolean,
+    showPageImageCrop: Boolean,
+    currentPageImageCrop: Boolean,
+    onPageImageCropChange: (Boolean) -> Unit,
+    currentTextColorOverride: Int?,
+    currentTextColor: Color,
+    onTextColorChange: (Int?) -> Unit,
+    imageAdjustmentsEnabled: Boolean,
+    previewImage: android.graphics.drawable.Drawable?,
+    currentImageBrightness: Float,
+    currentImageContrast: Float,
+    currentImageSharpen: Float,
+    onImageBrightnessChange: (Float) -> Unit,
+    onImageContrastChange: (Float) -> Unit,
+    onImageSharpenChange: (Float) -> Unit,
+    comicModeEnabled: Boolean,
+    onComicModeChange: (Boolean) -> Unit,
+    isGroupExpanded: (String, Boolean) -> Boolean,
+    onToggleGroup: (String) -> Unit
+) {
+    if (!eInkModeEnabled) {
+        AdvancedSettingsSection(
+            title = stringResource(R.string.reader_settings_appearance),
+            summary = stringResource(R.string.reader_settings_appearance_summary)
+        ) {
+            ReaderSettingsSegmentedTag(
+                labels = listOf(
+                    stringResource(R.string.reader_theme_mode_light),
+                    stringResource(R.string.reader_theme_mode_dark)
+                ),
+                selectedIndex = if (editingDark) 1 else 0,
+                onSelect = { onThemeEditModeChange(it == 1) }
+            )
+            Spacer(Modifier.height(16.dp))
+            if (publisherSuiteActive) {
+                Text(stringResource(R.string.reader_theme_publisher_locked_background),
+                    fontSize = AppType.Footnote, color = LightTextSecondary)
+            } else {
+                Text(stringResource(R.string.reading_background), fontSize = AppType.Footnote, color = LightTextSecondary)
+                Spacer(Modifier.height(10.dp))
+                ReaderBackgroundSelector(
+                    currentSelection = currentBackgroundSelection,
+                    customBackgrounds = customBackgrounds,
+                    editingDark = editingDark,
+                    onSelect = onBackgroundSelect,
+                    onAddColor = onAddBackgroundColor,
+                    onAddImage = onAddBackgroundImage,
+                    onDelete = onDeleteBackground,
+                    horizontalPadding = 0.dp,
+                    edgeBleed = 0.dp
+                )
+            }
+            if (showPreserveEpubBackground && !publisherSuiteActive) {
+                Spacer(Modifier.height(12.dp))
+                InsetHairline(startIndent = 0.dp)
+                AdvancedToggleRow(
+                    title = stringResource(R.string.preserve_epub_background),
+                    hint = stringResource(
+                        if (preservePublisherLayout) R.string.preserve_epub_background_hint
+                        else R.string.reader_preserve_epub_background_hint
+                    ),
+                    checked = currentPreserveEpubBackground,
+                    onCheckedChange = onPreserveEpubBackgroundChange
+                )
+            }
+            if (showPageImageCrop) {
+                Spacer(Modifier.height(12.dp))
+                InsetHairline(startIndent = 0.dp)
+                AdvancedToggleRow(
+                    title = stringResource(R.string.reader_image_page_crop),
+                    hint = stringResource(R.string.reader_image_page_crop_hint),
+                    checked = currentPageImageCrop,
+                    onCheckedChange = onPageImageCropChange
+                )
+            }
+            if (!publisherSuiteActive) {
+                Spacer(Modifier.height(16.dp))
+                TextColorSetting(
+                    currentOverride = currentTextColorOverride,
+                    effectiveTextColor = currentTextColor,
+                    onColorChange = onTextColorChange,
+                    edgeBleed = 0.dp
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        InsetHairline(startIndent = 0.dp)
+    }
+    if (!eInkModeEnabled || imageAdjustmentsEnabled) {
+        Spacer(Modifier.height(12.dp))
+        if (imageAdjustmentsEnabled) {
+            val expanded = isGroupExpanded("image_adjustments", false)
+            Text(stringResource(R.string.reader_settings_page_image), fontSize = AppType.Subhead,
+                fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
+            Spacer(Modifier.height(2.dp))
+            Text(stringResource(R.string.reader_settings_page_image_summary), fontSize = AppType.Caption,
+                color = LightTextSecondary)
+            Spacer(Modifier.height(12.dp))
+            SheetActionRow(
+                title = stringResource(R.string.reader_image_adjustment),
+                subtitle = stringResource(R.string.reader_image_adjustment_hint),
+                onClick = { onToggleGroup("image_adjustments") },
+                trailing = {
+                    ControlIcon(
+                        if (expanded) AppIcons.CaretUp else AppIcons.CaretDown,
+                        contentDescription = null,
+                        tint = LightTextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            )
+            AnimatedVisibility(
+                visible = expanded,
+                enter = if (eInkModeEnabled) EnterTransition.None else expandVertically(tween(220)) + fadeIn(tween(160)),
+                exit = if (eInkModeEnabled) ExitTransition.None else shrinkVertically(tween(180)) + fadeOut(tween(100))
+            ) {
+                val adjustments = ReaderImageAdjustments(currentImageBrightness, currentImageContrast, currentImageSharpen)
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(bottom = 12.dp)) {
+                    if (previewImage != null) {
+                        val imageScope = rememberCoroutineScope()
+                        val image = remember(previewImage) { AdjustedReaderDrawable(previewImage) }
+                        AndroidView(
+                            factory = { context -> ImageView(context).apply { scaleType = ImageView.ScaleType.FIT_CENTER } },
+                            update = { view ->
+                                if (view.drawable !== image) view.setImageDrawable(image)
+                                image.update(adjustments.forDisplay(eInkModeEnabled), imageScope) { view.invalidate() }
+                            },
+                            modifier = Modifier.fillMaxWidth().height(120.dp).testTag("reader-image-adjustment-preview")
+                        )
+                    }
+                    ImageAdjustmentControls(
+                        settings = adjustments,
+                        eInk = eInkModeEnabled,
+                        onBrightness = onImageBrightnessChange,
+                        onContrast = onImageContrastChange,
+                        onSharpen = onImageSharpenChange,
+                        onReset = {
+                            onImageBrightnessChange(0f)
+                            onImageContrastChange(1f)
+                            onImageSharpenChange(0f)
+                        }
+                    )
+                }
+            }
+            InsetHairline(startIndent = 0.dp)
+        }
+        AdvancedToggleRow(
+            title = stringResource(R.string.comic_mode),
+            hint = stringResource(R.string.comic_mode_hint),
+            checked = comicModeEnabled,
+            onCheckedChange = onComicModeChange
+        )
+    }
+}
+
+@Composable
+private fun TextSettingsPage(
+    currentFontType: String,
+    customFontPath: String?,
+    customFonts: List<CustomFontPreset>,
+    onFontTypeChange: (String) -> Unit,
+    onImportFont: (Uri, String) -> Unit,
+    onDeleteCustomFont: (String) -> Unit,
+    preservePublisherLayout: Boolean,
+    fontDownloadKey: String?,
+    fontDownloadFailed: Boolean,
+    currentTextAlignment: ReaderTextAlignment,
+    onTextAlignmentChange: (ReaderTextAlignment) -> Unit,
+    eInkModeEnabled: Boolean,
+    punctuationWidth: ReaderPunctuationWidth,
+    onPunctuationWidthChange: (ReaderPunctuationWidth) -> Unit,
+    bionicReadingEnabled: Boolean,
+    onBionicReadingEnabledChange: (Boolean) -> Unit,
+    foreignLanguageModeEnabled: Boolean?,
+    onForeignLanguageModeChange: (Boolean) -> Unit,
+    currentLineHeight: Float,
+    onLineHeightChange: (Float) -> Unit,
+    onLineHeightPreview: (Float) -> Unit,
+    currentLetterSpacing: Float,
+    onLetterSpacingChange: (Float) -> Unit,
+    onLetterSpacingPreview: (Float) -> Unit,
+    currentParagraphSpacing: Float,
+    onParagraphSpacingChange: (Float) -> Unit,
+    onParagraphSpacingPreview: (Float) -> Unit,
+    currentFirstLineIndent: Float,
+    onFirstLineIndentChange: (Float) -> Unit,
+    onFirstLineIndentPreview: (Float) -> Unit,
+    marginPreview: ReaderSliderPreview?,
+    onMarginPreviewChange: (ReaderSliderPreview?) -> Unit
+) {
+    AdvancedSettingsSection(
+        title = stringResource(R.string.reader_settings_font),
+        summary = stringResource(R.string.reader_settings_font_summary)
+    ) {
+        Text(stringResource(R.string.font_label), fontSize = AppType.Footnote, color = LightTextSecondary)
+        Spacer(Modifier.height(10.dp))
+        FontSelector(
+            currentFont = currentFontType,
+            customFontPath = customFontPath,
+            customFonts = customFonts,
+            onFontChange = onFontTypeChange,
+            onImportFont = onImportFont,
+            onDeleteCustomFont = onDeleteCustomFont,
+            usePublisherFontLabel = preservePublisherLayout,
+            downloadingKey = fontDownloadKey,
+            fontDownloadFailed = fontDownloadFailed
+        )
+    }
+    Spacer(Modifier.height(8.dp))
+    InsetHairline(startIndent = 0.dp)
+    Spacer(Modifier.height(12.dp))
+    AdvancedSettingsSection(
+        title = stringResource(R.string.reader_settings_text_layout),
+        summary = stringResource(R.string.reader_settings_text_layout_summary)
+    ) {
+        TextAlignmentSetting(
+            selected = currentTextAlignment,
+            forceSolidMenu = eInkModeEnabled,
+            onSelected = onTextAlignmentChange
+        )
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.reader_punctuation_width), fontSize = AppType.Footnote, color = AppColors.TextPrimary)
+        Spacer(Modifier.height(8.dp))
+        val options = ReaderPunctuationWidth.entries
+        MochiSegmentedControl(
+            selectedIndex = punctuationWidth.ordinal.coerceIn(0, options.lastIndex),
+            onSelect = { onPunctuationWidthChange(options[it]) },
+            items = options.map { option ->
+                stringResource(
+                    when (option) {
+                        ReaderPunctuationWidth.DEFAULT -> R.string.reader_punctuation_default
+                        ReaderPunctuationWidth.HALF -> R.string.reader_punctuation_half
+                        ReaderPunctuationWidth.FULL -> R.string.reader_punctuation_full
+                    }
+                )
+            }.toImmutableList(),
+            modifier = Modifier.fillMaxWidth()
+        )
+        if (!eInkModeEnabled) {
+            Spacer(Modifier.height(12.dp))
+            AdvancedToggleRow(
+                title = stringResource(R.string.bionic_reading),
+                hint = stringResource(R.string.bionic_reading_hint),
+                checked = bionicReadingEnabled,
+                onCheckedChange = onBionicReadingEnabledChange
+            )
+        }
+        if (foreignLanguageModeEnabled != null) {
+            Spacer(Modifier.height(12.dp))
+            AdvancedToggleRow(
+                title = stringResource(R.string.foreign_mode_title),
+                hint = stringResource(R.string.foreign_mode_summary),
+                checked = foreignLanguageModeEnabled,
+                onCheckedChange = onForeignLanguageModeChange
+            )
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    InsetHairline(startIndent = 0.dp)
+    Spacer(Modifier.height(12.dp))
+    AdvancedSettingsSection(
+        title = stringResource(R.string.reader_settings_text_spacing),
+        summary = stringResource(R.string.reader_settings_text_spacing_summary)
+    ) {
+        PreviewableSettingSlider(
+            key = "line-height", label = stringResource(R.string.label_line_height),
+            value = currentLineHeight, range = ReaderThemeSettings.LINE_HEIGHT_RANGE, step = 0.1f,
+            format = { String.format(Locale.getDefault(), "%.1fx", it) }, onChange = onLineHeightChange,
+            onPreview = onLineHeightPreview, activePreview = marginPreview,
+            onActivePreviewChange = onMarginPreviewChange
+        )
+        Spacer(Modifier.height(12.dp))
+        PreviewableSettingSlider(
+            key = "letter-spacing", label = stringResource(R.string.label_letter_spacing),
+            value = currentLetterSpacing, range = ReaderThemeSettings.LETTER_SPACING_RANGE, step = 0.5f,
+            format = { String.format(Locale.getDefault(), "%.1f sp", it) }, onChange = onLetterSpacingChange,
+            onPreview = onLetterSpacingPreview, activePreview = marginPreview,
+            onActivePreviewChange = onMarginPreviewChange
+        )
+        Spacer(Modifier.height(12.dp))
+        PreviewableSettingSlider(
+            key = "paragraph-spacing",
+            label = stringResource(R.string.label_paragraph_spacing),
+            value = currentParagraphSpacing,
+            range = 0f..30f,
+            step = 0.5f,
+            format = { if (it % 1f == 0f) "${it.toInt()} dp" else String.format(Locale.getDefault(), "%.1f dp", it) },
+            onChange = onParagraphSpacingChange,
+            onPreview = onParagraphSpacingPreview,
+            activePreview = marginPreview,
+            onActivePreviewChange = onMarginPreviewChange
+        )
+        Spacer(Modifier.height(12.dp))
+        val characterUnit = stringResource(R.string.reader_unit_character)
+        PreviewableSettingSlider(
+            key = "first-line-indent",
+            label = stringResource(R.string.label_first_line_indent),
+            value = currentFirstLineIndent,
+            range = 0f..4f,
+            step = 0.5f,
+            format = { "$it $characterUnit" },
+            onChange = onFirstLineIndentChange,
+            onPreview = onFirstLineIndentPreview,
+            activePreview = marginPreview,
+            onActivePreviewChange = onMarginPreviewChange
+        )
+    }
+}
+
+@Composable
+private fun PageSettingsPage(
+    eInkModeEnabled: Boolean,
+    onShowReaderStatusBarChange: (Boolean) -> Unit,
+    currentMarginLeft: Float,
+    currentMarginRight: Float,
+    currentMarginTop: Float,
+    currentMarginBottom: Float,
+    currentCornerMargins: ReaderCornerMargins,
+    onMarginLeftChange: (Float) -> Unit,
+    onMarginRightChange: (Float) -> Unit,
+    onMarginTopChange: (Float) -> Unit,
+    onMarginBottomChange: (Float) -> Unit,
+    onMarginLeftPreview: (Float) -> Unit,
+    onMarginRightPreview: (Float) -> Unit,
+    onMarginTopPreview: (Float) -> Unit,
+    onMarginBottomPreview: (Float) -> Unit,
+    onCornerMarginsChange: (ReaderCornerMargins) -> Unit,
+    onCornerMarginsPreview: (ReaderCornerMargins) -> Unit,
+    pageBottomAligned: Boolean,
+    onPageBottomAlignedChange: (Boolean) -> Unit,
+    marginPreview: ReaderSliderPreview?,
+    onMarginPreviewChange: (ReaderSliderPreview?) -> Unit,
+    readerTopLeftContent: ReaderCornerContent,
+    readerTopRightContent: ReaderCornerContent,
+    readerBottomLeftContent: ReaderCornerContent,
+    readerBottomRightContent: ReaderCornerContent,
+    onReaderCornerContentChange: (ReaderPageCorner, ReaderCornerContent) -> Unit
+) {
+    AdvancedSettingsSection(
+        title = stringResource(R.string.reader_settings_page_layout),
+        summary = stringResource(R.string.reader_settings_page_layout_summary)
+    ) {
+        ReaderStatusBarToggle(onShowReaderStatusBarChange)
+        Spacer(Modifier.height(12.dp))
+        var marginTarget by rememberSaveable { mutableStateOf(ReaderMarginTarget.BODY) }
+        ReaderMarginTargetTag(
+            selected = marginTarget,
+            onSelect = { marginTarget = it },
+            animate = !eInkModeEnabled
+        )
+        Spacer(Modifier.height(12.dp))
+        if (marginTarget == ReaderMarginTarget.BODY) {
+            MarginSettingSlider(
+                control = ReaderMarginControl.BODY_TOP,
+                label = stringResource(R.string.label_margin_top),
+                value = currentMarginTop, range = ReaderThemeSettings.VERTICAL_MARGIN_RANGE, step = 2f,
+                format = { "${it.toInt()} dp" },
+                onChange = onMarginTopChange, onPreview = onMarginTopPreview,
+                activePreview = marginPreview, onActivePreviewChange = onMarginPreviewChange
+            )
+            Spacer(Modifier.height(12.dp))
+            MarginSettingSlider(
+                control = ReaderMarginControl.BODY_BOTTOM,
+                label = stringResource(R.string.label_margin_bottom),
+                value = currentMarginBottom, range = ReaderThemeSettings.VERTICAL_MARGIN_RANGE, step = 2f,
+                format = { "${it.toInt()} dp" },
+                onChange = onMarginBottomChange, onPreview = onMarginBottomPreview,
+                activePreview = marginPreview, onActivePreviewChange = onMarginPreviewChange
+            )
+            Spacer(Modifier.height(12.dp))
+            MarginSettingSlider(
+                control = ReaderMarginControl.BODY_LEFT,
+                label = stringResource(R.string.label_margin_left),
+                value = currentMarginLeft, range = ReaderThemeSettings.HORIZONTAL_MARGIN_RANGE, step = 2f,
+                format = { "${it.toInt()} dp" },
+                onChange = onMarginLeftChange, onPreview = onMarginLeftPreview,
+                activePreview = marginPreview, onActivePreviewChange = onMarginPreviewChange
+            )
+            Spacer(Modifier.height(12.dp))
+            MarginSettingSlider(
+                control = ReaderMarginControl.BODY_RIGHT,
+                label = stringResource(R.string.label_margin_right),
+                value = currentMarginRight, range = ReaderThemeSettings.HORIZONTAL_MARGIN_RANGE, step = 2f,
+                format = { "${it.toInt()} dp" },
+                onChange = onMarginRightChange, onPreview = onMarginRightPreview,
+                activePreview = marginPreview, onActivePreviewChange = onMarginPreviewChange
+            )
+            Spacer(Modifier.height(12.dp))
+            AdvancedToggleRow(
+                title = stringResource(R.string.reader_page_bottom_aligned),
+                hint = stringResource(R.string.reader_page_bottom_aligned_hint),
+                checked = pageBottomAligned,
+                onCheckedChange = onPageBottomAlignedChange
+            )
+        } else {
+            val cornerMarginRange = ReaderCornerMargins.VERTICAL_RANGE
+            val cornerHorizontalRange = ReaderCornerMargins.HORIZONTAL_RANGE
+            MarginSettingSlider(
+                control = ReaderMarginControl.CORNER_TOP,
+                label = stringResource(R.string.label_margin_top),
+                value = currentCornerMargins.resolvedTopDp(), range = cornerMarginRange, step = 2f,
+                format = { "${it.toInt()} dp" },
+                onChange = { value -> onCornerMarginsChange(currentCornerMargins.copy(topDp = value)) },
+                onPreview = { value -> onCornerMarginsPreview(currentCornerMargins.copy(topDp = value)) },
+                activePreview = marginPreview, onActivePreviewChange = onMarginPreviewChange
+            )
+            Spacer(Modifier.height(12.dp))
+            MarginSettingSlider(
+                control = ReaderMarginControl.CORNER_BOTTOM,
+                label = stringResource(R.string.label_margin_bottom),
+                value = currentCornerMargins.resolvedBottomDp(), range = cornerMarginRange, step = 2f,
+                format = { "${it.toInt()} dp" },
+                onChange = { value -> onCornerMarginsChange(currentCornerMargins.copy(bottomDp = value)) },
+                onPreview = { value -> onCornerMarginsPreview(currentCornerMargins.copy(bottomDp = value)) },
+                activePreview = marginPreview, onActivePreviewChange = onMarginPreviewChange
+            )
+            Spacer(Modifier.height(12.dp))
+            MarginSettingSlider(
+                control = ReaderMarginControl.CORNER_LEFT,
+                label = stringResource(R.string.label_margin_left),
+                value = currentCornerMargins.resolvedLeftDp(currentMarginLeft), range = cornerHorizontalRange, step = 2f,
+                format = { "${it.toInt()} dp" },
+                onChange = { value -> onCornerMarginsChange(currentCornerMargins.copy(leftDp = value)) },
+                onPreview = { value -> onCornerMarginsPreview(currentCornerMargins.copy(leftDp = value)) },
+                activePreview = marginPreview, onActivePreviewChange = onMarginPreviewChange
+            )
+            Spacer(Modifier.height(12.dp))
+            MarginSettingSlider(
+                control = ReaderMarginControl.CORNER_RIGHT,
+                label = stringResource(R.string.label_margin_right),
+                value = currentCornerMargins.resolvedRightDp(currentMarginRight), range = cornerHorizontalRange, step = 2f,
+                format = { "${it.toInt()} dp" },
+                onChange = { value -> onCornerMarginsChange(currentCornerMargins.copy(rightDp = value)) },
+                onPreview = { value -> onCornerMarginsPreview(currentCornerMargins.copy(rightDp = value)) },
+                activePreview = marginPreview, onActivePreviewChange = onMarginPreviewChange
+            )
+        }
+    }
+    Spacer(Modifier.height(8.dp))
+    InsetHairline(startIndent = 0.dp)
+    Spacer(Modifier.height(12.dp))
+    ReaderCornerLayoutSettings(
+        topLeft = readerTopLeftContent,
+        topRight = readerTopRightContent,
+        bottomLeft = readerBottomLeftContent,
+        bottomRight = readerBottomRightContent,
+        forceSolidMenus = eInkModeEnabled,
+        onContentChange = onReaderCornerContentChange
+    )
+}
+
+@Composable
+private fun ControlsSettingsPage(
+    screenSleepTimeoutSeconds: Int,
+    onScreenSleepTimeoutChange: (Int) -> Unit,
+    volumeKeyUpAction: ReaderVolumeKeyAction,
+    volumeKeyDownAction: ReaderVolumeKeyAction,
+    onVolumeKeyActionsChange: (ReaderVolumeKeyAction, ReaderVolumeKeyAction) -> Unit,
+    bookmarkRemarkPromptEnabled: Boolean,
+    onBookmarkRemarkPromptEnabledChange: (Boolean) -> Unit,
+    onResetSettings: () -> Unit
+) {
+    AdvancedSettingsSection(
+        title = stringResource(R.string.reader_settings_reader_controls),
+        summary = stringResource(R.string.reader_settings_reader_controls_summary)
+    ) {
+        if (ReaderCustomization.enabled) {
+            ReaderTapZoneCustomizationEntry()
+            Spacer(Modifier.height(12.dp))
+            InsetHairline(startIndent = 0.dp)
+        }
+        ScreenSleepTimeoutSetting(
+            selectedSeconds = screenSleepTimeoutSeconds,
+            forceSolidMenu = false,
+            onSelected = onScreenSleepTimeoutChange
+        )
+        Spacer(Modifier.height(12.dp))
+        InsetHairline(startIndent = 0.dp)
+        Spacer(Modifier.height(12.dp))
+        VolumeKeyActionsSetting(
+            upAction = volumeKeyUpAction,
+            downAction = volumeKeyDownAction,
+            forceSolidMenu = false,
+            onSelected = onVolumeKeyActionsChange
+        )
+        Spacer(Modifier.height(12.dp))
+        InsetHairline(startIndent = 0.dp)
+        Spacer(Modifier.height(12.dp))
+        AdvancedToggleRow(
+            title = stringResource(R.string.bookmark_remark_prompt_setting),
+            hint = stringResource(R.string.bookmark_remark_prompt_setting_hint),
+            checked = bookmarkRemarkPromptEnabled,
+            onCheckedChange = onBookmarkRemarkPromptEnabledChange
+        )
+    }
+    Spacer(Modifier.height(16.dp))
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(AppRoundedCornerShape(24.dp))
+            .background(LightBgGray)
+            .pressClickable { onResetSettings() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = stringResource(R.string.reset_reader_settings),
+            color = AccentColor,
+            fontSize = AppType.BodySmall,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+    Spacer(Modifier.height(8.dp))
+}
+
+@Composable
+private fun AdvancedSettingsSection(
+    title: String,
+    summary: String,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Text(title, fontSize = AppType.Subhead, fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
+        Spacer(Modifier.height(2.dp))
+        Text(summary, fontSize = AppType.Caption, color = LightTextSecondary,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(14.dp))
+        content()
+    }
+}
+
+/**
+ * 阅读设置面板的分区表面：纯白通底、无圆角卡片、无假玻璃。
+ * 保留签名以兼容 PanelControls 等旧调用方。
+ */
+@Composable
+internal fun Modifier.readerPanelSectionSurface(eInkModeEnabled: Boolean): Modifier =
+    this.background(AppColors.CardBg)
+
+internal enum class AdvancedSettingsPage(val labelRes: Int) {
+    APPEARANCE(R.string.reader_settings_tab_appearance),
+    TEXT(R.string.reader_settings_tab_text),
+    PAGE(R.string.reader_settings_tab_page),
+    CONTROLS(R.string.reader_settings_tab_controls)
+}
+
+internal fun advancedSettingsPages(
+    eInkModeEnabled: Boolean,
+    imageAdjustmentsEnabled: Boolean
+): List<AdvancedSettingsPage> = AdvancedSettingsPage.entries.filter {
+    it != AdvancedSettingsPage.APPEARANCE || !eInkModeEnabled || imageAdjustmentsEnabled
+}
+
+private val AdvanceTabContentPadding = 24.dp
 
 @Composable
 private fun MarginSettingSlider(
@@ -3444,18 +2632,13 @@ private fun MarginSettingSlider(
             onChange(changed)
         },
         onPreview = { changed ->
-            // Only reveal the full page after a horizontal drag is confirmed.
-            // Touching a slider to scroll the sheet must not hide and show it.
             val preview = activePreview?.takeIf { it.key == control.name }?.copy(value = changed)
                 ?: bounds?.let { ReaderSliderPreview(control.name, it, changed, range, step) }
             onActivePreviewChange(preview)
             onPreview(changed)
         },
         sliderModifier = Modifier.onGloballyPositioned { bounds = it.boundsInRoot() },
-        onInteractionChange = { active ->
-            // 松手/取消一律收起预览浮层（手势开始的闭包可能还持有旧 activePreview）。
-            if (!active) onActivePreviewChange(null)
-        }
+        onInteractionChange = { active -> if (!active) onActivePreviewChange(null) }
     )
 }
 
@@ -3487,221 +2670,28 @@ private fun PreviewableSettingSlider(
             onPreview(changed)
         },
         sliderModifier = Modifier.onGloballyPositioned { bounds = it.boundsInRoot() },
-        onInteractionChange = { active ->
-            if (!active) onActivePreviewChange(null)
-        }
+        onInteractionChange = { active -> if (!active) onActivePreviewChange(null) }
     )
 }
 
-@Composable
-private fun AdvancedSettingsGroup(
-    eInkModeEnabled: Boolean,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !eInkModeEnabled
-    val isDark = LocalIsDarkTheme.current
-    val transparency = LocalLiquidGlassTransparency.current
-    val shape = AppRoundedCornerShape(16.dp)
-    val surfaceAlpha = if (isDark) {
-        0.43f - transparency * 0.12f
-    } else {
-        0.59f - transparency * 0.18f
-    }
-    val groupModifier = if (isLiquidGlass) {
-        Modifier
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        LightCardBg.copy(alpha = (surfaceAlpha + 0.06f).coerceAtMost(0.62f)),
-                        LightCardBg.copy(alpha = surfaceAlpha)
-                    )
-                )
-            )
-            .border(
-                width = 0.7.dp,
-                brush = Brush.verticalGradient(
-                    colors = listOf(
-                        Color.White.copy(alpha = if (isDark) 0.24f else 0.72f),
-                        Color.White.copy(alpha = if (isDark) 0.08f else 0.20f)
-                    )
-                ),
-                shape = shape
-            )
-            .padding(16.dp)
-    } else {
-        Modifier
-    }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .then(groupModifier),
-        content = content
-    )
-}
-
-/** 详细设置的分页；底部 tag 与 pager 共用同一份列表，墨水屏下没有内容的页直接去掉。 */
-internal enum class AdvancedSettingsPage(val labelRes: Int) {
-    APPEARANCE(R.string.reader_settings_tab_appearance),
-    TEXT(R.string.reader_settings_tab_text),
-    PAGE(R.string.reader_settings_tab_page),
-    CONTROLS(R.string.reader_settings_tab_controls)
-}
-
-internal fun advancedSettingsPages(
-    eInkModeEnabled: Boolean,
-    imageAdjustmentsEnabled: Boolean
-): List<AdvancedSettingsPage> = AdvancedSettingsPage.entries.filter {
-    it != AdvancedSettingsPage.APPEARANCE || !eInkModeEnabled || imageAdjustmentsEnabled
-}
-
-/** 内容在底部 tag 后面淡出的高度，以及让最后一项能滚到 tag 上方的留白。 */
-private val AdvancedSettingsTabFadeHeight = 128.dp
-private val AdvancedSettingsTabContentPadding = 120.dp
-
-/**
- * 底部渐变蒙版：用 alpha（DstIn）而不是不透明色块，液态玻璃弹层的半透明底色也能自然透出。
- */
-private fun Modifier.advancedSettingsBottomFade(fadeHeight: Dp): Modifier = this
-    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-    .drawWithContent {
-        drawContent()
-        val fade = fadeHeight.toPx().coerceAtMost(size.height)
-        drawRect(
-            brush = Brush.verticalGradient(
-                0f to Color.Black,
-                0.45f to Color.Black.copy(alpha = 0.55f),
-                1f to Color.Transparent,
-                startY = size.height - fade,
-                endY = size.height
-            ),
-            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
-        )
-    }
-
-@Composable
-private fun AdvancedSettingsSection(
-    title: String,
-    summary: String,
-    expanded: Boolean = true,
-    onExpandedChange: (Boolean) -> Unit = {},
-    eInkModeEnabled: Boolean,
-    collapsible: Boolean = true,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    if (!collapsible) {
-        Column(Modifier.fillMaxWidth().readerPanelSectionSurface(eInkModeEnabled)) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-                Text(title, fontSize = AppType.Subhead, fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
-                Spacer(Modifier.height(2.dp))
-                Text(summary, fontSize = AppType.Caption, color = LightTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), content = content)
-        }
-        return
-    }
-    val expressive = !eInkModeEnabled && LocalUseMaterial3Theme.current
-    val motion = !eInkModeEnabled && LocalMotionEnabled.current
-    val scheme = MaterialTheme.colorScheme
-    val headerColor by animateColorAsState(
-        targetValue = if (expressive && expanded) scheme.secondaryContainer else Color.Transparent,
-        animationSpec = if (expressive && motion) tween(160) else snap(),
-        label = "readerSectionTone"
-    )
-    Column(Modifier.fillMaxWidth().readerPanelSectionSurface(eInkModeEnabled)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(headerColor)
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() }
-                ) { onExpandedChange(!expanded) }
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(Modifier.weight(1f)) {
-                Text(title, fontSize = AppType.Subhead, fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
-                Spacer(Modifier.height(2.dp))
-                Text(summary, fontSize = AppType.Caption, color = LightTextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            Icon(
-                imageVector = if (expanded) AppIcons.CaretUp else AppIcons.CaretDown,
-                contentDescription = null,
-                tint = LightTextSecondary,
-                modifier = Modifier.size(18.dp)
-            )
-        }
-        AnimatedVisibility(
-            visible = expanded,
-            enter = if (motion) expandVertically(tween(220)) + fadeIn(tween(160)) else androidx.compose.animation.EnterTransition.None,
-            exit = if (motion) shrinkVertically(tween(180)) + fadeOut(tween(100)) else androidx.compose.animation.ExitTransition.None
-        ) {
-            Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp), content = content)
-        }
-    }
-}
-
-/**
- * 阅读设置面板里的分区块表面：液态玻璃主题为白色渐变加高光描边，其它主题为浅灰底。
- * 圆角 16dp，已裁剪，可在其中放横向滚动行（配合 horizontalBleed）。
- */
-@Composable
-internal fun Modifier.readerPanelSectionSurface(eInkModeEnabled: Boolean): Modifier {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !eInkModeEnabled
-    val isDark = LocalIsDarkTheme.current
-    val transparency = LocalLiquidGlassTransparency.current
-    val shape = AppRoundedCornerShape(16.dp)
-    val surfaceAlpha = if (isDark) 0.43f - transparency * 0.12f else 0.59f - transparency * 0.18f
-    return if (isLiquidGlass) {
-        this
-            .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        LightCardBg.copy(alpha = (surfaceAlpha + 0.06f).coerceAtMost(0.62f)),
-                        LightCardBg.copy(alpha = surfaceAlpha)
-                    )
-                )
-            )
-            .border(
-                0.7.dp,
-                Brush.verticalGradient(
-                    listOf(
-                        Color.White.copy(alpha = if (isDark) 0.24f else 0.72f),
-                        Color.White.copy(alpha = if (isDark) 0.08f else 0.20f)
-                    )
-                ),
-                shape
-            )
-    } else if (!eInkModeEnabled && LocalUseMaterial3Theme.current) {
-        val panelShape = MaterialTheme.shapes.large
-        this.clip(panelShape).background(MaterialTheme.colorScheme.surfaceContainerHigh)
-    } else if (!eInkModeEnabled && usesFlatLumiChrome()) {
-        this.clip(shape).background(LightCardBg).border(0.5.dp, AppColors.Divider, shape)
-    } else {
-        this.clip(shape).background(LightBgGray.copy(alpha = 0.42f))
-    }
-}
+// ---------------------------------------------------------------------------------------------
+// Shared setting controls
+// ---------------------------------------------------------------------------------------------
 
 @Composable
 private fun ImageAdjustmentEntry(enabled: Boolean, onClick: () -> Unit) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(AppRoundedCornerShape(12.dp))
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.reader_image_adjustment), fontSize = AppType.BodySmall, color = if (enabled) AppColors.TextPrimary else LightTextSecondary)
-            Spacer(Modifier.height(2.dp))
-            Text(stringResource(if (enabled) R.string.reader_image_adjustment_hint else R.string.reader_image_adjustment_unavailable), fontSize = AppType.Caption, color = LightTextSecondary)
+    SheetActionRow(
+        title = stringResource(R.string.reader_image_adjustment),
+        subtitle = stringResource(
+            if (enabled) R.string.reader_image_adjustment_hint else R.string.reader_image_adjustment_unavailable
+        ),
+        enabled = enabled,
+        onClick = onClick,
+        trailing = {
+            ControlIcon(AppIcons.CaretRight, contentDescription = null, tint = LightTextSecondary,
+                modifier = Modifier.size(18.dp))
         }
-        Icon(AppIcons.CaretRight, contentDescription = null, tint = LightTextSecondary, modifier = Modifier.size(18.dp))
-    }
+    )
 }
 
 @Composable
@@ -3722,7 +2712,7 @@ private fun AdvancedToggleRow(
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
@@ -3730,7 +2720,78 @@ private fun AdvancedToggleRow(
             Spacer(Modifier.height(2.dp))
             Text(hint, fontSize = AppType.Caption, color = LightTextSecondary)
         }
+        Spacer(Modifier.width(10.dp))
         MochiSwitch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+/** Inline popup selector used by every advanced row (44dp hit target, pure white menu). */
+@Composable
+private fun SettingOptionRow(
+    label: String,
+    selectedLabel: String,
+    options: List<Pair<String, String>>,
+    selectedKey: String,
+    onSelect: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    forceSolidMenu: Boolean = false,
+    leadingTitle: Boolean = true
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Row(
+        modifier = modifier.fillMaxWidth().heightIn(min = 48.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (leadingTitle) {
+            Text(label, fontSize = AppType.Footnote, color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
+        }
+        Box {
+            Box(
+                modifier = Modifier
+                    .width(158.dp)
+                    .heightIn(min = 44.dp)
+                    .clip(AppRoundedCornerShape(14.dp))
+                    .background(LightBgGray)
+                    .pressClickable(onClickLabel = label) { expanded = true }
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = selectedLabel,
+                    fontSize = AppType.Footnote,
+                    color = AppColors.TextPrimary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.fillMaxWidth().padding(end = 16.dp)
+                )
+                ControlIcon(
+                    imageVector = AppIcons.CaretDown,
+                    contentDescription = null,
+                    tint = LightTextSecondary,
+                    modifier = Modifier.align(Alignment.CenterEnd).size(16.dp)
+                )
+            }
+            AppDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                options.forEach { (key, optionLabel) ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = optionLabel,
+                                fontSize = AppType.Footnote,
+                                color = if (key == selectedKey) AccentColor else AppColors.TextPrimary,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        },
+                        onClick = {
+                            expanded = false
+                            onSelect(key)
+                        }
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -3743,20 +2804,11 @@ private fun ReaderCornerLayoutSettings(
     forceSolidMenus: Boolean,
     onContentChange: (ReaderPageCorner, ReaderCornerContent) -> Unit
 ) {
-    Text(
-        text = stringResource(R.string.reader_page_layout),
-        fontSize = AppType.BodySmall,
-        color = AppColors.TextPrimary,
-        fontWeight = FontWeight.SemiBold
-    )
+    Text(stringResource(R.string.reader_page_layout), fontSize = AppType.Subhead,
+        fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
     Spacer(Modifier.height(2.dp))
-    Text(
-        text = stringResource(R.string.reader_page_layout_hint),
-        fontSize = AppType.Caption,
-        color = LightTextSecondary
-    )
+    Text(stringResource(R.string.reader_page_layout_hint), fontSize = AppType.Caption, color = LightTextSecondary)
     Spacer(Modifier.height(8.dp))
-
     ReaderCornerSelectionRow(
         label = stringResource(R.string.reader_corner_top_left),
         selected = topLeft,
@@ -3790,95 +2842,14 @@ private fun ReaderCornerSelectionRow(
     forceSolidMenu: Boolean,
     onSelected: (ReaderCornerContent) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
-    val options = ReaderCornerContent.entries
-    val labeledOptions = options.map { option -> option to readerCornerContentLabel(option) }
-    val menuSurfaceColor = LightCardBg
-    val liquidMenuHost = LocalLiquidGlassMenuHost.current
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(44.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, fontSize = AppType.Footnote, color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
-        Box {
-            Box(
-                modifier = Modifier
-                    .width(158.dp)
-                    .height(36.dp)
-                    .liquidGlassMenuAnchor(cornerRadius = 14.dp)
-                    .clip(AppRoundedCornerShape(14.dp))
-                    .background(LightBgGray)
-                    .onGloballyPositioned { menuAnchorBounds = it.boundsInRoot() }
-                    .clickable {
-                        if (liquidMenuHost != null && menuAnchorBounds != Rect.Zero) {
-                            liquidMenuHost.toggle(
-                                LiquidGlassMenuSpec(
-                                    anchorBounds = menuAnchorBounds,
-                                    width = 248.dp,
-                                    anchorCornerRadius = 14.dp,
-                                    forceSolid = forceSolidMenu,
-                                    surfaceColor = menuSurfaceColor,
-                                    items = labeledOptions.map { (option, optionLabel) ->
-                                        LiquidGlassMenuItem(
-                                            label = optionLabel,
-                                            selected = option == selected,
-                                            onClick = { onSelected(option) }
-                                        )
-                                    }
-                                )
-                            )
-                        } else {
-                            expanded = true
-                        }
-                    }
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = readerCornerContentLabel(selected),
-                    fontSize = AppType.Caption,
-                    color = AppColors.TextPrimary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().padding(end = 16.dp)
-                )
-                ControlIcon(
-                    imageVector = AppIcons.CaretDown,
-                    contentDescription = null,
-                    tint = LightTextSecondary,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .size(16.dp)
-                )
-            }
-            AppDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                labeledOptions.forEach { (option, optionLabel) ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = optionLabel,
-                                fontSize = AppType.Footnote,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        },
-                        onClick = {
-                            expanded = false
-                            onSelected(option)
-                        }
-                    )
-                }
-            }
-        }
-    }
+    SettingOptionRow(
+        label = label,
+        selectedLabel = readerCornerContentLabel(selected),
+        options = ReaderCornerContent.entries.map { it.name to readerCornerContentLabel(it) },
+        selectedKey = selected.name,
+        onSelect = { key -> ReaderCornerContent.entries.firstOrNull { it.name == key }?.let(onSelected) },
+        forceSolidMenu = forceSolidMenu
+    )
 }
 
 @Composable
@@ -3887,134 +2858,30 @@ private fun TextAlignmentSetting(
     forceSolidMenu: Boolean,
     onSelected: (ReaderTextAlignment) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
-    val labeledOptions = ReaderTextAlignment.entries.map { alignment ->
-        alignment to readerTextAlignmentLabel(alignment)
-    }
-    val menuSurfaceColor = LightCardBg
-    val liquidMenuHost = LocalLiquidGlassMenuHost.current
-
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(44.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = stringResource(R.string.label_text_alignment),
-            fontSize = AppType.Footnote,
-            color = AppColors.TextPrimary,
-            modifier = Modifier.weight(1f)
-        )
-        Box {
-            Box(
-                modifier = Modifier
-                    .width(158.dp)
-                    .height(36.dp)
-                    .liquidGlassMenuAnchor(cornerRadius = 14.dp)
-                    .clip(AppRoundedCornerShape(14.dp))
-                    .background(LightBgGray)
-                    .onGloballyPositioned { menuAnchorBounds = it.boundsInRoot() }
-                    .clickable {
-                        if (liquidMenuHost != null && menuAnchorBounds != Rect.Zero) {
-                            liquidMenuHost.toggle(
-                                LiquidGlassMenuSpec(
-                                    anchorBounds = menuAnchorBounds,
-                                    width = 158.dp,
-                                    anchorCornerRadius = 14.dp,
-                                    forceSolid = forceSolidMenu,
-                                    surfaceColor = menuSurfaceColor,
-                                    items = labeledOptions.map { (alignment, label) ->
-                                        LiquidGlassMenuItem(
-                                            label = label,
-                                            selected = alignment == selected,
-                                            onClick = { onSelected(alignment) }
-                                        )
-                                    }
-                                )
-                            )
-                        } else {
-                            expanded = true
-                        }
-                    }
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = readerTextAlignmentLabel(selected),
-                    fontSize = AppType.Caption,
-                    color = AppColors.TextPrimary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(end = 16.dp)
-                )
-                ControlIcon(
-                    imageVector = AppIcons.CaretDown,
-                    contentDescription = null,
-                    tint = LightTextSecondary,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .size(16.dp)
-                )
-            }
-            AppDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                labeledOptions.forEach { (alignment, label) ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = label,
-                                fontSize = AppType.Footnote,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        },
-                        onClick = {
-                            expanded = false
-                            onSelected(alignment)
-                        }
-                    )
-                }
-            }
-        }
-    }
+    SettingOptionRow(
+        label = stringResource(R.string.label_text_alignment),
+        selectedLabel = readerTextAlignmentLabel(selected),
+        options = ReaderTextAlignment.entries.map { it.name to readerTextAlignmentLabel(it) },
+        selectedKey = selected.name,
+        onSelect = { key -> ReaderTextAlignment.entries.firstOrNull { it.name == key }?.let(onSelected) },
+        forceSolidMenu = forceSolidMenu
+    )
 }
 
 @Composable
 private fun ReaderTapZoneCustomizationEntry() {
     val context = LocalContext.current
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clip(AppRoundedCornerShape(12.dp))
-            .lumiRowClickable {
-                context.startActivity(
-                    ReaderCustomization.intent(context, category = ReaderCustomization.CATEGORY_TAPS)
-                )
-            },
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(
-                text = stringResource(R.string.reader_custom_taps_title),
-                fontSize = AppType.BodySmall,
-                color = AppColors.TextPrimary
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.reader_custom_taps_hint),
-                fontSize = AppType.Caption,
-                color = LightTextSecondary
-            )
+    SheetActionRow(
+        title = stringResource(R.string.reader_custom_taps_title),
+        subtitle = stringResource(R.string.reader_custom_taps_hint),
+        onClick = {
+            context.startActivity(ReaderCustomization.intent(context, category = ReaderCustomization.CATEGORY_TAPS))
+        },
+        trailing = {
+            ControlIcon(AppIcons.CaretRight, contentDescription = null, tint = LightTextSecondary,
+                modifier = Modifier.size(18.dp))
         }
-        Icon(AppIcons.CaretRight, contentDescription = null, tint = LightTextSecondary, modifier = Modifier.size(18.dp))
-    }
+    )
 }
 
 @Composable
@@ -4024,119 +2891,24 @@ private fun VolumeKeyActionsSetting(
     forceSolidMenu: Boolean,
     onSelected: (ReaderVolumeKeyAction, ReaderVolumeKeyAction) -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        VolumeKeyActionDropdown(
+    Column(Modifier.fillMaxWidth()) {
+        SettingOptionRow(
             label = stringResource(R.string.volume_key_up),
-            selected = upAction,
-            forceSolidMenu = forceSolidMenu,
-            onSelected = { onSelected(it, downAction) }
+            selectedLabel = readerVolumeKeyActionLabel(upAction),
+            options = ReaderVolumeKeyAction.entries.map { it.name to readerVolumeKeyActionLabel(it) },
+            selectedKey = upAction.name,
+            onSelect = { key -> ReaderVolumeKeyAction.entries.firstOrNull { it.name == key }?.let { onSelected(it, downAction) } },
+            forceSolidMenu = forceSolidMenu
         )
-        VolumeKeyActionDropdown(
+        Spacer(Modifier.height(8.dp))
+        SettingOptionRow(
             label = stringResource(R.string.volume_key_down),
-            selected = downAction,
-            forceSolidMenu = forceSolidMenu,
-            onSelected = { onSelected(upAction, it) }
+            selectedLabel = readerVolumeKeyActionLabel(downAction),
+            options = ReaderVolumeKeyAction.entries.map { it.name to readerVolumeKeyActionLabel(it) },
+            selectedKey = downAction.name,
+            onSelect = { key -> ReaderVolumeKeyAction.entries.firstOrNull { it.name == key }?.let { onSelected(upAction, it) } },
+            forceSolidMenu = forceSolidMenu
         )
-    }
-}
-
-@Composable
-private fun VolumeKeyActionDropdown(
-    label: String,
-    selected: ReaderVolumeKeyAction,
-    forceSolidMenu: Boolean,
-    onSelected: (ReaderVolumeKeyAction) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-    var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
-    val labeledOptions = ReaderVolumeKeyAction.entries.map { it to readerVolumeKeyActionLabel(it) }
-    val menuSurfaceColor = LightCardBg
-    val liquidMenuHost = LocalLiquidGlassMenuHost.current
-    Box {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(40.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                label,
-                fontSize = AppType.Footnote,
-                color = AppColors.TextPrimary,
-                modifier = Modifier.weight(1f)
-            )
-            Box {
-                Box(
-                    modifier = Modifier
-                        .width(158.dp)
-                        .height(36.dp)
-                        .liquidGlassMenuAnchor(cornerRadius = 14.dp)
-                        .clip(AppRoundedCornerShape(14.dp))
-                        .background(LightBgGray)
-                        .onGloballyPositioned { menuAnchorBounds = it.boundsInRoot() }
-                        .clickable {
-                            if (liquidMenuHost != null && menuAnchorBounds != Rect.Zero) {
-                                liquidMenuHost.toggle(
-                                    LiquidGlassMenuSpec(
-                                        anchorBounds = menuAnchorBounds,
-                                        width = 158.dp,
-                                        anchorCornerRadius = 14.dp,
-                                        forceSolid = forceSolidMenu,
-                                        surfaceColor = menuSurfaceColor,
-                                        items = labeledOptions.map { (action, actionLabel) ->
-                                            LiquidGlassMenuItem(
-                                                label = actionLabel,
-                                                selected = action == selected,
-                                                onClick = { onSelected(action) }
-                                            )
-                                        }
-                                    )
-                                )
-                            } else {
-                                expanded = true
-                            }
-                        }
-                        .padding(horizontal = 12.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = readerVolumeKeyActionLabel(selected),
-                        fontSize = AppType.Caption,
-                        color = AppColors.TextPrimary,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        modifier = Modifier.fillMaxWidth().padding(end = 16.dp)
-                    )
-                    ControlIcon(
-                        imageVector = AppIcons.CaretDown,
-                        contentDescription = null,
-                        tint = LightTextSecondary,
-                        modifier = Modifier.align(Alignment.CenterEnd).size(16.dp)
-                    )
-                }
-                AppDropdownMenu(
-                    expanded = expanded,
-                    onDismissRequest = { expanded = false }
-                ) {
-                    labeledOptions.forEach { (action, actionLabel) ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = actionLabel,
-                                    fontSize = AppType.Footnote,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            },
-                            onClick = {
-                                expanded = false
-                                onSelected(action)
-                            }
-                        )
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -4162,110 +2934,22 @@ private fun ScreenSleepTimeoutSetting(
     forceSolidMenu: Boolean,
     onSelected: (Int) -> Unit
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
     val options = DataStoreManager.SCREEN_SLEEP_TIMEOUT_SECONDS_OPTIONS
-    val labeledOptions = options.map { seconds -> seconds to screenSleepTimeoutLabel(seconds) }
-    val menuSurfaceColor = LightCardBg
-    val liquidMenuHost = LocalLiquidGlassMenuHost.current
-
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 12.dp)
-        ) {
-            Text(
-                text = stringResource(R.string.screen_sleep_timeout),
-                fontSize = AppType.BodySmall,
-                color = AppColors.TextPrimary
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.screen_sleep_timeout_hint),
-                fontSize = AppType.Caption2,
-                color = LightTextSecondary.copy(alpha = 0.72f)
-            )
-        }
-
-        Box {
-            Box(
-                modifier = Modifier
-                    .width(128.dp)
-                    .height(38.dp)
-                    .liquidGlassMenuAnchor(cornerRadius = 14.dp)
-                    .clip(AppRoundedCornerShape(14.dp))
-                    .background(LightBgGray)
-                    .onGloballyPositioned { menuAnchorBounds = it.boundsInRoot() }
-                    .clickable {
-                        if (liquidMenuHost != null && menuAnchorBounds != Rect.Zero) {
-                            liquidMenuHost.toggle(
-                                LiquidGlassMenuSpec(
-                                    anchorBounds = menuAnchorBounds,
-                                    width = 128.dp,
-                                    anchorCornerRadius = 14.dp,
-                                    forceSolid = forceSolidMenu,
-                                    surfaceColor = menuSurfaceColor,
-                                    items = labeledOptions.map { (seconds, label) ->
-                                        LiquidGlassMenuItem(
-                                            label = label,
-                                            selected = seconds == selectedSeconds,
-                                            onClick = { onSelected(seconds) }
-                                        )
-                                    }
-                                )
-                            )
-                        } else {
-                            expanded = true
-                        }
-                    }
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = screenSleepTimeoutLabel(selectedSeconds),
-                    fontSize = AppType.Caption,
-                    color = AppColors.TextPrimary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(end = 16.dp)
-                )
-                ControlIcon(
-                    imageVector = AppIcons.CaretDown,
-                    contentDescription = null,
-                    tint = LightTextSecondary,
-                    modifier = Modifier
-                        .align(Alignment.CenterEnd)
-                        .size(16.dp)
-                )
-            }
-            AppDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false }
-            ) {
-                labeledOptions.forEach { (seconds, label) ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = label,
-                                fontSize = AppType.Footnote,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        },
-                        onClick = {
-                            expanded = false
-                            onSelected(seconds)
-                        }
-                    )
-                }
-            }
-        }
+    Column(Modifier.fillMaxWidth()) {
+        SettingOptionRow(
+            label = stringResource(R.string.screen_sleep_timeout),
+            selectedLabel = screenSleepTimeoutLabel(selectedSeconds),
+            options = options.map { it.toString() to screenSleepTimeoutLabel(it) },
+            selectedKey = selectedSeconds.toString(),
+            onSelect = { key -> key.toIntOrNull()?.let(onSelected) },
+            forceSolidMenu = forceSolidMenu
+        )
+        Text(
+            stringResource(R.string.screen_sleep_timeout_hint),
+            fontSize = AppType.Caption2,
+            color = LightTextSecondary,
+            modifier = Modifier.padding(top = 2.dp)
+        )
     }
 }
 
@@ -4326,10 +3010,10 @@ private fun VerticalAdvancedPreview(
     letterSpacingDp: Float,
     paragraphSpacingDp: Float,
     firstLineIndentCharacters: Float,
-    marginLeft: androidx.compose.ui.unit.Dp,
-    marginTop: androidx.compose.ui.unit.Dp,
-    marginRight: androidx.compose.ui.unit.Dp,
-    marginBottom: androidx.compose.ui.unit.Dp,
+    marginLeft: Dp,
+    marginTop: Dp,
+    marginRight: Dp,
+    marginBottom: Dp,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -4352,20 +3036,9 @@ private fun VerticalAdvancedPreview(
     val textColorArgb = textColor.toArgb()
 
     LaunchedEffect(
-        previewView,
-        previewSize,
-        text,
-        fontSizePx,
-        textColorArgb,
-        typeface,
-        lineHeight,
-        letterSpacingPx,
-        paragraphSpacingPx,
-        firstLineIndentCharacters,
-        marginLeftPx,
-        marginTopPx,
-        marginRightPx,
-        marginBottomPx
+        previewView, previewSize, text, fontSizePx, textColorArgb, typeface, lineHeight,
+        letterSpacingPx, paragraphSpacingPx, firstLineIndentCharacters, marginLeftPx,
+        marginTopPx, marginRightPx, marginBottomPx
     ) {
         if (previewSize.width <= 0 || previewSize.height <= 0) return@LaunchedEffect
         val formatted = app.shufang.reader.ui.reader.engine.ReaderParagraphFormatter.applyFirstLineIndent(
@@ -4393,7 +3066,6 @@ private fun VerticalAdvancedPreview(
             lineSpacingMultiplier = lineHeight,
             letterSpacing = letterSpacingPx
         ).firstOrNull()
-
         previewView.configure(
             fontSizePx = fontSizePx,
             textColor = textColorArgb,
@@ -4419,40 +3091,443 @@ private fun VerticalAdvancedPreview(
         }
     }
 
-    AndroidView(
-        factory = { previewView },
-        modifier = modifier.onSizeChanged { previewSize = it }
+    AndroidView(factory = { previewView }, modifier = modifier.onSizeChanged { previewSize = it })
+}
+
+// ---------------------------------------------------------------------------------------------
+// Background selector (advanced appearance page)
+// ---------------------------------------------------------------------------------------------
+
+@Composable
+private fun ReaderBackgroundSelector(
+    currentSelection: String,
+    customBackgrounds: List<ReaderBackgroundPreset>,
+    editingDark: Boolean,
+    onSelect: (String) -> Unit,
+    onAddColor: (Int, String) -> Unit,
+    onAddImage: (Uri, String) -> Unit,
+    onDelete: (String) -> Unit,
+    horizontalPadding: Dp = 24.dp,
+    edgeBleed: Dp = 0.dp
+) {
+    var showCustomizer by remember { mutableStateOf(false) }
+    var pendingImageName by remember { mutableStateOf("") }
+    var deleteArmedId by remember { mutableStateOf<String?>(null) }
+    val fallbackBackgroundGray = LightBgGray
+    val photoPicker = rememberLauncherForActivityResult(contract = ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) onAddImage(uri, pendingImageName)
+        pendingImageName = ""
+    }
+    LaunchedEffect(currentSelection, customBackgrounds) {
+        val armedId = deleteArmedId
+        if (armedId != null && (currentSelection != "custom:$armedId" || customBackgrounds.none { it.id == armedId })) {
+            deleteArmedId = null
+        }
+    }
+
+    Row(
+        modifier = Modifier
+            .horizontalBleed(edgeBleed)
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState())
+            .padding(horizontal = horizontalPadding + edgeBleed),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        readerPresetBackgroundSelections.forEach { selection ->
+            BackgroundPresetItem(
+                label = stringResource(
+                    when (selection) {
+                        "night" -> R.string.theme_night
+                        "sepia" -> R.string.theme_sepia
+                        "green" -> R.string.theme_green
+                        else -> R.string.theme_day
+                    }
+                ),
+                isSelected = currentSelection == selection,
+                onClick = { deleteArmedId = null; onSelect(selection) }
+            ) {
+                Box(Modifier.fillMaxSize().background(Color(readerPresetBackgroundColor(selection, editingDark))))
+            }
+        }
+        customBackgrounds.forEachIndexed { index, preset ->
+            val isSelected = currentSelection == preset.selectionKey
+            val isDeleteArmed = deleteArmedId == preset.id
+            BackgroundPresetItem(
+                label = preset.displayName(stringResource(R.string.custom_background_numbered_name, index + 1)),
+                isSelected = isSelected,
+                onClick = {
+                    if (isDeleteArmed) {
+                        onDelete(preset.id)
+                        deleteArmedId = null
+                    } else {
+                        deleteArmedId = null
+                        onSelect(preset.selectionKey)
+                    }
+                },
+                onLongPress = { if (isSelected) deleteArmedId = preset.id }
+            ) {
+                when (preset.type) {
+                    ReaderBackgroundType.COLOR -> {
+                        val color = remember(preset.value, editingDark) {
+                            runCatching {
+                                android.graphics.Color.parseColor(preset.value).let {
+                                    Color(if (editingDark) darkenReaderSolidColor(it) else it)
+                                }
+                            }.getOrDefault(fallbackBackgroundGray)
+                        }
+                        Box(Modifier.fillMaxSize().background(color))
+                    }
+                    ReaderBackgroundType.IMAGE -> {
+                        AsyncImage(
+                            model = File(preset.value),
+                            contentDescription = stringResource(R.string.background_custom),
+                            modifier = Modifier.fillMaxSize(),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
+                }
+                if (isDeleteArmed) {
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)),
+                        contentAlignment = Alignment.Center) {
+                        Icon(AppIcons.Trash, contentDescription = stringResource(R.string.delete_custom_background),
+                            tint = Color.White, modifier = Modifier.size(22.dp))
+                    }
+                }
+            }
+        }
+        BackgroundPresetItem(
+            label = stringResource(R.string.background_add),
+            isSelected = false,
+            onClick = { deleteArmedId = null; showCustomizer = true }
+        ) {
+            Box(Modifier.fillMaxSize().background(LightBgGray), contentAlignment = Alignment.Center) {
+                Icon(AppIcons.Plus, contentDescription = stringResource(R.string.background_add),
+                    tint = LightTextSecondary, modifier = Modifier.size(24.dp))
+            }
+        }
+    }
+
+    if (showCustomizer) {
+        CustomBackgroundDialog(
+            onAddColor = onAddColor,
+            onPickPhoto = {
+                pendingImageName = it
+                showCustomizer = false
+                photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            onDismiss = { showCustomizer = false }
+        )
+    }
+}
+
+@Composable
+private fun BackgroundPresetItem(
+    label: String,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    onLongPress: (() -> Unit)? = null,
+    content: @Composable () -> Unit
+) {
+    val latestOnClick by rememberUpdatedState(onClick)
+    val latestOnLongPress by rememberUpdatedState(onLongPress)
+    Column(Modifier.width(58.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            modifier = Modifier
+                .size(54.dp)
+                .then(if (isSelected) Modifier.border(2.dp, AccentColor, CircleShape) else Modifier)
+                .padding(4.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(CircleShape)
+                    .border(0.5.dp, LightDivider, CircleShape)
+                    .pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = { latestOnClick() },
+                            onLongPress = { latestOnLongPress?.invoke() }
+                        )
+                    }
+            ) {
+                content()
+            }
+        }
+        Spacer(Modifier.height(5.dp))
+        Text(
+            text = label,
+            fontSize = AppType.Caption2,
+            color = if (isSelected) AppColors.TextPrimary else LightTextSecondary,
+            maxLines = 1,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun CustomBackgroundDialog(
+    onAddColor: (Int, String) -> Unit,
+    onPickPhoto: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var hue by remember { mutableFloatStateOf(35f) }
+    var saturation by remember { mutableFloatStateOf(12f) }
+    var lightness by remember { mutableFloatStateOf(96f) }
+    val previewColorInt = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation / 100f, lightness / 100f))
+    var name by remember { mutableStateOf("") }
+
+    SheetDialogCard(onDismissRequest = onDismiss) {
+        Text(stringResource(R.string.custom_background_title), fontSize = AppType.Headline,
+            fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
+        Spacer(Modifier.height(12.dp))
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .size(52.dp)
+                .clip(CircleShape)
+                .background(Color(previewColorInt))
+                .border(0.5.dp, LightDivider, CircleShape)
+        )
+        Spacer(Modifier.height(12.dp))
+        BackgroundColorSlider(stringResource(R.string.background_hue), hue, 0f..360f) { hue = it }
+        Spacer(Modifier.height(8.dp))
+        BackgroundColorSlider(stringResource(R.string.background_saturation), saturation, 0f..100f) { saturation = it }
+        Spacer(Modifier.height(8.dp))
+        BackgroundColorSlider(stringResource(R.string.background_lightness), lightness, 5f..100f) { lightness = it }
+        Spacer(Modifier.height(12.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 44.dp)
+                .clip(AppRoundedCornerShape(12.dp))
+                .background(LightBgGray)
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            BasicTextField(
+                value = name,
+                onValueChange = { name = it },
+                singleLine = true,
+                textStyle = TextStyle(color = AppColors.TextPrimary, fontSize = AppType.BodySmall),
+                modifier = Modifier.fillMaxWidth(),
+                decorationBox = { inner ->
+                    if (name.isEmpty()) {
+                        Text(stringResource(R.string.background_name_hint), color = LightTextSecondary,
+                            fontSize = AppType.BodySmall)
+                    }
+                    inner()
+                }
+            )
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                modifier = Modifier.weight(1f),
+                minHeight = 46.dp,
+                contentPadding = PaddingValues(horizontal = 10.dp)
+            ) {
+                Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
+            }
+            MochiButton(
+                onClick = { onAddColor(previewColorInt, name) },
+                style = MochiButtonStyle.Filled,
+                modifier = Modifier.weight(1f),
+                minHeight = 46.dp,
+                contentPadding = PaddingValues(horizontal = 10.dp)
+            ) {
+                Text(stringResource(R.string.background_add_color), fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        MochiButton(
+            onClick = { onPickPhoto(name) },
+            style = MochiButtonStyle.Tonal,
+            modifier = Modifier.fillMaxWidth(),
+            minHeight = 44.dp,
+            contentPadding = PaddingValues(horizontal = 10.dp)
+        ) {
+            Text(stringResource(R.string.background_choose_photo), fontSize = AppType.BodySmall,
+                fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun BackgroundColorSlider(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, fontSize = AppType.Footnote, color = LightTextSecondary)
+            Spacer(Modifier.weight(1f))
+            LumiMorphText(value.toInt().toString(), fontSize = AppType.Caption, color = LightTextSecondary)
+        }
+        Spacer(Modifier.height(3.dp))
+        PillSlider(
+            value = value,
+            onValueChange = onValueChange,
+            valueRange = range,
+            step = 1f,
+            onDragValueChange = onValueChange
+        )
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Segmented tags + margins enums
+// ---------------------------------------------------------------------------------------------
+
+private enum class ReaderMarginTarget { BODY, CORNER }
+
+private enum class ReaderMarginControl {
+    BODY_TOP, BODY_BOTTOM, BODY_LEFT, BODY_RIGHT,
+    CORNER_TOP, CORNER_BOTTOM, CORNER_LEFT, CORNER_RIGHT
+}
+
+private data class ReaderSliderPreview(
+    val key: String,
+    val bounds: Rect,
+    val value: Float,
+    val range: ClosedFloatingPointRange<Float>,
+    val step: Float
+)
+
+@Composable
+private fun ReaderMarginTargetTag(
+    selected: ReaderMarginTarget,
+    onSelect: (ReaderMarginTarget) -> Unit,
+    animate: Boolean = true
+) {
+    val options = listOf(
+        ReaderMarginTarget.BODY to stringResource(R.string.label_margin_target_body),
+        ReaderMarginTarget.CORNER to stringResource(R.string.label_margin_target_corner)
+    )
+    ReaderSettingsSegmentedTag(
+        labels = options.map { it.second },
+        selectedIndex = options.indexOfFirst { it.first == selected }.coerceAtLeast(0),
+        onSelect = { onSelect(options[it].first) },
+        animate = animate,
+        modifier = Modifier.widthIn(max = 260.dp)
     )
 }
+
+/** Shared segmented tag used for reading target, theme mode and advanced-tab pager. */
+@Composable
+fun ReaderSettingsSegmentedTag(
+    labels: List<String>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    animate: Boolean = true,
+    large: Boolean = false
+) {
+    if (labels.isEmpty()) return
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+    val labelFontSize = if (large) AppType.Subhead else AppType.Footnote
+    val segmentHeight = if (large) 38.dp else 36.dp
+    val segmentPadding = if (large) 22.dp else 16.dp
+    val trackShape = if (large) CircleShape else AppRoundedCornerShape(14.dp)
+    val segmentShape = if (large) CircleShape else AppRoundedCornerShape(11.dp)
+    val labelStyle = TextStyle(fontSize = labelFontSize, fontWeight = FontWeight.Medium)
+    val segmentWidths = labels.map { label ->
+        with(density) {
+            textMeasurer.measure(text = label, style = labelStyle, maxLines = 1)
+                .size.width.toDp()
+        } + segmentPadding * 2
+    }
+    val safeSelectedIndex = selectedIndex.coerceIn(0, labels.lastIndex)
+    val selectedSegmentColor = if (LocalIsDarkTheme.current && !LocalEInkMode.current) {
+        Color(0xFF1C1C1E)
+    } else {
+        LightCardBg
+    }
+    val indicatorTargetOffset = segmentWidths.take(safeSelectedIndex).fold(0.dp) { sum, width -> sum + width }
+    val indicatorSpec = if (animate) {
+        spring<Dp>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow)
+    } else {
+        tween<Dp>(0)
+    }
+    val indicatorOffset by animateDpAsState(
+        targetValue = indicatorTargetOffset,
+        animationSpec = indicatorSpec,
+        label = "marginTargetIndicatorOffset"
+    )
+    val indicatorWidth by animateDpAsState(
+        targetValue = segmentWidths[safeSelectedIndex],
+        animationSpec = indicatorSpec,
+        label = "marginTargetIndicatorWidth"
+    )
+    Box(
+        modifier = modifier
+            .clip(trackShape)
+            .background(LightBgGray)
+            .padding(3.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .offset(x = indicatorOffset)
+                .width(indicatorWidth)
+                .height(segmentHeight)
+                .clip(segmentShape)
+                .background(selectedSegmentColor)
+        )
+        Row {
+            labels.forEachIndexed { index, label ->
+                val isSelected = index == safeSelectedIndex
+                Box(
+                    modifier = Modifier
+                        .width(segmentWidths[index])
+                        .height(segmentHeight)
+                        .clip(segmentShape)
+                        .pressClickable(onClickLabel = label) { onSelect(index) }
+                        .semantics { selected = isSelected },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = label,
+                        fontSize = labelFontSize,
+                        fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (isSelected) AppColors.TextPrimary else LightTextSecondary,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Text colour setting
+// ---------------------------------------------------------------------------------------------
 
 @Composable
 internal fun TextColorSetting(
     currentOverride: Int?,
     effectiveTextColor: Color,
     onColorChange: (Int?) -> Unit,
-    /** Padding between the swatch row and the clipping card edge; the row scrolls through it. */
     edgeBleed: Dp = 0.dp
 ) {
     val presetColors = remember {
-        listOf(
-            0xFF202124.toInt(),
-            0xFF55565A.toInt(),
-            0xFF4A3728.toInt(),
-            0xFFF4F4F5.toInt()
-        )
+        listOf(0xFF202124.toInt(), 0xFF55565A.toInt(), 0xFF4A3728.toInt(), 0xFFF4F4F5.toInt())
     }
     var showCustomColorDialog by remember { mutableStateOf(false) }
     val isCustomColor = currentOverride != null && currentOverride !in presetColors
 
+    Column(Modifier.fillMaxWidth()) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(stringResource(R.string.label_text_color), fontSize = AppType.BodySmall, color = AppColors.TextPrimary)
         Spacer(Modifier.weight(1f))
         Text(
-            text = if (currentOverride == null) {
-                stringResource(R.string.text_color_auto)
-            } else {
-                String.format("#%06X", 0xFFFFFF and currentOverride)
-            },
+            text = if (currentOverride == null) stringResource(R.string.text_color_auto)
+            else String.format("#%06X", 0xFFFFFF and currentOverride),
             fontSize = AppType.Footnote,
             color = LightTextSecondary
         )
@@ -4487,12 +3562,8 @@ internal fun TextColorSetting(
             onClick = { showCustomColorDialog = true }
         ) {
             if (!isCustomColor) {
-                ControlIcon(
-                    imageVector = AppIcons.Plus,
-                    contentDescription = null,
-                    tint = LightTextSecondary,
-                    modifier = Modifier.size(19.dp)
-                )
+                ControlIcon(imageVector = AppIcons.Plus, contentDescription = null,
+                    tint = LightTextSecondary, modifier = Modifier.size(19.dp))
             }
         }
     }
@@ -4507,6 +3578,7 @@ internal fun TextColorSetting(
             onDismiss = { showCustomColorDialog = false }
         )
     }
+    }
 }
 
 @Composable
@@ -4519,15 +3591,12 @@ internal fun TextColorSwatch(
 ) {
     Box(
         modifier = Modifier
-            .size(42.dp)
-            .then(
-                if (isSelected) Modifier.border(2.dp, AccentColor, CircleShape)
-                else Modifier
-            )
+            .size(44.dp)
+            .then(if (isSelected) Modifier.border(2.dp, AccentColor, CircleShape) else Modifier)
             .padding(4.dp)
             .clip(CircleShape)
             .background(color)
-            .border(1.dp, LightDivider, CircleShape)
+            .border(0.5.dp, LightDivider, CircleShape)
             .semantics {
                 this.contentDescription = contentDescription
                 selected = isSelected
@@ -4554,233 +3623,56 @@ private fun TextColorDialog(
     var hue by remember(initialColor) { mutableFloatStateOf(initialHsv[0]) }
     var saturation by remember(initialColor) { mutableFloatStateOf(initialHsv[1] * 100f) }
     var lightness by remember(initialColor) { mutableFloatStateOf(initialHsv[2] * 100f) }
-    val previewColor = android.graphics.Color.HSVToColor(
-        floatArrayOf(hue, saturation / 100f, lightness / 100f)
-    )
-    val previewLabelColor = if (ColorUtils.calculateLuminance(previewColor) < 0.45) {
-        Color.White
-    } else {
-        Color.Black
-    }
+    val previewColor = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation / 100f, lightness / 100f))
+    val previewLabelColor = if (ColorUtils.calculateLuminance(previewColor) < 0.45) Color.White else Color.Black
 
-    LiquidGlassDialog(
-        onDismissRequest = onDismiss,
-        shape = AppRoundedCornerShape(26.dp),
-        fallbackBlurRadius = 0.dp
-    ) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(R.string.text_color_custom),
-                    fontSize = AppType.Section,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppColors.TextPrimary,
-                    modifier = Modifier.weight(1f)
-                )
-                MochiButton(
-                    onClick = onDismiss,
-                    style = MochiButtonStyle.Text,
-                    minHeight = 36.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp),
-                    modifier = Modifier.semantics(mergeDescendants = true) {}
-                ) {
-                    Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall, color = LightTextSecondary)
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .padding(top = 4.dp)
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(Color(previewColor))
-                    .border(0.5.dp, LightDivider, CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                Text("Aa", color = previewLabelColor, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(16.dp))
-            BackgroundColorSlider(stringResource(R.string.background_hue), hue, 0f..360f) {
-                hue = it
-            }
-            Spacer(Modifier.height(10.dp))
-            BackgroundColorSlider(
-                stringResource(R.string.background_saturation),
-                saturation,
-                0f..100f
-            ) { saturation = it }
-            Spacer(Modifier.height(10.dp))
-            BackgroundColorSlider(
-                stringResource(R.string.background_lightness),
-                lightness,
-                5f..100f
-            ) { lightness = it }
-            Spacer(Modifier.height(18.dp))
+    SheetDialogCard(onDismissRequest = onDismiss) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.text_color_custom), fontSize = AppType.Headline,
+                fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
             MochiButton(
-                onClick = { onApply(previewColor) },
-                style = MochiButtonStyle.Filled,
-                modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
-                minHeight = 46.dp
+                onClick = onDismiss,
+                style = MochiButtonStyle.Text,
+                minHeight = 44.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp)
             ) {
-                Text(
-                    stringResource(R.string.apply_text_color),
-                    fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (LocalIsDarkTheme.current) Color.Black else Color.White
-                )
+                Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall, color = LightTextSecondary)
             }
+        }
+        Box(
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(top = 4.dp)
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(Color(previewColor))
+                .border(0.5.dp, LightDivider, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("Aa", color = previewLabelColor, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.height(14.dp))
+        BackgroundColorSlider(stringResource(R.string.background_hue), hue, 0f..360f) { hue = it }
+        Spacer(Modifier.height(10.dp))
+        BackgroundColorSlider(stringResource(R.string.background_saturation), saturation, 0f..100f) { saturation = it }
+        Spacer(Modifier.height(10.dp))
+        BackgroundColorSlider(stringResource(R.string.background_lightness), lightness, 5f..100f) { lightness = it }
+        Spacer(Modifier.height(16.dp))
+        MochiButton(
+            onClick = { onApply(previewColor) },
+            style = MochiButtonStyle.Filled,
+            modifier = Modifier.fillMaxWidth(),
+            minHeight = 46.dp
+        ) {
+            Text(stringResource(R.string.apply_text_color), fontSize = AppType.BodySmall,
+                fontWeight = FontWeight.SemiBold, color = Color.White)
         }
     }
 }
 
-/**
- * 点击数值弹出的精细输入对话框，适配液态玻璃主题。
- *
- * @param label      滑块名称（如"字号"）
- * @param value      当前值
- * @param range      合法范围
- * @param step       步长，用于输入校验（不强制但会提示）
- * @param format     格式化函数，用于显示单位（如 "18 sp"）
- * @param onConfirm  确认后的回调，返回 coerce 到范围内的值
- * @param onDismiss  关闭对话框
- */
-@Composable
-private fun SliderValueInputDialog(
-    label: String,
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    step: Float,
-    format: (Float) -> String,
-    onConfirm: (Float) -> Unit,
-    onDismiss: () -> Unit
-) {
-    val focusRequester = remember { FocusRequester() }
-
-    val initialText = remember(value) {
-        // 去掉小数尾零：1.0 → "1"，1.5 → "1.5"
-        if (value == value.toLong().toFloat()) value.toLong().toString()
-        else value.toString()
-    }
-    var textFieldValue by remember {
-        mutableStateOf(TextFieldValue(initialText, selection = TextRange(0, initialText.length)))
-    }
-
-    val parsedFloat = textFieldValue.text.toFloatOrNull()
-    val isValid = parsedFloat != null && parsedFloat >= range.start && parsedFloat <= range.endInclusive
-
-    val confirm = {
-        val v = textFieldValue.text.toFloatOrNull()?.coerceIn(range.start, range.endInclusive)
-        if (v != null) { onConfirm(v); onDismiss() }
-    }
-
-    LiquidGlassDialog(
-        onDismissRequest = onDismiss,
-        shape = AppRoundedCornerShape(26.dp),
-        fallbackBlurRadius = 0.dp
-    ) {
-        LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 20.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = label,
-                    fontSize = AppType.Section,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppColors.TextPrimary
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    text = "${format(range.start)} ~ ${format(range.endInclusive)}",
-                    fontSize = AppType.Caption,
-                    color = LightTextSecondary
-                )
-            }
-
-            Spacer(Modifier.height(20.dp))
-
-            val borderColor = when {
-                textFieldValue.text.isEmpty() -> LightDivider
-                isValid -> LightDivider
-                else -> AppColors.Destructive
-            }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(AppRoundedCornerShape(16.dp))
-                    .background(LightBgGray)
-                    .border(0.5.dp, borderColor, AppRoundedCornerShape(16.dp))
-                    .padding(vertical = 16.dp, horizontal = 20.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                BasicTextField(
-                    value = textFieldValue,
-                    onValueChange = { textFieldValue = it },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = if (range.start < 0f) KeyboardType.Text else KeyboardType.Decimal,
-                        imeAction = ImeAction.Done
-                    ),
-                    keyboardActions = KeyboardActions(onDone = { confirm() }),
-                    textStyle = TextStyle(
-                        fontSize = AppType.Display,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (isValid || textFieldValue.text.isEmpty()) AppColors.TextPrimary
-                                else AppColors.Destructive,
-                        textAlign = TextAlign.Center
-                    ),
-                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-                    decorationBox = { inner ->
-                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            if (textFieldValue.text.isEmpty()) {
-                                Text(
-                                    format(value),
-                                    fontSize = AppType.Display,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = LightTextSecondary,
-                                    textAlign = TextAlign.Center,
-                                    modifier = Modifier.fillMaxWidth()
-                                )
-                            }
-                            inner()
-                        }
-                    }
-                )
-            }
-
-            Spacer(Modifier.height(20.dp))
-
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MochiButton(
-                    onClick = onDismiss,
-                    style = MochiButtonStyle.Tonal,
-                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
-                    minHeight = 46.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
-                ) {
-                    Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall, fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
-                }
-                MochiButton(
-                    onClick = confirm,
-                    enabled = isValid,
-                    style = MochiButtonStyle.Filled,
-                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
-                    minHeight = 46.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.confirm),
-                        fontSize = AppType.BodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (LocalIsDarkTheme.current) Color.Black else Color.White,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
+// ---------------------------------------------------------------------------------------------
+// Sliders
+// ---------------------------------------------------------------------------------------------
 
 @Composable
 internal fun SettingSlider(
@@ -4800,18 +3692,16 @@ internal fun SettingSlider(
     var sliderValue by remember(value) { mutableFloatStateOf(value) }
     var showInputDialog by remember { mutableStateOf(false) }
 
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth()) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, fontSize = AppType.BodySmall, color = AppColors.TextPrimary)
         Spacer(Modifier.weight(1f))
-        // 点击数值弹出精细输入对话框
         Box(
             modifier = Modifier
-                .clip(AppRoundedCornerShape(8.dp))
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() }
-                ) { showInputDialog = true }
-                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .heightIn(min = 44.dp)
+                .widthIn(min = 44.dp)
+                .pressClickable { showInputDialog = true },
+            contentAlignment = Alignment.CenterEnd
         ) {
             LumiMorphText(
                 text = format(sliderValue),
@@ -4821,8 +3711,7 @@ internal fun SettingSlider(
             )
         }
     }
-    Spacer(Modifier.height(4.dp))
-    app.shufang.reader.ui.components.PillSlider(
+    PillSlider(
         value = sliderValue,
         onValueChange = { sliderValue = it; onChange(it) },
         valueRange = range,
@@ -4849,34 +3738,36 @@ internal fun SettingSlider(
             onDismiss = { showInputDialog = false }
         )
     }
+    }
 }
 
-// FontSelector 用的条目类型（sealed interface 不能是 local，放到文件级）
+// ---------------------------------------------------------------------------------------------
+// Font selector
+// ---------------------------------------------------------------------------------------------
+
 private sealed interface FontSelectorItem {
     data class Fixed(val key: String, val staticLabel: String, val family: FontFamily) : FontSelectorItem
-    data class Custom(val preset: app.shufang.reader.domain.model.CustomFontPreset, val index: Int) : FontSelectorItem
+    data class Custom(val preset: CustomFontPreset, val index: Int) : FontSelectorItem
     data object AddButton : FontSelectorItem
 }
 
 @Composable
 private fun FontSelector(
     currentFont: String,
-    customFontPath: String? = null,
-    customFonts: List<app.shufang.reader.domain.model.CustomFontPreset> = emptyList(),
     onFontChange: (String) -> Unit,
-    onImportFont: (android.net.Uri, String) -> Unit = { _, _ -> },
+    modifier: Modifier = Modifier,
+    customFontPath: String? = null,
+    customFonts: List<CustomFontPreset> = emptyList(),
+    onImportFont: (Uri, String) -> Unit = { _, _ -> },
     onDeleteCustomFont: (String) -> Unit = {},
     usePublisherFontLabel: Boolean = false,
     downloadingKey: String? = null,
     fontDownloadFailed: Boolean = false
 ) {
     val context = LocalContext.current
-    var pendingImportUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    var pendingImportUri by remember { mutableStateOf<Uri?>(null) }
     var pendingImportName by remember { mutableStateOf("") }
-    val liquidGlassBackdrop = LocalLiquidGlassBackdrop.current
-    val launcher = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
-    ) { uri ->
+    val launcher = rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             pendingImportUri = uri
             pendingImportName = importedFontName(context, uri)
@@ -4887,30 +3778,25 @@ private fun FontSelector(
     val sysLabel = stringResource(if (usePublisherFontLabel) R.string.font_publisher else R.string.font_system)
     val serifLabel = stringResource(R.string.font_serif)
     val fangLabel = stringResource(R.string.font_fangsong)
-    val kaiLabel  = stringResource(R.string.font_kaiti)
-    val addLabel  = stringResource(R.string.font_import)
+    val kaiLabel = stringResource(R.string.font_kaiti)
+    val addLabel = stringResource(R.string.font_import)
     val downloadingLabel = stringResource(R.string.font_downloading)
     val failedLabel = stringResource(R.string.font_download_failed)
     val fangSongFamilyValue = fangSongFamily()
     val serifFamily = rememberReaderSerifFontFamily()
 
-    val items = remember(customFonts, sysLabel, serifLabel, fangLabel, kaiLabel, fangSongFamilyValue, serifFamily) {
-        buildList<FontSelectorItem> {
-            add(FontSelectorItem.Fixed("system",   sysLabel,  FontFamily.Default))
-            add(FontSelectorItem.Fixed("serif",    serifLabel, serifFamily))
-            add(FontSelectorItem.Fixed("fangsong", fangLabel, fangSongFamilyValue))
-            add(FontSelectorItem.Fixed("kaiti",    kaiLabel,  KaiTi))
-            customFonts.forEachIndexed { i, p -> add(FontSelectorItem.Custom(p, i)) }
-            add(FontSelectorItem.AddButton)
-        }
+    val items = buildList {
+        add(FontSelectorItem.Fixed("system", sysLabel, FontFamily.Default))
+        add(FontSelectorItem.Fixed("serif", serifLabel, serifFamily))
+        add(FontSelectorItem.Fixed("fangsong", fangLabel, fangSongFamilyValue))
+        add(FontSelectorItem.Fixed("kaiti", kaiLabel, KaiTi))
+        customFonts.forEachIndexed { i, p -> add(FontSelectorItem.Custom(p, i)) }
+        add(FontSelectorItem.AddButton)
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         items.chunked(2).forEach { rowItems ->
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 rowItems.forEach { item ->
                     when (item) {
                         is FontSelectorItem.Fixed -> {
@@ -4934,20 +3820,21 @@ private fun FontSelector(
                             val fontFamily = rememberCustomReaderFontFamily(preset.fontTypeKey, preset.path)
                             val isSelected = currentFont == preset.fontTypeKey
                             val isDeleteArmed = deleteArmedId == preset.id
+                            val latestDeleteArmed by rememberUpdatedState(isDeleteArmed)
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(48.dp)
+                                    .heightIn(min = 48.dp)
                                     .clip(AppRoundedCornerShape(12.dp))
+                                    .background(LightBgGray)
                                     .then(
-                                        if (isSelected) Modifier.border(2.dp, AccentColor, AppRoundedCornerShape(12.dp))
-                                        else Modifier.border(1.dp, LightTextSecondary, AppRoundedCornerShape(12.dp))
+                                        if (isSelected) Modifier.border(1.dp, AppColors.TextPrimary, AppRoundedCornerShape(12.dp))
+                                        else Modifier
                                     )
-                                    .background(AppColors.CardBg)
                                     .pointerInput(preset.id, isDeleteArmed) {
                                         detectTapGestures(
                                             onTap = {
-                                                if (isDeleteArmed) {
+                                                if (latestDeleteArmed) {
                                                     onDeleteCustomFont(preset.id)
                                                     deleteArmedId = null
                                                 } else {
@@ -4960,9 +3847,7 @@ private fun FontSelector(
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                val label = preset.displayName(
-                                    stringResource(R.string.custom_font_numbered_name, item.index + 1)
-                                )
+                                val label = preset.displayName(stringResource(R.string.custom_font_numbered_name, item.index + 1))
                                 Text(
                                     label,
                                     fontSize = if (label.codePointCount(0, label.length) > 4) 12.sp else 14.sp,
@@ -4970,7 +3855,7 @@ private fun FontSelector(
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis,
-                                    color = if (isSelected) AccentColor else LightTextSecondary
+                                    color = if (isSelected) AppColors.TextPrimary else LightTextSecondary
                                 )
                                 if (isDeleteArmed) {
                                     Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.48f)),
@@ -4983,11 +3868,10 @@ private fun FontSelector(
                         FontSelectorItem.AddButton -> Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .height(48.dp)
+                                .heightIn(min = 48.dp)
                                 .clip(AppRoundedCornerShape(12.dp))
-                                .border(1.dp, LightTextSecondary, AppRoundedCornerShape(12.dp))
-                                .background(AppColors.CardBg)
-                                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                                .background(LightBgGray)
+                                .pressClickable(onClickLabel = addLabel) {
                                     deleteArmedId = null
                                     launcher.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream"))
                                 },
@@ -4997,7 +3881,6 @@ private fun FontSelector(
                         }
                     }
                 }
-                // 如果这行不足 2 个，补 Spacer 占位
                 repeat(2 - rowItems.size) { Spacer(Modifier.weight(1f)) }
             }
         }
@@ -5006,7 +3889,6 @@ private fun FontSelector(
     pendingImportUri?.let { uri ->
         FontImportNameDialog(
             initialName = pendingImportName,
-            backdrop = liquidGlassBackdrop,
             onConfirm = { name ->
                 onImportFont(uri, name)
                 pendingImportUri = null
@@ -5016,12 +3898,10 @@ private fun FontSelector(
     }
 }
 
-private fun importedFontName(context: android.content.Context, uri: android.net.Uri): String {
+private fun importedFontName(context: android.content.Context, uri: Uri): String {
     val rawName = runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
-            }
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
     }.getOrNull()
     val withoutExtension = rawName?.substringBeforeLast('.', rawName)?.trim().orEmpty()
     val source = withoutExtension.ifBlank { context.getString(R.string.font_import_default_name) }
@@ -5032,11 +3912,10 @@ private fun importedFontName(context: android.content.Context, uri: android.net.
 @Composable
 private fun FontImportNameDialog(
     initialName: String,
-    backdrop: com.kyant.backdrop.Backdrop?,
     onConfirm: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val focusRequester = remember { FocusRequester() }
+    val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
     var name by remember(initialName) { mutableStateOf(initialName) }
     val normalized = name.trim()
     val count = normalized.codePointCount(0, normalized.length)
@@ -5046,91 +3925,68 @@ private fun FontImportNameDialog(
             onConfirm(normalized.substring(0, end))
         }
     }
-
-    LiquidGlassDialog(
-        onDismissRequest = onDismiss,
-        backdrop = backdrop,
-        shape = AppRoundedCornerShape(26.dp),
-        fallbackBlurRadius = 0.dp
-    ) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 22.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.font_import_name_title),
-                    fontSize = AppType.Section,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppColors.TextPrimary
-                )
-                Spacer(Modifier.weight(1f))
-                Text(
-                    stringResource(R.string.font_import_name_count, count.coerceAtMost(12)),
-                    fontSize = AppType.Caption,
-                    color = LightTextSecondary
-                )
-            }
-            Spacer(Modifier.height(18.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(AppRoundedCornerShape(14.dp))
-                    .background(LightBgGray)
-                    .border(0.5.dp, LightDivider, AppRoundedCornerShape(14.dp))
-                    .padding(horizontal = 16.dp, vertical = 14.dp)
-            ) {
-                BasicTextField(
-                    value = name,
-                    onValueChange = { value ->
-                        val trimmed = value.trimStart()
-                        val end = trimmed.offsetByCodePoints(
-                            0,
-                            trimmed.codePointCount(0, trimmed.length).coerceAtMost(12)
-                        )
-                        name = trimmed.substring(0, end)
-                    },
-                    modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-                    singleLine = true,
-                    textStyle = TextStyle(color = AppColors.TextPrimary, fontSize = AppType.Body),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { confirm() }),
-                    decorationBox = { inner ->
-                        if (name.isEmpty()) {
-                            Text(
-                                stringResource(R.string.font_import_name_hint),
-                                color = LightTextSecondary,
-                                fontSize = AppType.Body
-                            )
-                        }
-                        inner()
+    SheetDialogCard(onDismissRequest = onDismiss) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.font_import_name_title), fontSize = AppType.Headline,
+                fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
+            Spacer(Modifier.weight(1f))
+            Text(stringResource(R.string.font_import_name_count, count.coerceAtMost(12)),
+                fontSize = AppType.Caption, color = LightTextSecondary)
+        }
+        Spacer(Modifier.height(16.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(AppRoundedCornerShape(14.dp))
+                .background(LightBgGray)
+                .border(0.5.dp, LightDivider, AppRoundedCornerShape(14.dp))
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            BasicTextField(
+                value = name,
+                onValueChange = { value ->
+                    val trimmed = value.trimStart()
+                    val end = trimmed.offsetByCodePoints(0, trimmed.codePointCount(0, trimmed.length).coerceAtMost(12))
+                    name = trimmed.substring(0, end)
+                },
+                modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
+                singleLine = true,
+                textStyle = TextStyle(color = AppColors.TextPrimary, fontSize = AppType.Body),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { confirm() }),
+                decorationBox = { inner ->
+                    if (name.isEmpty()) {
+                        Text(stringResource(R.string.font_import_name_hint), color = LightTextSecondary,
+                            fontSize = AppType.Body)
                     }
-                )
+                    inner()
+                }
+            )
+        }
+        Spacer(Modifier.height(16.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                modifier = Modifier.weight(1f),
+                minHeight = 46.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp)
+            ) {
+                Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
             }
-            Spacer(Modifier.height(18.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MochiButton(
-                    onClick = onDismiss,
-                    style = MochiButtonStyle.Tonal,
-                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
-                    minHeight = 46.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
-                ) {
-                    Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall, fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
-                }
-                MochiButton(
-                    onClick = confirm,
-                    enabled = normalized.isNotEmpty(),
-                    style = MochiButtonStyle.Filled,
-                    modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
-                    minHeight = 46.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp)
-                ) {
-                    Text(
-                        stringResource(R.string.confirm),
-                        fontSize = AppType.BodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (LocalIsDarkTheme.current) Color.Black else Color.White,
-                        maxLines = 1
-                    )
-                }
+            MochiButton(
+                onClick = confirm,
+                enabled = normalized.isNotEmpty(),
+                style = MochiButtonStyle.Filled,
+                modifier = Modifier.weight(1f),
+                minHeight = 46.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp)
+            ) {
+                Text(stringResource(R.string.confirm), fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
             }
         }
     }
@@ -5148,21 +4004,14 @@ internal fun FontButton(
 ) {
     Box(
         modifier = modifier
-            .height(48.dp)
+            .heightIn(min = 48.dp)
             .clip(AppRoundedCornerShape(12.dp))
             .then(
-                if (isSelected) {
-                    Modifier.border(1.dp, AppColors.TextPrimary, AppRoundedCornerShape(12.dp))
-                } else {
-                    Modifier
-                }
+                if (isSelected) Modifier.border(1.dp, AppColors.TextPrimary, AppRoundedCornerShape(12.dp))
+                else Modifier
             )
             .background(LightBgGray)
-            .clickable(
-                enabled = enabled,
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) { onClick() },
+            .pressClickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -5174,5 +4023,3 @@ internal fun FontButton(
         )
     }
 }
-
-private data class FontOption(val key: String, val label: String, val family: androidx.compose.ui.text.font.FontFamily)

@@ -1,62 +1,44 @@
+@file:Suppress(
+    "FunctionNaming",
+    "MagicNumber",
+    "LongMethod",
+    "CyclomaticComplexMethod",
+    "TooManyFunctions",
+    "UnusedParameter",
+    "LongParameterList",
+    "ReturnCount",
+    "NestedBlockDepth",
+    "ComplexCondition",
+    "UnusedPrivateMember"
+)
+
 package app.shufang.reader.ui.reader
-
-import app.shufang.reader.ui.icons.ControlIcon
-
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
 
 import android.net.Uri
 import android.provider.OpenableColumns
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -68,84 +50,72 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
-import app.shufang.reader.domain.model.HighlightRule
 import app.shufang.reader.domain.model.CustomFontPreset
-import app.shufang.reader.highlight.HighlightRuleCodec
+import app.shufang.reader.domain.model.HighlightRule
 import app.shufang.reader.highlight.HighlightRuleMatcher
-import app.shufang.reader.highlight.HighlightRuleImportPlanner
 import app.shufang.reader.highlight.HighlightRuleScanState
+import app.shufang.reader.ui.components.AppDropdownMenu
 import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassColumnSheetContainer
-import app.shufang.reader.ui.components.LiquidGlassAlertDialog
-import app.shufang.reader.ui.components.LiquidGlassDialog
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassSegmentedControl
-import app.shufang.reader.ui.components.LiquidGlassSwitch
-import app.shufang.reader.ui.components.LiquidGlassTextButton
-import app.shufang.reader.ui.components.LiquidGlassMenuItem
-import app.shufang.reader.ui.components.LiquidGlassMenuSpec
-import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
-import app.shufang.reader.ui.components.liquidGlassMenuAnchor
+import app.shufang.reader.ui.components.PillSlider
+import app.shufang.reader.ui.components.adaptiveSheetFrame
 import app.shufang.reader.ui.components.animateBottomSheetIn
 import app.shufang.reader.ui.components.animateBottomSheetOut
-import app.shufang.reader.ui.components.materialBottomSheetMotion
-import app.shufang.reader.ui.components.adaptiveSheetFrame
 import app.shufang.reader.ui.components.horizontalBleed
-import com.kyant.backdrop.Backdrop
+import app.shufang.reader.ui.components.materialBottomSheetMotion
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
+import app.shufang.reader.ui.reader.engine.readerFileFont
 import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.KaiTi
-import app.shufang.reader.ui.theme.fangSongFamily
-import app.shufang.reader.ui.reader.engine.readerFileFont
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import app.shufang.reader.ui.theme.LocalUseMaterial3Theme
+import app.shufang.reader.ui.theme.fangSongFamily
 import app.shufang.reader.ui.theme.resolveAppFontFamily
-import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.AppRadius
+import com.kyant.backdrop.Backdrop
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import java.util.UUID
-import app.shufang.reader.ui.components.AppSheetHeader
-import app.shufang.reader.ui.theme.AppPresentation
-import app.shufang.reader.ui.components.AppDropdownMenu
+import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSwitch
 
 private val HighlightRuleDanger: Color
     @Composable get() = if (LocalEInkMode.current) {
         Color.Black
     } else if (LocalUseMaterial3Theme.current) {
-        MaterialTheme.colorScheme.error.copy(alpha = 0.84f)
+        androidx.compose.material3.MaterialTheme.colorScheme.error.copy(alpha = 0.84f)
     } else if (LocalIsDarkTheme.current) {
         Color(0xFFE07871)
     } else {
         Color(0xFFD45F58)
     }
-
 
 @Composable
 internal fun rememberHighlightRulesSheetState(): HighlightRulesSheetState {
@@ -174,15 +144,14 @@ internal class HighlightRulesSheetState(val listState: LazyListState) {
         if (newIndex == move.ruleIndex) return
         pendingMove = null
         if (newIndex >= 0) {
-            // Apply the anchor when the saved order reaches the list, including when it was remounted.
             listState.requestScrollToItem(move.listIndex + newIndex - move.ruleIndex, move.scrollOffset)
         }
     }
 }
 
 /**
- * Highlight rules inside the reader's rule sheet. Import, export and batch deletion live on the
- * management page; the editor is presented by the sheet host in place of the sheet.
+ * Highlight rules inside the reader rule sheet: pure-white list, left-indented 0.5dp hairlines,
+ * 44dp circular row actions. The editor is presented by the sheet host in place of the sheet.
  */
 @Composable
 internal fun HighlightRulesPane(
@@ -207,142 +176,120 @@ internal fun HighlightRulesPane(
     SideEffect { sheetState.restoreMovedRulePosition(rules) }
 
     Column(modifier.fillMaxWidth()) {
-    LazyColumn(
-        state = sheetState.listState,
-        modifier = Modifier.weight(1f, fill = false).fillMaxWidth(),
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Surface(Modifier.fillMaxWidth(), shape = AppRoundedCornerShape(AppRadius.lg), color = AppColors.BgGray) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        stringResource(R.string.highlight_rules_note_switch),
-                        color = AppColors.TextPrimary,
-                        fontSize = AppType.Body,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    Text(
-                        stringResource(R.string.highlight_rules_note_switch_hint),
-                        color = AppColors.TextSecondary,
-                        fontSize = AppType.Caption
-                    )
+        LazyColumn(
+            state = sheetState.listState,
+            modifier = Modifier.weight(1f, fill = false).fillMaxWidth(),
+            contentPadding = PaddingValues(top = 4.dp),
+            verticalArrangement = Arrangement.Top
+        ) {
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            stringResource(R.string.highlight_rules_note_switch),
+                            color = AppColors.TextPrimary,
+                            fontSize = AppType.Body,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            stringResource(R.string.highlight_rules_note_switch_hint),
+                            color = AppColors.TextSecondary,
+                            fontSize = AppType.Caption
+                        )
+                    }
+                    MochiSwitch(checked = materializeNotes, onCheckedChange = onMaterializeChange)
                 }
-                LiquidGlassSwitch(
-                    checked = materializeNotes,
-                    onCheckedChange = onMaterializeChange
+                InsetHairline(startIndent = 0.dp)
+            }
+
+            item {
+                HighlightScanStatus(
+                    state = scanState,
+                    materializeNotes = materializeNotes,
+                    onCancel = onCancelScan,
+                    onRebuild = onRebuild
                 )
             }
-            }
-        }
 
-        item {
-            HighlightScanStatus(
-                state = scanState,
-                materializeNotes = materializeNotes,
-                onCancel = onCancelScan,
-                onRebuild = onRebuild
-            )
-        }
-
-        item {
-            Text(
-                stringResource(R.string.highlight_rules_count, rules.size),
-                color = AppColors.TextSecondary,
-                fontSize = AppType.Footnote,
-                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
-            )
-        }
-
-        if (rules.isEmpty()) {
             item {
                 Text(
-                    stringResource(R.string.highlight_rules_empty),
-                    modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                    stringResource(R.string.highlight_rules_count, rules.size),
                     color = AppColors.TextSecondary,
                     fontSize = AppType.Footnote,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
+                )
+            }
+
+            if (rules.isEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.highlight_rules_empty),
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 28.dp),
+                        color = AppColors.TextSecondary,
+                        fontSize = AppType.Footnote,
+                        textAlign = TextAlign.Center
+                    )
+                }
+            }
+
+            itemsIndexed(rules, key = { _, rule -> rule.id }) { index, rule ->
+                HighlightRuleRow(
+                    rule = rule,
+                    canMoveUp = index > 0,
+                    canMoveDown = index < rules.lastIndex,
+                    onEnabledChange = { onRuleEnabledChange(rule.id, it) },
+                    onEdit = { onEditRule(rule) },
+                    onDuplicate = { onDuplicateRule(rule) },
+                    onDelete = { deleteRule = rule },
+                    onMoveUp = {
+                        sheetState.recordMove(rule.id, index)
+                        onMoveRule(rule.id, -1)
+                    },
+                    onMoveDown = {
+                        sheetState.recordMove(rule.id, index)
+                        onMoveRule(rule.id, 1)
+                    }
+                )
+            }
+
+            item {
+                Text(
+                    stringResource(R.string.highlight_rules_compat_notice),
+                    color = AppColors.TextSecondary,
+                    fontSize = AppType.Footnote,
+                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp)
                 )
             }
         }
-
-        itemsIndexed(rules, key = { _, rule -> rule.id }) { index, rule ->
-            HighlightRuleRow(
-                rule = rule,
-                canMoveUp = index > 0,
-                canMoveDown = index < rules.lastIndex,
-                onEnabledChange = { onRuleEnabledChange(rule.id, it) },
-                onEdit = { onEditRule(rule) },
-                onDuplicate = { onDuplicateRule(rule) },
-                onDelete = { deleteRule = rule },
-                onMoveUp = {
-                    sheetState.recordMove(rule.id, index)
-                    onMoveRule(rule.id, -1)
-                },
-                onMoveDown = {
-                    sheetState.recordMove(rule.id, index)
-                    onMoveRule(rule.id, 1)
-                }
-            )
+        Spacer(Modifier.height(10.dp))
+        MochiButton(
+            onClick = onAddRule,
+            style = MochiButtonStyle.Filled,
+            modifier = Modifier.fillMaxWidth(),
+            minHeight = 48.dp
+        ) {
+            Icon(AppIcons.Plus, null, Modifier.size(18.dp), tint = AppColors.OnAccent)
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.highlight_rules_add), color = AppColors.OnAccent,
+                fontSize = AppType.Body, fontWeight = FontWeight.SemiBold)
         }
-
-        item {
-            Text(
-                stringResource(R.string.highlight_rules_compat_notice),
-                color = AppColors.TextSecondary,
-                fontSize = AppType.Footnote,
-                modifier = Modifier.padding(horizontal = 4.dp)
-            )
-        }
-    }
-    // Pinned like the purification and TOC add buttons.
-    LiquidGlassButton(
-        onClick = onAddRule,
-        tintedColor = AppColors.Accent,
-        modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-    ) {
-        Icon(AppIcons.Plus, null, Modifier.size(18.dp), tint = AppColors.OnAccent)
-        Spacer(Modifier.width(6.dp))
-        Text(stringResource(R.string.highlight_rules_add), color = AppColors.OnAccent,
-            fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold)
-    }
     }
 
     deleteRule?.let { rule ->
-        LiquidGlassAlertDialog(
-            onDismissRequest = { deleteRule = null },
-            contentScrimColor = AppColors.CardBg.copy(alpha = 0.82f),
-            titleText = stringResource(R.string.highlight_rule_delete_title),
-            text = {
-                Text(
-                    stringResource(R.string.highlight_rule_delete_message, rule.name),
-                    color = AppColors.TextSecondary,
-                    fontSize = AppType.BodySmall
-                )
+        SheetAlertDialog(
+            title = stringResource(R.string.highlight_rule_delete_title),
+            message = stringResource(R.string.highlight_rule_delete_message, rule.name),
+            confirmLabel = stringResource(R.string.delete),
+            destructive = true,
+            onConfirm = {
+                onDeleteRule(rule.id)
+                deleteRule = null
             },
-            actions = listOf(
-                AppDialogAction(
-                    text = stringResource(R.string.delete),
-                    onClick = {
-                        onDeleteRule(rule.id)
-                        deleteRule = null
-                    },
-                    role = AppDialogActionRole.Destructive,
-                    tintedColor = HighlightRuleDanger,
-                    contentColor = Color.White
-                ),
-                AppDialogAction(
-                    text = stringResource(R.string.cancel),
-                    onClick = { deleteRule = null },
-                    role = AppDialogActionRole.Cancel,
-                    tintedColor = AppColors.BgGray,
-                    contentColor = AppColors.TextPrimary
-                )
-            ))
+            onDismiss = { deleteRule = null }
+        )
     }
 }
 
@@ -353,32 +300,37 @@ private fun HighlightScanStatus(
     onCancel: () -> Unit,
     onRebuild: () -> Unit
 ) {
-    Column(Modifier.fillMaxWidth()) {
+    var hasStatus = state != HighlightRuleScanState.Idle
+    if (materializeNotes) hasStatus = true
+    if (!hasStatus) return
+    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
         when (state) {
             HighlightRuleScanState.Idle -> Unit
             is HighlightRuleScanState.Running -> {
                 val progress = if (state.total > 0) state.current.toFloat() / state.total else 0f
                 Text(
-                    if (state.total > 0) {
-                        stringResource(R.string.highlight_rules_scan_progress, state.current, state.total)
-                    } else {
-                        stringResource(R.string.highlight_rules_scan_waiting)
-                    },
+                    if (state.total > 0) stringResource(R.string.highlight_rules_scan_progress, state.current, state.total)
+                    else stringResource(R.string.highlight_rules_scan_waiting),
                     color = AppColors.TextSecondary,
                     fontSize = AppType.Caption
                 )
                 Spacer(Modifier.height(6.dp))
                 LinearProgressIndicator(
                     progress = { progress.coerceIn(0f, 1f) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    color = AppColors.Accent,
+                    trackColor = AppColors.BgGray
                 )
-                LiquidGlassTextButton(
-                    text = stringResource(R.string.highlight_rules_cancel_scan),
+                Spacer(Modifier.height(8.dp))
+                MochiButton(
                     onClick = onCancel,
-                    modifier = Modifier.align(Alignment.End),
-                    tintedColor = AppColors.BgGray,
-                    contentColor = AppColors.TextPrimary
-                )
+                    style = MochiButtonStyle.Tonal,
+                    minHeight = 44.dp,
+                    modifier = Modifier.align(Alignment.End)
+                ) {
+                    Text(stringResource(R.string.highlight_rules_cancel_scan), fontSize = AppType.Footnote,
+                        fontWeight = FontWeight.Medium, color = AppColors.TextPrimary)
+                }
             }
             is HighlightRuleScanState.Succeeded -> Text(
                 stringResource(R.string.highlight_rules_scan_complete, state.noteCount),
@@ -397,28 +349,19 @@ private fun HighlightScanStatus(
             )
         }
         if (materializeNotes) {
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(R.string.highlight_rules_rebuild),
-                        color = AppColors.TextPrimary,
-                        fontSize = AppType.BodySmall
-                    )
-                    Text(
-                        stringResource(R.string.highlight_rules_rebuild_hint),
-                        color = AppColors.TextSecondary,
-                        fontSize = AppType.Caption
-                    )
+                    Text(stringResource(R.string.highlight_rules_rebuild), color = AppColors.TextPrimary,
+                        fontSize = AppType.BodySmall)
+                    Text(stringResource(R.string.highlight_rules_rebuild_hint), color = AppColors.TextSecondary,
+                        fontSize = AppType.Caption)
                 }
-                LiquidGlassIconButton(
-                    imageVector = AppIcons.ArrowsClockwise,
+                Spacer(Modifier.width(10.dp))
+                SheetCircleButton(
+                    icon = AppIcons.ArrowsClockwise,
                     contentDescription = stringResource(R.string.highlight_rules_rebuild),
-                    onClick = onRebuild,
-                    size = 44.dp,
-                    iconSize = 20.dp,
-                    contentColor = AppColors.TextPrimary,
-                    normalContainerColor = AppColors.BgGray
+                    onClick = onRebuild
                 )
             }
         }
@@ -438,65 +381,67 @@ private fun HighlightRuleRow(
     onMoveDown: () -> Unit
 ) {
     val error = remember(rule) { HighlightRuleMatcher.validationError(rule) }
-    Surface(
-        modifier = Modifier.fillMaxWidth().testTag("highlight-rule-${rule.id}"),
-        shape = AppRoundedCornerShape(AppRadius.lg),
-        color = AppColors.BgGray
+    Column(
+        modifier = Modifier.fillMaxWidth().testTag("highlight-rule-${rule.id}")
     ) {
-        Column(Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                rule.textColor?.let {
-                    Box(
-                        Modifier
-                            .size(16.dp)
-                            .clip(CircleShape)
-                            .background(Color(it))
-                            .border(1.dp, AppColors.Divider, CircleShape)
-                    )
-                    Spacer(Modifier.width(9.dp))
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        rule.name,
-                        color = AppColors.TextPrimary,
-                        fontSize = AppType.BodySmall,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        rule.pattern,
-                        color = AppColors.TextSecondary,
-                        fontSize = AppType.Caption,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                LiquidGlassSwitch(
-                    checked = rule.enabled && error == null,
-                    onCheckedChange = onEnabledChange,
-                    enabled = error == null
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            rule.textColor?.let {
+                Box(
+                    Modifier
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(Color(it))
+                        .border(0.5.dp, AppColors.Divider, CircleShape)
                 )
+                Spacer(Modifier.width(9.dp))
             }
-            if (error != null) {
+            Column(Modifier.weight(1f)) {
                 Text(
-                    stringResource(R.string.highlight_rule_unsupported, error),
-                    color = HighlightRuleDanger,
+                    rule.name,
+                    color = AppColors.TextPrimary,
+                    fontSize = AppType.Body,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    rule.pattern,
+                    color = AppColors.TextSecondary,
                     fontSize = AppType.Caption,
-                    modifier = Modifier.padding(top = 6.dp)
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
-            ) {
-                RuleIconButton(AppIcons.CaretUp, stringResource(R.string.move_up), canMoveUp, onMoveUp)
-                RuleIconButton(AppIcons.CaretDown, stringResource(R.string.move_down), canMoveDown, onMoveDown)
-                RuleIconButton(AppIcons.PencilSimple, stringResource(R.string.edit), true, onEdit)
-                RuleIconButton(AppIcons.ArrowsLeftRight, stringResource(R.string.highlight_rule_duplicate), true, onDuplicate)
-                RuleIconButton(AppIcons.Trash, stringResource(R.string.delete), true, onDelete, HighlightRuleDanger)
-            }
+            Spacer(Modifier.width(8.dp))
+            MochiSwitch(
+                checked = rule.enabled && error == null,
+                onCheckedChange = onEnabledChange,
+                enabled = error == null
+            )
         }
+        if (error != null) {
+            Text(
+                stringResource(R.string.highlight_rule_unsupported, error),
+                color = HighlightRuleDanger,
+                fontSize = AppType.Caption,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RuleIconButton(AppIcons.CaretUp, stringResource(R.string.move_up), canMoveUp, onMoveUp)
+            RuleIconButton(AppIcons.CaretDown, stringResource(R.string.move_down), canMoveDown, onMoveDown)
+            RuleIconButton(AppIcons.PencilSimple, stringResource(R.string.edit), true, onEdit)
+            RuleIconButton(AppIcons.ArrowsLeftRight, stringResource(R.string.highlight_rule_duplicate), true, onDuplicate)
+            RuleIconButton(AppIcons.Trash, stringResource(R.string.delete), true, onDelete, HighlightRuleDanger)
+        }
+        InsetHairline(startIndent = 0.dp)
     }
 }
 
@@ -508,15 +453,14 @@ private fun RuleIconButton(
     onClick: () -> Unit,
     tint: Color = AppColors.TextSecondary
 ) {
-    LiquidGlassIconButton(
-        imageVector = icon,
+    SheetCircleButton(
+        icon = icon,
         contentDescription = description,
         onClick = onClick,
         enabled = enabled,
         size = 44.dp,
-        iconSize = 18.dp,
-        contentColor = if (enabled) tint else tint.copy(alpha = 0.35f),
-        normalContainerColor = AppColors.BgGray
+        contentColor = tint,
+        iconSize = 18.dp
     )
 }
 
@@ -542,18 +486,19 @@ internal fun HighlightRuleEditorSheet(
     var underlineMode by remember(rule.id) {
         mutableStateOf(
             rule.underlineMode.takeIf {
-                it == HighlightRule.UNDERLINE_NONE ||
-                    it == HighlightRule.UNDERLINE_STRAIGHT ||
-                    it == HighlightRule.UNDERLINE_DOUBLE ||
-                    it == HighlightRule.UNDERLINE_WAVE ||
+                it == HighlightRule.UNDERLINE_NONE || it == HighlightRule.UNDERLINE_STRAIGHT ||
+                    it == HighlightRule.UNDERLINE_DOUBLE || it == HighlightRule.UNDERLINE_WAVE ||
                     it == HighlightRule.UNDERLINE_DASHED
             } ?: HighlightRule.UNDERLINE_NONE
         )
     }
     var highlightMode by remember(rule.id) {
-        mutableStateOf(rule.highlightMode.takeIf {
-            it == HighlightRule.HIGHLIGHT_FILLED || it == HighlightRule.HIGHLIGHT_OUTLINE || it == HighlightRule.HIGHLIGHT_NONE
-        } ?: HighlightRule.HIGHLIGHT_FILLED)
+        mutableStateOf(
+            rule.highlightMode.takeIf {
+                it == HighlightRule.HIGHLIGHT_FILLED || it == HighlightRule.HIGHLIGHT_OUTLINE ||
+                    it == HighlightRule.HIGHLIGHT_NONE
+            } ?: HighlightRule.HIGHLIGHT_FILLED
+        )
     }
     var bold by remember(rule.id) { mutableStateOf(rule.fontWeight >= 600) }
     var italic by remember(rule.id) { mutableStateOf(rule.isItalic) }
@@ -628,44 +573,43 @@ internal fun HighlightRuleEditorSheet(
         Box(
             Modifier
                 .fillMaxSize()
-                .background(AppColors.Scrim.copy(alpha = 0.20f * (1f - sheetOffset.value.coerceIn(0f, 1f))))
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() }
-                ) { isClosing = true }
+                .background(AppColors.Scrim.copy(alpha = 0.18f * (1f - sheetOffset.value.coerceIn(0f, 1f))))
+                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { isClosing = true }
         )
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(heightFraction = 0.90f)
-                .materialBottomSheetMotion(sheetOffset.value, predictiveBackProgress),
-            contentModifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding()
-                .padding(start = 24.dp, top = 20.dp, end = 24.dp, bottom = 16.dp),
-            fallbackColor = AppColors.CardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner),
-            backdrop = backdrop,
-            forceFallback = forceFallback
+        Box(
+            adaptiveSheetFrame(heightFraction = 0.90f)
+                .materialBottomSheetMotion({ sheetOffset.value }, predictiveBackProgress)
+                .clip(AppRoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(AppColors.CardBg)
         ) {
-            Column(Modifier.fillMaxSize()) {
-                AppSheetHeader(title = if (rule.name.isBlank()) stringResource(R.string.highlight_rule_new_title)
-                        else stringResource(R.string.highlight_rule_edit_title), onClose = { isClosing = true })
-                Spacer(Modifier.height(12.dp))
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+            ) {
+                AppleSheetGrabber(Modifier.align(Alignment.CenterHorizontally))
+                ReaderSheetHeader(
+                    title = if (rule.name.isBlank()) stringResource(R.string.highlight_rule_new_title)
+                    else stringResource(R.string.highlight_rule_edit_title),
+                    onClose = { isClosing = true }
+                )
+                Spacer(Modifier.height(8.dp))
                 Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 10.dp),
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text(
                         stringResource(R.string.highlight_rule_preview),
                         color = AppColors.TextPrimary,
-                        fontSize = AppType.BodySmall,
+                        fontSize = AppType.Footnote,
                         fontWeight = FontWeight.SemiBold
                     )
-                    Surface(
-                        modifier = Modifier.fillMaxWidth(),
-                        color = AppColors.BgGray,
-                        shape = AppRoundedCornerShape(12.dp)
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(AppRoundedCornerShape(12.dp))
+                            .background(AppColors.BgGray)
                     ) {
                         if (sample.isBlank()) {
                             Text(
@@ -687,9 +631,7 @@ internal fun HighlightRuleEditorSheet(
                     }
                 }
                 Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState()),
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     RuleEditorTextField(
@@ -722,65 +664,49 @@ internal fun HighlightRuleEditorSheet(
                     )
                     Text(
                         stringResource(R.string.highlight_rule_text_color),
-                        fontSize = AppType.BodySmall,
+                        fontSize = AppType.Footnote,
                         color = AppColors.TextSecondary,
                         modifier = Modifier.padding(top = 4.dp)
                     )
                     val swatches = listOf(
-                        0xFFE53935,
-                        0xFF1976D2,
-                        0xFF00897B,
-                        0xFF7E57C2,
-                        0xFFEF6C00,
-                        0xFF202124
+                        0xFFE53935, 0xFF1976D2, 0xFF00897B, 0xFF7E57C2, 0xFFEF6C00, 0xFF202124
                     ).map { it.toInt() }
                     val customColorSelected = parsedColor != null && parsedColor !in swatches
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.CenterStart
+                    Row(
+                        modifier = Modifier
+                            .horizontalBleed(20.dp)
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Scroll through the sheet's 24.dp content padding to the sheet edge.
-                        Row(
-                            modifier = Modifier
-                                .horizontalBleed(24.dp)
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = 24.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            swatches.forEach { intValue ->
-                                HighlightRuleColorSwatch(
-                                    color = Color(intValue),
-                                    isSelected = parsedColor == intValue,
-                                    contentDescription = stringResource(R.string.highlight_rule_text_color),
-                                    onClick = {
-                                        colorText = String.format(Locale.ROOT, "#%08X", intValue)
-                                    }
-                                )
-                            }
+                        swatches.forEach { intValue ->
                             HighlightRuleColorSwatch(
-                                color = parsedColor?.takeIf { customColorSelected }?.let(::Color)
-                                    ?: AppColors.BgGray,
-                                isSelected = customColorSelected,
-                                contentDescription = stringResource(R.string.highlight_rule_custom_color),
-                                onClick = { showCustomColorDialog = true }
-                            ) {
-                                if (!customColorSelected) {
-                                    Icon(
-                                        imageVector = AppIcons.Plus,
-                                        contentDescription = null,
-                                        tint = AppColors.TextSecondary,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
-                            }
-                            LiquidGlassTextButton(
-                                text = stringResource(R.string.highlight_rule_no_color),
-                                onClick = { colorText = "" },
-                                tintedColor = AppColors.BgGray,
-                                contentColor = AppColors.TextPrimary
+                                color = Color(intValue),
+                                isSelected = parsedColor == intValue,
+                                contentDescription = stringResource(R.string.highlight_rule_text_color),
+                                onClick = { colorText = String.format(Locale.ROOT, "#%08X", intValue) }
                             )
+                        }
+                        HighlightRuleColorSwatch(
+                            color = parsedColor?.takeIf { customColorSelected }?.let(::Color) ?: AppColors.BgGray,
+                            isSelected = customColorSelected,
+                            contentDescription = stringResource(R.string.highlight_rule_custom_color),
+                            onClick = { showCustomColorDialog = true }
+                        ) {
+                            if (!customColorSelected) {
+                                Icon(AppIcons.Plus, contentDescription = null, tint = AppColors.TextSecondary,
+                                    modifier = Modifier.size(19.dp))
+                            }
+                        }
+                        MochiButton(
+                            onClick = { colorText = "" },
+                            style = MochiButtonStyle.Text,
+                            minHeight = 44.dp
+                        ) {
+                            Text(stringResource(R.string.highlight_rule_no_color), fontSize = AppType.Footnote,
+                                color = AppColors.TextPrimary, maxLines = 1)
                         }
                     }
                     RuleEditorTextField(
@@ -800,7 +726,7 @@ internal fun HighlightRuleEditorSheet(
                     )
                     Text(
                         stringResource(R.string.highlight_rule_highlight_style),
-                        fontSize = AppType.BodySmall,
+                        fontSize = AppType.Footnote,
                         color = AppColors.TextSecondary,
                         modifier = Modifier.padding(top = 4.dp)
                     )
@@ -809,59 +735,45 @@ internal fun HighlightRuleEditorSheet(
                         stringResource(R.string.highlight_rule_style_outline),
                         stringResource(R.string.highlight_rule_style_none)
                     )
-                    LiquidGlassSegmentedControl(
-                        itemCount = 3,
-                        selectedIndex = highlightMode,
-                        onSelected = { highlightMode = it },
+                    val highlightModes = listOf(
+                        HighlightRule.HIGHLIGHT_FILLED, HighlightRule.HIGHLIGHT_OUTLINE, HighlightRule.HIGHLIGHT_NONE
+                    )
+                    MochiSegmentedControl(
+                        selectedIndex = highlightModes.indexOf(highlightMode).coerceAtLeast(0),
+                        onSelect = { index -> highlightMode = highlightModes.getOrElse(index) { HighlightRule.HIGHLIGHT_FILLED } },
+                        items = highlightLabels.toImmutableList(),
                         modifier = Modifier.fillMaxWidth()
-                    ) { index, selected ->
-                        Text(
-                            highlightLabels[index],
-                            color = if (selected) AppColors.TextPrimary else AppColors.TextSecondary,
-                            fontSize = AppType.Caption,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                        )
-                    }
+                    )
                     val highlightSwatches = listOf(
                         0xFFFFEB3B, 0xFFE53935, 0xFF1976D2, 0xFF00897B, 0xFF7E57C2, 0xFFEF6C00
                     ).map { it.toInt() }
                     val customHighlightColorSelected = parsedHighlightColor != null && parsedHighlightColor !in highlightSwatches
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.CenterStart
+                    Row(
+                        modifier = Modifier
+                            .horizontalBleed(20.dp)
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        // Scroll through the sheet's 24.dp content padding to the sheet edge.
-                        Row(
-                            modifier = Modifier
-                                .horizontalBleed(24.dp)
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = 24.dp),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            highlightSwatches.forEach { swatch ->
-                                HighlightRuleColorSwatch(
-                                    color = Color(swatch),
-                                    isSelected = parsedHighlightColor == swatch,
-                                    contentDescription = stringResource(R.string.highlight_rule_mark_color),
-                                    onClick = { highlightColorText = String.format(Locale.ROOT, "#%08X", swatch) }
-                                )
-                            }
+                        highlightSwatches.forEach { swatch ->
                             HighlightRuleColorSwatch(
-                                color = if (customHighlightColorSelected) Color(selectedHighlightColor) else AppColors.BgGray,
-                                isSelected = customHighlightColorSelected,
-                                contentDescription = stringResource(R.string.highlight_rule_custom_color),
-                                onClick = { showCustomHighlightColorDialog = true }
-                            ) {
-                                if (!customHighlightColorSelected) {
-                                    Icon(
-                                        imageVector = AppIcons.Plus,
-                                        contentDescription = null,
-                                        tint = AppColors.TextSecondary,
-                                        modifier = Modifier.size(19.dp)
-                                    )
-                                }
+                                color = Color(swatch),
+                                isSelected = parsedHighlightColor == swatch,
+                                contentDescription = stringResource(R.string.highlight_rule_mark_color),
+                                onClick = { highlightColorText = String.format(Locale.ROOT, "#%08X", swatch) }
+                            )
+                        }
+                        HighlightRuleColorSwatch(
+                            color = if (customHighlightColorSelected) Color(selectedHighlightColor) else AppColors.BgGray,
+                            isSelected = customHighlightColorSelected,
+                            contentDescription = stringResource(R.string.highlight_rule_custom_color),
+                            onClick = { showCustomHighlightColorDialog = true }
+                        ) {
+                            if (!customHighlightColorSelected) {
+                                Icon(AppIcons.Plus, contentDescription = null, tint = AppColors.TextSecondary,
+                                    modifier = Modifier.size(19.dp))
                             }
                         }
                     }
@@ -876,68 +788,54 @@ internal fun HighlightRuleEditorSheet(
                     HighlightRuleMarkColorPreview(color = Color(selectedHighlightColor))
                     Text(
                         stringResource(R.string.highlight_rule_underline),
-                        fontSize = AppType.BodySmall,
+                        fontSize = AppType.Footnote,
                         color = AppColors.TextSecondary,
                         modifier = Modifier.padding(top = 4.dp)
                     )
-                    LiquidGlassSegmentedControl(
-                        itemCount = underlineValues.size,
+                    MochiSegmentedControl(
                         selectedIndex = underlineValues.indexOf(underlineMode).coerceAtLeast(0),
-                        onSelected = { underlineMode = underlineValues[it] },
+                        onSelect = { index -> underlineMode = underlineValues.getOrElse(index) { HighlightRule.UNDERLINE_NONE } },
+                        items = underlineLabels.toImmutableList(),
                         modifier = Modifier.fillMaxWidth()
-                    ) { index, selected ->
-                        Text(
-                            underlineLabels[index],
-                            color = if (selected) AppColors.TextPrimary else AppColors.TextSecondary,
-                            fontSize = AppType.Caption,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                        )
-                    }
+                    )
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(18.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(stringResource(R.string.highlight_rule_bold), fontSize = AppType.BodySmall, color = AppColors.TextPrimary)
-                            Spacer(Modifier.weight(1f))
-                            LiquidGlassSwitch(checked = bold, onCheckedChange = { bold = it })
+                        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.highlight_rule_bold), fontSize = AppType.Footnote,
+                                color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
+                            MochiSwitch(checked = bold, onCheckedChange = { bold = it })
                         }
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(stringResource(R.string.highlight_rule_italic), fontSize = AppType.BodySmall, color = AppColors.TextPrimary)
-                            Spacer(Modifier.weight(1f))
-                            LiquidGlassSwitch(checked = italic, onCheckedChange = { italic = it })
+                        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.highlight_rule_italic), fontSize = AppType.Footnote,
+                                color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
+                            MochiSwitch(checked = italic, onCheckedChange = { italic = it })
                         }
                     }
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(6.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        LiquidGlassTextButton(
+                        SheetPillButton(
                             text = stringResource(R.string.cancel),
                             onClick = { isClosing = true },
-                            tintedColor = AppColors.BgGray,
-                            contentColor = AppColors.TextPrimary
+                            modifier = Modifier.weight(1f),
+                            filled = false
                         )
-                        LiquidGlassTextButton(
+                        SheetPillButton(
                             text = stringResource(R.string.save),
                             onClick = {
                                 onSave(draft)
                                 isClosing = true
                             },
+                            modifier = Modifier.weight(1f),
                             enabled = canSave,
-                            tintedColor = AppColors.Accent,
-                            contentColor = AppColors.OnAccent
+                            filled = true
                         )
                     }
-                    // Leave room for the control shadow before the sheet's clipped glass edge.
-                    Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(16.dp))
                 }
             }
         }
@@ -977,17 +875,17 @@ private fun RuleEditorTextField(
     isError: Boolean = false,
     placeholder: String? = null
 ) {
-    val shape = AppRoundedCornerShape(8.dp)
-    Column(modifier = modifier.fillMaxWidth().padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    val shape = AppRoundedCornerShape(12.dp)
+    Column(modifier = modifier.fillMaxWidth().padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, fontSize = AppType.Caption, color = AppColors.TextSecondary)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = if (singleLine) 40.dp else 64.dp)
+                .heightIn(min = if (singleLine) 48.dp else 64.dp)
                 .clip(shape)
                 .background(AppColors.BgGray)
-                .then(if (isError) Modifier.border(1.dp, HighlightRuleDanger, shape) else Modifier)
-                .padding(10.dp),
+                .then(if (isError) Modifier.border(0.5.dp, HighlightRuleDanger, shape) else Modifier)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart
         ) {
             BasicTextField(
@@ -995,23 +893,14 @@ private fun RuleEditorTextField(
                 onValueChange = onValueChange,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .then(if (singleLine) Modifier.height(24.dp) else Modifier),
+                    .then(if (singleLine) Modifier.heightIn(min = 24.dp) else Modifier),
                 singleLine = singleLine,
                 minLines = minLines,
                 maxLines = maxLines,
-                textStyle = TextStyle(
-                    color = AppColors.TextPrimary,
-                    fontSize = AppType.BodySmall,
-                    lineHeight = 20.sp
-                ),
+                textStyle = TextStyle(color = AppColors.TextPrimary, fontSize = AppType.BodySmall, lineHeight = 20.sp),
                 decorationBox = { innerTextField ->
                     if (value.isEmpty() && placeholder != null) {
-                        Text(
-                            placeholder,
-                            color = AppColors.TextSecondary,
-                            fontSize = AppType.BodySmall,
-                            lineHeight = 20.sp
-                        )
+                        Text(placeholder, color = AppColors.TextSecondary, fontSize = AppType.BodySmall, lineHeight = 20.sp)
                     }
                     innerTextField()
                 }
@@ -1030,22 +919,23 @@ private fun HighlightRuleColorSwatch(
 ) {
     Box(
         modifier = Modifier
-            .size(42.dp)
-            .then(
-                if (isSelected) Modifier.border(2.dp, AppColors.Accent, CircleShape)
-                else Modifier
-            )
-            .padding(4.dp)
+            .size(44.dp)
             .clip(CircleShape)
-            .background(color)
-            .border(1.dp, AppColors.Divider, CircleShape)
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) { onClick() },
+            .pressClickable(onClickLabel = contentDescription, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription; selected = isSelected },
         contentAlignment = Alignment.Center
     ) {
-        content()
+        Box(
+            modifier = Modifier
+                .size(if (isSelected) 40.dp else 36.dp)
+                .clip(CircleShape)
+                .background(color)
+                .then(if (isSelected) Modifier.border(2.dp, AppColors.Accent, CircleShape) else Modifier)
+                .border(0.5.dp, AppColors.Divider, CircleShape),
+            contentAlignment = Alignment.Center
+        ) {
+            content()
+        }
     }
 }
 
@@ -1061,121 +951,89 @@ private fun HighlightRuleColorDialog(
     var hue by remember(initialColor) { mutableFloatStateOf(initialHsv[0]) }
     var saturation by remember(initialColor) { mutableFloatStateOf(initialHsv[1] * 100f) }
     var lightness by remember(initialColor) { mutableFloatStateOf(initialHsv[2] * 100f) }
-    val sliderColor = android.graphics.Color.HSVToColor(
-        floatArrayOf(hue, saturation / 100f, lightness / 100f)
-    )
-    var value by remember(initialColor) {
-        mutableStateOf(String.format(Locale.ROOT, "#%08X", initialColor))
-    }
+    val sliderColor = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation / 100f, lightness / 100f))
+    var value by remember(initialColor) { mutableStateOf(String.format(Locale.ROOT, "#%08X", initialColor)) }
     val parsed = remember(value) { parseRuleColor(value) }
     val invalid = value.isNotBlank() && parsed == null
 
-    LiquidGlassDialog(
-        onDismissRequest = onDismiss,
-        shape = AppRoundedCornerShape(24.dp)
-    ) {
-        Column(
+    SheetDialogCard(onDismissRequest = onDismiss) {
+        Text(
+            stringResource(R.string.highlight_rule_custom_color),
+            color = AppColors.TextPrimary,
+            fontSize = AppType.Headline,
+            fontWeight = FontWeight.SemiBold
+        )
+        Spacer(Modifier.height(12.dp))
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text(
-                stringResource(R.string.highlight_rule_custom_color),
-                color = AppColors.TextPrimary,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                fontFamily = resolveAppFontFamily(KaiTi)
-            )
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .size(56.dp)
-                    .clip(CircleShape)
-                    .background(Color(sliderColor))
-                    .border(1.dp, AppColors.Divider, CircleShape)
-            )
-            HighlightRuleColorSlider(
-                label = stringResource(R.string.background_hue),
-                value = hue,
-                range = 0f..360f,
-                onValueChange = {
-                    hue = it
-                    value = String.format(
-                        Locale.ROOT,
-                        "#%08X",
-                        android.graphics.Color.HSVToColor(floatArrayOf(it, saturation / 100f, lightness / 100f))
-                    )
-                }
-            )
-            HighlightRuleColorSlider(
-                label = stringResource(R.string.background_saturation),
-                value = saturation,
-                range = 0f..100f,
-                onValueChange = {
-                    saturation = it
-                    value = String.format(
-                        Locale.ROOT,
-                        "#%08X",
-                        android.graphics.Color.HSVToColor(floatArrayOf(hue, it / 100f, lightness / 100f))
-                    )
-                }
-            )
-            HighlightRuleColorSlider(
-                label = stringResource(R.string.background_lightness),
-                value = lightness,
-                range = 0f..100f,
-                onValueChange = {
-                    lightness = it
-                    value = String.format(
-                        Locale.ROOT,
-                        "#%08X",
-                        android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation / 100f, it / 100f))
-                    )
-                }
-            )
-            RuleEditorTextField(
-                label = stringResource(R.string.highlight_rule_text_color),
-                value = value,
-                onValueChange = { candidate ->
-                    value = candidate
-                    parseRuleColor(candidate)?.let { color ->
-                        FloatArray(3).also { hsv ->
-                            android.graphics.Color.colorToHSV(color, hsv)
-                            hue = hsv[0]
-                            saturation = hsv[1] * 100f
-                            lightness = hsv[2] * 100f
-                        }
+                .align(Alignment.CenterHorizontally)
+                .size(56.dp)
+                .clip(CircleShape)
+                .background(Color(sliderColor))
+                .border(0.5.dp, AppColors.Divider, CircleShape)
+        )
+        Spacer(Modifier.height(12.dp))
+        HighlightRuleColorSlider(stringResource(R.string.background_hue), hue, 0f..360f) {
+            hue = it
+            value = String.format(Locale.ROOT, "#%08X",
+                android.graphics.Color.HSVToColor(floatArrayOf(it, saturation / 100f, lightness / 100f)))
+        }
+        Spacer(Modifier.height(8.dp))
+        HighlightRuleColorSlider(stringResource(R.string.background_saturation), saturation, 0f..100f) {
+            saturation = it
+            value = String.format(Locale.ROOT, "#%08X",
+                android.graphics.Color.HSVToColor(floatArrayOf(hue, it / 100f, lightness / 100f)))
+        }
+        Spacer(Modifier.height(8.dp))
+        HighlightRuleColorSlider(stringResource(R.string.background_lightness), lightness, 0f..100f) {
+            lightness = it
+            value = String.format(Locale.ROOT, "#%08X",
+                android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation / 100f, it / 100f)))
+        }
+        Spacer(Modifier.height(10.dp))
+        RuleEditorTextField(
+            label = stringResource(R.string.highlight_rule_text_color),
+            value = value,
+            onValueChange = { candidate ->
+                value = candidate
+                parseRuleColor(candidate)?.let { color ->
+                    FloatArray(3).also { hsv ->
+                        android.graphics.Color.colorToHSV(color, hsv)
+                        hue = hsv[0]
+                        saturation = hsv[1] * 100f
+                        lightness = hsv[2] * 100f
                     }
-                },
-                singleLine = true,
-                isError = invalid,
-                placeholder = "#FF1976D2"
-            )
-            if (invalid) {
-                Text(
-                    stringResource(R.string.highlight_rule_custom_color_invalid),
-                    color = HighlightRuleDanger,
-                    fontSize = AppType.Caption
-                )
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)
+                }
+            },
+            singleLine = true,
+            isError = invalid,
+            placeholder = "#FF1976D2"
+        )
+        if (invalid) {
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(R.string.highlight_rule_custom_color_invalid), color = HighlightRuleDanger,
+                fontSize = AppType.Caption)
+        }
+        Spacer(Modifier.height(14.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MochiButton(
+                onClick = onDismiss,
+                style = MochiButtonStyle.Tonal,
+                modifier = Modifier.weight(1f),
+                minHeight = 46.dp
             ) {
-                LiquidGlassTextButton(
-                    text = stringResource(R.string.cancel),
-                    onClick = onDismiss,
-                    tintedColor = AppColors.BgGray,
-                    contentColor = AppColors.TextPrimary
-                )
-                LiquidGlassTextButton(
-                    text = stringResource(R.string.save),
-                    onClick = { parsed?.let(onApply) },
-                    enabled = parsed != null,
-                    tintedColor = AppColors.Accent,
-                    contentColor = AppColors.OnAccent
-                )
+                Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
+            }
+            MochiButton(
+                onClick = { parsed?.let(onApply) },
+                enabled = parsed != null,
+                style = MochiButtonStyle.Filled,
+                modifier = Modifier.weight(1f),
+                minHeight = 46.dp
+            ) {
+                Text(stringResource(R.string.save), fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.SemiBold, color = AppColors.OnAccent, maxLines = 1)
             }
         }
     }
@@ -1196,11 +1054,10 @@ private fun RuleFontSelector(
     onFontChange: (String) -> Unit,
     onImportFont: (suspend (Uri, String) -> CustomFontPreset?)?
 ) {
-    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var expanded by remember { mutableStateOf(false) }
-    var anchorBounds by remember { mutableStateOf(Rect.Zero) }
-    val menuHost = LocalLiquidGlassMenuHost.current
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
         scope.launch {
@@ -1211,17 +1068,11 @@ private fun RuleFontSelector(
     val bodyLabel = stringResource(R.string.highlight_rule_font_body)
     val importLabel = stringResource(R.string.highlight_rule_font_import)
     val unavailableLabel = stringResource(R.string.highlight_rule_font_unavailable)
-    val fontMenuSurfaceColor = AppColors.CardBg
-    val fontMenuContentColor = AppColors.TextPrimary
-    // Older imported rules used `system`; keep that value visually equivalent to
-    // the new blank value used for "follow body".
     val effectiveCurrentFontType = currentFontType.takeUnless { it == "system" }.orEmpty()
     val customOptions = customFonts.mapIndexed { index, preset ->
         RuleFontOption(
             key = preset.fontTypeKey,
-            label = preset.displayName(
-                resources.getString(R.string.custom_font_numbered_name, index + 1)
-            ),
+            label = preset.displayName(resources.getString(R.string.custom_font_numbered_name, index + 1)),
             family = rememberRuleFontFamily(preset.path)
         )
     }
@@ -1242,7 +1093,7 @@ private fun RuleFontSelector(
 
     Text(
         stringResource(R.string.highlight_rule_font),
-        fontSize = AppType.BodySmall,
+        fontSize = AppType.Footnote,
         color = AppColors.TextSecondary,
         modifier = Modifier.padding(top = 4.dp)
     )
@@ -1250,65 +1101,16 @@ private fun RuleFontSelector(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(48.dp)
-                .liquidGlassMenuAnchor(cornerRadius = 14.dp)
-                .clip(AppRoundedCornerShape(14.dp))
+                .heightIn(min = 48.dp)
+                .clip(AppRoundedCornerShape(12.dp))
                 .background(AppColors.BgGray)
-                .onGloballyPositioned { anchorBounds = it.boundsInRoot() }
-                .clickable {
-                    if (menuHost != null && anchorBounds != Rect.Zero) {
-                        val spec = LiquidGlassMenuSpec(
-                            anchorBounds = anchorBounds,
-                            width = 248.dp,
-                            anchorCornerRadius = 14.dp,
-                            forceSolid = forceSolidMenu,
-                            surfaceColor = fontMenuSurfaceColor,
-                            contentColor = fontMenuContentColor,
-                            items = options.map { option ->
-                                LiquidGlassMenuItem(
-                                    label = option.label,
-                                    selected = option.key == effectiveCurrentFontType,
-                                    onClick = { selectOption(option) }
-                                )
-                            },
-                            content = { enabled, select ->
-                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    options.forEach { option ->
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .heightIn(min = 44.dp)
-                                                .clip(AppRoundedCornerShape(10.dp))
-                                                .clickable(enabled = enabled) {
-                                                    select { selectOption(option) }
-                                                }
-                                                .padding(horizontal = 12.dp, vertical = 9.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            Text(
-                                                option.label,
-                                                 color = if (option.key == effectiveCurrentFontType) AppColors.Accent else AppColors.TextPrimary,
-                                                fontFamily = option.family,
-                                                fontSize = AppType.BodySmall,
-                                                maxLines = 1,
-                                                overflow = TextOverflow.Ellipsis
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        )
-                        menuHost.toggle(spec)
-                    } else {
-                        expanded = true
-                    }
-                }
+                .pressClickable(onClickLabel = stringResource(R.string.highlight_rule_font)) { expanded = true }
                 .padding(horizontal = 14.dp),
             contentAlignment = Alignment.CenterStart
         ) {
             Text(
                 selected.label,
-                 color = if (effectiveCurrentFontType.isBlank()) AppColors.TextSecondary else AppColors.TextPrimary,
+                color = if (effectiveCurrentFontType.isBlank()) AppColors.TextSecondary else AppColors.TextPrimary,
                 fontFamily = selected.family,
                 fontSize = AppType.BodySmall,
                 maxLines = 1,
@@ -1322,16 +1124,13 @@ private fun RuleFontSelector(
                 modifier = Modifier.align(Alignment.CenterEnd).size(18.dp)
             )
         }
-        AppDropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
+        AppDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
                 DropdownMenuItem(
                     text = {
                         Text(
                             option.label,
-                             color = if (option.key == effectiveCurrentFontType) AppColors.Accent else AppColors.TextPrimary,
+                            color = if (option.key == effectiveCurrentFontType) AppColors.Accent else AppColors.TextPrimary,
                             fontFamily = option.family,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1351,8 +1150,7 @@ private fun RuleFontSelector(
 private fun rememberRuleFontFamily(path: String, weight: Int = 400): FontFamily {
     val family by produceState<FontFamily>(FontFamily.Default, path, weight) {
         value = withContext(Dispatchers.IO) {
-            readerFileFont(java.io.File(path)).resolve(weight)?.let { FontFamily(it.typeface) }
-                ?: FontFamily.Default
+            readerFileFont(java.io.File(path)).resolve(weight)?.let { FontFamily(it.typeface) } ?: FontFamily.Default
         }
     }
     return family
@@ -1361,9 +1159,7 @@ private fun rememberRuleFontFamily(path: String, weight: Int = 400): FontFamily 
 private fun importedFontDisplayName(context: android.content.Context, uri: Uri): String {
     val queried = runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { cursor ->
-                if (cursor.moveToFirst()) cursor.getString(0) else null
-            }
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
     }.getOrNull()
     return (queried ?: uri.lastPathSegment ?: "custom-font")
         .substringAfterLast('/')
@@ -1383,7 +1179,7 @@ private fun HighlightRuleColorSlider(
         Spacer(Modifier.weight(1f))
         Text(value.toInt().toString(), fontSize = AppType.Caption, color = AppColors.TextSecondary)
     }
-    app.shufang.reader.ui.components.PillSlider(
+    PillSlider(
         value = value,
         onValueChange = onValueChange,
         valueRange = range,
@@ -1406,11 +1202,8 @@ private fun previewText(
                 fontWeight = if (match.style.fontWeight >= 600) FontWeight.Bold else FontWeight.Normal,
                 fontStyle = if (match.style.italic) FontStyle.Italic else FontStyle.Normal,
                 fontFamily = fontFamily,
-                textDecoration = if (match.style.underlineMode == HighlightRule.UNDERLINE_NONE) {
-                    TextDecoration.None
-                } else {
-                    TextDecoration.Underline
-                }
+                textDecoration = if (match.style.underlineMode == HighlightRule.UNDERLINE_NONE) TextDecoration.None
+                else TextDecoration.Underline
             ),
             match.start,
             match.end
@@ -1456,7 +1249,8 @@ private fun HighlightRulePreviewText(
                     }
                     if (right <= left || bottom <= top) continue
                     drawRoundRect(
-                        color = if (match.style.highlightMode == HighlightRule.HIGHLIGHT_FILLED) color.copy(alpha = 0.28f) else color,
+                        color = if (match.style.highlightMode == HighlightRule.HIGHLIGHT_FILLED)
+                            color.copy(alpha = 0.28f) else color,
                         topLeft = Offset(left - padding, top - padding),
                         size = Size(right - left + padding * 2, bottom - top + padding * 2),
                         cornerRadius = CornerRadius(radius),
@@ -1495,11 +1289,8 @@ private fun HighlightRuleMarkColorPreview(color: Color) {
                         var x = 0f
                         var column = 0
                         while (x < size.width) {
-                            drawRect(
-                                color = if ((row + column) % 2 == 0) light else dark,
-                                topLeft = Offset(x, y),
-                                size = Size(cell, cell)
-                            )
+                            drawRect(color = if ((row + column) % 2 == 0) light else dark,
+                                topLeft = Offset(x, y), size = Size(cell, cell))
                             x += cell
                             column++
                         }
@@ -1519,7 +1310,7 @@ private fun HighlightRuleMarkColorPreview(color: Color) {
                         strokeWidth = 2.dp.toPx()
                     )
                 }
-                .border(1.dp, AppColors.Divider, AppRoundedCornerShape(8.dp))
+                .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(8.dp))
         )
     }
 }
@@ -1528,7 +1319,3 @@ private fun parseRuleColor(value: String): Int? {
     if (value.isBlank()) return null
     return runCatching { android.graphics.Color.parseColor(value.trim()) }.getOrNull()
 }
-
-
-
-

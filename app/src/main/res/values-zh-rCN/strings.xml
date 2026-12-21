@@ -444,11 +444,6 @@
     <string name="reader_theme_mode_dark">深色</string>
     <string name="reader_theme_suite_apply_to_book">只应用到本书</string>
     <string name="reader_increase_button_contrast">增加按钮对比度</string>
-    <string name="page_turn_module_label">翻页</string>
-    <string name="display_module_label">显示</string>
-    <string name="display_mode_day">日间模式</string>
-    <string name="display_mode_night">夜间模式</string>
-    <string name="display_mode_auto">自动模式</string>
     <string name="display_mode_day_short">日间</string>
     <string name="display_mode_night_short">夜间</string>
     <string name="display_mode_auto_short">自动</string>
@@ -721,7 +716,6 @@
     <string name="webdav_required_fields">请填写服务器地址和账号</string>
     <string name="webdav_third_party_title">关于 WebDAV 同步</string>
     <string name="webdav_third_party_notice">WebDAV 同步使用你自行配置的 WebDAV 服务器。你选择的书籍文件和阅读数据将上传至该服务器。连接 NAS 或局域网服务器时，本地网络权限仅用于访问该地址；公网 WebDAV 不需要此权限。随身书房 不传输数据至自身服务器，也不控制第三方服务器的可用性与安全性。</string>
-    <string name="epub_render_mode">EPUB 排版模式</string>
     <string name="epub_book_layout">书籍原排版</string>
     <string name="epub_reader_layout">阅读器排版</string>
     <string name="epub_book_layout_hint">保留书籍自带的 HTML、CSS、字体与图文结构，可能会增大性能开销</string>
@@ -1012,12 +1006,6 @@
     <string name="tag_name_required">请输入标签名称</string>
     <string name="tag_name_too_long">标签名称最多 %1$d 个字符</string>
     <string name="tag_sheet_title">标签</string>
-    <string name="transition_curl">仿真</string>
-    <string name="transition_wave">扫过</string>
-    <string name="transition_fade">渐变切换</string>
-    <string name="transition_scroll">上下滚动</string>
-    <string name="transition_vertical_paging">上下分页</string>
-    <string name="transition_slide">左右滑动</string>
     <string name="tts_engine_select_dialog_title">选择语音引擎</string>
     <string name="tts_engine_selection">语音引擎</string>
     <string name="tts_engine_system_default">系统默认</string>
@@ -1537,6 +1525,18 @@
     <string name="ui_tail_log_unknown_error">未知异常</string>
     <string name="ui_tail_theme_shufang_cool_white">随身书房 · 冷灰白</string>
     <string name="ui_tail_diagnostic_startup_desc">启动闪屏专项诊断</string>
+    <!-- M2 阅读器抽屉换装：背景圆卡 / 更多排版 / 字号步进 / 复制提示（8 套语言对称） -->
+    <string name="markdown_text_copied">已复制</string>
+    <string name="reader_bg_section_title">背景</string>
+    <string name="reader_bg_cool_white">冷白</string>
+    <string name="reader_bg_light_gray">浅灰</string>
+    <string name="reader_bg_oled_black">OLED 纯黑</string>
+    <string name="reader_more_typesetting">更多排版…</string>
+    <string name="reader_more_typesetting_hint">主题套装、书写模式、简繁转换与主题包</string>
+    <string name="reader_font_size_decrease">缩小字号</string>
+    <string name="reader_font_size_increase">放大字号</string>
+    <string name="reader_theme_and_turning">主题与翻页</string>
+    <string name="reader_advanced_typesetting_hint">行距、段距、边距、字体与阅读控制</string>
     <string name="shelf_cover_description">《%1$s》封面</string>
     <string name="shelf_book_more_actions">《%1$s》更多操作</string>
     <string name="shelf_unread">未读</string>
