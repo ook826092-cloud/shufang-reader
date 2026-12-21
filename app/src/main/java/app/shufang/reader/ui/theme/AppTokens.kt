@@ -1,6 +1,8 @@
 package app.shufang.reader.ui.theme
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -17,6 +19,7 @@ import app.shufang.reader.R
 import app.shufang.reader.domain.model.DEFAULT_APP_ACCENT_HEX
 import app.shufang.reader.domain.model.parseAppAccentArgb
 import app.shufang.reader.domain.model.LiquidGlassStyle
+import app.shufang.reader.shufang.feature.themepalette.ResolvedCustomPaletteColors
 import app.shufang.reader.util.DownloadedFonts
 
 /** 全局深色模式状态，由 MainActivity 根据 DataStore 设置注入 */
@@ -43,6 +46,10 @@ val LocalEInkMode = staticCompositionLocalOf { false }
 val LocalMotionEnabled = staticCompositionLocalOf { true }
 val LocalCardOutlinesEnabled = staticCompositionLocalOf { false }
 val LocalCoverReadingProgressEnabled = staticCompositionLocalOf { false }
+
+/** 已应用的自定义主题色板（Issue #45）推导色；为 null 时全 App 走默认三态 Token。 */
+@SuppressLint("ComposeCompositionLocalUsage")
+val LocalResolvedCustomPalette = staticCompositionLocalOf<ResolvedCustomPaletteColors?> { null }
 
 /** Adds the optional high-contrast edge. Content cards can also use it under Liquid Glass. */
 @Composable
@@ -151,12 +158,18 @@ object AppColors {
 
     // Material 3 uses the system palette; Default and Liquid Glass use the configured accent.
     val WindowBg: Color @Composable get() = windowBackground(LocalIsDarkTheme.current)
-    internal @Composable fun windowBackground(dark: Boolean, scheme: androidx.compose.material3.ColorScheme = MaterialTheme.colorScheme): Color = when {
-        LocalEInkMode.current -> Color.White
-        LocalUseMaterial3Theme.current -> scheme.background
-        dark -> DarkWindowBg
-        LocalAppThemeVariant.current == "lumi" -> ShufangLightWindowBackground
-        else -> LightWindowBg
+    internal @Composable fun windowBackground(
+        dark: Boolean,
+        scheme: ColorScheme = MaterialTheme.colorScheme
+    ): Color = LocalResolvedCustomPalette.current.let { custom ->
+        when {
+            LocalEInkMode.current -> Color.White
+            custom != null -> custom.background
+            LocalUseMaterial3Theme.current -> scheme.background
+            dark -> DarkWindowBg
+            LocalAppThemeVariant.current == "lumi" -> ShufangLightWindowBackground
+            else -> LightWindowBg
+        }
     }
     /**
      * Colour for fades, scrims and reduced-transparency bands over the page. Follows a
@@ -165,16 +178,54 @@ object AppColors {
     val ChromeTint: Color @Composable get() = LocalAppSurfaceBackground.current?.chromeTint?.takeUnless { LocalEInkMode.current } ?: WindowBg
     val PageBg: Color @Composable get() = if (LocalShufangBackgroundPresent.current) Color.Transparent else WindowBg
     val CardBg: Color @Composable get() = cardBackground(LocalIsDarkTheme.current)
-    internal @Composable fun cardBackground(dark: Boolean, scheme: androidx.compose.material3.ColorScheme = MaterialTheme.colorScheme): Color = when {
-        LocalEInkMode.current -> Color.White
-        LocalUseMaterial3Theme.current -> scheme.surfaceContainerLow
-        dark -> DarkCardBg
-        else -> LightCardBg
+    internal @Composable fun cardBackground(
+        dark: Boolean,
+        scheme: ColorScheme = MaterialTheme.colorScheme
+    ): Color = LocalResolvedCustomPalette.current.let { custom ->
+        when {
+            LocalEInkMode.current -> Color.White
+            custom != null -> custom.card
+            LocalUseMaterial3Theme.current -> scheme.surfaceContainerLow
+            dark -> DarkCardBg
+            else -> LightCardBg
+        }
     }
-    val TextPrimary: Color @Composable get() = if (LocalEInkMode.current) Color.Black else if (LocalUseMaterial3Theme.current) MaterialTheme.colorScheme.onBackground else if (LocalIsDarkTheme.current) DarkTextPrimary else LightTextPrimary
-    val TextSecondary: Color @Composable get() = if (LocalEInkMode.current) Color(0xFF444444) else if (LocalUseMaterial3Theme.current) MaterialTheme.colorScheme.onSurfaceVariant else if (LocalIsDarkTheme.current) DarkTextSecondary else LightTextSecondary
-    val BgGray: Color @Composable get() = if (LocalEInkMode.current) Color(0xFFF4F4F4) else if (LocalUseMaterial3Theme.current) MaterialTheme.colorScheme.surfaceVariant else if (LocalIsDarkTheme.current) DarkBgGray else LightBgGray
-    val Divider: Color @Composable get() = if (LocalEInkMode.current) Color(0xFFBDBDBD) else if (LocalUseMaterial3Theme.current) MaterialTheme.colorScheme.outlineVariant else if (LocalIsDarkTheme.current) DarkDivider else LightDivider
+    val TextPrimary: Color @Composable get() = LocalResolvedCustomPalette.current.let { custom ->
+        when {
+            LocalEInkMode.current -> Color.Black
+            custom != null -> custom.textPrimary
+            LocalUseMaterial3Theme.current -> MaterialTheme.colorScheme.onBackground
+            LocalIsDarkTheme.current -> DarkTextPrimary
+            else -> LightTextPrimary
+        }
+    }
+    val TextSecondary: Color @Composable get() = LocalResolvedCustomPalette.current.let { custom ->
+        when {
+            LocalEInkMode.current -> Color(0xFF444444)
+            custom != null -> custom.textSecondary
+            LocalUseMaterial3Theme.current -> MaterialTheme.colorScheme.onSurfaceVariant
+            LocalIsDarkTheme.current -> DarkTextSecondary
+            else -> LightTextSecondary
+        }
+    }
+    val BgGray: Color @Composable get() = LocalResolvedCustomPalette.current.let { custom ->
+        when {
+            LocalEInkMode.current -> Color(0xFFF4F4F4)
+            custom != null -> custom.subtleFill
+            LocalUseMaterial3Theme.current -> MaterialTheme.colorScheme.surfaceVariant
+            LocalIsDarkTheme.current -> DarkBgGray
+            else -> LightBgGray
+        }
+    }
+    val Divider: Color @Composable get() = LocalResolvedCustomPalette.current.let { custom ->
+        when {
+            LocalEInkMode.current -> Color(0xFFBDBDBD)
+            custom != null -> custom.separator
+            LocalUseMaterial3Theme.current -> MaterialTheme.colorScheme.outlineVariant
+            LocalIsDarkTheme.current -> DarkDivider
+            else -> LightDivider
+        }
+    }
 }
 
 // ─── 字阶 ───

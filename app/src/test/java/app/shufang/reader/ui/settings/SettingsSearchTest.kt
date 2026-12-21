@@ -7,16 +7,18 @@ import android.content.Intent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
@@ -67,7 +69,9 @@ class SettingsSearchTest {
         assertEquals(R.string.category_webdav, findSettings(index, "  WEBdav ").first().entry.title)
         assertTrue(findSettings(index, "ziti").any { it.entry.title == R.string.label_app_font_size })
         assertTrue(findSettings(index, "zt").any { it.entry.title == R.string.label_app_font_size })
+        assertTrue(findSettings(index, "tiaoseqi").any { it.entry.title == R.string.theme_palette_title })
         assertTrue(index.none { it.entry.title == R.string.liquid_glass_hdr_highlight })
+        assertTrue(index.none { it.id == "category_feedback" })
     }
 
     @Test fun opensSpecificRowFromSearchAndKeepsQuery() {
@@ -80,15 +84,19 @@ class SettingsSearchTest {
         val entries = catalog(navigationContext)
         compose.setContent {
             EBookReaderTheme(appTheme = "lumi", motionPreference = MotionPreference.REDUCED) {
-                SettingsSearchLayout(entries) { Box(Modifier.fillMaxSize()) }
+                SettingsSearchLayout(entries) { searchBar ->
+                    Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 72.dp)) { searchBar() }
+                    }
+                }
             }
         }
         compose.onNodeWithTag("settings-search-launcher").performClick()
         compose.onNodeWithText(context.getString(R.string.settings_search_suggestions)).assertIsDisplayed()
-        compose.onNodeWithTag("settings-search-input").performTextInput("zzzzz")
+        compose.onNode(hasSetTextAction()).performTextInput("zzzzz")
         compose.onNodeWithText(context.getString(R.string.search_no_results)).assertIsDisplayed()
-        compose.onNodeWithContentDescription(context.getString(R.string.clear)).performClick()
-        compose.onNodeWithTag("settings-search-input").performTextInput("ziti")
+        compose.onNode(hasSetTextAction()).performTextClearance()
+        compose.onNode(hasSetTextAction()).performTextInput("ziti")
         val title = context.getString(R.string.label_app_font_size)
         compose.onNodeWithText(title).performClick()
         assertEquals("display", intent.getStringExtra("category"))
@@ -97,35 +105,38 @@ class SettingsSearchTest {
         compose.onNodeWithText(title).assertIsDisplayed()
     }
 
-    @Test fun searchPillFollowsTheKeyboardAndLeavesResultsAboveIt() {
+    @Test fun topSearchBarStaysFixedAndResultsStayAboveKeyboard() {
         val keyboardHeight = mutableIntStateOf(0)
         compose.setContent {
-            EBookReaderTheme(appTheme = "lumi", motionPreference = MotionPreference.STANDARD) {
-                SettingsSearchLayout(catalog(), keyboardInsets = WindowInsets(bottom = keyboardHeight.intValue)) {
-                    Box(Modifier.fillMaxSize())
+            EBookReaderTheme(appTheme = "lumi", motionPreference = MotionPreference.REDUCED) {
+                SettingsSearchLayout(catalog(), keyboardInsets = WindowInsets(bottom = keyboardHeight.intValue)) { searchBar ->
+                    Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.padding(start = 16.dp, end = 16.dp, top = 48.dp)) { searchBar() }
+                    }
                 }
             }
         }
         val launcher = compose.onNodeWithTag("settings-search-launcher")
-        val field = compose.onNodeWithTag("settings-search-field")
-        val restingBounds = launcher.getUnclippedBoundsInRoot()
+        val launcherBounds = launcher.getUnclippedBoundsInRoot()
+        assertTrue("Launcher sits below the large title", launcherBounds.top >= 48.dp)
         launcher.performClick()
-        assertEquals(restingBounds, field.getUnclippedBoundsInRoot())
+        val field = compose.onNodeWithTag("settings-search-field")
+        val fieldBounds = field.getUnclippedBoundsInRoot()
+        assertTrue("Search bar returns to the top of the page", fieldBounds.top < launcherBounds.top)
 
         compose.runOnIdle { keyboardHeight.intValue = 120 }
-        val openingBounds = field.getUnclippedBoundsInRoot()
+        val withKeyboard120 = field.getUnclippedBoundsInRoot()
         compose.runOnIdle { keyboardHeight.intValue = 280 }
-        val openBounds = field.getUnclippedBoundsInRoot()
-        assertEquals(160.dp, openingBounds.bottom - openBounds.bottom)
-        val keyboardTop = compose.onRoot().getUnclippedBoundsInRoot().bottom - 280.dp
-        assertTrue(keyboardTop - openBounds.bottom in 0.dp..16.dp)
+        val withKeyboard280 = field.getUnclippedBoundsInRoot()
+        assertEquals(withKeyboard120, withKeyboard280)
+        assertEquals(fieldBounds, withKeyboard280)
+
+        val rootBottom = compose.onRoot().getUnclippedBoundsInRoot().bottom
         val results = compose.onNodeWithTag("settings-search-results").getUnclippedBoundsInRoot()
-        assertTrue(results.bottom <= openBounds.top)
+        assertTrue("Results stay above the keyboard", results.bottom <= rootBottom - 280.dp + 1.dp)
 
         compose.runOnIdle { keyboardHeight.intValue = 0 }
-        assertEquals(restingBounds, field.getUnclippedBoundsInRoot())
-        compose.onNodeWithContentDescription(context.getString(R.string.close)).performClick()
-        assertEquals(restingBounds, launcher.getUnclippedBoundsInRoot())
+        assertEquals(fieldBounds, field.getUnclippedBoundsInRoot())
     }
 
     private fun catalog(context: Context = this.context) = settingsSearchCatalog(

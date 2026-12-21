@@ -22,11 +22,36 @@ class SharedPreferencesThemePaletteStorage(
     }
 }
 
-/** 生产环境入口：按需构造仓库，测试可直接 new [ThemePaletteRepository] 并注入内存存储。 */
+private object ThemePaletteRepositoryHolder {
+    @Volatile
+    var applicationContext: Context? = null
+
+    @Volatile
+    var repository: ThemePaletteRepository? = null
+}
+
+/**
+ * 生产环境入口：同一 Application 进程内共享一个仓库实例，让调色器里的「应用」
+ * 与主题层（EBookReaderTheme / ShufangTheme）观察到同一份 [ThemePaletteRepository.state]。
+ * 测试可直接 new [ThemePaletteRepository] 并注入内存存储。
+ */
 fun createThemePaletteRepository(context: Context): ThemePaletteRepository {
-    val prefs = context.applicationContext.getSharedPreferences(
-        SharedPreferencesThemePaletteStorage.PREFS_NAME,
-        Context.MODE_PRIVATE
-    )
-    return ThemePaletteRepository(SharedPreferencesThemePaletteStorage(prefs))
+    val appContext = context.applicationContext
+    ThemePaletteRepositoryHolder.repository
+        ?.takeIf { ThemePaletteRepositoryHolder.applicationContext === appContext }
+        ?.let { return it }
+    return synchronized(ThemePaletteRepositoryHolder) {
+        ThemePaletteRepositoryHolder.repository
+            ?.takeIf { ThemePaletteRepositoryHolder.applicationContext === appContext }
+            ?: run {
+                val prefs = appContext.getSharedPreferences(
+                    SharedPreferencesThemePaletteStorage.PREFS_NAME,
+                    Context.MODE_PRIVATE
+                )
+                ThemePaletteRepository(SharedPreferencesThemePaletteStorage(prefs)).also { repository ->
+                    ThemePaletteRepositoryHolder.applicationContext = appContext
+                    ThemePaletteRepositoryHolder.repository = repository
+                }
+            }
+    }
 }

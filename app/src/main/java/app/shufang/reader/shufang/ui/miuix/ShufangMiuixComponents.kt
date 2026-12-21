@@ -111,6 +111,7 @@ fun ShufangMiuixArrow(
     enabled: Boolean = true,
     showChevron: Boolean = true,
     insideMargin: PaddingValues = DefaultRowInsideMargin,
+    startAction: (@Composable () -> Unit)? = null,
     endContent: @Composable RowScope.() -> Unit = {}
 ) {
     val colors = ShufangTheme.colors
@@ -123,6 +124,7 @@ fun ShufangMiuixArrow(
             titleColor = titleColors,
             summary = summary,
             summaryColor = summaryColors,
+            startAction = startAction,
             endActions = endContent,
             insideMargin = insideMargin,
             onClick = onClick,
@@ -135,6 +137,7 @@ fun ShufangMiuixArrow(
             titleColor = titleColors,
             summary = summary,
             summaryColor = summaryColors,
+            startAction = startAction,
             endActions = { endContent() },
             insideMargin = insideMargin,
             onClick = onClick,

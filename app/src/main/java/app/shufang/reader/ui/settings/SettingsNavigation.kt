@@ -4,10 +4,12 @@ package app.shufang.reader.ui.settings
 
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -23,7 +25,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
 import app.shufang.reader.ui.components.lumiRowClickable
@@ -118,25 +119,27 @@ internal fun SettingsSearchHint(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    FlowRow(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = SettingsPageMargin),
-        horizontalArrangement = Arrangement.spacedBy(AppSpace.xs, Alignment.CenterHorizontally),
-        verticalArrangement = Arrangement.spacedBy(AppSpace.xs)
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = stringResource(R.string.backup_webdav_prompt),
             color = AppColors.TextSecondary,
-            fontSize = AppType.Footnote
+            fontSize = AppType.Footnote,
+            maxLines = 1
         )
+        Spacer(Modifier.width(AppSpace.xs))
         val shape = AppRoundedCornerShape(6.dp)
         Text(
             text = linkText,
             fontSize = AppType.Footnote,
             fontWeight = FontWeight.SemiBold,
             color = AppColors.Accent,
-            textAlign = TextAlign.Center,
+            maxLines = 1,
             modifier = Modifier
                 .heightIn(min = 44.dp)
                 .clip(shape)

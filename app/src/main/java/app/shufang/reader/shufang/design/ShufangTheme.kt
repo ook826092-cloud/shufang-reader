@@ -19,7 +19,9 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.shufang.reader.shufang.feature.themepalette.ResolvedCustomPaletteColors
 import app.shufang.reader.ui.theme.LocalEInkMode
+import app.shufang.reader.ui.theme.LocalResolvedCustomPalette
 import ui.feice.mochi.theme.MochiColorScheme
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiGlassStyle
@@ -74,6 +76,12 @@ object ShufangPalette {
     val SeparatorDark: Color = Color(0xFF2C2C2E)
     val OutlineLight: Color = Color(0xFFC6C6C8)
     val OutlineDark: Color = Color(0xFF48484A)
+
+    /** 主强调色（Apple 蓝），自定义主题调色器未启用时使用。 */
+    @Suppress("MagicNumber")
+    val AccentLight: Color = Color(0xFF007AFF)
+    @Suppress("MagicNumber")
+    val AccentDark: Color = Color(0xFF0A84FF)
 
     /** 主按钮：纯黑胶囊（深色下反转为纯白胶囊） */
     val PillLight: Color = Color(0xFF000000)
@@ -137,6 +145,7 @@ data class ShufangThemeColors(
     val card: Color,
     val textPrimary: Color,
     val textSecondary: Color,
+    val accent: Color,
     val separator: Color,
     val outline: Color,
     val pillButton: Color,
@@ -155,6 +164,7 @@ private val MorningWhiteColors = ShufangThemeColors(
     card = ShufangPalette.MorningWhite,
     textPrimary = ShufangPalette.TextPrimaryLight,
     textSecondary = ShufangPalette.TextSecondaryLight,
+    accent = ShufangPalette.AccentLight,
     separator = ShufangPalette.SeparatorLight,
     outline = ShufangPalette.OutlineLight,
     pillButton = ShufangPalette.PillLight,
@@ -180,6 +190,7 @@ private val OledBlackColors = ShufangThemeColors(
     card = ShufangPalette.DarkContainer,
     textPrimary = ShufangPalette.TextPrimaryDark,
     textSecondary = ShufangPalette.TextSecondaryDark,
+    accent = ShufangPalette.AccentDark,
     separator = ShufangPalette.SeparatorDark,
     outline = ShufangPalette.OutlineDark,
     pillButton = ShufangPalette.PillDark,
@@ -192,6 +203,24 @@ private val OledBlackColors = ShufangThemeColors(
 
 /** 当前子树的随身书房语义色板；由 [ShufangTheme] 在 MochiTheme 内提供。 */
 val LocalShufangThemeColors = staticCompositionLocalOf { MorningWhiteColors }
+
+/** Issue #45：已应用自定义主题调色器时，把推导色投射到随身书房语义色板。 */
+private fun ShufangThemeColors.withResolvedCustomPalette(
+    palette: ResolvedCustomPaletteColors
+): ShufangThemeColors = copy(
+    mode = if (palette.isDark) ShufangThemeMode.OLED_BLACK else ShufangThemeMode.COOL_GRAY,
+    isDark = palette.isDark,
+    canvas = palette.background,
+    groupedBackground = palette.background,
+    card = palette.card,
+    textPrimary = palette.textPrimary,
+    textSecondary = palette.textSecondary,
+    accent = palette.accent,
+    separator = palette.separator,
+    outline = palette.outline,
+    pillButton = palette.accent,
+    onPillButton = palette.onAccent
+)
 
 /**
  * M2：全 App 摒弃老安卓大圆 Ripple —— 点击反馈交给行底色浅淡（lumiRowClickable）、
@@ -239,40 +268,41 @@ fun shufangThemeColorsFor(mode: ShufangThemeMode, systemInDarkTheme: Boolean = f
 
 /**
  * 构建随身书房的 [MochiColorScheme]：以 mochi-compose 的 `lightColorScheme` / `darkColorScheme` 为底，
- * 再用已冻结的随身书房三态 Token 覆盖画布 / 分组底 / 卡片 / 文字 / 纯黑胶囊主按钮。
+ * 再用已冻结的随身书房三态 Token 覆盖画布 / 分组底 / 卡片 / 文字 / 胶囊主按钮。
  */
-fun shufangMochiColorScheme(mode: ShufangThemeMode, systemInDarkTheme: Boolean = false): MochiColorScheme {
-    val resolved = mode.resolveMode(systemInDarkTheme)
-    val colors = shufangThemeColorsFor(resolved)
+fun shufangMochiColorScheme(mode: ShufangThemeMode, systemInDarkTheme: Boolean = false): MochiColorScheme =
+    shufangMochiColorScheme(shufangThemeColorsFor(mode, systemInDarkTheme))
+
+fun shufangMochiColorScheme(colors: ShufangThemeColors): MochiColorScheme {
     return if (!colors.isDark) {
         lightColorScheme(keyColor = ShufangPalette.MochiKeyColor).copy(
             isDark = false,
-            primary = ShufangPalette.PillLight,
-            onPrimary = Color.White,
+            primary = colors.pillButton,
+            onPrimary = colors.onPillButton,
             primaryContainer = colors.groupedBackground,
-            onPrimaryContainer = ShufangPalette.TextPrimaryLight,
+            onPrimaryContainer = colors.textPrimary,
             secondary = ShufangPalette.DarkContainerHighest,
             onSecondary = Color.White,
             // Tonal 按钮 / 圆形图标钮（主页头像、设置目标、统计等）统一冷灰白胶囊，绝不走种子绿。
             secondaryContainer = ShufangPalette.CoolGray,
-            onSecondaryContainer = ShufangPalette.TextPrimaryLight,
+            onSecondaryContainer = colors.textPrimary,
             tertiary = ShufangPalette.DarkContainerHighest,
             onTertiary = Color.White,
-            tertiaryContainer = ShufangPalette.CoolGray,
-            onTertiaryContainer = ShufangPalette.TextPrimaryLight,
+            tertiaryContainer = colors.groupedBackground,
+            onTertiaryContainer = colors.textPrimary,
             background = colors.canvas,
-            onBackground = ShufangPalette.TextPrimaryLight,
+            onBackground = colors.textPrimary,
             surface = colors.card,
-            onSurface = ShufangPalette.TextPrimaryLight,
+            onSurface = colors.textPrimary,
             surfaceVariant = colors.groupedBackground,
-            onSurfaceVariant = ShufangPalette.TextSecondaryLight,
+            onSurfaceVariant = colors.textSecondary,
             surfaceTint = colors.card,
             inverseSurface = ShufangPalette.DarkContainer,
             inverseOnSurface = ShufangPalette.TextPrimaryDark,
-            outline = ShufangPalette.OutlineLight,
-            outlineVariant = ShufangPalette.SeparatorLight,
-            surfaceBright = ShufangPalette.MorningWhite,
-            surfaceDim = ShufangPalette.CoolGray,
+            outline = colors.outline,
+            outlineVariant = colors.separator,
+            surfaceBright = colors.card,
+            surfaceDim = colors.groupedBackground,
             surfaceContainerLowest = colors.card,
             surfaceContainerLow = colors.groupedBackground,
             surfaceContainer = colors.groupedBackground,
@@ -282,34 +312,34 @@ fun shufangMochiColorScheme(mode: ShufangThemeMode, systemInDarkTheme: Boolean =
     } else {
         darkColorScheme(keyColor = ShufangPalette.MochiKeyColor, pureBlackDark = true).copy(
             isDark = true,
-            primary = ShufangPalette.PillDark,
-            onPrimary = Color.Black,
+            primary = colors.pillButton,
+            onPrimary = colors.onPillButton,
             primaryContainer = ShufangPalette.DarkContainerHigh,
-            onPrimaryContainer = ShufangPalette.TextPrimaryDark,
+            onPrimaryContainer = colors.textPrimary,
             secondary = ShufangPalette.DarkContainerHighest,
-            onSecondary = ShufangPalette.TextPrimaryDark,
+            onSecondary = colors.textPrimary,
             secondaryContainer = ShufangPalette.DarkContainerHigh,
-            onSecondaryContainer = ShufangPalette.TextPrimaryDark,
+            onSecondaryContainer = colors.textPrimary,
             tertiary = ShufangPalette.DarkContainerHighest,
             onTertiary = Color.White,
             tertiaryContainer = ShufangPalette.DarkContainerHigh,
-            onTertiaryContainer = ShufangPalette.TextPrimaryDark,
-            background = ShufangPalette.OledBlack,
-            onBackground = ShufangPalette.TextPrimaryDark,
-            surface = ShufangPalette.OledBlack,
-            onSurface = ShufangPalette.TextPrimaryDark,
-            surfaceVariant = ShufangPalette.DarkContainer,
-            onSurfaceVariant = ShufangPalette.TextSecondaryDark,
-            surfaceTint = ShufangPalette.DarkContainer,
-            inverseSurface = ShufangPalette.TextPrimaryDark,
-            inverseOnSurface = ShufangPalette.DarkContainer,
-            outline = ShufangPalette.OutlineDark,
-            outlineVariant = ShufangPalette.SeparatorDark,
+            onTertiaryContainer = colors.textPrimary,
+            background = colors.canvas,
+            onBackground = colors.textPrimary,
+            surface = colors.card,
+            onSurface = colors.textPrimary,
+            surfaceVariant = colors.card,
+            onSurfaceVariant = colors.textSecondary,
+            surfaceTint = colors.card,
+            inverseSurface = colors.textPrimary,
+            inverseOnSurface = colors.card,
+            outline = colors.outline,
+            outlineVariant = colors.separator,
             surfaceBright = ShufangPalette.DarkContainerHighest,
-            surfaceDim = ShufangPalette.OledBlack,
-            surfaceContainerLowest = ShufangPalette.OledBlack,
+            surfaceDim = colors.canvas,
+            surfaceContainerLowest = colors.canvas,
             surfaceContainerLow = ShufangPalette.DarkContainerLow,
-            surfaceContainer = ShufangPalette.DarkContainer,
+            surfaceContainer = colors.card,
             surfaceContainerHigh = ShufangPalette.DarkContainerHigh,
             surfaceContainerHighest = ShufangPalette.DarkContainerHighest
         )
@@ -384,8 +414,15 @@ fun ShufangTheme(
 ) {
     val systemDark = isSystemInDarkTheme()
     val resolvedMode = mode.resolveMode(systemDark)
-    val colors = shufangThemeColorsFor(resolvedMode, systemDark)
-    val scheme = shufangMochiColorScheme(resolvedMode, systemDark)
+    val resolvedCustomPalette = LocalResolvedCustomPalette.current?.takeUnless { LocalEInkMode.current }
+    val baseColors = shufangThemeColorsFor(resolvedMode, systemDark)
+    val colors = if (resolvedCustomPalette != null) {
+        baseColors.withResolvedCustomPalette(resolvedCustomPalette)
+    } else {
+        baseColors
+    }
+    val scheme = remember(colors) { shufangMochiColorScheme(colors) }
+    val pureBlackDark = colors.mode == ShufangThemeMode.OLED_BLACK
 
     // 宿主（EBookReaderTheme）负责系统栏与 Material 主题；这里只提供 Shufang / Mochi 令牌，
     // 避免 MochiTheme 改动系统栏样式。M2 起把 LocalIndication 换成无涟漪实现，
@@ -401,7 +438,7 @@ fun ShufangTheme(
     MochiTheme(
         colors = scheme,
         textStyles = ShufangTypography,
-        pureBlackDark = resolvedMode == ShufangThemeMode.OLED_BLACK,
+        pureBlackDark = pureBlackDark,
         systemBarAppearance = false,
         materials = glassMaterials
     ) {

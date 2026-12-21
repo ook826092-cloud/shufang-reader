@@ -81,6 +81,10 @@
 2. **日志设置 Sheet 与清空确认框** `shufang/feature/diagnostics/LogSettingsSheet.kt`
    - 开关行 → `ShufangMiuixSwitchRow`，保留天数 / 大小上限 → `ShufangMiuixDropdown`，清空按钮 → `ShufangMiuixButton(Destructive)`，清空确认框 → `ShufangMiuixDialog` + 双 `ShufangMiuixButton`。
    - 顺带删除 `LogCenterPalette.kt` 中退役的 `SettingToggleCard` / `SettingChoiceCard` / `ClearAllButton` 死组件。
+3. **设置主页** `ui/settings/SettingsScreen.kt` 与顶部搜索 `SettingsSearchLayout.kt`
+   - 白卡 / 单行箭头行 / 分隔细线 / 分组小标题 → `ShufangMiuixCard` / `ShufangMiuixArrow`（带统一圆角小图标徽章）/ `ShufangMiuixDivider` / `ShufangMiuixSmallTitle`；主列表收敛为纯单行密度，删除已取消的「问题反馈」入口。
+   - 顶部返回圆钮（`MochiBarIconButton`）、搜索栏（`MochiSearchBar`，回到大标题下方）与头像圆钮（`MochiAvatarButton`）保留 mochi-compose 招牌件。
+   - 「自定义主题调色器」入口接在显示与外观分区并进入搜索；已应用色板由主题层（`EBookReaderTheme` / `ShufangTheme`）消费。
 
 ### 后续迁移顺序建议
 

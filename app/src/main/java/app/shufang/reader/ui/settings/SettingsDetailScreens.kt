@@ -75,6 +75,7 @@ import app.shufang.reader.domain.model.LongPressSelectionRange
 import app.shufang.reader.domain.model.appAccentHex
 import app.shufang.reader.domain.model.normalizeAppAccentHex
 import app.shufang.reader.domain.model.parseAppAccentArgb
+import app.shufang.reader.shufang.feature.themepalette.ThemePaletteLauncher
 import app.shufang.reader.tts.ExternalTtsConfig
 import app.shufang.reader.tts.FloatingSubtitleSettings
 import app.shufang.reader.tts.FloatingSubtitleStyle
@@ -938,6 +939,13 @@ fun DisplayDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
                 options = darkModeOptions,
                 selected = if (uiState.eInkModeEnabled) "light" else uiState.darkMode,
                 onSelect = viewModel::saveDarkMode
+            )
+            SettingsDivider()
+            SettingsNavigationRow(
+                label = stringResource(R.string.theme_palette_title),
+                icon = AppIcons.Palette,
+                searchLabel = R.string.theme_palette_title,
+                onClick = { ThemePaletteLauncher.open(context) }
             )
             app.shufang.reader.edition.EditionCustomThemeEntry()
         }

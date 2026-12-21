@@ -145,13 +145,17 @@
 
     <!-- 设置主页 -->
     <string name="settings_title">设置</string>
+    <string name="settings_home_section_tools">工具与书库</string>
+    <string name="settings_home_section_reading">阅读与外观</string>
+    <string name="settings_home_section_data">数据与隐私</string>
+    <string name="settings_home_section_services">连接与服务</string>
+    <string name="settings_home_section_about">系统与关于</string>
     <string name="tap_to_change_nickname">点击修改昵称</string>
     <string name="category_display">显示与外观</string>
     <string name="category_storage">存储管理</string>
     <string name="category_backup">备份与恢复</string>
     <string name="category_about">关于应用</string>
     <string name="category_sponsor">致谢与贡献者</string>
-    <string name="category_feedback">问题反馈</string>
     <string name="edit_nickname">修改昵称</string>
     <string name="nickname_label">昵称</string>
 
@@ -1899,7 +1903,6 @@
     <!-- M3 工具箱：纯本地 AI 上下文块（Issue #41） -->
     <string name="toolbox_title">小工具箱</string>
     <string name="toolbox_entry_title">AI 上下文块工具箱</string>
-    <string name="toolbox_entry_summary">把整本、当前章节或所选笔记整理成 Markdown，一键复制给 AI 助手</string>
     <string name="reader_copy_ai_context">复制 AI 上下文块</string>
     <string name="toolbox_local_only_note">全部工具仅在本机离线运行，不发起任何网络请求。</string>
     <string name="toolbox_ai_context_section">AI 上下文块</string>

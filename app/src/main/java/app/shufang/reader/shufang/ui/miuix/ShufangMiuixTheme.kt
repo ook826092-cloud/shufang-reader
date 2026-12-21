@@ -56,9 +56,9 @@ fun shufangMiuixColors(colors: ShufangThemeColors): Colors =
     if (colors.isDark) shufangMiuixDarkColors(colors) else shufangMiuixLightColors(colors)
 
 private fun shufangMiuixLightColors(colors: ShufangThemeColors): Colors = lightColorScheme().copy(
-    primary = ShufangMiuixPalette.AccentLight,
+    primary = colors.accent,
     onPrimary = Color.White,
-    primaryVariant = ShufangMiuixPalette.AccentLight,
+    primaryVariant = colors.accent,
     onPrimaryVariant = Color(0xFFAECDFF),
     error = ShufangMiuixPalette.WarningLight,
     onError = Color.White,
@@ -70,7 +70,7 @@ private fun shufangMiuixLightColors(colors: ShufangThemeColors): Colors = lightC
     disabledOnPrimaryButton = Color.White,
     disabledPrimarySlider = ShufangMiuixPalette.DisabledBlueLight,
     primaryContainer = ShufangMiuixPalette.TonalContainerLight,
-    onPrimaryContainer = ShufangMiuixPalette.AccentLight,
+    onPrimaryContainer = colors.accent,
     secondary = ShufangMiuixPalette.UncheckedTrackLight,
     onSecondary = Color.White,
     secondaryVariant = ShufangPalette.CoolGray,
@@ -84,7 +84,7 @@ private fun shufangMiuixLightColors(colors: ShufangThemeColors): Colors = lightC
     secondaryContainerVariant = ShufangMiuixPalette.SecondaryContainerVariantLight,
     onSecondaryContainerVariant = colors.textSecondary,
     tertiaryContainer = ShufangMiuixPalette.TonalContainerLight,
-    onTertiaryContainer = ShufangMiuixPalette.AccentLight,
+    onTertiaryContainer = colors.accent,
     tertiaryContainerVariant = ShufangMiuixPalette.TonalContainerLight,
     background = colors.groupedBackground,
     onBackground = colors.textPrimary,
@@ -107,15 +107,15 @@ private fun shufangMiuixLightColors(colors: ShufangThemeColors): Colors = lightC
     dividerLine = colors.separator,
     windowDimming = Color(0x4D000000),
     sliderKeyPoint = Color(0x4DA3B3CD),
-    sliderKeyPointForeground = ShufangMiuixPalette.AccentLight,
+    sliderKeyPointForeground = colors.accent,
     sliderBackground = Color(0x0F000000)
 )
 
 private fun shufangMiuixDarkColors(colors: ShufangThemeColors): Colors = darkColorScheme().copy(
-    primary = ShufangMiuixPalette.AccentDark,
+    primary = colors.accent,
     onPrimary = Color.White,
-    primaryVariant = ShufangMiuixPalette.AccentDark,
-    onPrimaryVariant = Color(0xFF99C7F1),
+    primaryVariant = colors.accent,
+    onPrimaryVariant = Color(0xFF99C7F7),
     error = ShufangMiuixPalette.WarningDark,
     onError = Color.White,
     errorContainer = ShufangMiuixPalette.ErrorContainerDark,
@@ -140,7 +140,7 @@ private fun shufangMiuixDarkColors(colors: ShufangThemeColors): Colors = darkCol
     secondaryContainerVariant = ShufangMiuixPalette.SecondaryContainerVariantDark,
     onSecondaryContainerVariant = colors.textSecondary,
     tertiaryContainer = ShufangMiuixPalette.TonalContainerDark,
-    onTertiaryContainer = ShufangMiuixPalette.AccentDark,
+    onTertiaryContainer = colors.accent,
     tertiaryContainerVariant = ShufangPalette.DarkContainerHigh,
     background = colors.canvas,
     onBackground = colors.textPrimary,
@@ -163,7 +163,7 @@ private fun shufangMiuixDarkColors(colors: ShufangThemeColors): Colors = darkCol
     dividerLine = colors.separator,
     windowDimming = Color(0x99000000),
     sliderKeyPoint = Color(0x4D7A8AA6),
-    sliderKeyPointForeground = ShufangMiuixPalette.AccentDark,
+    sliderKeyPointForeground = colors.accent,
     sliderBackground = Color(0x26FFFFFF)
 )
 
