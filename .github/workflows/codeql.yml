@@ -5,9 +5,13 @@
 #     restore-keys 优先复用 ci.yml static-checks 写出的 `gradle-deps-*`，再回退历史
 #     `gradle-codeql-*` / `gradle-lint-*` / `gradle-test-*` / `gradle-detekt-*` / `gradle-*`；
 #     PR 事件只读不写入，非 PR 仅在精确 key 未命中时兜底写入（continue-on-error 防并发冲突）。
-#   - 去掉多余的 `./gradlew -q help` 预热：合并为单次 `:app:compileReleaseKotlin`，
-#     仅在配置 / 依赖解析阶段失败（日志尚未出现 `> Task :`）时最多重试 3 次，
-#     进入任务执行阶段失败立即退出、绝不重试。
+#   - 去掉多余的 `./gradlew -q help` 预热：合并为单次 `:app:compileReleaseKotlin`；
+#     由 .github/scripts/gradle-retry.sh 在缓存精确命中时优先 `--offline` 零网络起跑，
+#     仅在“配置 / 依赖解析阶段”或纯网络抖动（429 / 503 / Could not resolve / Read timed out /
+#     Connection reset）失败时自动指数退避重试；进入任务执行阶段的真实编译失败立即退出、绝不重试。
+#   - 【消除冗余触发】与 ci.yml 对齐 paths-ignore（含 CHANGELOG.md），并新增 concurrency：
+#     同一 PR / 分支的新 push 立即取消过期的旧 CodeQL run（cancel-in-progress），
+#     不再让多份旧分析排队白烧 runner；schedule 定时全量扫描单独分组、不被 push 互相取消。
 #   - 【安全死线】严禁对 `:app:compileReleaseKotlin` 添加 `--build-cache`：
 #     CodeQL `java-kotlin` 手动构建模式依赖 autobuilder tracer 实际观测 kotlinc / javac 的
 #     编译调用来提取源码 AST；若 Gradle Build Cache 让编译任务 FROM-CACHE 跳过真实编译，
@@ -22,6 +26,7 @@ on:
       - "README.md"
       - "UPSTREAM.md"
       - "SHUFANG_MODIFICATIONS.md"
+      - "CHANGELOG.md"
   pull_request:
     branches: ["main"]
     paths-ignore:
@@ -29,6 +34,7 @@ on:
       - "README.md"
       - "UPSTREAM.md"
       - "SHUFANG_MODIFICATIONS.md"
+      - "CHANGELOG.md"
   schedule:
     - cron: "30 2 * * 1" # 每周一 UTC 02:30 定时全量安全扫
 
@@ -36,6 +42,11 @@ permissions:
   security-events: write
   actions: read
   contents: read
+
+# 同一 PR / 分支的新 push 自动秒取消过期 run；schedule 单独分组，避免与 push 互相取消。
+concurrency:
+  group: codeql-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   analyze:
@@ -51,11 +62,13 @@ jobs:
 
     steps:
       - name: 检出代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: 配置 JDK 21（java-kotlin 分析）
         if: matrix.language == 'java-kotlin'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "21"
@@ -63,10 +76,11 @@ jobs:
       - name: 还原 Gradle 依赖缓存（仅 java-kotlin · 优先复用 ci.yml 的 gradle-deps key）
         if: matrix.language == 'java-kotlin'
         id: gradle-cache
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: |
             ~/.gradle/caches
+            !~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper
           key: gradle-deps-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: |
@@ -78,46 +92,36 @@ jobs:
             gradle-${{ runner.os }}-
 
       - name: 初始化 CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.language == 'java-kotlin' && 'manual' || 'none' }}
           queries: security-extended
 
-      - name: 手动编译 Kotlin/Java（仅 java-kotlin；严禁 --build-cache 以免 CodeQL 漏扫；配置期抖动最多重试 3 次）
+      - name: 手动编译 Kotlin/Java（仅 java-kotlin；严禁 --build-cache 以免 CodeQL 漏扫；缓存精确命中先 --offline，纯网络抖动自动指数退避重试）
         if: matrix.language == 'java-kotlin'
+        env:
+          GRADLE_OFFLINE_EXACT: ${{ steps.gradle-cache.outputs.cache-hit == 'true' }}
         run: |
           set -euo pipefail
           chmod +x ./gradlew
-          LOG="$RUNNER_TEMP/gradle-codeql.log"
-          for attempt in 1 2 3; do
-            echo "gradle codeql compile attempt ${attempt}/3"
-            if ./gradlew :app:compileReleaseKotlin --no-daemon --stacktrace 2>&1 | tee "$LOG"; then
-              exit 0
-            else
-              code=${PIPESTATUS[0]}
-            fi
-            if grep -qE '^> Task :' "$LOG"; then
-              echo "::error::Gradle 执行阶段失败（非配置 / 依赖解析抖动），不重试"
-              exit "$code"
-            fi
-            echo "Gradle 配置 / 插件解析失败（attempt ${attempt}/3）"
-            sleep $((attempt * 15))
-          done
-          echo "::error::Gradle 配置 / 插件解析连续 3 次失败"
-          exit 1
+          bash .github/scripts/gradle-retry.sh \
+            --name "CodeQL 编译" \
+            --log "$RUNNER_TEMP/gradle-codeql.log" \
+            -- ./gradlew :app:compileReleaseKotlin --no-daemon --stacktrace
 
       - name: 执行 CodeQL 分析并上传结果
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
         with:
           category: "/language:${{ matrix.language }}"
 
       - name: 保存 Gradle 依赖缓存（仅 java-kotlin 兜底；PR 只读不写入；已有同名缓存则跳过）
         if: always() && matrix.language == 'java-kotlin' && github.event_name != 'pull_request' && steps.gradle-cache.outputs.cache-hit != 'true'
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: |
             ~/.gradle/caches
+            !~/.gradle/caches/build-cache-1
             ~/.gradle/wrapper
           key: ${{ steps.gradle-cache.outputs.cache-primary-key }}
