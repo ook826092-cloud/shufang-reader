@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -107,7 +108,7 @@ fun WebBookmarksScreen(
     }
 
     Box(modifier.fillMaxSize().background(colors.canvas)) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().imePadding()) {
             MainTabHeader(
                 eyebrow = stringResource(R.string.wb_subtitle),
                 trailing = {
@@ -424,7 +425,7 @@ private fun AddLinkSheet(
                 }
             }
         )
-        MochiSheetContent {
+        MochiSheetContent(modifier = Modifier.imePadding()) {
             Text(stringResource(R.string.wb_add_sheet_message), style = textStyles.subhead, color = colors.textSecondary)
             MochiTextField(
                 value = linkInput,

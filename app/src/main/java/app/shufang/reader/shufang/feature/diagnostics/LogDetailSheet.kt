@@ -2,85 +2,19 @@ package app.shufang.reader.shufang.feature.diagnostics
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
-
-/**
- * 本地详情「显示敏感原文（仅本地）」开关与克制的原文提示标签。
- * 开关只影响本页展示；读取的是保存在应用私有沙盒中的 `raw` 字段。
- */
-@Composable
-internal fun SensitiveRawToggleCard(
-    showRaw: Boolean,
-    onToggle: (Boolean) -> Unit,
-    palette: LogCenterPalette,
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(6.dp)
-    ) {
-        SettingToggleCard(
-            title = stringResource(R.string.ui_tail_log_raw_toggle_title),
-            description = if (showRaw) {
-                stringResource(R.string.ui_tail_log_raw_on_desc)
-            } else {
-                stringResource(R.string.ui_tail_log_raw_off_desc)
-            },
-            checked = showRaw,
-            onCheckedChange = onToggle,
-            palette = palette
-        )
-        if (showRaw) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                RawViewBadge(palette)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.ui_tail_log_raw_footnote),
-                    color = palette.textSecondary,
-                    fontSize = 11.sp
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun RawViewBadge(palette: LogCenterPalette) {
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
-            .background(palette.warning.copy(alpha = 0.14f))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-    ) {
-        Text(
-            text = stringResource(R.string.ui_tail_log_raw_badge),
-            color = palette.warning,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.SemiBold
-        )
-    }
-}
 
 /** 展开的请求详情（脱敏视图或原文视图由调用方准备好的 [entry] 决定）。 */
 @Composable
@@ -89,15 +23,9 @@ internal fun RequestDetailContent(
     showRaw: Boolean,
     palette: LogCenterPalette
 ) {
+    // 原文视图不再铺橙色药丸：开关与说明已 100% 收进右上角「日志设置」，详情只安静展示内容。
+    @Suppress("UNUSED_VARIABLE") val rawView = showRaw
     ThinDivider(palette)
-    if (showRaw) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RawViewBadge(palette)
-        }
-    }
     DetailLabel(stringResource(R.string.ui_tail_log_url), palette)
     SelectableValue(entry.url, palette)
     if (!entry.protocol.isNullOrBlank() || entry.responseBytes != null) {
@@ -140,15 +68,8 @@ internal fun ErrorDetailContent(
     showRaw: Boolean,
     palette: LogCenterPalette
 ) {
+    @Suppress("UNUSED_VARIABLE") val rawView = showRaw
     ThinDivider(palette)
-    if (showRaw) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            RawViewBadge(palette)
-        }
-    }
     val threadLabel = stringResource(R.string.ui_tail_log_thread)
     val infoLine = buildString {
         entry.exceptionType?.let { append(it) }
@@ -218,4 +139,3 @@ internal fun HeaderLines(headers: Map<String, String>, palette: LogCenterPalette
         }
     }
 }
-

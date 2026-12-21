@@ -5,9 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,10 +35,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.shufang.reader.ui.components.lumiRowClickable
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -135,16 +139,18 @@ fun rememberLogCenterPalette(isDark: Boolean = isSystemInDarkTheme()): LogCenter
 internal fun IconCircleButton(
     contentDescription: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
     palette: LogCenterPalette = rememberLogCenterPalette(),
     content: @Composable () -> Unit
 ) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(44.dp)
             .clip(CircleShape)
             .background(palette.card)
             .border(0.5.dp, palette.separator, CircleShape)
-            .clickable(onClickLabel = contentDescription, onClick = onClick),
+            .lumiRowClickable(role = Role.Button, onClick = onClick)
+            .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {
         content()
@@ -238,10 +244,12 @@ internal fun SettingChoiceCard(
             Spacer(modifier = Modifier.width(10.dp))
             Box(
                 modifier = Modifier
+                    .heightIn(min = 44.dp)
                     .clip(RoundedCornerShape(999.dp))
                     .background(palette.bgGray)
-                    .clickable { expanded = !expanded }
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .lumiRowClickable { expanded = !expanded }
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
                     text = currentLabel,
@@ -263,13 +271,15 @@ internal fun SettingChoiceCard(
                     val isSelected = value == selected
                     Box(
                         modifier = Modifier
+                            .heightIn(min = 44.dp)
                             .clip(RoundedCornerShape(999.dp))
                             .background(if (isSelected) palette.pillButton else palette.bgGray)
-                            .clickable {
+                            .lumiRowClickable {
                                 onSelect(value)
                                 expanded = false
                             }
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
+                            .padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             text = label,
@@ -292,7 +302,7 @@ internal fun ClearAllButton(onClick: () -> Unit, palette: LogCenterPalette) {
             .height(46.dp)
             .clip(RoundedCornerShape(12.dp))
             .background(palette.danger.copy(alpha = 0.1f))
-            .clickable(onClick = onClick),
+            .lumiRowClickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -376,6 +386,35 @@ internal fun ChevronLeftIcon(tint: Color) {
     }
 }
 
+private const val CHEVRON_RIGHT_START_X = 0.38f
+private const val CHEVRON_RIGHT_TIP_X = 0.68f
+private const val CHEVRON_RIGHT_TOP_Y = 0.16f
+private const val CHEVRON_RIGHT_MID_Y = 0.5f
+private const val CHEVRON_RIGHT_BOTTOM_Y = 0.84f
+
+@Composable
+internal fun ChevronRightIcon(tint: Color) {
+    Canvas(modifier = Modifier.size(14.dp)) {
+        val stroke = 1.9.dp.toPx()
+        val w = size.width
+        val h = size.height
+        drawLine(
+            tint,
+            Offset(w * CHEVRON_RIGHT_START_X, h * CHEVRON_RIGHT_TOP_Y),
+            Offset(w * CHEVRON_RIGHT_TIP_X, h * CHEVRON_RIGHT_MID_Y),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round
+        )
+        drawLine(
+            tint,
+            Offset(w * CHEVRON_RIGHT_TIP_X, h * CHEVRON_RIGHT_MID_Y),
+            Offset(w * CHEVRON_RIGHT_START_X, h * CHEVRON_RIGHT_BOTTOM_Y),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round
+        )
+    }
+}
+
 @Composable
 internal fun RefreshIcon(tint: Color) {
     Canvas(modifier = Modifier.size(22.dp)) {
@@ -418,8 +457,8 @@ internal fun SlidersIcon(tint: Color) {
 }
 
 @Composable
-internal fun DocumentIcon(tint: Color) {
-    Canvas(modifier = Modifier.size(18.dp)) {
+internal fun DocumentIcon(tint: Color, modifier: Modifier = Modifier, iconSize: Dp = 18.dp) {
+    Canvas(modifier.size(iconSize)) {
         val stroke = 1.6.dp.toPx()
         val w = size.width
         val h = size.height

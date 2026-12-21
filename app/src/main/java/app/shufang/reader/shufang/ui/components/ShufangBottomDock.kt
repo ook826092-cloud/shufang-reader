@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBarsIgnoringVisibility
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -187,6 +189,16 @@ fun ShufangBottomDock(
         onSearch = onSearchSubmit
     )
 
+    // 关键：edge-to-edge 下系统不再替我们 resize 窗口。MochiTabBar 用自身 windowInsetsPadding
+    // 处理底部安全区，这里把「导航栏 / 软键盘」取较大值统一交给它，键盘弹起时整个悬浮 Dock
+    // （含展开的搜索框）稳稳贴在键盘正上方，且不会重复叠加导航栏高度。
+    val density = LocalDensity.current
+    val imeBottom = WindowInsets.ime.getBottom(density)
+    val navigationBottom = WindowInsets.navigationBarsIgnoringVisibility.getBottom(density)
+    val dockWindowInsets = remember(imeBottom, navigationBottom) {
+        WindowInsets(bottom = maxOf(imeBottom, navigationBottom))
+    }
+
     val selectedIndex = tabs.indexOf(selected).coerceAtLeast(0)
     MochiTabBar(
         selectedIndex = selectedIndex,
@@ -201,6 +213,7 @@ fun ShufangBottomDock(
         scrollBehavior = effectiveScrollBehavior,
         colors = colors,
         behavior = behavior,
+        windowInsets = dockWindowInsets,
         search = search,
         accessory = accessory,
         material = material,
