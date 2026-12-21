@@ -183,11 +183,13 @@ internal fun periodLabel(period: StatisticsPeriod): String {
         return
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) { (0..6).forEach { day ->
-            Text(firstDayOfWeek.plus(day.toLong()).getDisplayName(TextStyle.NARROW, Locale.getDefault()),
-                color = AppColors.TextSecondary, modifier = Modifier.weight(1f), fontSize = AppType.Caption2,
-                textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
-        } }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            for (day in 0..6) {
+                Text(firstDayOfWeek.plus(day.toLong()).getDisplayName(TextStyle.NARROW, Locale.getDefault()),
+                    color = AppColors.TextSecondary, modifier = Modifier.weight(1f), fontSize = AppType.Caption2,
+                    textAlign = TextAlign.Center, fontWeight = FontWeight.Medium)
+            }
+        }
         weeks.forEachIndexed { row, week ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 (week + List(7 - week.size) { null }).forEachIndexed { column, day ->

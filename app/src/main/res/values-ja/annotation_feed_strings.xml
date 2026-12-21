@@ -9,10 +9,4 @@
     <string name="annotation_feed_rule_hide">非表示</string>
     <string name="annotation_feed_today">今日</string>
     <string name="annotation_feed_yesterday">昨日</string>
-    <string name="statistics_annotations_title">ハイライトとメモ</string>
-    <string name="statistics_annotations_view_all">すべて見る</string>
-    <string name="statistics_streak_current">現在</string>
-    <string name="statistics_streak_longest">最長</string>
-    <string name="statistics_streak_goal_hint">1日 %d 分以上読むと連続に数えます</string>
-    <string name="statistics_streak_any_hint">少しでも読んだ日は連続に数えます</string>
 </resources>

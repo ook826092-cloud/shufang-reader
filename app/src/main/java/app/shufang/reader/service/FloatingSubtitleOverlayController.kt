@@ -70,7 +70,6 @@ class FloatingSubtitleOverlayController @Inject constructor(
     private var subtitleSegment: TtsTextSegment? = null
     private var subtitleText: String? = null
     private var upcomingText: String? = null
-    private var spokenRange: TtsTextSegment? = null
     private var motionReduced = false
     private var scrollRestartPending = false
     /** Advances the visible part of the sentence at an estimated pace until the engine reports ranges. */

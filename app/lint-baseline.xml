@@ -2,50 +2,6 @@
 <issues format="6" by="lint 9.5.3" type="baseline" client="gradle" dependencies="false" name="AGP (9.5.3)" variant="all" version="9.5.3">
 
     <issue
-        id="EmptySuperCall"
-        message="No need to call `super.onCleared`; the super method is defined to be empty"
-        errorLine1="        super.onCleared()"
-        errorLine2="              ~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/FullScreenTtsViewModel.kt"
-            line="140"
-            column="15"/>
-    </issue>
-
-    <issue
-        id="EmptySuperCall"
-        message="No need to call `super.onCleared`; the super method is defined to be empty"
-        errorLine1="        super.onCleared()"
-        errorLine2="              ~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/ReaderViewModel.kt"
-            line="7888"
-            column="15"/>
-    </issue>
-
-    <issue
-        id="EmptySuperCall"
-        message="No need to call `super.onCleared`; the super method is defined to be empty"
-        errorLine1="        super.onCleared()"
-        errorLine2="              ~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/TxtEditorViewModel.kt"
-            line="876"
-            column="15"/>
-    </issue>
-
-    <issue
-        id="ResourceType"
-        message="Expected resource of type raw"
-        errorLine1="        fontType == &quot;serif&quot; -> context.resources.openRawResource(R.font.source_serif4_regular).use {"
-        errorLine2="                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/engine/ReaderVariableFonts.kt"
-            line="74"
-            column="66"/>
-    </issue>
-
-    <issue
         id="ApplySharedPref"
         message="Consider using `apply()` instead; `commit` writes its data to persistent storage immediately, whereas `apply` will handle it in the background"
         errorLine1="            .commit()"
@@ -81,28 +37,6 @@
     <issue
         id="DefaultLocale"
         message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="            { String.format(&quot;%+.2f&quot;, it) }, onBrightness, onBrightness)"
-        errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/ImageAdjustmentControls.kt"
-            line="32"
-            column="15"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="            { String.format(&quot;%.2fx&quot;, it) }, onContrast, onContrast)"
-        errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/ImageAdjustmentControls.kt"
-            line="34"
-            column="15"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
         errorLine1="                                format = { String.format(&quot;%.1fx&quot;, it) }, onChange = onLineHeightChange,"
         errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~~">
         <location
@@ -131,61 +65,6 @@
             file="src/main/java/app/shufang/reader/ui/reader/ThemeSettingsSheet.kt"
             line="3191"
             column="42"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="            hours > 0 -> String.format(&quot;%d小时%d分钟&quot;, hours, minutes)"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/util/TimeUtils.kt"
-            line="26"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="            minutes > 0 -> String.format(&quot;%d分钟&quot;, minutes)"
-        errorLine2="                           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/util/TimeUtils.kt"
-            line="27"
-            column="28"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="            else -> String.format(&quot;%d秒&quot;, seconds)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/util/TimeUtils.kt"
-            line="28"
-            column="21"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="            hours > 0 -> String.format(&quot;%d:%02d&quot;, hours, minutes)"
-        errorLine2="                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/util/TimeUtils.kt"
-            line="37"
-            column="26"/>
-    </issue>
-
-    <issue
-        id="DefaultLocale"
-        message="Implicitly using the default locale is a common source of bugs: Use `String.format(Locale, ...)` instead"
-        errorLine1="            else -> String.format(&quot;0:%02d&quot;, minutes)"
-        errorLine2="                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/util/TimeUtils.kt"
-            line="38"
-            column="21"/>
     </issue>
 
     <issue
@@ -351,17 +230,6 @@
             file="src/main/java/app/shufang/reader/util/LocaleHelper.kt"
             line="74"
             column="9"/>
-    </issue>
-
-    <issue
-        id="AppLinkUrlError"
-        message="At least one `host` must be specified"
-        errorLine1="                &lt;data android:scheme=&quot;content&quot; />"
-        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="310"
-            column="17"/>
     </issue>
 
     <issue
@@ -860,116 +728,6 @@
     </issue>
 
     <issue
-        id="InvalidManifestAttribute"
-        message="Attribute `theme` on `&lt;activity-alias>` `.ui.splash.SplashLauncherActivity` is invalid, and will be silently ignored. This attribute is always ignored on `&lt;activity-alias>`."
-        errorLine1="            android:theme=&quot;@style/Theme.EBookReader.Launch&quot;>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="100"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="InvalidManifestAttribute"
-        message="Attribute `theme` on `&lt;activity-alias>` `.ui.splash.DirectLauncherActivity` is invalid, and will be silently ignored. This attribute is always ignored on `&lt;activity-alias>`."
-        errorLine1="            android:theme=&quot;@style/Theme.EBookReader&quot;>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="114"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="InvalidManifestAttribute"
-        message="Attribute `theme` on `&lt;activity-alias>` `.ui.splash.ShufangChanSplashLauncherActivity` is invalid, and will be silently ignored. This attribute is always ignored on `&lt;activity-alias>`."
-        errorLine1="            android:theme=&quot;@style/Theme.EBookReader.Launch&quot;>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="128"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="InvalidManifestAttribute"
-        message="Attribute `theme` on `&lt;activity-alias>` `.ui.splash.ShufangChanDirectLauncherActivity` is invalid, and will be silently ignored. This attribute is always ignored on `&lt;activity-alias>`."
-        errorLine1="            android:theme=&quot;@style/Theme.EBookReader&quot;>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="142"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="InvalidManifestAttribute"
-        message="Attribute `theme` on `&lt;activity-alias>` `.ui.splash.Shufang2DarkSplashLauncherActivity` is invalid, and will be silently ignored. This attribute is always ignored on `&lt;activity-alias>`."
-        errorLine1="            android:theme=&quot;@style/Theme.EBookReader.Launch&quot;>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="158"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="InvalidManifestAttribute"
-        message="Attribute `theme` on `&lt;activity-alias>` `.ui.splash.Shufang2DarkDirectLauncherActivity` is invalid, and will be silently ignored. This attribute is always ignored on `&lt;activity-alias>`."
-        errorLine1="            android:theme=&quot;@style/Theme.EBookReader&quot;>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="172"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="InvalidManifestAttribute"
-        message="Attribute `theme` on `&lt;activity-alias>` `.ui.splash.Shufang2AutoSplashLauncherActivity` is invalid, and will be silently ignored. This attribute is always ignored on `&lt;activity-alias>`."
-        errorLine1="            android:theme=&quot;@style/Theme.EBookReader.Launch&quot;>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="186"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="InvalidManifestAttribute"
-        message="Attribute `theme` on `&lt;activity-alias>` `.ui.splash.Shufang2AutoDirectLauncherActivity` is invalid, and will be silently ignored. This attribute is always ignored on `&lt;activity-alias>`."
-        errorLine1="            android:theme=&quot;@style/Theme.EBookReader&quot;>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="200"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="InvalidManifestAttribute"
-        message="Attribute `theme` on `&lt;activity-alias>` `.ui.splash.ClassicSplashLauncherActivity` is invalid, and will be silently ignored. This attribute is always ignored on `&lt;activity-alias>`."
-        errorLine1="            android:theme=&quot;@style/Theme.EBookReader.Launch&quot;>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="216"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="InvalidManifestAttribute"
-        message="Attribute `theme` on `&lt;activity-alias>` `.ui.splash.ClassicDirectLauncherActivity` is invalid, and will be silently ignored. This attribute is always ignored on `&lt;activity-alias>`."
-        errorLine1="            android:theme=&quot;@style/Theme.EBookReader&quot;>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="231"
-            column="13"/>
-    </issue>
-
-    <issue
         id="MissingOnRenderProcessGone"
         message="WebViewClient should implement `onRenderProcessGone` to handle render process crashes or out-of-memory errors. Otherwise, the app will crash when the render process is shut down."
         errorLine1="            webViewClient = object : WebViewClient() {"
@@ -1033,28 +791,6 @@
             file="src/main/java/app/shufang/reader/ui/reader/ReaderScreen.kt"
             line="11703"
             column="29"/>
-    </issue>
-
-    <issue
-        id="MissingOnRenderProcessGone"
-        message="WebViewClient should implement `onRenderProcessGone` to handle render process crashes or out-of-memory errors. Otherwise, the app will crash when the render process is shut down."
-        errorLine1="                webViewClient = object : WebViewClient() {"
-        errorLine2="                                ~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/settings/WebViewActivity.kt"
-            line="158"
-            column="33"/>
-    </issue>
-
-    <issue
-        id="MissingOnRenderProcessGone"
-        message="WebViewClient should implement `onRenderProcessGone` to handle render process crashes or out-of-memory errors. Otherwise, the app will crash when the render process is shut down."
-        errorLine1="                webViewClient = object : WebViewClient() {"
-        errorLine2="                                ~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/settings/WebViewActivity.kt"
-            line="158"
-            column="33"/>
     </issue>
 
     <issue
@@ -3260,17 +2996,6 @@
     <issue
         id="StateFlowValueCalledInComposition"
         message="StateFlow.value should not be called within composition"
-        errorLine1="    val available = repository.state.value.items.map { it.descriptor }"
-        errorLine2="                                     ~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/dictionary/DictionaryUi.kt"
-            line="215"
-            column="38"/>
-    </issue>
-
-    <issue
-        id="StateFlowValueCalledInComposition"
-        message="StateFlow.value should not be called within composition"
         errorLine1="    }.collectAsState(initial = viewModel.uiState.value.resolveReaderPaperColor(appIsDark))"
         errorLine2="                                                 ~~~~~">
         <location
@@ -3288,17 +3013,6 @@
             file="src/main/java/app/shufang/reader/ui/navigation/NavGraph.kt"
             line="678"
             column="105"/>
-    </issue>
-
-    <issue
-        id="UnusedBoxWithConstraintsScope"
-        message="BoxWithConstraints scope is not used"
-        errorLine1="        }, contentAlignment = Alignment.CenterStart) {"
-        errorLine2="                                                     ^">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/FullScreenTtsScreen.kt"
-            line="547"
-            column="54"/>
     </issue>
 
     <issue
@@ -8582,28 +8296,6 @@
 
     <issue
         id="DrawAllocation"
-        message="Avoid object allocations during draw operations: Use `Canvas.getClipBounds(Rect)` instead of `Canvas.getClipBounds()` which allocates a temporary `Rect`"
-        errorLine1="        val save = canvas.saveLayer(android.graphics.RectF(canvas.clipBounds), filterPaint)"
-        errorLine2="                                                           ~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/CbzTiledPage.kt"
-            line="37"
-            column="60"/>
-    </issue>
-
-    <issue
-        id="DrawAllocation"
-        message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)"
-        errorLine1="        val save = canvas.saveLayer(android.graphics.RectF(canvas.clipBounds), filterPaint)"
-        errorLine2="                                    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/CbzTiledPage.kt"
-            line="37"
-            column="37"/>
-    </issue>
-
-    <issue
-        id="DrawAllocation"
         message="Avoid object allocations during draw/layout operations (preallocate and reuse instead)"
         errorLine1="        val geometry = ReaderLineGeometry("
         errorLine2="                       ^">
@@ -8633,181 +8325,6 @@
             file="src/main/java/app/shufang/reader/ui/reader/engine/RoundedHighlightTextView.kt"
             line="579"
             column="34"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 34"
-        errorLine1="        tools:targetApi=&quot;34&quot;>"
-        errorLine2="        ~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/AndroidManifest.xml"
-            line="50"
-            column="9"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 31"
-        errorLine1="@RequiresApi(Build.VERSION_CODES.S)"
-        errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/components/AppLoadingIndicator.kt"
-            line="214"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 29"
-        errorLine1="@RequiresApi(Build.VERSION_CODES.Q)"
-        errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/EpubHardwareSnapshot.kt"
-            line="30"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 29"
-        errorLine1="    @androidx.annotation.RequiresApi(Build.VERSION_CODES.Q)"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/EpubPageTurnHost.kt"
-            line="3827"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 30"
-        errorLine1="    @RequiresApi(Build.VERSION_CODES.R)"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/privacy/GateSystemAuth.kt"
-            line="35"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 29"
-        errorLine1="    @RequiresApi(Build.VERSION_CODES.Q)"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/privacy/HiddenLibraryBiometrics.kt"
-            line="32"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 30"
-        errorLine1="    @RequiresApi(Build.VERSION_CODES.R)"
-        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/privacy/HiddenLibraryBiometrics.kt"
-            line="68"
-            column="5"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 33"
-        errorLine1="@RequiresApi(33)"
-        errorLine2="~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/components/LiquidGlassControlEdge.kt"
-            line="231"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 33"
-        errorLine1="@RequiresApi(33)"
-        errorLine2="~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/components/LiquidMenuOptics.kt"
-            line="206"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 33"
-        errorLine1="@RequiresApi(33)"
-        errorLine2="~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/engine/PaperCurlShaderRenderer.kt"
-            line="24"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 33"
-        errorLine1="@RequiresApi(33)"
-        errorLine2="~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/engine/PaperCurlShaderRenderer.kt"
-            line="226"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 33"
-        errorLine1="@RequiresApi(33)"
-        errorLine2="~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/engine/PaperCurlShaderRenderer.kt"
-            line="230"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 29"
-        errorLine1="@RequiresApi(Build.VERSION_CODES.Q)"
-        errorLine2="~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/engine/ReaderSelectionMagnifier.kt"
-            line="180"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="Unnecessary; `SDK_INT` is always >= 33"
-        errorLine1="@RequiresApi(33)"
-        errorLine2="~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/java/app/shufang/reader/ui/reader/engine/WavePageRevealShader.kt"
-            line="11"
-            column="1"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 34. Merge all the resources in this folder into `mipmap-anydpi`.">
-        <location
-            file="src/main/res/mipmap-anydpi-v26"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="This folder configuration (`v26`) is unnecessary; `minSdkVersion` is 34. Merge all the resources in this folder into `mipmap-night-anydpi`.">
-        <location
-            file="src/main/res/mipmap-night-anydpi-v26"/>
-    </issue>
-
-    <issue
-        id="ObsoleteSdkInt"
-        message="This folder configuration (`v30`) is unnecessary; `minSdkVersion` is 34. Merge all the resources in this folder into `values`.">
-        <location
-            file="src/main/res/values-v30"/>
     </issue>
 
     <issue
@@ -9428,72 +8945,6 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.statistics_annotations_title` appears to be unused"
-        errorLine1="    &lt;string name=&quot;statistics_annotations_title&quot;>高亮与笔记&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/annotation_feed_strings.xml"
-            line="12"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.statistics_annotations_view_all` appears to be unused"
-        errorLine1="    &lt;string name=&quot;statistics_annotations_view_all&quot;>查看全部&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/annotation_feed_strings.xml"
-            line="13"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.statistics_streak_current` appears to be unused"
-        errorLine1="    &lt;string name=&quot;statistics_streak_current&quot;>当前连续&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/annotation_feed_strings.xml"
-            line="14"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.statistics_streak_longest` appears to be unused"
-        errorLine1="    &lt;string name=&quot;statistics_streak_longest&quot;>最长连续&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/annotation_feed_strings.xml"
-            line="15"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.statistics_streak_goal_hint` appears to be unused"
-        errorLine1="    &lt;string name=&quot;statistics_streak_goal_hint&quot;>每天读满 %d 分钟计入连续&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/annotation_feed_strings.xml"
-            line="16"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.statistics_streak_any_hint` appears to be unused"
-        errorLine1="    &lt;string name=&quot;statistics_streak_any_hint&quot;>有阅读的日子都计入连续&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/annotation_feed_strings.xml"
-            line="17"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.string.insights_overview` appears to be unused"
         errorLine1="    &lt;string name=&quot;insights_overview&quot;>本期概览&lt;/string>"
         errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~">
@@ -9681,28 +9132,6 @@
 
     <issue
         id="UnusedResources"
-        message="The resource `R.string.settings_section_glass` appears to be unused"
-        errorLine1="    &lt;string name=&quot;settings_section_glass&quot;>液态玻璃&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/settings_hierarchy.xml"
-            line="14"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.string.settings_find_visual_glass` appears to be unused"
-        errorLine1="    &lt;string name=&quot;settings_find_visual_glass&quot;>液态玻璃与视觉动效设置&lt;/string>"
-        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
-        <location
-            file="src/main/res/values/settings_hierarchy.xml"
-            line="23"
-            column="13"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
         message="The resource `R.interpolator.shufang_push` appears to be unused"
         errorLine1="&lt;pathInterpolator xmlns:android=&quot;http://schemas.android.com/apk/res/android&quot;"
         errorLine2="^">
@@ -9798,13 +9227,6 @@
             file="src/main/res/anim/shufang_push_open_exit_fast.xml"
             line="3"
             column="1"/>
-    </issue>
-
-    <issue
-        id="UnusedResources"
-        message="The resource `R.drawable.splash_dark` appears to be unused">
-        <location
-            file="src/main/res/drawable/splash_dark.webp"/>
     </issue>
 
     <issue
@@ -11517,13 +10939,6 @@
         message="Launcher icons should not fill every pixel of their square region; see the design guide for details">
         <location
             file="src/main/res/mipmap-nodpi/ic_launcher_shufang_chan.png"/>
-    </issue>
-
-    <issue
-        id="IconLocation"
-        message="Found bitmap drawable `res/drawable/splash_dark.webp` in densityless folder">
-        <location
-            file="src/main/res/drawable/splash_dark.webp"/>
     </issue>
 
     <issue

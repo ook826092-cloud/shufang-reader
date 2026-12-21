@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.view.MotionEvent
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -156,6 +157,12 @@ internal fun BundledDocumentView(
                 }
                 setBackgroundColor(bgColor)
                 webViewClient = object : WebViewClient() {
+                    override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                        // 渲染进程崩溃时销毁当前 WebView，由 Compose 宿主回收，避免应用崩溃。
+                        view?.destroy()
+                        return true
+                    }
+
                     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                         if (!request.isForMainFrame) return false
                         val file = when (request.url.toString()) {

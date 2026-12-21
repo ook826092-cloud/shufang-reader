@@ -74,7 +74,6 @@ class ExcerptRendererTest {
             return file
         }
         val cover = sampleImage("sample-cover.png")
-        val bookCover = sampleImage("sample-book-cover.png")
         for (style in ExcerptStyle.entries.take(6)) {
             val sample = request.copy(coverPath = cover.path)
             val document = ExcerptRenderer.prepare(context, sample, style)

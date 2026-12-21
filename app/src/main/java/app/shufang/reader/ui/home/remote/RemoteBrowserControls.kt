@@ -38,7 +38,6 @@ import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.components.AppDropdownMenu
 
 /** DEFAULT keeps the catalog's own order, which OPDS servers often curate (newest, popular). */
@@ -63,7 +62,6 @@ internal fun RemoteSortButton(
     onModeChange: (RemoteSortMode) -> Unit,
     onAscendingChange: (Boolean) -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val menuHost = LocalLiquidGlassMenuHost.current
     var expanded by remember { mutableStateOf(false) }
     var anchor by remember { mutableStateOf(Rect.Zero) }

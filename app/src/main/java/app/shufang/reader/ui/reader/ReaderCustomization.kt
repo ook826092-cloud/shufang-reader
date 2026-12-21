@@ -12,7 +12,7 @@ import app.shufang.reader.ui.settings.DetailActivity
  * ignoring any stored customization. This is the only place that decides it.
  */
 internal object ReaderCustomization {
-    val enabled: Boolean = true
+    const val enabled: Boolean = true
 
     const val CATEGORY = "reader_customization"
     const val CATEGORY_TOP = "reader_custom_top"

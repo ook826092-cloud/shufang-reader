@@ -171,7 +171,6 @@ import os, re, sys
 # 合规/归属保留与上游参考资料白名单（必须如实保留或仅作内部参考）
 WHITELIST_FILES = {
     "LICENSE", "NOTICE", "NOTICE.txt", "UPSTREAM.md", "SHUFANG_MODIFICATIONS.md",
-    "app/src/main/assets/html/licenses.html",
     "app/src/main/assets/dictionaries/catalog.json",
 }
 WHITELIST_PREFIXES = (

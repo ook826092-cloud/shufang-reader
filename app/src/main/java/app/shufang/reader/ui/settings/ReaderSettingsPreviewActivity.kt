@@ -2271,15 +2271,6 @@ private fun SliderValueInputDialog(
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 }
 
-private fun snapSliderValue(
-    value: Float,
-    range: ClosedFloatingPointRange<Float>,
-    step: Float
-): Float {
-    val clamped = value.coerceIn(range)
-    if (step <= 0f) return clamped
-    return (range.start + ((clamped - range.start) / step).roundToInt() * step).coerceIn(range)
-}
 
 private fun formatSliderNumber(value: Float): String = when {
     value == value.roundToInt().toFloat() -> value.roundToInt().toString()

@@ -861,7 +861,7 @@ fun RasterReaderScreen(
         val source = pageSource ?: return@LaunchedEffect
         if (!horizontalCropEnabled) return@LaunchedEffect
         coroutineScope {
-            (currentPage - 2..currentPage + 2).filter { it in 0 until pageCount }.forEach { page ->
+            for (page in (currentPage - 2..currentPage + 2).filter { it in 0 until pageCount }) {
                 if (page !in pageHorizontalCrops) launch {
                     val crop = if (manualCropEnabled) {
                         val width = pageOriginalWidths[page] ?: source.pageWidth(page)?.also {
@@ -909,15 +909,13 @@ fun RasterReaderScreen(
         val source = pageSource ?: return@LaunchedEffect
         val lastPage = (pageCount - 1).coerceAtLeast(0)
         val anchor = startPage.coerceIn(0, lastPage)
-        (0..lastPage)
-            .sortedBy { page -> kotlin.math.abs(page - anchor) }
-            .forEach { page ->
-                if (pageAspectRatios[page] == null) {
-                    source.pageAspectRatio(page, background = true)?.let { ratio -> pageAspectRatios[page] = ratio }
-                }
-                // 让出主线程，避免整本测量挡住可见页的解码。
-                if (page % 4 == 0) yield()
+        for (page in (0..lastPage).sortedBy { page -> kotlin.math.abs(page - anchor) }) {
+            if (pageAspectRatios[page] == null) {
+                source.pageAspectRatio(page, background = true)?.let { ratio -> pageAspectRatios[page] = ratio }
             }
+            // 让出主线程，避免整本测量挡住可见页的解码。
+            if (page % 4 == 0) yield()
+        }
     }
 
     var returnPage by remember(bookId) { mutableStateOf<Int?>(null) }
@@ -4666,7 +4664,7 @@ private fun PdfTocSheet(
             val groupLabelsByPage = chapterGroups
                 .filter { (_, firstPage) -> firstPage in 0 until pageCount }
                 .associate { (label, firstPage) -> firstPage to label }
-            (0 until pageCount).forEach { pageIndex ->
+            for (pageIndex in 0 until pageCount) {
                 groupLabelsByPage[pageIndex]?.let { label ->
                     add(PdfTocGridEntry.ChapterHeader(label, pageIndex))
                 }

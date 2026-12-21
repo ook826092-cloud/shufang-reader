@@ -23,9 +23,9 @@ object TimeUtils {
         val seconds = TimeUnit.MILLISECONDS.toSeconds(durationMillis) % 60
 
         return when {
-            hours > 0 -> String.format("%d小时%d分钟", hours, minutes)
-            minutes > 0 -> String.format("%d分钟", minutes)
-            else -> String.format("%d秒", seconds)
+            hours > 0 -> String.format(Locale.getDefault(), "%d小时%d分钟", hours, minutes)
+            minutes > 0 -> String.format(Locale.getDefault(), "%d分钟", minutes)
+            else -> String.format(Locale.getDefault(), "%d秒", seconds)
         }
     }
 
@@ -34,8 +34,8 @@ object TimeUtils {
         val minutes = TimeUnit.MILLISECONDS.toMinutes(durationMillis) % 60
 
         return when {
-            hours > 0 -> String.format("%d:%02d", hours, minutes)
-            else -> String.format("0:%02d", minutes)
+            hours > 0 -> String.format(Locale.getDefault(), "%d:%02d", hours, minutes)
+            else -> String.format(Locale.getDefault(), "0:%02d", minutes)
         }
     }
 

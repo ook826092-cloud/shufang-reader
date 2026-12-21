@@ -610,12 +610,6 @@ object ShufangThemeBundleCodec {
         label: String
     ) = validateNumber(settings, key, range.start.toDouble(), range.endInclusive.toDouble(), label)
 
-    private fun validateInteger(settings: JSONObject, key: String, min: Int, max: Int, label: String) {
-        val value = settings.opt(key) ?: return
-        require(value is Number && value.toDouble().isFinite() && value.toDouble() % 1.0 == 0.0 && value.toInt() in min..max) {
-            "Invalid $label $key"
-        }
-    }
 
     private fun validateColor(settings: JSONObject, label: String) {
         if (!settings.has("textColor") || settings.isNull("textColor")) return

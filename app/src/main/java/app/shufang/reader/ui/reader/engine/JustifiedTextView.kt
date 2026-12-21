@@ -2,7 +2,6 @@ package app.shufang.reader.ui.reader.engine
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.text.Layout
@@ -16,7 +15,6 @@ import android.text.style.ClickableSpan
 import android.text.style.ImageSpan
 import android.text.style.URLSpan
 import android.util.AttributeSet
-import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 
@@ -225,7 +223,6 @@ class JustifiedTextView @JvmOverloads constructor(
         }
 
     // ── 配置 ──
-    private var gravity = Gravity.TOP
 
     fun setTextSize(px: Float) {
         if (textPaint.textSize == px && defaultTextSize == px) return

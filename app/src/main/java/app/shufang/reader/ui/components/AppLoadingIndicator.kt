@@ -5,8 +5,6 @@ import android.graphics.BlendMode
 import android.graphics.BlendModeColorFilter
 import android.graphics.RenderEffect
 import android.graphics.Shader
-import android.os.Build
-import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -211,7 +209,6 @@ private fun rememberSystemLoadingMotionEnabled(): Boolean {
     return enabled
 }
 
-@RequiresApi(Build.VERSION_CODES.S)
 @Composable
 private fun Modifier.loadingSilhouetteShadow(lightGlyph: Boolean): Modifier {
     val density = LocalDensity.current

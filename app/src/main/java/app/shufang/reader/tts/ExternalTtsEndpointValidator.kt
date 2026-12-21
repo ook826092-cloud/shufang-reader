@@ -4,10 +4,6 @@ import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 object ExternalTtsEndpointValidator {
-    private val sensitiveQueryNames = setOf(
-        "api_key", "apikey", "key", "token", "access_token", "authorization"
-    )
-
     fun validate(rawUrl: String, allowHttp: Boolean): Result<HttpUrl> {
         val url = rawUrl.trim().toHttpUrlOrNull()
             ?: return Result.failure(ExternalTtsException.InvalidConfiguration("Invalid service URL"))

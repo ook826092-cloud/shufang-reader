@@ -34,8 +34,6 @@ import app.shufang.reader.ui.components.SwipeRevealItem
 import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppRadius
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
 
@@ -90,7 +88,6 @@ internal fun AuthorizedFoldersContent(
                 else -> state.folders.forEach { folder ->
                     key(folder.uri, state.retryKey) {
                         SwipeRevealItem(onDelete = { onRemove(folder) }) {
-                            val shape = AppRoundedCornerShape(AppRadius.lg)
                             Row(
                                 modifier = Modifier.fillMaxWidth()
                                     .shufangGroupedSurface()

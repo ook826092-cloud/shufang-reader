@@ -7887,7 +7887,6 @@ class ReaderViewModel @Inject constructor(
         largeTxtIndexJob?.cancel()
         ttsSourceLifetime.releaseReader()
         preloadCache.clear()
-        super.onCleared()
     }
 
     private fun flushNativePageIndex() {

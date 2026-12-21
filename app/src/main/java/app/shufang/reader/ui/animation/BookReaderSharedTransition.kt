@@ -1047,7 +1047,6 @@ internal fun Modifier.bookTransitionCover(
             if (alpha <= 0f) return@graphicsLayer
             val window = transition.windowBounds(source, target, BookReaderMotion.CONTROL_POINT_OFFSET_DP.dp.toPx())
             val scale = BookReaderMotion.coverScale(source, window, target.width)
-            val halfWidth = source.width * scale / 2f
             val minCenter = (target.width - source.width * scale) / 2f
             val maxCenter = target.width - minCenter
             val center = if (minCenter <= maxCenter) {

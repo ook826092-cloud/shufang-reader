@@ -9,7 +9,7 @@ import org.junit.Test
 
 class BundledDocumentThemeTest {
     @Test fun bundledDocumentsUseTheAppPaletteBeforeRendering() {
-        for (file in listOf("privacy.html", "terms.html", "licenses.html")) {
+        for (file in listOf("privacy.html", "terms.html")) {
             val html = File("src/main/assets/html/$file").readText()
             val original = Jsoup.parse(html)
             for (isDark in listOf(false, true)) {

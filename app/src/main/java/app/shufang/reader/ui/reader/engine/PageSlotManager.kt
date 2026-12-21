@@ -798,38 +798,6 @@ class PageSlotManager(
         }
     }
 
-    private fun renderCurrentPage(cur: SlotState, cl: ChapterLayout, text: CharSequence) {
-        if (!spreadEnabled()) {
-            val page = cl.pages.getOrNull(cur.pageIndex) ?: return
-            cur.contentView.setPageContent(
-                cl.illustratedText(text),
-                page.startCharOffset,
-                page.endCharOffset,
-                highlightProvider?.invoke(cur.chapterIndex) ?: emptyList(),
-                page.verticalGeometry,
-                endHyphenEdit = page.endHyphenEdit
-            )
-            return
-        }
-
-        // The right page may belong to another chapter. Resolve each page
-        // independently so a cross-chapter spread never reuses the left
-        // chapter's offsets or highlight ranges.
-        renderLocation(
-            cur.contentView,
-            PageLocation(cur.chapterIndex, cur.pageIndex),
-            textOverride = text,
-            layoutOverride = cl
-        )
-        val rightLocation = cur.rightPageIndex.takeIf {
-            cur.rightIsLoaded && cur.rightChapterIndex >= 0
-        }?.let { PageLocation(cur.rightChapterIndex, it) }
-        if (rightLocation != null) {
-            renderLocation(cur.rightContentView, rightLocation)
-        } else {
-            cur.rightContentView?.clear()
-        }
-    }
 
     private fun renderLocation(
         view: PageContentView?,

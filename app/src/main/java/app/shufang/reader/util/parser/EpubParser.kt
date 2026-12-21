@@ -17,7 +17,6 @@ import android.util.Base64
 import app.shufang.reader.R
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.FileInputStream
 import java.io.ByteArrayInputStream
 import java.io.InputStreamReader
 import java.util.concurrent.ConcurrentHashMap
@@ -25,8 +24,6 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.zip.ZipEntry
 import java.util.zip.ZipException
 import java.util.zip.ZipFile
-import java.util.zip.ZipInputStream
-import java.util.zip.ZipOutputStream
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 import kotlin.text.RegexOption
@@ -1057,307 +1054,6 @@ class EpubParser(private val context: Context? = null) : BookParser, BookRenderS
         return rootfileRegex.find(containerXml)?.groupValues?.get(1) ?: "content.opf"
     }
 
-    private fun extractMetadata(opfContent: String, tag: String): String? {
-        val tagName = tag.substringAfterLast(":")
-        val r1 = """<[a-zA-Z0-9_]*:?${Regex.escape(tagName)}[^>]*>([^<]+)</[a-zA-Z0-9_]*:?${Regex.escape(tagName)}>""".toRegex(RegexOption.IGNORE_CASE)
-        val v1 = r1.find(opfContent)?.groupValues?.get(1)?.trim()
-        if (!v1.isNullOrBlank()) return decodeXmlEntities(v1)
-
-        val r2 = """<meta[^>]+\bproperty="${Regex.escape(tag)}"[^>]*>([^<]+)</meta>""".toRegex(RegexOption.IGNORE_CASE)
-        val v2 = r2.find(opfContent)?.groupValues?.get(1)?.trim()
-        if (!v2.isNullOrBlank()) return decodeXmlEntities(v2)
-
-        return null
-    }
-
-    private fun decodeXmlEntities(s: String): String = s
-        .replace("&amp;", "&")
-        .replace("&lt;", "<")
-        .replace("&gt;", ">")
-        .replace("&quot;", "\"")
-        .replace("&apos;", "'")
-        .replace("&#160;", " ")
-        .replace(Regex("&#(\\d+);")) { mr -> mr.groupValues[1].toIntOrNull()?.toChar()?.toString() ?: mr.value }
-        .replace(Regex("&#x([0-9a-fA-F]+);")) { mr -> mr.groupValues[1].toIntOrNull(16)?.toChar()?.toString() ?: mr.value }
-
-    /**
-     * 提取章节路径和标题（读HTML提取标题，但不处理图片）
-     * 返回 Triple<标题, 原始href, 完整路径>
-     */
-    private fun extractChapterInfo(zipFile: ZipFile, opfContent: String): List<Triple<String, String, String>> {
-        val result = mutableListOf<Triple<String, String, String>>()
-
-        // 解析spine顺序
-        val spineRegex = """<spine[^>]*>(.*?)</spine>""".toRegex(RegexOption.DOT_MATCHES_ALL)
-        val spineContent = spineRegex.find(opfContent)?.groupValues?.get(1) ?: ""
-        val itemrefs = """idref="([^"]+)"""".toRegex().findAll(spineContent)
-            .map { it.groupValues[1] }.toList()
-
-        // 解析manifest
-        val manifestRegex = """<manifest[^>]*>(.*?)</manifest>""".toRegex(RegexOption.DOT_MATCHES_ALL)
-        val manifestContent = manifestRegex.find(opfContent)?.groupValues?.get(1) ?: ""
-        val items = mutableMapOf<String, String>()
-        """<item\s+id="([^"]+)"\s+href="([^"]+)"[^>]*/>""".toRegex()
-            .findAll(manifestContent).forEach { match ->
-                items[match.groupValues[1]] = match.groupValues[2]
-            }
-
-        // 按spine顺序记录章节路径
-        for ((index, itemref) in itemrefs.withIndex()) {
-            val href = items[itemref] ?: continue
-            val fullPath = if (basePath.isNotEmpty()) "$basePath/$href" else href
-
-            try {
-                val entry = findEntry(zipFile, fullPath)
-                if (entry != null) {
-                    // 只读前 4096 字节提取标题（<title>/<h1> 必定在文件头部），避免读取整个章节 HTML
-                    val stream = zipFile.getInputStream(entry)
-                    val preview = ByteArray(4096)
-                    val bytesRead = stream.read(preview).coerceAtLeast(0)
-                    stream.close()
-                    val rawHtml = String(preview, 0, bytesRead, Charsets.UTF_8)
-                    val title = extractTitle(rawHtml)
-                        ?: context?.getString(R.string.chapter_number, index + 1)
-                        ?: "Chapter ${index + 1}"
-                    result.add(Triple(title, href, fullPath))
-                    android.util.Log.d("EpubParser", "extractChapterInfo: [$index] title=$title path=$fullPath")
-                } else {
-                    android.util.Log.w("EpubParser", "extractChapterInfo: [$index] findEntry FAILED for $fullPath")
-                }
-            } catch (e: Exception) {
-                android.util.Log.e("EpubParser", "extractChapterInfo: [$index] exception", e)
-                e.printStackTrace()
-            }
-        }
-
-        // 回退：如果spine为空，读取所有HTML
-        if (result.isEmpty()) {
-            val htmlEntries = zipFile.entries().toList().filter {
-                it.name.endsWith(".html") || it.name.endsWith(".xhtml") || it.name.endsWith(".htm")
-            }
-            for ((index, entry) in htmlEntries.withIndex()) {
-                try {
-                    val rawHtml = zipFile.getInputStream(entry).bufferedReader().readText()
-                    if (rawHtml.isNotBlank()) {
-                        val title = extractTitle(rawHtml)
-                            ?: context?.getString(R.string.chapter_number, index + 1)
-                            ?: "Chapter ${index + 1}"
-                        result.add(Triple(title, entry.name, entry.name))
-                    }
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                }
-            }
-        }
-
-        return result
-    }
-
-    // ========== NCX/nav 层级目录解析 ==========
-
-    /**
-     * 构建层级目录。优先解析 NCX（EPUB 2），回退到 nav（EPUB 3）。
-     * 如果都没有，返回空列表（调用方会回退到 flat list）。
-     */
-    private fun buildTocEntries(zipFile: ZipFile, opfContent: String): List<TocEntry> {
-        // 尝试 NCX（EPUB 2）
-        val ncxPath = findNcxPath(zipFile, opfContent)
-        if (ncxPath != null) {
-            try {
-                val entries = parseNcx(zipFile, ncxPath)
-                if (entries.isNotEmpty()) {
-                    android.util.Log.d("EpubParser", "buildTocEntries: NCX parsed, ${entries.size} entries")
-                    return entries
-                }
-            } catch (e: Exception) {
-                android.util.Log.e("EpubParser", "buildTocEntries: NCX parse failed", e)
-            }
-        }
-
-        // 尝试 nav（EPUB 3）
-        try {
-            val entries = parseNav(zipFile, opfContent)
-            if (entries.isNotEmpty()) {
-                android.util.Log.d("EpubParser", "buildTocEntries: Nav parsed, ${entries.size} entries")
-                return entries
-            }
-        } catch (e: Exception) {
-            android.util.Log.e("EpubParser", "buildTocEntries: Nav parse failed", e)
-        }
-
-        return emptyList()
-    }
-
-    /** 从 OPF 中找到 NCX 文件路径 */
-    private fun findNcxPath(zipFile: ZipFile, opfContent: String): String? {
-        // 方式1：spine 的 toc 属性引用 NCX id
-        val spineTocRegex = """<spine[^>]*toc="([^"]+)"""".toRegex()
-        val spineTocId = spineTocRegex.find(opfContent)?.groupValues?.get(1)
-
-        if (spineTocId != null) {
-            val manifestRegex = """<manifest[^>]*>(.*?)</manifest>""".toRegex(RegexOption.DOT_MATCHES_ALL)
-            val manifestContent = manifestRegex.find(opfContent)?.groupValues?.get(1) ?: ""
-            val itemRegex = """<item\s+id="${Regex.escape(spineTocId)}"\s+href="([^"]+)"""".toRegex()
-            val href = itemRegex.find(manifestContent)?.groupValues?.get(1)
-            if (href != null) {
-                return if (basePath.isNotEmpty()) "$basePath/$href" else href
-            }
-        }
-
-        // 方式2：查找 manifest 中 media-type 为 NCX 的 item
-        val manifestRegex = """<manifest[^>]*>(.*?)</manifest>""".toRegex(RegexOption.DOT_MATCHES_ALL)
-        val manifestContent = manifestRegex.find(opfContent)?.groupValues?.get(1) ?: ""
-        val ncxItemRegex = """<item[^>]*href="([^"]+\.ncx)"[^>]*/>""".toRegex(RegexOption.IGNORE_CASE)
-        val ncxHref = ncxItemRegex.find(manifestContent)?.groupValues?.get(1)
-        if (ncxHref != null) {
-            return if (basePath.isNotEmpty()) "$basePath/$ncxHref" else ncxHref
-        }
-
-        // 方式3：常见默认路径
-        val candidates = listOf("toc.ncx", "OEBPS/toc.ncx", "content/toc.ncx", "OPS/toc.ncx")
-        for (candidate in candidates) {
-            if (findEntry(zipFile, candidate) != null) return candidate
-        }
-
-        return null
-    }
-
-    /**
-     * 解析 NCX 文件的 navMap，构建层级目录。
-     * 使用深度计数法正确处理嵌套 navPoint。
-     */
-    private fun parseNcx(zipFile: ZipFile, ncxPath: String): List<TocEntry> {
-        val entry = findEntry(zipFile, ncxPath) ?: return emptyList()
-        val ncxContent = zipFile.getInputStream(entry).bufferedReader().readText()
-
-        // 提取 navMap 内容
-        val navMapRegex = """<navMap[^>]*>(.*)</navMap>""".toRegex(RegexOption.DOT_MATCHES_ALL)
-        val navMapContent = navMapRegex.find(ncxContent)?.groupValues?.get(1) ?: return emptyList()
-
-        val result = mutableListOf<TocEntry>()
-        parseNavPointsDepth(navMapContent, 1, result, ncxPath)
-
-        // 用 NCX 标题更新 chapters 列表（NCX 更准确）
-        for (tocEntry in result) {
-            if (tocEntry.chapterIndex in chapters.indices) {
-                val oldChapter = chapters[tocEntry.chapterIndex]
-                if (oldChapter.title != tocEntry.title) {
-                    chapters = chapters.toMutableList().apply {
-                        set(tocEntry.chapterIndex, oldChapter.copy(title = tocEntry.title))
-                    }
-                }
-            }
-        }
-
-        return result
-    }
-
-    /**
-     * 使用深度计数法解析 navPoint，正确处理嵌套。
-     * 正则 .*? 非贪婪匹配会跳过嵌套子项，因此改用逐字符扫描。
-     */
-    private fun parseNavPointsDepth(
-        xml: String,
-        level: Int,
-        result: MutableList<TocEntry>,
-        tocPath: String
-    ) {
-        // 查找每个 <navPoint 开始标签，然后用深度计数找到对应的 </navPoint>
-        val openTag = "<navPoint"
-        val closeTag = "</navPoint>"
-        var searchFrom = 0
-
-        while (searchFrom < xml.length) {
-            val openIdx = xml.indexOf(openTag, searchFrom)
-            if (openIdx < 0) break
-
-            // 找到这个 <navPoint 标签的结束 >
-            val tagEnd = xml.indexOf(">", openIdx)
-            if (tagEnd < 0) break
-
-            // 用深度计数找到匹配的 </navPoint>
-            var depth = 1
-            var pos = tagEnd + 1
-            while (pos < xml.length && depth > 0) {
-                val nextOpen = xml.indexOf(openTag, pos)
-                val nextClose = xml.indexOf(closeTag, pos)
-
-                if (nextClose < 0) break  // 格式错误
-
-                if (nextOpen in 0 until nextClose) {
-                    // 先遇到嵌套的 <navPoint
-                    depth++
-                    pos = xml.indexOf(">", nextOpen) + 1
-                } else {
-                    // 先遇到 </navPoint>
-                    depth--
-                    if (depth == 0) {
-                        // 找到匹配的关闭标签
-                        val navPointContent = xml.substring(tagEnd + 1, nextClose)
-
-                        processNavPoint(navPointContent, level, result, tocPath)
-
-                        searchFrom = nextClose + closeTag.length
-                        break
-                    }
-                    pos = nextClose + closeTag.length
-                }
-            }
-
-            if (depth > 0) break  // 格式错误，退出
-        }
-    }
-
-    /**
-     * 处理单个 navPoint：提取标题、src，判断是否有子项
-     */
-    private fun processNavPoint(
-        content: String,
-        level: Int,
-        result: MutableList<TocEntry>,
-        tocPath: String
-    ) {
-        // 提取标题
-        val textRegex = """<text[^>]*>([^<]+)</text>""".toRegex()
-        val title = textRegex.find(content)?.groupValues?.get(1)?.trim() ?: return
-
-        // 提取 content src
-        val srcRegex = """<content\s+src="([^"]+)"""".toRegex()
-        val src = srcRegex.find(content)?.groupValues?.get(1) ?: return
-
-        val hrefWithoutFragment = src.substringBefore("#")
-        val anchor = src.substringAfter("#", "").takeIf { it.isNotEmpty() }
-            ?.let(::decodeUrlComponent)
-        val spineIndex = mapHrefToSpineIndex(hrefWithoutFragment, tocPath)
-
-        // 检查是否有子 navPoint
-        val hasChildren = content.contains("<navPoint")
-
-        if (spineIndex >= 0) {
-            if (hasChildren && level == 1) {
-                // 有子项的顶级条目 → 分组标题
-                result.add(TocEntry(title = title, level = level, chapterIndex = -1, isGroup = true))
-            } else {
-                // 实际章节
-                result.add(
-                    TocEntry(
-                        title = title,
-                        level = level,
-                        chapterIndex = spineIndex,
-                        anchor = anchor
-                    )
-                )
-            }
-        } else if (hasChildren && level == 1) {
-            result.add(TocEntry(title = title, level = level, chapterIndex = -1, isGroup = true))
-        }
-
-        // 递归处理子 navPoint
-        if (hasChildren) {
-            parseNavPointsDepth(content, level + 1, result, tocPath)
-        }
-    }
-
     /**
      * 将 href 映射到 spine 索引
      */
@@ -1403,130 +1099,6 @@ class EpubParser(private val context: Context? = null) : BookParser, BookRenderS
     }
 
     /**
-     * 解析 EPUB 3 的 nav 元素（HTML 格式的目录）
-     * <nav epub:type="toc"><ol><li><a href="...">标题</a><ol>...</ol></li></ol></nav>
-     */
-    private fun parseNav(zipFile: ZipFile, opfContent: String): List<TocEntry> {
-        // 从 manifest 中找 nav 文件
-        val manifestRegex = """<manifest[^>]*>(.*?)</manifest>""".toRegex(RegexOption.DOT_MATCHES_ALL)
-        val manifestContent = manifestRegex.find(opfContent)?.groupValues?.get(1) ?: ""
-
-        // 查找 properties="nav" 的 item
-        val navItemRegex = """<item[^>]*properties="[^"]*nav[^"]*"[^>]*href="([^"]+)"""".toRegex()
-        val navHref = navItemRegex.find(manifestContent)?.groupValues?.get(1)
-            ?: // 尝试反向顺序
-            """<item[^>]*href="([^"]+)"[^>]*properties="[^"]*nav[^"]*"""".toRegex()
-                .find(manifestContent)?.groupValues?.get(1)
-            ?: return emptyList()
-
-        val navPath = if (basePath.isNotEmpty()) "$basePath/$navHref" else navHref
-        val navEntry = findEntry(zipFile, navPath) ?: return emptyList()
-        val navHtml = zipFile.getInputStream(navEntry).bufferedReader().readText()
-
-        // 找到 <nav epub:type="toc"> 或 <nav id="toc">
-        val navRegex = """<nav[^>]*(?:epub:type="toc"|id="toc")[^>]*>(.*?)</nav>""".toRegex(
-            setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
-        )
-        val navContent = navRegex.find(navHtml)?.groupValues?.get(1) ?: return emptyList()
-
-        val result = mutableListOf<TocEntry>()
-        parseNavOl(navContent, 1, result, navPath)
-        return result
-    }
-
-    /**
-     * 递归解析 nav 中的 <ol><li> 结构
-     */
-    private fun parseNavOl(
-        html: String,
-        level: Int,
-        result: MutableList<TocEntry>,
-        tocPath: String
-    ) {
-        // 使用深度计数法解析 <li>，正确处理嵌套
-        val openTag = "<li"
-        val closeTag = "</li>"
-        var searchFrom = 0
-
-        while (searchFrom < html.length) {
-            val openIdx = html.indexOf(openTag, searchFrom)
-            if (openIdx < 0) break
-
-            val tagEnd = html.indexOf(">", openIdx)
-            if (tagEnd < 0) break
-
-            // 用深度计数找到匹配的 </li>
-            var depth = 1
-            var pos = tagEnd + 1
-            var found = false
-            while (pos < html.length && depth > 0) {
-                val nextOpen = html.indexOf(openTag, pos)
-                val nextClose = html.indexOf(closeTag, pos)
-
-                if (nextClose < 0) break
-
-                if (nextOpen in 0 until nextClose) {
-                    depth++
-                    pos = html.indexOf(">", nextOpen) + 1
-                } else {
-                    depth--
-                    if (depth == 0) {
-                        val liContent = html.substring(tagEnd + 1, nextClose)
-                        processNavLi(liContent, level, result, tocPath)
-                        searchFrom = nextClose + closeTag.length
-                        found = true
-                        break
-                    }
-                    pos = nextClose + closeTag.length
-                }
-            }
-
-            if (!found) break
-        }
-    }
-
-    /** 处理单个 <li>：提取 <a> 标题和 href，递归处理子 <ol> */
-    private fun processNavLi(
-        content: String,
-        level: Int,
-        result: MutableList<TocEntry>,
-        tocPath: String
-    ) {
-        val aRegex = """<a[^>]*href="([^"]+)"[^>]*>([^<]+)</a>""".toRegex(RegexOption.IGNORE_CASE)
-        val aMatch = aRegex.find(content) ?: return
-
-        val rawHref = aMatch.groupValues[1]
-        val href = rawHref.substringBefore("#")
-        val anchor = rawHref.substringAfter("#", "").takeIf { it.isNotEmpty() }
-            ?.let(::decodeUrlComponent)
-        val title = aMatch.groupValues[2].trim()
-        val spineIndex = mapHrefToSpineIndex(href, tocPath)
-        val hasChildren = content.contains("<ol")
-
-        if (spineIndex >= 0) {
-            if (hasChildren && level == 1) {
-                result.add(TocEntry(title = title, level = level, chapterIndex = -1, isGroup = true))
-            } else {
-                result.add(
-                    TocEntry(
-                        title = title,
-                        level = level,
-                        chapterIndex = spineIndex,
-                        anchor = anchor
-                    )
-                )
-            }
-        } else if (hasChildren && level == 1) {
-            result.add(TocEntry(title = title, level = level, chapterIndex = -1, isGroup = true))
-        }
-
-        // 递归处理子 <ol> 中的 <li>
-        if (hasChildren) {
-            parseNavOl(content, level + 1, result, tocPath)
-        }
-    }
-
-    /**
      * 按需加载单个章节的HTML（含图片Base64内嵌），带缓存。
      * @param optimizeLayout true=使用优化排版（包裹自定义CSS），false=保留EPUB自带排版
      */
@@ -1566,7 +1138,7 @@ class EpubParser(private val context: Context? = null) : BookParser, BookRenderS
                 ""
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("EpubParser", "getChapterHtml fallback failed", e)
             ""
         }
     }
@@ -1824,7 +1396,7 @@ class EpubParser(private val context: Context? = null) : BookParser, BookRenderS
         } catch (e: Exception) {
             if (!retainCache) throw e
             android.util.Log.e("EpubParser", "getChapterContent: exception for idx=$chapterIndex", e)
-            e.printStackTrace()
+            android.util.Log.w("EpubParser", "getChapterContent failed for idx=$chapterIndex", e)
             return ChapterContentPreview("", true)
         } finally {
             contentLoadLocks.remove(loadKey, loadLock)
@@ -2500,10 +2072,6 @@ class EpubParser(private val context: Context? = null) : BookParser, BookRenderS
 
     private fun extractEpubCss(zipFile: ZipFile, html: String, chapterPath: String): String {
         val chapterDir = chapterPath.substringBeforeLast("/", "")
-        val linkRegex = Regex(
-            """<link[^>]+rel\s*=\s*["']stylesheet["'][^>]*href\s*=\s*["']([^"']+)["'][^>]*>""",
-            setOf(RegexOption.IGNORE_CASE)
-        )
         val hrefRegex = Regex(
             """href\s*=\s*["']([^"']+)["']""",
             RegexOption.IGNORE_CASE
@@ -2572,7 +2140,7 @@ class EpubParser(private val context: Context? = null) : BookParser, BookRenderS
                     tag
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                android.util.Log.w("EpubParser", "normalize tag failed", e)
                 tag
             }
         }
@@ -2684,17 +2252,6 @@ class EpubParser(private val context: Context? = null) : BookParser, BookRenderS
         } catch (_: Exception) {
             value
         }
-    }
-
-    /** 从 manifest XML 中按 id 提取 href，兼容属性任意顺序 */
-    private fun extractHrefById(manifestContent: String, id: String): String? {
-        val escaped = Regex.escape(id)
-        // id 在 href 之前
-        val r1 = """<item\b[^>]*\bid="$escaped"[^>]*\bhref="([^"]+)"""".toRegex(RegexOption.IGNORE_CASE)
-        // href 在 id 之前
-        val r2 = """<item\b[^>]*\bhref="([^"]+)"[^>]*\bid="$escaped"""".toRegex(RegexOption.IGNORE_CASE)
-        return r1.find(manifestContent)?.groupValues?.get(1)
-            ?: r2.find(manifestContent)?.groupValues?.get(1)
     }
 
     private fun findEntry(zipFile: ZipFile, path: String): java.util.zip.ZipEntry? {
@@ -3610,13 +3167,6 @@ class EpubParser(private val context: Context? = null) : BookParser, BookRenderS
         }
     }
 
-    private fun extractBody(html: String): String? {
-        val bodyRegex = Regex(
-            """<body[^>]*>(.*?)</body>""",
-            setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
-        )
-        return bodyRegex.find(html)?.groupValues?.get(1)
-    }
 
     private fun extractTitle(html: String): String? {
         val titleRegex = """<title[^>]*>([^<]+)</title>""".toRegex(RegexOption.IGNORE_CASE)
@@ -3688,7 +3238,7 @@ class EpubParser(private val context: Context? = null) : BookParser, BookRenderS
 
             return extractCover(zipFile, opfContent, filePath)
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("EpubParser", "cover path resolution failed", e)
             return null
         } finally {
             try { zipFile?.close() } catch (_: Exception) {}

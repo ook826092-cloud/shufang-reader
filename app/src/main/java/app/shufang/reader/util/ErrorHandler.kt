@@ -8,7 +8,6 @@ import app.shufang.reader.util.diagnostics.DiagnosticLevel
 import app.shufang.reader.util.diagnostics.DiagnosticLogger
 
 object ErrorHandler {
-    private const val TAG = "ErrorHandler"
     @Volatile private var diagnosticLogger: DiagnosticLogger? = null
 
     fun installDiagnosticLogger(logger: DiagnosticLogger) {

@@ -12,6 +12,7 @@ import app.shufang.reader.domain.model.ReaderImageAdjustments
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.components.LiquidGlassTextButton
+import java.util.Locale
 
 @Composable
 internal fun ImageAdjustmentControls(
@@ -29,9 +30,9 @@ internal fun ImageAdjustmentControls(
             Text(stringResource(R.string.reader_image_adjustment_saved_hint), fontSize = AppType.Caption, color = AppColors.TextSecondary)
         }
         SettingSlider(stringResource(R.string.reader_image_brightness), settings.brightness, -1f..1f, 0.05f,
-            { String.format("%+.2f", it) }, onBrightness, onBrightness)
+            { String.format(Locale.getDefault(), "%+.2f", it) }, onBrightness, onBrightness)
         SettingSlider(stringResource(R.string.reader_image_contrast), settings.contrast, 0.5f..2f, 0.05f,
-            { String.format("%.2fx", it) }, onContrast, onContrast)
+            { String.format(Locale.getDefault(), "%.2fx", it) }, onContrast, onContrast)
         if (eInk) {
             Text(stringResource(R.string.reader_image_sharpen_eink), fontSize = AppType.Caption, color = AppColors.TextSecondary)
         } else {

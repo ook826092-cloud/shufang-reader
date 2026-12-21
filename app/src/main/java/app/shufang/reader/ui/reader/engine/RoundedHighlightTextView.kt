@@ -6,7 +6,6 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.ColorFilter
 import android.graphics.PixelFormat
@@ -26,7 +25,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.widget.ReaderGeometryTextView
-import kotlin.math.roundToInt
 
 /** A non-persistent highlight whose opacity is animated after navigating to a search result. */
 internal class ReaderSearchHighlightSpan(var alpha: Int) : CharacterStyle(), UpdateAppearance {
@@ -100,7 +98,6 @@ internal class ReaderSelectionHighlightSpan(val color: Int) : CharacterStyle(), 
  */
 private class OffsetSelectionHandleDrawable(
     private val delegate: Drawable,
-    private val extraWidthPx: Int,
     private val isStartHandle: Boolean
 ) : Drawable() {
     var offsetX: Float = 0f
@@ -138,7 +135,6 @@ internal open class RoundedHighlightTextView(context: Context) : ReaderGeometryT
         density = resources.displayMetrics.density
     )
     private val selectionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
-    private val selectionPath = Path()
     private var leftSelectionHandle: OffsetSelectionHandleDrawable? = null
     private var rightSelectionHandle: OffsetSelectionHandleDrawable? = null
     private var selectionHandleColor: Int? = null
@@ -284,10 +280,6 @@ internal open class RoundedHighlightTextView(context: Context) : ReaderGeometryT
             leftSelectionHandle != null && rightSelectionHandle != null
         ) return
         val density = resources.displayMetrics.density
-        // HandleView already guarantees a platform minimum touch target (normally
-        // 48dp). Add only a modest transparent gutter so the correction does not
-        // make the two selection popups overlap and steal each other's touches.
-        val extraWidth = (24f * density).roundToInt()
         fun newHandle(isStart: Boolean): OffsetSelectionHandleDrawable {
             val drawable = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
@@ -297,7 +289,7 @@ internal open class RoundedHighlightTextView(context: Context) : ReaderGeometryT
                 setColor(Color.TRANSPARENT)
                 setSize((14 * density).toInt(), (18 * density).toInt())
             }
-            return OffsetSelectionHandleDrawable(drawable, extraWidth, isStart)
+            return OffsetSelectionHandleDrawable(drawable, isStart)
         }
         val left = newHandle(isStart = true)
         val right = newHandle(isStart = false)

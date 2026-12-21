@@ -2,10 +2,8 @@ package app.shufang.reader.ui.reader
 
 import android.graphics.*
 import android.media.ImageReader
-import android.os.Build
 import android.os.SystemClock
 import android.view.View
-import androidx.annotation.RequiresApi
 import app.shufang.reader.util.performance.EpubTurnTrace
 import java.nio.ByteBuffer
 
@@ -27,7 +25,6 @@ internal fun copyEpubSnapshotRows(source: ByteBuffer, target: ByteBuffer, width:
 }
 
 /** One viewport-sized capture pipeline; exported frames remain owned by the host's lease pool. */
-@RequiresApi(Build.VERSION_CODES.Q)
 internal class EpubHardwareSnapshot(val width: Int, val height: Int) : AutoCloseable {
     private val node = RenderNode("epub-page-snapshot")
     private val reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)

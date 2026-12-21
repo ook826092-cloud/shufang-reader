@@ -76,7 +76,7 @@ class LogRedactor(
         private val EXACT_SENSITIVE_QUERY_KEYS = setOf(
             "sig", "sid", "code", "key", "k", "pwd", "pin", "nonce", "access_key"
         )
-        private val LONG_QUERY_VALUE_THRESHOLD = 128
+        private const val LONG_QUERY_VALUE_THRESHOLD = 128
         private val SENSITIVE_HEADER_NAMES = setOf(
             "authorization",
             "proxy-authorization",

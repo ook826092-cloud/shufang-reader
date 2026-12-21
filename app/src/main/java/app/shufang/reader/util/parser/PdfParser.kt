@@ -141,7 +141,7 @@ class PdfParser(private val context: Context) : BookParser {
             bitmap.recycle()
             coverFile.absolutePath
         } catch (e: Exception) {
-            e.printStackTrace()
+            android.util.Log.w("PdfParser", "render pdf cover failed", e)
             null
         } finally {
             runCatching { renderer?.close() }

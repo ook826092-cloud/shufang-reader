@@ -873,7 +873,6 @@ class TxtEditorViewModel @Inject constructor(
         searchJob?.cancel()
         parser?.close()
         parser = null
-        super.onCleared()
     }
 
     private data class AnnotationMigration(

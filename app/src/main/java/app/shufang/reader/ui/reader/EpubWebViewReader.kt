@@ -846,8 +846,6 @@ internal fun EpubWebViewReaderContent(
     val latestCoverBackgroundColor = rememberUpdatedState(effectiveCoverBackgroundColor)
     val latestReaderBackgroundColorOverride = rememberUpdatedState(readerBackgroundColorOverride)
     val latestReaderBackgroundImagePath = rememberUpdatedState(readerBackgroundImagePath)
-    val latestReaderBackgroundImageOpacity = rememberUpdatedState(readerBackgroundImageOpacity)
-    val latestReaderBackgroundImageBlurDp = rememberUpdatedState(readerBackgroundImageBlurDp)
     val latestAutoTextColor = rememberUpdatedState(autoTextColor)
     val latestTextAlignment = rememberUpdatedState(textAlignment)
     val latestPreservePublisherBackground = rememberUpdatedState(preservePublisherBackground)

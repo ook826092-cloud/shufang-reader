@@ -9,10 +9,4 @@
     <string name="annotation_feed_rule_hide">隱藏</string>
     <string name="annotation_feed_today">今日</string>
     <string name="annotation_feed_yesterday">昨日</string>
-    <string name="statistics_annotations_title">高亮與筆記</string>
-    <string name="statistics_annotations_view_all">查看全部</string>
-    <string name="statistics_streak_current">目前連續</string>
-    <string name="statistics_streak_longest">最長連續</string>
-    <string name="statistics_streak_goal_hint">每日讀滿 %d 分鐘計入連續</string>
-    <string name="statistics_streak_any_hint">有閱讀嘅日子都計入連續</string>
 </resources>

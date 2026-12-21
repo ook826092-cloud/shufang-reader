@@ -13,7 +13,6 @@ import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.util.Log
 import android.view.View
-import androidx.annotation.RequiresApi
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -21,7 +20,6 @@ import kotlin.math.sin
  * GPU renderer: bends a frozen page bitmap directly, or records live content
  * into a [RenderNode] when no viewport-sized bitmap is available.
  */
-@RequiresApi(33)
 internal class PaperCurlShaderRenderer : PaperCurlRenderer {
     private val turning = CurlPageFrame()
     private val under = CurlPageFrame()
@@ -223,11 +221,9 @@ internal class PaperCurlShaderRenderer : PaperCurlRenderer {
     }
 }
 
-@RequiresApi(33)
 private fun RuntimeShader.setWrapGeometry(wrap: Float) =
     setFloatUniform("wrapGeometry", wrap, sin(wrap), cos(wrap))
 
-@RequiresApi(33)
 private fun RuntimeShader.setPageBitmap(bitmap: Bitmap) {
     setInputShader("page", BitmapShader(bitmap, Shader.TileMode.DECAL, Shader.TileMode.DECAL).apply {
         setFilterMode(BitmapShader.FILTER_MODE_LINEAR)

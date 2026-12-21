@@ -163,7 +163,7 @@ class SettingsPreferenceScreensTest {
             }
         }
         // M2 清尾：旧液态玻璃分档 / 采样 / 透明度 / HDR 控件已彻底下线，即使旧数据仍写着 liquid_glass 也不再出现。
-        compose.onNodeWithText(label(R.string.settings_section_glass)).assertDoesNotExist()
+        compose.onNodeWithText("Liquid Glass").assertDoesNotExist()
         compose.onNodeWithText(label(R.string.liquid_glass_style)).assertDoesNotExist()
         compose.onNodeWithText(label(R.string.liquid_glass_sampling_quality)).assertDoesNotExist()
         compose.onNodeWithText(label(R.string.reduce_transparency_label)).performScrollTo().assertIsDisplayed()

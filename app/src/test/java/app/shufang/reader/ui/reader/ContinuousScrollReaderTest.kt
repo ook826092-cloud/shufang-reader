@@ -843,6 +843,9 @@ class ContinuousScrollReaderTest {
         show(initialOffset = targetOffset, verticalMargin = 64f, mirrorProgress = true)
         compose.waitUntil(15_000) { restored }
         awaitVisibleTextView()
+        // 等恢复定位真正落位再按已滚动视口计算手柄，避免 offset=0 时误判顶边。
+        compose.waitUntil(15_000) { runCatching { list.firstVisibleItemScrollOffset > 1_000 }.getOrDefault(false) }
+        compose.waitForIdle()
         var handle = Offset.Zero
         var top = Offset.Zero
         var middle = Offset.Zero
@@ -872,18 +875,23 @@ class ContinuousScrollReaderTest {
         compose.onRoot().performTouchInput { down(handle); moveTo(top, delayMillis = 100) }
         compose.waitForIdle()
         var firstStart = 0
-        compose.runOnIdle { firstStart = selectionController.currentSelection()!!.start }
-        // 按住边缘自动滚动依赖帧时钟；多走几帧直到真的开始滚动，避免高负载 CI 下的时序抖动。
+        var dragEngaged = false
+        compose.runOnIdle {
+            firstStart = selectionController.currentSelection()!!.start
+            dragEngaged = visibleTextView().readerDraggingStartHandle != null
+        }
+        assertTrue("top selection handle must be dragging", dragEngaged)
+        // 按住边缘自动滚动依赖主线程 Runnable + 帧时钟；逐帧推进直到真的开始滚动。
         var scrollFrames = 0
-        while (scrollFrames < 60) {
+        var started = false
+        while (scrollFrames < 120 && !started) {
             advanceSelectionScrollFrames(1)
             scrollFrames++
-            var started = false
             compose.runOnIdle { started = list.firstVisibleItemScrollOffset < initialScroll }
-            if (started) break
         }
         compose.runOnIdle {
-            assertTrue("top edge scrolls backwards", list.firstVisibleItemScrollOffset < initialScroll)
+            assertTrue("top edge must scroll (frames=$scrollFrames, $initialScroll -> ${list.firstVisibleItemScrollOffset})",
+                list.firstVisibleItemScrollOffset < initialScroll)
             assertTrue(selectionController.currentSelection()!!.start < firstStart)
             assertEquals(fixedEnd, selectionController.currentSelection()!!.end)
         }

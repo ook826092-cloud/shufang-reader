@@ -125,8 +125,6 @@ internal class EpubCssIndex(internal val rules: List<EpubCssRule>) {
         runCatching { element.`is`(rule.selector) }.getOrDefault(false)
 
     companion object {
-        private const val BACKGROUND = "background"
-        private const val BACKGROUND_IMAGE = "background-image"
         private const val BACKGROUND_SIZE = "background-size"
         private const val BACKGROUND_POSITION = "background-position"
         private const val BACKGROUND_REPEAT = "background-repeat"

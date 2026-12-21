@@ -11,7 +11,6 @@
     <string name="settings_section_startup_bookshelf">Startup and bookshelf</string>
     <string name="settings_section_display_adaptation">Display adaptation</string>
     <string name="settings_section_more_visual">Visual effects</string>
-    <string name="settings_section_glass">Liquid Glass</string>
     <string name="settings_section_visual_accessibility">Visual comfort</string>
     <string name="settings_section_motion">Motion and transitions</string>
     <string name="settings_section_services_reading">Reading tools</string>
@@ -20,5 +19,4 @@
     <string name="settings_find_reader_layout">the default reading theme and two-page spread</string>
     <string name="settings_find_listening_preferences">listening start, resume and exit settings</string>
     <string name="settings_find_visual_motion">visual effects and motion settings</string>
-    <string name="settings_find_visual_glass">Liquid Glass and motion settings</string>
 </resources>
