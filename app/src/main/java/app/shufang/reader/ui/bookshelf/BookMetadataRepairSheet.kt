@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -113,7 +112,8 @@ internal fun BookMetadataRepairSheet(
                 }
             }
         )
-        MochiSheetContent(modifier = Modifier.imePadding()) {
+        // MochiSheet 已按键盘高度收窄正文并滚动避让，不能再叠 imePadding。
+        MochiSheetContent {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 when {
                     applied != null -> {

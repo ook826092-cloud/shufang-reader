@@ -303,17 +303,31 @@ fun EBookReaderTheme(
             typography = Typography,
             shapes = AppShapes.material(AppShapes.usesContinuousCorners(effectiveAppTheme)),
         ) {
+            // 页面内容 + MIUI X 浮层宿主：宿主挂在全部主题与 CompositionLocal 之内的最上层，
+            // 承载 miuix `OverlayDialog`（ShufangMiuixDialog）与自适应高度 `OverlayBottomSheet`
+            // （写进 LocalDialogStates，缺宿主会静默不渲染，且需继承 app 主题字阶/配色）。
+            val pageContent: @Composable () -> Unit = {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                    content()
+                    app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme {
+                        top.yukonga.miuix.kmp.utils.MiuixPopupUtils.MiuixPopupHost()
+                    }
+                }
+            }
             CompositionLocalProvider(LocalAppPageGroup provides (themePageGroup ?: LocalAppPageGroup.current)) {
                 if (shufangBackgroundScene != null) {
                     app.shufang.reader.edition.EditionProvideAppCustomization {
-                        ShufangBackgroundHost(scene = shufangBackgroundScene, modifier = androidx.compose.ui.Modifier.fillMaxSize()) { content() }
+                        ShufangBackgroundHost(
+                            scene = shufangBackgroundScene,
+                            modifier = androidx.compose.ui.Modifier.fillMaxSize()
+                        ) { pageContent() }
                     }
                 } else {
                     CompositionLocalProvider(LocalShufangBackgroundPresent provides false,
                         LocalShufangBackgroundBackdrop provides null, LocalProgressiveBlurBackgroundBackdrop provides null,
                         LocalAppSurfaceCustomization provides null, LocalAppSurfaceBackground provides null) {
-                        if (themePageGroup == null) content()
-                        else app.shufang.reader.edition.EditionProvideAppCustomization(content)
+                        if (themePageGroup == null) pageContent()
+                        else app.shufang.reader.edition.EditionProvideAppCustomization(pageContent)
                     }
                 }
             }

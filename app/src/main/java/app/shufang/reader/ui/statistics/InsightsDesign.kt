@@ -155,9 +155,14 @@ internal fun insightsDate(date: LocalDate, skeleton: String, locale: Locale = Lo
 internal fun shortDate(date: LocalDate, today: LocalDate = LocalDate.now()): String =
     insightsDate(date, if (date.year == today.year) "MMMd" else "yMMMd")
 
-/** "Tue, Nov 4" (with year when needed) for sheet headers and day rows. */
-internal fun dayTitle(date: LocalDate, today: LocalDate = LocalDate.now()): String =
-    insightsDate(date, if (date.year == today.year) "MMMdEEE" else "yMMMdEEE")
+private val ChineseWeekdays = listOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
+
+/** "12 月 2 日 · 周三"（跨年时追上年份）——日期详情半弹层标题与日期行统一用清爽的日程式写法。 */
+internal fun dayTitle(date: LocalDate, today: LocalDate = LocalDate.now()): String {
+    val weekday = ChineseWeekdays.getOrElse(date.dayOfWeek.value - 1) { "" }
+    val monthDay = "${date.monthValue} 月 ${date.dayOfMonth} 日"
+    return if (date.year == today.year) "$monthDay · $weekday" else "${date.year} 年 $monthDay · $weekday"
+}
 
 /** Digits big and bold, units small and secondary: "3h 12m" reads like Apple Fitness. */
 @Composable internal fun styledFigure(text: String, size: TextUnit, unitSize: TextUnit = (size.value * .5f).coerceAtLeast(12f).sp,

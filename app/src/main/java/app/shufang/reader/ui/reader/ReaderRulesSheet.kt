@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,9 +58,10 @@ internal fun ReaderRulesSheet(
     LaunchedEffect(tab) { editing = false }
 
     AppBottomSheet(onDismissRequest = onDismiss) {
+        // MochiSheet 已按键盘高度收窄正文，这里不能再叠 imePadding。
         Column(
             Modifier.fillMaxWidth().heightIn(max = appSheetMaxHeight())
-                .imePadding().padding(appSheetPadding())
+                .padding(appSheetPadding())
         ) {
             if (!editing) {
                 AppSheetHeader(

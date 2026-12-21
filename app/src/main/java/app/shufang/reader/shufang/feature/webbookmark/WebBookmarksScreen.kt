@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,6 +23,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,12 +38,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shufang.reader.R
 import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.shufang.ui.LocalShufangBrowserState
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixBottomSheet
 import app.shufang.reader.shufang.ui.rememberDockContentBottomPadding
 import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.components.MainTabHeader
@@ -58,13 +64,8 @@ import ui.feice.mochi.basic.MochiEmptyState
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiSearchBar
 import ui.feice.mochi.basic.MochiSegmentedControl
-import ui.feice.mochi.basic.MochiSheet
-import ui.feice.mochi.basic.MochiSheetContent
-import ui.feice.mochi.basic.MochiSheetDetent
-import ui.feice.mochi.basic.MochiSheetHeader
 import ui.feice.mochi.basic.MochiTextField
 import ui.feice.mochi.basic.MochiToastHost
-import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.basic.rememberMochiToastState
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
@@ -99,10 +100,6 @@ fun WebBookmarksScreen(
     var segment by remember { mutableStateOf(0) }
     var addSheetVisible by remember { mutableStateOf(false) }
     var linkInput by remember { mutableStateOf("") }
-    val addSheetState = rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))
-    LaunchedEffect(addSheetVisible) {
-        if (addSheetVisible) addSheetState.show() else addSheetState.hide()
-    }
     val openUrl: (String) -> Unit = { url ->
         if (browser != null) browser.open(url) else AppBrowser.open(context, url)
     }
@@ -165,8 +162,7 @@ fun WebBookmarksScreen(
             }
         }
         AddLinkSheet(
-            visible = addSheetVisible,
-            state = addSheetState,
+            show = addSheetVisible,
             linkInput = linkInput,
             onLinkChange = { linkInput = it },
             onDismiss = { addSheetVisible = false },
@@ -406,32 +402,51 @@ private fun BookmarkGrid(
 
 @Composable
 private fun AddLinkSheet(
-    visible: Boolean,
-    state: ui.feice.mochi.basic.MochiSheetState,
+    show: Boolean,
     linkInput: String,
     onLinkChange: (String) -> Unit,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    if (!visible) return
     val colors = ShufangTheme.colors
     val textStyles = MochiTheme.textStyles
-    MochiSheet(state = state, onDismiss = onDismiss) {
-        MochiSheetHeader(
-            title = stringResource(R.string.wb_add_sheet_title),
-            navigationIcon = {
-                MochiBarIconButton(onClick = onDismiss) {
-                    ControlIcon(AppIcons.X, stringResource(R.string.close), Modifier.size(20.dp), colors.textPrimary)
-                }
+    // 本地影子开关：关闭时先播收起动画，动画结束（onDismissFinished）再通知外层卸载，避免瞬间闪没。
+    var sheetShown by remember { mutableStateOf(true) }
+    LaunchedEffect(show) { if (show) sheetShown = true }
+    // 紧凑自适应高度半弹层（miuix OverlayBottomSheet）：内容多高就占多高，弹键盘时整张卡片随 imePadding
+    // 抬到键盘上方；不再用整屏 Large MochiSheet 叠第二层 imePadding（会把正文视口压成 0 高变纯白空白）。
+    ShufangMiuixBottomSheet(
+        show = show && sheetShown,
+        onDismissRequest = { sheetShown = false },
+        onDismissFinished = onDismiss,
+        title = stringResource(R.string.wb_add_sheet_title),
+        startAction = {
+            MochiBarIconButton(onClick = onDismiss) {
+                ControlIcon(AppIcons.X, stringResource(R.string.close), Modifier.size(20.dp), colors.textPrimary)
             }
-        )
-        MochiSheetContent(modifier = Modifier.imePadding()) {
-            Text(stringResource(R.string.wb_add_sheet_message), style = textStyles.subhead, color = colors.textSecondary)
+        }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.wb_add_sheet_message),
+                style = textStyles.subhead,
+                color = colors.textSecondary
+            )
             MochiTextField(
                 value = linkInput,
                 onValueChange = onLinkChange,
                 placeholder = "https://example.com/article",
                 singleLine = true,
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Uri,
+                    imeAction = ImeAction.Done
+                ),
+                keyboardActions = KeyboardActions(
+                    onDone = { if (linkInput.isNotBlank()) onConfirm() }
+                ),
                 modifier = Modifier.fillMaxWidth()
             )
             MochiButton(
@@ -439,7 +454,7 @@ private fun AddLinkSheet(
                 enabled = linkInput.isNotBlank(),
                 style = MochiButtonStyle.Filled,
                 modifier = Modifier.fillMaxWidth(),
-                minHeight = 48.dp
+                minHeight = 50.dp
             ) {
                 Text(stringResource(R.string.wb_add_sheet_confirm), style = textStyles.labelLarge)
             }

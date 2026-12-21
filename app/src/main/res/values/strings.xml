@@ -389,8 +389,6 @@
 
     <!-- 书架 -->
     <string name="bookshelf_title">书库</string>
-    <string name="bookshelf_new_markdown_note">新建 Markdown 笔记</string>
-    <string name="bookshelf_batch_select">多选</string>
     <string name="bookshelf_library_summary">共%1$d本，已读完%2$d本</string>
     <string name="bookshelf_book_counts_summary">%1$d 本  已读%2$d本</string>
     <string name="filter_all">全部</string>
@@ -592,6 +590,8 @@
     <string name="tab_year">年</string>
     <string name="most_read_books">最常阅读的书籍</string>
     <string name="no_reading_records">暂无阅读记录</string>
+    <string name="insights_day_empty_title">当天暂无阅读记录</string>
+    <string name="insights_day_empty_message">这一天还没有阅读或听书记录，换个日期看看。</string>
 
     <!-- 阅读器 -->
     <string name="reader_back">返回</string>
