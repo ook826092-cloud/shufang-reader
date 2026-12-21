@@ -460,6 +460,16 @@
     <string name="tag_name_too_long">标签名称最多 %1$d 个字符</string>
     <string name="tag_name_exists">已存在同名标签</string>
 
+    <!-- 章节缩略图网格总览（Page Flip） -->
+    <string translatable="false" name="page_flip_title">页面总览</string>
+    <string translatable="false" name="page_flip_close">关闭</string>
+    <string translatable="false" name="page_flip_page_number">第 %1$d 页</string>
+    <string translatable="false" name="page_flip_untitled_chapter">正文</string>
+    <string translatable="false" name="page_flip_card_description">跳到第 %1$d 页</string>
+    <string translatable="false" name="page_flip_current_card_description">第 %1$d 页，当前页</string>
+    <string translatable="false" name="page_flip_empty_title">还没有页面缩略图</string>
+    <string translatable="false" name="page_flip_empty_hint">翻过的页面会自动保存在这里，轻点任意一页即可直接跳回。</string>
+
     <!-- 书签笔记 -->
     <string name="notes_title">书签、高亮与笔记</string>
     <string name="tab_highlights">高亮</string>
