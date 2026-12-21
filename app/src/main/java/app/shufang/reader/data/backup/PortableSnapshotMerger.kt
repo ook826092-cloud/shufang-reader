@@ -8,6 +8,7 @@ import app.shufang.reader.data.local.entity.NoteEntity
 import app.shufang.reader.data.local.entity.ReadingRecordEntity
 import app.shufang.reader.data.local.entity.SyncTombstoneEntity
 import app.shufang.reader.data.local.entity.TagEntity
+import app.shufang.reader.shufang.feature.webbookmark.WEB_BOOKMARK_TOMBSTONE_NAMESPACE
 
 object PortableSnapshotMerger {
     fun merge(localSnapshot: PortableSnapshot, remoteSnapshot: PortableSnapshot): PortableSnapshot {
@@ -147,8 +148,15 @@ object PortableSnapshotMerger {
             vocabulary = mergeLatest(
                 local.vocabulary, remote.vocabulary, { it.normalized }, { it.updatedAt }, { it.id }
             ),
-            webBookmarks = mergeLatest(
-                local.webBookmarks, remote.webBookmarks, { it.url }, { it.updatedAt }, { it.domain }
+            // 网页收藏按 url 合并并受 web_bookmark 墓碑约束：
+            // 删除时间戳 >= 旧收藏 updatedAt 时删除；之后重新添加（updatedAt 更新）则保留。
+            webBookmarks = mergeLive(
+                local.webBookmarks,
+                remote.webBookmarks,
+                WEB_BOOKMARK_TOMBSTONE_NAMESPACE,
+                { it.url },
+                { it.updatedAt },
+                tombstoneMap
             ).sortedByDescending { it.createdAt },
             markdownTaskStates = mergeTaskStates(local.markdownTaskStates, remote.markdownTaskStates)
         )

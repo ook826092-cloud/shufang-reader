@@ -60,7 +60,7 @@ import app.shufang.reader.shufang.feature.webbookmark.WebBookmarkEntity
         PersonalDictionaryEntryEntity::class,
         WebBookmarkEntity::class
     ],
-    version = 35,
+    version = 36,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

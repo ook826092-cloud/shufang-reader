@@ -171,7 +171,10 @@ object MarkdownSnapshotStore {
         val original = metadata?.optString("sourceSha256") ?: sha256(document)
         if (metadata?.optBoolean("zipSource") == true) {
             val entry = metadata.optString("zipEntry")
+            // 读取失败（授权失效 / 条目缺失）时不能把 null 当作「已更新」；与普通文件源抛异常一致，
+            // 由调用方静默跳过更新检查（复审 R-02）。
             val current = sha256ZipEntry(context, source, entry)
+                ?: error("无法读取 ZIP 源文件以比对更新")
             return current != original
         }
         val isZip = isZipSource(context, source)

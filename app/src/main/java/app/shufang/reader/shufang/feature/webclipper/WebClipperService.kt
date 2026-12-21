@@ -37,6 +37,7 @@ import java.util.concurrent.TimeUnit
 import javax.net.ssl.SSLException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Dns
@@ -216,20 +217,24 @@ class WebClipperService(
         .build()
 
     private val callHolder = ThreadLocal<AtomicReference<Call?>?>()
+    private val jobHolder = ThreadLocal<Job?>()
 
     suspend fun clipAsync(request: WebClipRequest): WebClipResult = withContext(Dispatchers.IO) {
         val activeCall = AtomicReference<Call?>(null)
-        val handle = coroutineContext[Job]?.invokeOnCompletion(
+        val job = coroutineContext[Job]
+        val handle = job?.invokeOnCompletion(
             onCancelling = true,
             invokeImmediately = true
         ) { cause ->
             if (cause != null) activeCall.get()?.cancel()
         }
         callHolder.set(activeCall)
+        jobHolder.set(job)
         try {
             clip(request)
         } finally {
             callHolder.remove()
+            jobHolder.remove()
             activeCall.set(null)
             handle?.dispose()
         }
@@ -457,6 +462,8 @@ class WebClipperService(
         var totalBytes = 0L
         var sequence = 0
         for (image in article.images) {
+            // 协程已取消时立即停止后续图片下载，避免逐张拖到单跳超时（复审 R-03）。
+            jobHolder.get()?.ensureActive()
             if (savedAssets.size >= WebClipLimits.MAX_IMAGE_COUNT) break
             val remaining = maxTotalImageBytes - totalBytes
             if (remaining <= 0) {

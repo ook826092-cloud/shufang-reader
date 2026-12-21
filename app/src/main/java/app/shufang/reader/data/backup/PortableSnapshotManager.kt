@@ -17,6 +17,7 @@ import app.shufang.reader.tts.ExternalTtsTokenStore
 import app.shufang.reader.util.BookFileAccess
 import app.shufang.reader.util.markdown.MarkdownTaskStateStore
 import app.shufang.reader.util.FileUtils
+import app.shufang.reader.shufang.feature.webbookmark.WEB_BOOKMARK_TOMBSTONE_NAMESPACE
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -416,6 +417,7 @@ class PortableSnapshotManager internal constructor(
         val tagTimes = snapshot.tags.associate { it.id to it.updatedAt }
         val folderLinkTimes = snapshot.bookFolderLinks.associate { it.bookId to it.updatedAt }
         val tagLinkTimes = snapshot.bookTagLinks.associate { "${it.bookId}:${it.tagId}" to it.updatedAt }
+        val webBookmarkTimes = snapshot.webBookmarks.associate { it.url to it.updatedAt }
 
         grouped["bookmark"]?.effectiveDeletes(bookmarkTimes)?.takeIf { it.isNotEmpty() }
             ?.let { dao.deleteBookmarksBySyncIds(it) }
@@ -429,6 +431,12 @@ class PortableSnapshotManager internal constructor(
             ?.let { dao.deleteFoldersByIds(it) }
         grouped["tag"]?.effectiveDeletes(tagTimes)?.takeIf { it.isNotEmpty() }
             ?.let { dao.deleteTagsByIds(it) }
+        grouped[WEB_BOOKMARK_TOMBSTONE_NAMESPACE]?.effectiveDeletes(webBookmarkTimes)?.takeIf { it.isNotEmpty() }
+            ?.let { deletedUrls ->
+                val doomed = deletedUrls.toSet()
+                database.webBookmarkDao().getAll().filter { it.url in doomed }
+                    .forEach { database.webBookmarkDao().deleteById(it.id) }
+            }
     }
 
     private fun List<app.shufang.reader.data.local.entity.SyncTombstoneEntity>.effectiveDeletes(

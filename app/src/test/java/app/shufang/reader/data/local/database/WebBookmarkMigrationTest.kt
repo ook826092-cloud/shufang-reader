@@ -48,20 +48,23 @@ class WebBookmarkMigrationTest {
         FrameworkSQLiteOpenHelperFactory().create(config).use { helper ->
             val db = helper.writableDatabase
             DatabaseMigrations.MIGRATION_34_35.migrate(db)
-            val migrated = webBookmarkSchema(db)
-            assertTrue(expected.first.isNotEmpty())
-            assertEquals(expected, migrated)
-
+            // 在 35 → 36「喜欢」列迁移前先写入一条旧收藏，验证旧行默认未喜欢。
             db.execSQL(
                 "INSERT INTO web_bookmarks (url, title, description, imageUrl, siteName, faviconUrl, domain, " +
                     "readState, createdAt, updatedAt, lastOpenedAt, fetchError) VALUES " +
                     "('https://example.com/a', '标题', NULL, NULL, NULL, NULL, 'example.com', " +
                     "'UNREAD', 1, 1, NULL, NULL)"
             )
-            db.query("SELECT title, readState FROM web_bookmarks WHERE url='https://example.com/a'").use {
+            DatabaseMigrations.MIGRATION_35_36.migrate(db)
+            val migrated = webBookmarkSchema(db)
+            assertTrue(expected.first.isNotEmpty())
+            assertEquals(expected, migrated)
+
+            db.query("SELECT title, readState, isFavorite FROM web_bookmarks WHERE url='https://example.com/a'").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("标题", it.getString(0))
                 assertEquals("UNREAD", it.getString(1))
+                assertEquals(0, it.getInt(2))
             }
             // 唯一索引必须生效：同一 URL 不允许重复写入。
             val duplicate = runCatching {
@@ -88,6 +91,7 @@ class WebBookmarkMigrationTest {
             db.execSQL("CREATE TABLE IF NOT EXISTS books (id TEXT NOT NULL PRIMARY KEY, title TEXT, readingProgress REAL)")
             db.execSQL("INSERT INTO books (id, title, readingProgress) VALUES ('book-1', '朝闻道', 0.42)")
             DatabaseMigrations.MIGRATION_34_35.migrate(db)
+            DatabaseMigrations.MIGRATION_35_36.migrate(db)
             db.query("SELECT title, readingProgress FROM books WHERE id='book-1'").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("朝闻道", it.getString(0))

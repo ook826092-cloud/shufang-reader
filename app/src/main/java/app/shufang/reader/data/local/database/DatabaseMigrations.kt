@@ -5,6 +5,16 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import app.shufang.reader.domain.model.AnnotationTags
 
 object DatabaseMigrations {
+    private const val SCHEMA_35 = 35
+    private const val SCHEMA_36 = 36
+
+    /** M2 复审 N-01：网页收藏「喜欢」从内存搬迁到持久列（旧行默认未喜欢）。 */
+    val MIGRATION_35_36 = object : Migration(SCHEMA_35, SCHEMA_36) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE web_bookmarks ADD COLUMN isFavorite INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
     /** M2 网页收藏：新增 web_bookmarks 表（不改动任何既有表与阅读进度）。 */
     val MIGRATION_34_35 = object : Migration(34, 35) {
         override fun migrate(db: SupportSQLiteDatabase) {

@@ -128,7 +128,8 @@ class WebdavPortableStateSync @Inject constructor(
                 val unknownIds = (selectedPhysical.books.map { it.id } + selectedPhysical.bookFolderLinks.map { it.bookId } +
                     selectedPhysical.bookTagLinks.map { it.bookId } + selectedPhysical.readingRecords.map { it.bookId } +
                     selectedPhysical.bookmarks.map { it.bookId } + selectedPhysical.notes.map { it.bookId } +
-                    selectedPhysical.journalEvents.map { it.bookId } + selectedPhysical.highlightRuleExclusions.map { it.bookId })
+                    selectedPhysical.journalEvents.map { it.bookId } + selectedPhysical.highlightRuleExclusions.map { it.bookId } +
+                    selectedPhysical.markdownTaskStates?.keys.orEmpty())
                     .toSet() - currentIds
                 val allowed = selectedPhysical.withoutWebdavBookIds(unknownIds)
                 val physicalPayload = duplicateWireOwners.entries.fold(allowed) { payload, (wire, owner) ->
@@ -150,6 +151,9 @@ class WebdavPortableStateSync @Inject constructor(
                         notes = selected.notes.filter { it.bookId == wire }.map { it.copy(bookId = owner) },
                         journalEvents = selected.journalEvents.filter { it.bookId == wire }.map { it.copy(bookId = owner) },
                         highlightRuleExclusions = selected.highlightRuleExclusions.filter { it.bookId == wire }.map { it.copy(bookId = owner) },
+                        markdownTaskStates = selected.markdownTaskStates?.entries
+                            ?.filter { it.key == wire }
+                            ?.associate { owner to it.value },
                         tombstones = emptyList(), assets = emptyList()
                     )
                     PortableSnapshotMerger.merge(payload, fragment)
