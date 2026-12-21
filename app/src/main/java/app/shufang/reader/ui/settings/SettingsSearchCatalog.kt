@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import app.shufang.reader.R
 import app.shufang.reader.data.remote.RemoteSourceType
 import app.shufang.reader.dictionary.openDictionarySettings
+import app.shufang.reader.shufang.feature.toolbox.ToolboxLauncher
 import app.shufang.reader.translation.openTranslationSettings
 import app.shufang.reader.ui.components.SettingsTileColors as Tile
 import app.shufang.reader.ui.home.remote.RemoteLibraryActivity
@@ -70,6 +71,12 @@ internal fun settingsSearchCatalog(
     })
     entry(R.string.authorized_folders_title, Icon.Folders, Tile.Blue, "shou quan wen jian jia") {
         context.startActivity(Intent(context, AuthorizedFoldersActivity::class.java))
+    }
+    entry(
+        R.string.toolbox_entry_title, AppIcons.FileText, Tile.Indigo,
+        "ai shang xia wen kuai gong ju xiang | xiao gong ju xiang"
+    ) {
+        context.startActivity(ToolboxLauncher.createIntent(context))
     }
 
     val reading = page(R.string.title_reading_settings, "reading", Icon.Reading, Tile.Orange, "yue du she zhi")

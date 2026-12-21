@@ -142,7 +142,6 @@ import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.animation.VisualMotion
 import app.shufang.reader.ui.theme.drawAppShape
 import androidx.compose.ui.draw.blur
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -187,6 +186,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.effect.glow.mochiPressIndication
+import ui.feice.mochi.basic.MochiActivityIndicator
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.rememberMochiSheetState
@@ -411,6 +411,7 @@ import android.text.Spanned
 import androidx.compose.ui.layout.ContentScale
 import app.shufang.reader.ui.components.AppSheetHeader
 import app.shufang.reader.ui.theme.AppPresentation
+import app.shufang.reader.shufang.feature.toolbox.ToolboxLauncher
 
 private data class ReaderLinkLocation(
     val chapterIndex: Int,
@@ -5664,6 +5665,12 @@ private fun ReaderScreenContent(
                     add(LiquidGlassMenuItem(stringResource(R.string.reader_search), AppIcons.MagnifyingGlass) {
                         viewModel.hideMenu(); showSearch = true
                     })
+                    add(LiquidGlassMenuItem(stringResource(R.string.reader_copy_ai_context), AppIcons.FileText) {
+                        viewModel.hideMenu()
+                        context.startActivity(
+                            ToolboxLauncher.forChapterIntent(context, bookId, uiState.currentChapterIndex)
+                        )
+                    })
                     if (supportsHighlightRules) add(LiquidGlassMenuItem(stringResource(R.string.highlight_rules_title), AppIcons.Code, dividerBefore = true) {
                         viewModel.hideMenu(); rulesSheetTab = ReaderRuleTab.HIGHLIGHT
                     })
@@ -7636,10 +7643,9 @@ private fun TxtEncodingDialog(
                         fontSize = AppType.Footnote
                     )
                     if (isEncodingChanging) {
-                        CircularProgressIndicator(
+                        MochiActivityIndicator(
                             modifier = Modifier.size(14.dp),
-                            color = AppColors.Accent,
-                            strokeWidth = 2.dp
+                            color = AppColors.Accent
                         )
                     }
                 }
@@ -11514,7 +11520,7 @@ internal fun SearchSheet(
                         contentAlignment = Alignment.Center
                     ) {
                         if (isSearching) {
-                            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = AppColors.OnAccent)
+                            MochiActivityIndicator(modifier = Modifier.size(18.dp), color = AppColors.OnAccent)
                         } else {
                             Text(stringResource(R.string.reader_search), fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, softWrap = false, color = if (query.isNotBlank()) AppColors.OnAccent else LightTextSecondary)
                         }
