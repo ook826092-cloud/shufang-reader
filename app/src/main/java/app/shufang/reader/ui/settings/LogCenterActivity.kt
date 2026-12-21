@@ -81,6 +81,7 @@ class LogCenterActivity : ComponentActivity() {
                     motionPreference = app.shufang.reader.ui.theme.MotionPreference.fromStoredValue(motion),
                     shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY
                 ) {
+                    app.shufang.reader.ui.components.AppMochiToastHost()
                     ConfigurableActivityBack(
                         predictiveBackEnabled = predictiveBack,
                         onBack = { finishWithPush() }

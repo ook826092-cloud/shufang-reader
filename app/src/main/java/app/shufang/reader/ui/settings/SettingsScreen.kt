@@ -1,4 +1,6 @@
 package app.shufang.reader.ui.settings
+
+import app.shufang.reader.ui.components.AppToastBus
 import androidx.compose.foundation.layout.widthIn
 import app.shufang.reader.ui.theme.usesFlatLumiChrome
 import app.shufang.reader.ui.theme.LocalUseMaterial3Theme
@@ -10,7 +12,6 @@ import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.components.shufangCardSurface
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -85,7 +86,7 @@ fun SettingsScreen(
     viewModel: SettingsViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
 
     // 昵称编辑对话框状态
@@ -128,7 +129,7 @@ fun SettingsScreen(
                 if (avatarPath != null) {
                     viewModel.saveAvatar(avatarPath)
                 } else {
-                    Toast.makeText(context, R.string.epub_image_save_failed, Toast.LENGTH_SHORT).show()
+                    AppToastBus.show(resources.getString(R.string.epub_image_save_failed))
                 }
             }
         }
@@ -139,7 +140,7 @@ fun SettingsScreen(
             runCatching {
                 photoPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
             }.onFailure {
-                Toast.makeText(context, R.string.epub_image_load_failed, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(resources.getString(R.string.epub_image_load_failed))
             }.isSuccess
         }
     }

@@ -1,10 +1,11 @@
 package app.shufang.reader.ui.bookshelf
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -200,6 +201,7 @@ class BookReviewActivity : ComponentActivity() {
                 appFontSize = appFontSize,
                 globalFontMode = font
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 ConfigurableActivityBack(predictiveBackEnabled = predictiveBack, onBack = { finishWithPush() })
                 // The theme already hosts the Shufang artwork, so this page only adds its own surface.
                 Surface(modifier = Modifier.fillMaxSize(), color = AppColors.PageBg) {
@@ -235,7 +237,7 @@ private fun BookReviewScreen(
     // Saving removes a blank review, so blank text counts as "no review".
     val dirty = review.ifBlank { "" } != storedReview || rating != storedRating
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val focusManager = LocalFocusManager.current
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val hasShufangArtwork = LocalAppThemeVariant.current == ShufangEasterEgg.THEME
@@ -251,7 +253,7 @@ private fun BookReviewScreen(
         focusManager.clearFocus()
         scope.launch {
             dataStoreManager.saveBookReview(bookId, review, rating)
-            Toast.makeText(context, R.string.book_review_saved, Toast.LENGTH_SHORT).show()
+            AppToastBus.show(resources.getString(R.string.book_review_saved))
         }
     }
     if (confirmDiscard) {
@@ -270,7 +272,7 @@ private fun BookReviewScreen(
                     focusManager.clearFocus()
                     scope.launch {
                         dataStoreManager.saveBookReview(bookId, review, rating)
-                        Toast.makeText(context, R.string.book_review_saved, Toast.LENGTH_SHORT).show()
+                        AppToastBus.show(resources.getString(R.string.book_review_saved))
                         onBack()
                     }
                 })

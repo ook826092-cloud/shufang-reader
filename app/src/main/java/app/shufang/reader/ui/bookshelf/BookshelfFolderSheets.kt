@@ -80,7 +80,7 @@ internal fun FolderNameDialog(
     onConfirmWithStorage: ((String, String?) -> Unit)? = null
 ) {
     var selectedStorage by remember(storageChoices) { mutableStateOf(storageChoices.firstOrNull()?.second) }
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val resolvedStorageChoices by produceState(
         initialValue = storageChoices,
         key1 = storageChoices,
@@ -98,7 +98,7 @@ internal fun FolderNameDialog(
                     val fallbackName = uri.substringAfterLast('/').let(android.net.Uri::decode)
                         .substringAfterLast(':')
                         .ifBlank { uri }
-                    context.getString(R.string.folder_storage_authorized, displayName ?: fallbackName) to uri
+                    resources.getString(R.string.folder_storage_authorized, displayName ?: fallbackName) to uri
                 }
             }
         }

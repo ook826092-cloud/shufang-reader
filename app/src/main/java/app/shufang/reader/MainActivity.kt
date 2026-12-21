@@ -1,5 +1,7 @@
 package app.shufang.reader
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.shufang.design.ShufangThemeMode
 
@@ -11,7 +13,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.util.Log
-import android.widget.Toast
 import android.view.ActionMode
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -313,17 +314,9 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             when (val result = webBookmarkRepository.ingestUrl(url)) {
                 is WebBookmarkShareUiState.Ready ->
-                    Toast.makeText(
-                        this@MainActivity,
-                        "已收藏：${result.bookmark.title}",
-                        Toast.LENGTH_SHORT
-                    ).show()
+                    AppToastBus.show("已收藏：${result.bookmark.title}")
                 is WebBookmarkShareUiState.Failed ->
-                    Toast.makeText(
-                        this@MainActivity,
-                        "收藏失败：${result.message}",
-                        Toast.LENGTH_LONG
-                    ).show()
+                    AppToastBus.show("收藏失败：${result.message}", long = true)
                 else -> Unit
             }
         }
@@ -453,8 +446,7 @@ class MainActivity : ComponentActivity() {
                     else -> getString(R.string.import_summary, imported)
                 }
                 val detail = wordFailure
-                Toast.makeText(this@MainActivity, listOfNotNull(message, detail).joinToString("\n"),
-                    if (detail == null) Toast.LENGTH_SHORT else Toast.LENGTH_LONG).show()
+                AppToastBus.show(listOfNotNull(message, detail).joinToString("\n"), long = true)
             }
         }
     }
@@ -1041,6 +1033,7 @@ class MainActivity : ComponentActivity() {
                 globalFontMode = globalFontMode,
                 motionPreference = motionPreference
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 val requestLocalNetworkPermission = rememberLocalNetworkPermissionGate(
                     accessManager = localNetworkAccessManager,
                     onPermissionGranted = webdavAutoSyncScheduler::onLocalNetworkPermissionGranted
@@ -1053,11 +1046,7 @@ class MainActivity : ComponentActivity() {
                             config.serverUrl,
                             {},
                             {
-                                Toast.makeText(
-                                    this@MainActivity,
-                                    R.string.webdav_error_local_network_permission,
-                                    Toast.LENGTH_LONG
-                                ).show()
+                                AppToastBus.show(this@MainActivity.getString(R.string.webdav_error_local_network_permission), long = true)
                             }
                         )
                     }

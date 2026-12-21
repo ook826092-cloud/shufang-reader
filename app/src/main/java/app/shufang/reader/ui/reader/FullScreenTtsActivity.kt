@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.reader
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.app.Activity
 import android.app.ActivityOptions
 import android.content.Context
@@ -13,7 +15,6 @@ import androidx.activity.viewModels
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
-import android.widget.Toast
 import app.shufang.reader.R
 import app.shufang.reader.service.TtsMediaButtons
 import app.shufang.reader.ui.theme.*
@@ -53,9 +54,9 @@ class FullScreenTtsActivity : ComponentActivity() {
                 "light" -> false
                 else -> isSystemInDarkTheme()
             }
-            val context = LocalContext.current
+            val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
             LaunchedEffect(model) {
-                model.engineError.collect { Toast.makeText(context, R.string.tts_full_engine_failed, Toast.LENGTH_LONG).show() }
+                model.engineError.collect { AppToastBus.show(resources.getString(R.string.tts_full_engine_failed), long = true) }
             }
             EBookReaderTheme(
                 liquidGlassSamplingQuality = glassSamplingQuality,
@@ -63,6 +64,7 @@ class FullScreenTtsActivity : ComponentActivity() {
                 reduceTransparencyEnabled = reduce, motionPreference = MotionPreference.fromStoredValue(motion),
                 menuAnimationStyle = MenuAnimationStyle.fromStoredValue(menus)
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 CompositionLocalProvider(LocalPredictiveBackEnabled provides predictive) {
                     LiquidGlassMenuHost { FullScreenTtsRoute(model, ::finishOnce) }
                 }

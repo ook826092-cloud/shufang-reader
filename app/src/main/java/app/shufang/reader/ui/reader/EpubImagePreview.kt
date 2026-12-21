@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.reader
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.icons.AppIcons
 
@@ -11,7 +13,6 @@ import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -82,7 +83,7 @@ internal fun EpubImagePreviewOverlay(
     progress: Float,
     onDismissRequest: () -> Unit
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val density = LocalDensity.current
     var resource by remember(request.source) { mutableStateOf<EpubResource?>(null) }
     var loadFinished by remember(request.source) { mutableStateOf(false) }
@@ -111,11 +112,7 @@ internal fun EpubImagePreviewOverlay(
         saving = true
         val saved = withContext(Dispatchers.IO) { saveEpubImageToGallery(context, image) }
         saving = false
-        Toast.makeText(
-            context,
-            if (saved) R.string.epub_image_saved_to_gallery else R.string.epub_image_save_failed,
-            Toast.LENGTH_SHORT
-        ).show()
+        AppToastBus.show(resources.getString(if (saved) R.string.epub_image_saved_to_gallery else R.string.epub_image_save_failed))
     }
 
     BackHandler(onBack = onDismissRequest)
@@ -219,7 +216,7 @@ internal fun EpubImagePreviewOverlay(
                         .build(),
                     imageLoader = imageLoader,
                     contentDescription = request.altText.ifBlank {
-                        context.getString(R.string.epub_image_preview)
+                        resources.getString(R.string.epub_image_preview)
                     },
                     contentScale = ContentScale.Fit,
                     colorFilter = androidx.compose.ui.graphics.ColorFilter.colorMatrix(

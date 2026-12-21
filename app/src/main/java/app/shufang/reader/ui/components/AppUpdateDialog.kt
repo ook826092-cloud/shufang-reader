@@ -1,8 +1,9 @@
 package app.shufang.reader.ui.components
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -43,7 +44,7 @@ fun AppUpdateDialog(
     onLater: () -> Unit,
     onIgnoreVersion: (() -> Unit)? = null
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     var choosingChannel by rememberSaveable(appVersion, downloadUrl) { mutableStateOf(false) }
     if (choosingChannel) {
         UpdateDownloadSheet(
@@ -57,7 +58,7 @@ fun AppUpdateDialog(
                     choosingChannel = false
                     onDownloadStarted()
                 } else {
-                    Toast.makeText(context, R.string.network_error, Toast.LENGTH_LONG).show()
+                    AppToastBus.show(resources.getString(R.string.network_error), long = true)
                 }
             }
         )

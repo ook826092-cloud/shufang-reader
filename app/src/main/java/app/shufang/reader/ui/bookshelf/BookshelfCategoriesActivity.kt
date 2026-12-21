@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.bookshelf
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.animation.pagePushToolbarItem
 import app.shufang.reader.ui.icons.ControlIcon
 
@@ -24,7 +26,6 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -173,6 +174,7 @@ class BookshelfCategoriesActivity : ComponentActivity() {
                 appFontSize = appFontSize,
                 globalFontMode = globalFontMode
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 ConfigurableActivityBack(
                     predictiveBackEnabled = predictiveBackEnabled,
                     onBack = { finishWithPush() }
@@ -257,7 +259,7 @@ private fun BookshelfCategoriesScreen(
     compactPanel: Boolean = false,
     viewModel: HomeViewModel = hiltViewModel()
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val haptic = LocalHapticFeedback.current
     val uiState by viewModel.uiState.collectAsState()
     val tagsById = remember(uiState.tags) { uiState.tags.associateBy { it.id } }
@@ -332,11 +334,7 @@ private fun BookshelfCategoriesScreen(
                 runCatching { folderCoverPicker.launch("image/*") }
                     .onFailure {
                         folderCoverTarget = null
-                        Toast.makeText(
-                            context,
-                            it.message ?: context.getString(R.string.image_picker_open_failed),
-                            Toast.LENGTH_SHORT
-                        ).show()
+                        AppToastBus.show(it.message ?: resources.getString(R.string.image_picker_open_failed))
                     }
             },
             onRemoveCover = {
@@ -355,7 +353,7 @@ private fun BookshelfCategoriesScreen(
     }
     LaunchedEffect(uiState.folderMessage) {
         val message = uiState.folderMessage ?: return@LaunchedEffect
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        AppToastBus.show(message)
         viewModel.clearFolderMessage()
     }
 
@@ -475,7 +473,7 @@ internal fun BookshelfCategoryBooksRoute(
     }
     LaunchedEffect(uiState.folderMessage) {
         val message = uiState.folderMessage ?: return@LaunchedEffect
-        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        AppToastBus.show(message)
         viewModel.clearFolderMessage()
     }
 
@@ -907,7 +905,7 @@ private fun CategoryBooksPage(
     onOpenBook: (Book) -> Unit,
     viewModel: HomeViewModel
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val contextMenuState = rememberBookContextMenuState()
@@ -934,11 +932,11 @@ private fun CategoryBooksPage(
         val message = operationState.error ?: operationState.importMessage
         if (message != null) {
             val text = if (operationState.error == null && operationState.archiveNoticePending) {
-                message + "\n" + context.getString(R.string.archive_book_location_hint)
+                message + "\n" + resources.getString(R.string.archive_book_location_hint)
             } else {
                 message
             }
-            Toast.makeText(context, text, Toast.LENGTH_SHORT).show()
+            AppToastBus.show(text)
             if (operationState.error != null) viewModel.clearError() else viewModel.clearImportMessage()
         }
     }
@@ -994,18 +992,14 @@ private fun CategoryBooksPage(
             } else {
                 moveTargetBook = null
             }
-            Toast.makeText(
-                context,
-                context.getString(R.string.folder_move_success, request.bookIds.size, request.targetName),
-                Toast.LENGTH_SHORT
-            ).show()
+            AppToastBus.show(resources.getString(R.string.folder_move_success, request.bookIds.size, request.targetName))
         }
     }
 
     fun requestBookMove(bookIds: Set<String>, targetFolderId: String?, isBatch: Boolean) {
         val targetName = targetFolderId
             ?.let { id -> viewModel.uiState.value.folders.firstOrNull { it.id == id }?.name }
-            ?: context.getString(R.string.library_root)
+            ?: resources.getString(R.string.library_root)
         val request = PendingCrossStorageBookMove(bookIds, targetFolderId, isBatch, targetName)
         if (viewModel.requiresCrossStorageMoveConfirmation(bookIds, targetFolderId)) {
             pendingCrossStorageMove = request

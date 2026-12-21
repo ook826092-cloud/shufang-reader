@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.bookshare
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.icons.ControlIcon
 
 import android.Manifest
@@ -7,7 +9,6 @@ import android.content.*
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
 import androidx.activity.enableEdgeToEdge
@@ -76,6 +77,7 @@ class BookShareActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState); enableEdgeToEdge()
         setContent { ReadingFeatureTheme(manager) {
+            app.shufang.reader.ui.components.AppMochiToastHost()
             BookSharePage(intent.getStringExtra("date"), onBack = { finishWithPush() })
         } }
     }
@@ -104,7 +106,7 @@ internal class BookShareViewModel @Inject constructor(
 @Composable private fun BookSharePage(initialDate: String?, onBack: () -> Unit, model: BookShareViewModel = hiltViewModel()) {
     val state by model.state.collectAsState()
     val input = state.input
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     var kind by rememberSaveable { mutableStateOf(if (initialDate == null) BookShareKind.REVIEW else BookShareKind.CHECK_IN) }
     var style by rememberSaveable { mutableStateOf(BookShareStyle.SIMPLE) }
     val activeStyle = style.takeIf { it in BookShareEdition.styles } ?: BookShareStyle.SIMPLE
@@ -139,11 +141,11 @@ internal class BookShareViewModel @Inject constructor(
                     type = "image/png"; putExtra(Intent.EXTRA_STREAM, uri)
                     clipData = ClipData.newUri(context.contentResolver, "Shufang", uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }, context.getString(R.string.insights_share)))
-                else Toast.makeText(context, R.string.insights_saved, Toast.LENGTH_SHORT).show()
+                }, resources.getString(R.string.insights_share)))
+                else AppToastBus.show(resources.getString(R.string.insights_saved))
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { Toast.makeText(context, R.string.insights_export_failed, Toast.LENGTH_LONG).show() }
-            catch (_: OutOfMemoryError) { Toast.makeText(context, R.string.insights_export_failed, Toast.LENGTH_LONG).show() }
+            catch (_: Exception) { AppToastBus.show(resources.getString(R.string.insights_export_failed), long = true) }
+            catch (_: OutOfMemoryError) { AppToastBus.show(resources.getString(R.string.insights_export_failed), long = true) }
             finally { busy = false }
         }
     }

@@ -91,6 +91,7 @@ internal fun ComponentActivity.RemoteThemedContent(
         globalFontMode = globalFontMode,
         motionPreference = MotionPreference.fromStoredValue(motionPreferenceValue)
     ) {
+        app.shufang.reader.ui.components.AppMochiToastHost()
         val pageBackdrop = rememberLayerBackdrop()
         val glassBackdrop = pageBackdrop.takeIf { effectiveTheme == "liquid_glass" && !eInkMode }
         Surface(modifier = Modifier.fillMaxSize(), color = AppColors.PageBg) {

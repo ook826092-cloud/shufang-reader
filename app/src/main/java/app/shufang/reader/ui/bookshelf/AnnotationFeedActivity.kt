@@ -86,6 +86,7 @@ class AnnotationFeedActivity : ComponentActivity() {
                 appFontSize = appFontSize,
                 globalFontMode = globalFontMode
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 app.shufang.reader.ui.components.ConfigurableActivityBack(
                     predictiveBackEnabled = predictiveBackEnabled,
                     onBack = { finishWithPush() }

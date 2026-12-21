@@ -124,6 +124,7 @@ import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.cardOutline
 import app.shufang.reader.ui.theme.LocalAppTheme
+import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import app.shufang.reader.ui.theme.LocalUseMaterial3Theme
@@ -553,7 +554,6 @@ private fun ImportHint(onImportClick: () -> Unit) {
             .clip(shape)
             .background(AppColors.CardBg)
             .border(0.5.dp, AppColors.Divider, shape)
-            .clickable(onClick = onImportClick)
             .padding(horizontal = AppSpace.lg, vertical = AppSpace.xl),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -580,17 +580,18 @@ private fun ImportHint(onImportClick: () -> Unit) {
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(AppSpace.md))
-        Box(
-            modifier = Modifier
-                .clip(AppRoundedCornerShape(AppRadius.capsule))
-                .background(AppColors.Accent)
-                .padding(horizontal = 22.dp, vertical = 10.dp)
+        // M2 UI 尾巴：空态导入按钮统一走 mochi-compose MochiButton（黑色胶囊 + 按压反馈）。
+        MochiButton(
+            onClick = onImportClick,
+            style = MochiButtonStyle.Filled,
+            minHeight = 44.dp,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 22.dp)
         ) {
             Text(
                 text = stringResource(R.string.import_books),
                 fontSize = AppType.Body,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White
+                color = ShufangTheme.colors.onPillButton
             )
         }
     }
@@ -622,61 +623,38 @@ private fun SectionHeader(title: String) {
 @Composable
 private fun WeeklyCheckIn(weeklyData: List<DailyReading> = emptyList(), dailyGoal: Int = 30, modifier: Modifier = Modifier) {
     // weeklyData 是固定日历周 [日, 一, 二, 三, 四, 五, 六]
-    // todayIndex 基于今天是星期几
     val todayIndex = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1  // 0=周日
     val hasGoal = dailyGoal > 0
     val goalMs = dailyGoal * 60 * 1000L
-    val accentColor = AppColors.Accent
-
+    val colors = ShufangTheme.colors
+    // M2 UI 尾巴：打卡圆点改用 mochi-compose MochiButton（Filled 达标/今天，Tonal 未达标），
+    // 去掉上游手绘 Canvas 空心圆；每个圆点带完整按钮语义，TalkBack 可读。
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceEvenly
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
     ) {
         weeklyData.forEachIndexed { index, data ->
             val isPast = index < todayIndex
             val isToday = index == todayIndex
-            val isFuture = index > todayIndex
             val goalMet = if (hasGoal) data.duration >= goalMs else data.duration > 0L
+            val active = goalMet || (hasGoal && isToday)
 
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier.size(34.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    if (isPast || isToday) {
-                        if (goalMet || (hasGoal && isToday)) {
-                            // 达标或今天：实心圆
-                            Box(
-                                modifier = Modifier
-                                    .size(30.dp)
-                                    .clip(CircleShape)
-                                    .background(if (isToday) accentColor else accentColor.copy(alpha = 0.8f))
-                            )
-                        } else {
-                            // 未达标：空心圆
-                            Canvas(modifier = Modifier.size(30.dp)) {
-                                val stroke = 1.5.dp.toPx()
-                                val r = (size.minDimension - stroke) / 2
-                                drawCircle(
-                                    color = accentColor.copy(alpha = 0.4f),
-                                    radius = r,
-                                    style = Stroke(width = stroke)
-                                )
-                            }
-                        }
-                    }
-                    Text(
-                        text = data.dayLabel,
-                        fontSize = AppType.Caption2,
-                        color = when {
-                            isToday -> Color.White
-                            goalMet && (isPast || !hasGoal) -> Color.White
-                            isPast -> AppColors.TextSecondary
-                            else -> AppColors.TextSecondary
-                        },
-                        fontWeight = if ((goalMet && (isPast || !hasGoal)) || (hasGoal && isToday)) FontWeight.Bold else FontWeight.Normal
-                    )
-                }
+            MochiButton(
+                onClick = {},
+                style = if (active) MochiButtonStyle.Filled else MochiButtonStyle.Tonal,
+                cornerRadius = 17.dp,
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                minHeight = 34.dp,
+                modifier = Modifier.size(34.dp)
+            ) {
+                Text(
+                    text = data.dayLabel,
+                    fontSize = AppType.Caption2,
+                    color = if (active) colors.onPillButton else colors.textSecondary,
+                    fontWeight = if (active || (isPast && goalMet)) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1
+                )
             }
         }
     }

@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.reader
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.icons.AppIcons
 
@@ -10,7 +12,6 @@ import android.graphics.pdf.PdfRenderer
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.content.pm.PackageManager
-import android.widget.Toast
 import android.view.KeyEvent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -586,7 +587,7 @@ fun RasterReaderScreen(
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !eInkMode
     LaunchedEffect(ttsState.errorMessage) {
         val message = ttsState.errorMessage ?: return@LaunchedEffect
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        AppToastBus.show(message, long = true)
         viewModel.clearTtsError()
     }
     val pdfGlassContentScrim = AppColors.WindowBg.copy(alpha = 0.18f)

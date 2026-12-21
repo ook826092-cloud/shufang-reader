@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.home.remote
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.components.AppLoadingIndicator
 import app.shufang.reader.ui.components.progressiveBlurEnabled
 import app.shufang.reader.ui.theme.LocalEInkMode
@@ -16,7 +18,6 @@ import app.shufang.reader.ui.components.CollapsingPageScaffold
 import app.shufang.reader.ui.components.AppDialogAction
 import app.shufang.reader.ui.components.AppDialogActionRole
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -314,7 +315,7 @@ internal fun RemoteSourceFormScreen(
     onSaved: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     var name by rememberSaveable { mutableStateOf(existing?.name.orEmpty()) }
     var url by rememberSaveable { mutableStateOf(existing?.url.orEmpty()) }
     var username by rememberSaveable { mutableStateOf(existing?.username.orEmpty()) }
@@ -361,7 +362,7 @@ internal fun RemoteSourceFormScreen(
                     if (result == null) {
                         onSaved()
                     } else if (result == RemoteErrorKind.REPORTED_BLOCKED) {
-                        Toast.makeText(context, context.getString(R.string.remote_error_reported_blocked), Toast.LENGTH_LONG).show()
+                        AppToastBus.show(resources.getString(R.string.remote_error_reported_blocked), long = true)
                     } else {
                         error = result
                     }

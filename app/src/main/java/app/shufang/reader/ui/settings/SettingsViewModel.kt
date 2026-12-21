@@ -1,7 +1,8 @@
 package app.shufang.reader.ui.settings
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.content.Context
-import android.widget.Toast
 import androidx.core.content.pm.PackageInfoCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -681,7 +682,7 @@ class SettingsViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(appIconStyle = normalized)
         viewModelScope.launch {
             if (!dataStoreManager.saveAppIconStyle(normalized)) {
-                Toast.makeText(context, R.string.icon_style_change_failed, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(context.getString(R.string.icon_style_change_failed))
             }
         }
     }
@@ -695,7 +696,7 @@ class SettingsViewModel @Inject constructor(
 
     fun saveAppTheme(theme: String) {
         if (theme == "lumi_chan" && !_uiState.value.shufangEasterEggUnlocked) {
-            Toast.makeText(context, "诶？这是什么Σ(°△°|||)︴", Toast.LENGTH_SHORT).show()
+            AppToastBus.show("诶？这是什么Σ(°△°|||)︴")
             return
         }
         if (_uiState.value.appTheme == theme) return
@@ -949,7 +950,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             dataStoreManager.saveSplashEnabled(enabled)
             _uiState.value = _uiState.value.copy(splashEnabled = enabled)
-            Toast.makeText(context, R.string.splash_setting_next_launch, Toast.LENGTH_SHORT).show()
+            AppToastBus.show(context.getString(R.string.splash_setting_next_launch))
         }
     }
 
@@ -968,13 +969,13 @@ class SettingsViewModel @Inject constructor(
             val normalizedToken = token?.trim().orEmpty()
             if (normalizedToken.isEmpty() && !externalTtsTokenStore.hasToken()) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, R.string.external_tts_key_required, Toast.LENGTH_SHORT).show()
+                    AppToastBus.show(context.getString(R.string.external_tts_key_required))
                 }
                 return@launch
             }
             if (!settings.hasRequiredFields) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, R.string.external_tts_required_fields, Toast.LENGTH_SHORT).show()
+                    AppToastBus.show(context.getString(R.string.external_tts_required_fields))
                 }
                 return@launch
             }
@@ -986,7 +987,7 @@ class SettingsViewModel @Inject constructor(
                     else -> context.getString(R.string.external_tts_invalid_url)
                 }
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    AppToastBus.show(msg)
                 }
                 return@launch
             }
@@ -1050,7 +1051,7 @@ class SettingsViewModel @Inject constructor(
                 R.string.external_tts_test_failed
             }
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                AppToastBus.show(context.getString(message), long = true)
             }
         }
     }
@@ -1102,7 +1103,7 @@ class SettingsViewModel @Inject constructor(
                 try { context.imageLoader.memoryCache?.clear() } catch (_: Exception) { }
                 refreshStorageBreakdown()
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, R.string.cache_cleared, Toast.LENGTH_SHORT).show()
+                    AppToastBus.show(context.getString(R.string.cache_cleared))
                 }
             } catch (_: Exception) { }
         }
@@ -1163,7 +1164,7 @@ class SettingsViewModel @Inject constructor(
 
                 refreshStorageBreakdown()
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, R.string.all_data_cleared, Toast.LENGTH_SHORT).show()
+                    AppToastBus.show(context.getString(R.string.all_data_cleared))
                 }
             } catch (_: Exception) { }
         }
@@ -1330,7 +1331,7 @@ class SettingsViewModel @Inject constructor(
                 )
                 if (!isAutoCheck) {
                     val messageRes = if (isNetworkError) R.string.network_error else R.string.update_config_unavailable
-                    Toast.makeText(context, messageRes, Toast.LENGTH_SHORT).show()
+                    AppToastBus.show(context.getString(messageRes))
                 }
                 return@launch
             }
@@ -1379,7 +1380,7 @@ class SettingsViewModel @Inject constructor(
             )
 
             if (!isAutoCheck && !result.hasAppUpdate && !hasPolicyUpdate) {
-                Toast.makeText(context, R.string.update_already_latest, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(context.getString(R.string.update_already_latest))
             }
         }
     }
@@ -1475,13 +1476,13 @@ class SettingsViewModel @Inject constructor(
             val password = webdavTokenStore.read()
             if (config.serverUrl.isBlank()) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, R.string.webdav_required_fields, Toast.LENGTH_SHORT).show()
+                    AppToastBus.show(context.getString(R.string.webdav_required_fields))
                 }
                 return@launch
             }
             if (password.isNullOrBlank()) {
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(context, R.string.webdav_required_password, Toast.LENGTH_SHORT).show()
+                    AppToastBus.show(context.getString(R.string.webdav_required_password))
                 }
                 return@launch
             }
@@ -1515,7 +1516,7 @@ class SettingsViewModel @Inject constructor(
                 )
             }
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                AppToastBus.show(result.message, long = true)
             }
         }
     }
@@ -1529,7 +1530,7 @@ class SettingsViewModel @Inject constructor(
                 webdavTestSucceeded = false
             )
         }
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        AppToastBus.show(message, long = true)
     }
 
     fun showWebdavSyncLocalNetworkPermissionRequired() {
@@ -1537,15 +1538,11 @@ class SettingsViewModel @Inject constructor(
         _uiState.update {
             it.copy(webdavSyncResult = message, webdavSyncSucceeded = false)
         }
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        AppToastBus.show(message, long = true)
     }
 
     fun showWebdavLocalNetworkPermissionRequired() {
-        Toast.makeText(
-            context,
-            R.string.webdav_error_local_network_permission,
-            Toast.LENGTH_LONG
-        ).show()
+        AppToastBus.show(context.getString(R.string.webdav_error_local_network_permission), long = true)
     }
 
     fun saveWebdavSyncMode(mode: String) {
@@ -1569,14 +1566,14 @@ class SettingsViewModel @Inject constructor(
             if (!config.enabled) return@launch
             _uiState.update { it.copy(webdavSyncResult = "", webdavSyncSucceeded = true) }
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, R.string.webdav_syncing, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(context.getString(R.string.webdav_syncing))
             }
             val result = webdavSyncManager.fullSync()
             _uiState.update {
                 it.copy(webdavSyncResult = result.message, webdavSyncSucceeded = result.success)
             }
             withContext(Dispatchers.Main) {
-                Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                AppToastBus.show(result.message, long = true)
             }
         }
     }

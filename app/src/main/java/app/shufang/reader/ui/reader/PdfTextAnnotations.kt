@@ -1,9 +1,10 @@
 package app.shufang.reader.ui.reader
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -122,7 +123,7 @@ internal fun BoxScope.PdfPageTextLayer(
     page: Int, visible: Boolean, crop: RasterHorizontalCrop, ratio: Float, fit: Boolean, zoomScale: Float = 1f
 ) {
     val controller = LocalPdfTextAnnotations.current ?: return
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     val view = LocalView.current
     val density = LocalDensity.current.density
@@ -254,8 +255,8 @@ internal fun BoxScope.PdfPageTextLayer(
                         if (!controller.enabled || controller.menuRevision != requestRevision ||
                             controller.gestureRevision != gestureRevision) return@launch
                         if (active == null || active.glyphs.isEmpty()) {
-                            Toast.makeText(context, if (active == null) R.string.pdf_text_selection_unavailable
-                                else R.string.pdf_page_no_selectable_text, Toast.LENGTH_SHORT).show()
+                            AppToastBus.show(resources.getString(if (active == null) R.string.pdf_text_selection_unavailable
+                                else R.string.pdf_page_no_selectable_text))
                         } else {
                             active.hitNear(displayPoint, transform, latestTolerance)?.let { glyph ->
                                 val range = active.text.selectionRangeAt(glyph.start, controller.range, active.lineRange(glyph))
@@ -464,7 +465,7 @@ internal fun PdfTextAnnotationOverlays(
     onJump: (Note) -> Unit, pageCount: Int, showSearchNavigation: Boolean,
     searchNavigationModifier: Modifier, solidSearchNavigation: Boolean
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     controller.preview?.let { bubble ->
         var root by remember { mutableStateOf<LayoutCoordinates?>(null) }
         androidx.activity.compose.BackHandler { controller.preview = null }
@@ -487,7 +488,7 @@ internal fun PdfTextAnnotationOverlays(
     }
     fun excerpt(text: String, note: String, page: Int) {
         val book = viewModel.uiState.value.book ?: return
-        actions.excerpt(book, text, note, context.getString(R.string.pdf_page_number, page + 1))
+        actions.excerpt(book, text, note, resources.getString(R.string.pdf_page_number, page + 1))
         controller.showNotes = false
         controller.clear()
     }

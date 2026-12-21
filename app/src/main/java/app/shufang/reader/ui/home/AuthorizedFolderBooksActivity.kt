@@ -115,6 +115,7 @@ class AuthorizedFolderBooksActivity : ComponentActivity() {
                 globalFontMode = globalFontMode,
                 motionPreference = MotionPreference.fromStoredValue(motionPreferenceValue)
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 // One page backdrop, captured from the scrollable book list inside the route.
                 // Anchored menus and dialogs refract that capture; the page's own controls keep the
                 // material fallback so nothing samples a layer that contains itself — a

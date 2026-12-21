@@ -104,6 +104,7 @@ class TxtEditorActivity : ComponentActivity() {
                 globalFontMode = globalFontMode,
                 motionPreference = MotionPreference.fromStoredValue(motionPreferenceValue)
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 val editorBackdrop = rememberLayerBackdrop()
                 val activeEditorBackdrop = editorBackdrop.takeIf { resolvedAppTheme == "liquid_glass" }
                 Box(Modifier.fillMaxSize()) {

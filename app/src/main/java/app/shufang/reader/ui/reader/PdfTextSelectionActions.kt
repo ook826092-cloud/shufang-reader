@@ -1,6 +1,7 @@
 package app.shufang.reader.ui.reader
 
-import android.widget.Toast
+import app.shufang.reader.ui.components.AppToastBus
+
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -74,7 +75,7 @@ internal fun PdfSelectionActionSheets(
     backdrop: Backdrop?, showSearchNavigation: Boolean, searchNavigationModifier: Modifier,
     solidSearchNavigation: Boolean, onJump: (Note) -> Unit
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     var jumpJob by remember(controller) { mutableStateOf<Job?>(null) }
     var searching by remember(controller, actions.revision) { mutableStateOf(false) }
@@ -85,7 +86,7 @@ internal fun PdfSelectionActionSheets(
         searching = true
         try {
             val results = searchPdfText(controller.session, pageCount, query, pageTitle = { page ->
-                context.getString(R.string.pdf_page_number, page + 1)
+                resources.getString(R.string.pdf_page_number, page + 1)
             })
             actions.searchResults.replace(results)
             searched = true
@@ -143,7 +144,7 @@ internal fun PdfSelectionActionSheets(
         onExternal = {
             val request = prepareDictionaryLookup(context, actions.dictionary.orEmpty())
             if (request == null || request.apps.isEmpty()) {
-                Toast.makeText(context, R.string.dictionary_no_app, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(resources.getString(R.string.dictionary_no_app))
             } else { actions.externalDictionary = request; actions.dictionary = null }
         },
         onWebSearch = { actions.webQuery = actions.dictionary; actions.dictionary = null; controller.clear() })

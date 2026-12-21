@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.bookshelf
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.icons.AppIcons
 
@@ -21,7 +23,6 @@ import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -202,6 +203,7 @@ class CoverSearchActivity : ComponentActivity() {
                 appFontSize = appFontSize,
                 globalFontMode = launchTheme.globalFontMode
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 LiquidGlassDialogHost(modifier = Modifier.fillMaxSize()) {
                     CoverSearchScreen(
                         bookId = bookId,
@@ -372,7 +374,7 @@ private fun CoverSearchScreen(
                 is CoverSearchViewModel.SaveResult.Error -> {
                     capturing = false
                     val detail = result.message?.takeIf { it.isNotBlank() }?.let { ": $it" } ?: ""
-                    Toast.makeText(context, saveFailedText + detail, Toast.LENGTH_SHORT).show()
+                    AppToastBus.show(saveFailedText + detail)
                 }
             }
         }
@@ -384,7 +386,7 @@ private fun CoverSearchScreen(
         val currentBook = book
         val activity = context.findActivity() ?: return@confirm
         if (currentBook == null) {
-            Toast.makeText(context, saveFailedText, Toast.LENGTH_SHORT).show()
+            AppToastBus.show(saveFailedText)
             return@confirm
         }
         capturing = true
@@ -404,7 +406,7 @@ private fun CoverSearchScreen(
             }
             if (bitmap == null) {
                 capturing = false
-                Toast.makeText(context, captureFailedText, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(captureFailedText)
             } else {
                 viewModel.updateCustomCoverFromBitmap(currentBook, bitmap)
             }

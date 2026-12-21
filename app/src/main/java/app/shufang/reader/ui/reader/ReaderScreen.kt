@@ -1,6 +1,8 @@
 @file:Suppress("FunctionNaming", "LongMethod", "MagicNumber", "MaxLineLength", "CyclomaticComplexMethod", "TooManyFunctions", "UnusedParameter")
 package app.shufang.reader.ui.reader
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.components.LumiMorphText
 import androidx.compose.ui.focus.onFocusChanged
 import app.shufang.reader.util.readerLetterSpacingEm
@@ -61,7 +63,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.ImageView
 import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.combinedClickable
@@ -185,6 +186,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.effect.glow.mochiPressIndication
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.rememberMochiSheetState
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import androidx.compose.ui.draw.drawBehind
@@ -316,7 +320,6 @@ import app.shufang.reader.ui.components.LiquidGlassSegmentedControl
 import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
 import app.shufang.reader.ui.components.animateBottomSheetIn
 import app.shufang.reader.ui.components.animateBottomSheetOut
-import app.shufang.reader.ui.components.LiquidGlassColumnSheetContainer
 import app.shufang.reader.ui.components.LiquidGlassSheetContainer
 import app.shufang.reader.ui.components.materialBottomSheetMotion
 import app.shufang.reader.ui.components.adaptiveSheetFrame
@@ -1442,9 +1445,9 @@ private fun ReaderScreenContent(
         }
     }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     LaunchedEffect(uiState.markdownSourceMessage) {
-        uiState.markdownSourceMessage?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+        uiState.markdownSourceMessage?.let { AppToastBus.show(it, long = true) }
         viewModel.dismissMarkdownSourceMessage()
     }
     var pendingExportThemeId by remember { mutableStateOf<String?>(null) }
@@ -1458,11 +1461,7 @@ private fun ReaderScreenContent(
         pendingExportThemeId = null
         if (uri != null && suiteId != null) {
             viewModel.exportReaderThemeBundle(uri, suiteId) { result ->
-                Toast.makeText(
-                    context,
-                    if (result.isSuccess) R.string.theme_bundle_export_success else R.string.theme_bundle_export_failed,
-                    Toast.LENGTH_SHORT
-                ).show()
+                AppToastBus.show(resources.getString(if (result.isSuccess) R.string.theme_bundle_export_success else R.string.theme_bundle_export_failed))
             }
         }
     }
@@ -1473,26 +1472,18 @@ private fun ReaderScreenContent(
             viewModel.importReaderThemeBundle(it) { result ->
                 val message = result.fold(
                     onSuccess = { report ->
-                        Toast.makeText(
-                            context,
-                            context.getString(R.string.theme_bundle_import_success, report.importedCount),
-                            Toast.LENGTH_LONG
-                        ).show()
+                        AppToastBus.show(resources.getString(R.string.theme_bundle_import_success, report.importedCount), long = true)
                         if (report.missingBackgroundImages.isNotEmpty()) {
-                            Toast.makeText(
-                                context,
-                                context.getString(
+                            AppToastBus.show(resources.getString(
                                     R.string.theme_bundle_missing_background_fallback,
                                     report.missingBackgroundImages.joinToString("、")
-                                ),
-                                Toast.LENGTH_LONG
-                            ).show()
+                                ), long = true)
                         }
                         null
                     },
-                    onFailure = { error -> context.getString(R.string.theme_bundle_import_failed, error.message ?: "invalid file") }
+                    onFailure = { error -> resources.getString(R.string.theme_bundle_import_failed, error.message ?: "invalid file") }
                 )
-                message?.let { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+                message?.let { AppToastBus.show(it, long = true) }
             }
         }
     }
@@ -1584,13 +1575,12 @@ private fun ReaderScreenContent(
     fun toggleForeignLanguageMode() {
         val enable = !viewModel.uiState.value.foreignLanguageMode
         if (enable && !foreignModeSupported) {
-            Toast.makeText(context, R.string.foreign_mode_unsupported, Toast.LENGTH_SHORT).show()
+            AppToastBus.show(resources.getString(R.string.foreign_mode_unsupported))
             return
         }
         val apply = {
             viewModel.saveForeignLanguageMode(enable)
-            Toast.makeText(context, if (enable) R.string.foreign_mode_on else R.string.foreign_mode_off,
-                Toast.LENGTH_SHORT).show()
+            AppToastBus.show(resources.getString(if (enable) R.string.foreign_mode_on else R.string.foreign_mode_off))
         }
         if (enable) foreignModeGate(apply) else apply()
     }
@@ -2070,7 +2060,7 @@ private fun ReaderScreenContent(
         if (isBookLayout) {
             val webProvider = epubPageTextProvider
             if (webProvider == null) {
-                Toast.makeText(context, R.string.tts_page_not_ready, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(resources.getString(R.string.tts_page_not_ready))
             } else {
                 val characterOffset = if (isBookLayoutContinuousScroll && !restoreSavedPosition) {
                     epubScrollBrowseAnchor?.takeIf { it.first == uiState.currentChapterIndex }?.second
@@ -2285,7 +2275,7 @@ private fun ReaderScreenContent(
 
     LaunchedEffect(ttsState.errorMessage) {
         val message = ttsState.errorMessage ?: return@LaunchedEffect
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        AppToastBus.show(message, long = true)
         viewModel.clearTtsError()
     }
 
@@ -2866,7 +2856,7 @@ private fun ReaderScreenContent(
             }
             runCatching { txtEditorLauncher.launch(intent) }.onFailure { error ->
                 Log.w("ReaderScreen", "Failed to open TXT editor", error)
-                Toast.makeText(context, R.string.error, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(resources.getString(R.string.error))
             }
         }
     }
@@ -3060,7 +3050,7 @@ private fun ReaderScreenContent(
             } catch (error: Throwable) {
                 if (generation == searchGeneration) {
                     Log.e("ReaderSearch", "Failed to search book", error)
-                    Toast.makeText(context, R.string.reader_search_failed, Toast.LENGTH_SHORT).show()
+                    AppToastBus.show(resources.getString(R.string.reader_search_failed))
                 }
             } finally {
                 if (generation == searchGeneration) {
@@ -3624,7 +3614,7 @@ private fun ReaderScreenContent(
                     onError = { message ->
                         mdEngineFallback = true
                         Log.w("MarkdownEngine", "md-engine failed, falling back to native renderer: $message")
-                        Toast.makeText(context, "离线内核暂不可用，已切回原生渲染", Toast.LENGTH_SHORT).show()
+                        AppToastBus.show("离线内核暂不可用，已切回原生渲染")
                     },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -4056,11 +4046,7 @@ private fun ReaderScreenContent(
                         ) {
                             epubSearchRequest = null
                             if (!found) {
-                                Toast.makeText(
-                                    context,
-                                    R.string.epub_search_location_failed,
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                AppToastBus.show(resources.getString(R.string.epub_search_location_failed))
                             }
                         }
                     },
@@ -4781,7 +4767,7 @@ private fun ReaderScreenContent(
         },
         onBookmarkClick = bookmarkClick@ { bm ->
             if (bm.isStale) {
-                Toast.makeText(context, R.string.markdown_original_changed, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(resources.getString(R.string.markdown_original_changed))
                 return@bookmarkClick
             }
             scope.launch {
@@ -5032,7 +5018,7 @@ private fun ReaderScreenContent(
                 else -> null
             }
             if ((isBookLayout || isMarkdownNative) && locatorJson == null) {
-                Toast.makeText(context, R.string.epub_search_location_failed, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(resources.getString(R.string.epub_search_location_failed))
                 return@open false
             }
             if (searchResults.selectedIndex < 0) {
@@ -6111,7 +6097,7 @@ private fun ReaderScreenContent(
                     .getOrNull(request.targetChapterIndex)
                     .orEmpty()
                     .ifBlank {
-                        context.getString(
+                        resources.getString(
                             R.string.reader_chapter_fallback,
                             request.targetChapterIndex + 1
                         )
@@ -6204,11 +6190,10 @@ private fun ReaderScreenContent(
         visible = showNotesList,
         requestClose = requestCloseNotesList,
         glassBackdrop = activeReaderGlassBackdrop,
-        forceSolid = forceNativeGlassFallback,
         notes = viewModel.notes.collectAsState().value.let { all -> remember(all) { all.filterNot { it.isInkStroke } } },
         onNoteClick = noteClick@ { note ->
             if (note.isStale) {
-                Toast.makeText(context, R.string.markdown_original_changed, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(resources.getString(R.string.markdown_original_changed))
                 return@noteClick
             }
             beginManualReaderNavigation()
@@ -6270,7 +6255,7 @@ private fun ReaderScreenContent(
         onExternal = {
             val request = localDictionaryQuery?.let { prepareDictionaryLookup(context, it) }
             if (request == null || request.apps.isEmpty()) {
-                Toast.makeText(context, R.string.dictionary_no_app, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(resources.getString(R.string.dictionary_no_app))
             } else {
                 dictionaryLookupText = request.normalizedText
                 dictionaryAppOptions = request.apps
@@ -6463,7 +6448,7 @@ private fun ReaderScreenContent(
                 }
             } catch (throwable: Throwable) {
                 Log.w(DICTIONARY_LOOKUP_TAG, "Failed to open dictionary app picker", throwable)
-                Toast.makeText(context, R.string.dictionary_no_app, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(resources.getString(R.string.dictionary_no_app))
             }
         },
         onDictionaryAppSelected = { appOption ->
@@ -6524,7 +6509,7 @@ private fun ReaderScreenContent(
         onReplace = {
             // 替换功能：仅TXT书籍支持
             if (uiState.book?.format?.name != "TXT") {
-                Toast.makeText(context, R.string.replace_not_available, Toast.LENGTH_SHORT).show()
+                AppToastBus.show(resources.getString(R.string.replace_not_available))
                 return@SelectionMenuOverlay
             }
             val fresh = if (isBookLayout || isContinuousScrollMode) null else readViewRef.value?.getSelectionInfo()
@@ -10269,7 +10254,10 @@ private fun TocSheet(
 
     if (!visible) return
 
-    val sheetOffset = remember { Animatable(1f) }
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
     val scope = rememberCoroutineScope()
 
     val foldGroups = remember(tocEntries) { findTocFoldGroups(tocEntries) }
@@ -10353,10 +10341,7 @@ private fun TocSheet(
     }
 
     LaunchedEffect(visible) {
-        if (visible) {
-            sheetOffset.snapTo(1f)
-            sheetOffset.animateBottomSheetIn()
-        }
+        if (visible) sheetState.show() else sheetState.hide()
     }
 
     var isClosing by remember { mutableStateOf(false) }
@@ -10364,9 +10349,8 @@ private fun TocSheet(
     var pendingJumpBookmark by remember {
         mutableStateOf<app.shufang.reader.domain.model.Bookmark?>(null)
     }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler { isClosing = true }
 
-    // 监听 requestClose 状态，触发动画关闭
+    // 监听 requestClose 状态，触发关闭
     LaunchedEffect(requestClose) {
         if (requestClose && !isClosing) {
             isClosing = true
@@ -10375,7 +10359,8 @@ private fun TocSheet(
 
     LaunchedEffect(isClosing) {
         if (isClosing) {
-            sheetOffset.animateBottomSheetOut()
+            sheetState.hide()
+            delay(260)
             pendingJumpEntry?.let(onChapterSelected)
             pendingJumpEntry = null
             pendingJumpBookmark?.let(onBookmarkClick)
@@ -10384,28 +10369,20 @@ private fun TocSheet(
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        // 遮罩
-        Box(
-            Modifier.fillMaxSize()
-                .background(
-                    AppColors.Scrim.copy(
-                        alpha = 0.20f * (1f - sheetOffset.value.coerceIn(0f, 1f))
-                    )
-                )
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { isClosing = true }
-        )
-
-        // 底部弹出（70% 屏幕高度）；平板为居中卡片
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(heightFraction = 0.7f)
-                .materialBottomSheetMotion(sheetOffset.value, predictiveBackProgress),
-            contentModifier = Modifier
-                .fillMaxSize()
+    // M2 UI 尾巴：目录抽屉统一走 mochi-compose MochiSheet（顶圆底方、grabber、
+    // 弹簧吸附与预测性返回），不再保留上游 LiquidGlass 容器。
+    MochiSheet(
+        state = sheetState,
+        onDismiss = { if (!isClosing) isClosing = true },
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
                 .navigationBarsPadding()
-                .padding(start = 24.dp, top = 24.dp, end = 24.dp),
-            fallbackColor = AppColors.CardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner)
+                .padding(start = 24.dp, top = 8.dp, end = 24.dp)
         ) {
             // M2：iOS 面板头部（44dp 圆钮 + 居中标题）+ 胶囊分段（目录 / 书签）。
             ui.feice.mochi.basic.MochiSheetHeader(
@@ -11313,52 +11290,42 @@ internal fun SearchSheet(
 ) {
     if (!visible) return
 
-    val sheetOffset = remember { Animatable(1f) }
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
     val hasResults = results.isNotEmpty()
     val resultListState = rememberLazyListState(initialFirstVisibleItemIndex = selectedIndex.coerceAtLeast(0))
     val keyboard = LocalSoftwareKeyboardController.current
 
     LaunchedEffect(visible) {
-        if (visible) {
-            sheetOffset.snapTo(1f)
-            sheetOffset.animateBottomSheetIn()
-        }
+        if (visible) sheetState.show() else sheetState.hide()
     }
 
     var isClosing by remember { mutableStateOf(false) }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler { isClosing = true }
 
     LaunchedEffect(isClosing) {
         if (isClosing) {
-            sheetOffset.animateBottomSheetOut()
+            sheetState.hide()
+            delay(260)
             onDismiss()
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        // 遮罩
-        Box(
-            Modifier.fillMaxSize()
-                .background(
-                    AppColors.Scrim.copy(
-                        alpha = 0.20f * (1f - sheetOffset.value.coerceIn(0f, 1f))
-                    )
-                )
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { isClosing = true }
-        )
-
-        // 底部弹出容器（自适应高度）；平板为居中卡片
-        LiquidGlassSheetContainer(
-            modifier = adaptiveSheetFrame()
-                .materialBottomSheetMotion(sheetOffset.value, predictiveBackProgress),
-            contentModifier = Modifier
-                .imePadding()
-                .navigationBarsPadding()
-                .padding(24.dp),
-            fallbackColor = AppColors.CardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner)
-        ) {
-            Column {
+    // M2 UI 尾巴：搜索抽屉统一走 MochiSheet（顶圆底方 28dp、grabber、弹簧吸附、预测性返回）。
+    MochiSheet(
+        state = sheetState,
+        onDismiss = { if (!isClosing) isClosing = true },
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .imePadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
+            ) {
                 // 标题栏
                 ui.feice.mochi.basic.MochiSheetHeader(title = stringResource(R.string.reader_search), navigationIcon = { ui.feice.mochi.basic.MochiBarIconButton(onClick = { isClosing = true }) { ControlIcon(AppIcons.X, stringResource(R.string.close), modifier = Modifier.size(20.dp)) } })
 
@@ -11474,7 +11441,6 @@ internal fun SearchSheet(
                     Spacer(Modifier.height(8.dp))
                 }
             }
-        }
     }
 }
 
@@ -12127,15 +12093,15 @@ internal fun launchDictionaryLookup(
         true
     } catch (throwable: ActivityNotFoundException) {
         Log.w(DICTIONARY_LOOKUP_TAG, "PROCESS_TEXT app not found", throwable)
-        Toast.makeText(context, R.string.dictionary_no_app, Toast.LENGTH_SHORT).show()
+        AppToastBus.show(context.getString(R.string.dictionary_no_app))
         false
     } catch (throwable: SecurityException) {
         Log.w(DICTIONARY_LOOKUP_TAG, "PROCESS_TEXT app is not accessible", throwable)
-        Toast.makeText(context, R.string.dictionary_no_app, Toast.LENGTH_SHORT).show()
+        AppToastBus.show(context.getString(R.string.dictionary_no_app))
         false
     } catch (throwable: Throwable) {
         Log.w(DICTIONARY_LOOKUP_TAG, "Failed to launch PROCESS_TEXT app", throwable)
-        Toast.makeText(context, R.string.dictionary_no_app, Toast.LENGTH_SHORT).show()
+        AppToastBus.show(context.getString(R.string.dictionary_no_app))
         false
     }
 }
@@ -12705,7 +12671,7 @@ private fun ReaderReplaceInputSheet(
     viewModel: ReaderViewModel,
     onDismiss: () -> Unit
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     ReplaceInputSheet(
         visible = visible,
         glassBackdrop = glassBackdrop,
@@ -12719,9 +12685,7 @@ private fun ReaderReplaceInputSheet(
                     searchText = selection.selectedText,
                     replaceWith = replacement,
                     onResult = { replaced ->
-                        Toast.makeText(context,
-                            if (replaced) R.string.replace_success else R.string.replace_no_match,
-                            Toast.LENGTH_SHORT).show()
+                        AppToastBus.show(resources.getString(if (replaced) R.string.replace_success else R.string.replace_no_match))
                     }
                 )
             }
@@ -12734,9 +12698,7 @@ private fun ReaderReplaceInputSheet(
                     endExclusive = selection.charEnd,
                     replaceWith = replacement,
                     onResult = { replaced ->
-                        Toast.makeText(context,
-                            if (replaced) R.string.replace_success else R.string.replace_failed,
-                            Toast.LENGTH_SHORT).show()
+                        AppToastBus.show(resources.getString(if (replaced) R.string.replace_success else R.string.replace_failed))
                     }
                 )
             }
@@ -13288,14 +13250,14 @@ private fun toggleReaderBookmark(
     }
     if (existing != null) {
         viewModel.deleteBookmark(existing)
-        if (showToast) Toast.makeText(context, R.string.bookmark_removed_toast, Toast.LENGTH_SHORT).show()
+        if (showToast) AppToastBus.show(context.getString(R.string.bookmark_removed_toast))
     } else {
         val addedId = viewModel.addBookmark(
             characterOffset = characterOffset,
             title = if (isBookLayout) null else readView?.getCurrentPageBookmarkTitle()
         )
         onAdded(addedId)
-        if (showToast) Toast.makeText(context, R.string.bookmark_added_toast, Toast.LENGTH_SHORT).show()
+        if (showToast) AppToastBus.show(context.getString(R.string.bookmark_added_toast))
     }
 }
 
@@ -13552,33 +13514,31 @@ private val LightCardBg: Color @Composable get() = AppColors.CardBg
 @Composable
 internal fun NotesListSheet(
     visible: Boolean,
-    requestClose: Boolean = false,
-    glassBackdrop: Backdrop? = null,
-    forceSolid: Boolean = false,
     notes: List<app.shufang.reader.domain.model.Note>,
     onNoteClick: (app.shufang.reader.domain.model.Note) -> Unit,
     onShareNote: (app.shufang.reader.domain.model.Note) -> Unit,
     onEditTags: (app.shufang.reader.domain.model.Note) -> Unit,
     onDeleteNote: (app.shufang.reader.domain.model.Note) -> Unit,
     onDismiss: () -> Unit,
+    requestClose: Boolean = false,
+    glassBackdrop: Backdrop? = null,
     usePageLabels: Boolean = false
 ) {
     if (!visible) return
 
-    val sheetOffset = remember { Animatable(1f) }
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
 
     LaunchedEffect(visible) {
-        if (visible) {
-            sheetOffset.snapTo(1f)
-            sheetOffset.animateBottomSheetIn()
-        }
+        if (visible) sheetState.show() else sheetState.hide()
     }
 
     var isClosing by remember { mutableStateOf(false) }
     var pendingJumpNote by remember { mutableStateOf<app.shufang.reader.domain.model.Note?>(null) }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler { isClosing = true }
 
-    // 监听 requestClose 状态，触发动画关闭
+    // 监听 requestClose 状态，触发关闭
     LaunchedEffect(requestClose) {
         if (requestClose && !isClosing) {
             isClosing = true
@@ -13587,7 +13547,8 @@ internal fun NotesListSheet(
 
     LaunchedEffect(isClosing) {
         if (isClosing) {
-            sheetOffset.animateBottomSheetOut()
+            sheetState.hide()
+            delay(260)
             pendingJumpNote?.let { onNoteClick(it) }
             pendingJumpNote = null
             onDismiss()
@@ -13609,32 +13570,28 @@ internal fun NotesListSheet(
     var resetRevealedKey by remember { mutableStateOf(0) }
 
     app.shufang.reader.ui.components.LiquidGlassMenuHost(Modifier.fillMaxSize(), backdrop = glassBackdrop) {
-        // 遮罩层：有滑开项时先关闭滑开项，否则关闭整个弹窗
-        Box(
-            Modifier.fillMaxSize()
-                .background(
-                    AppColors.Scrim.copy(
-                        alpha = 0.20f * (1f - sheetOffset.value.coerceIn(0f, 1f))
-                    )
-                )
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
-                    if (anyItemRevealed) resetRevealedKey = resetRevealedKey + 1 else isClosing = true
+        // M2 UI 尾巴：笔记/高亮/划线抽屉统一走 MochiSheet（顶圆底方、grabber、
+        // 弹簧吸附与预测性返回）；点遮罩时若某项已滑开，先收起滑开项再保留面板。
+        MochiSheet(
+            state = sheetState,
+            onDismiss = {
+                if (anyItemRevealed) {
+                    resetRevealedKey += 1
+                    sheetState.show()
+                } else if (!isClosing) {
+                    isClosing = true
                 }
-        )
-
-        // Leave space for tags and filters; use almost all available height in landscape.
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(heightFraction = if (compactHeight) 0.94f else 0.82f)
-                .materialBottomSheetMotion(sheetOffset.value, predictiveBackProgress),
-            contentModifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding()
-                .padding(start = 20.dp, top = if (compactHeight) 12.dp else 20.dp, end = 20.dp),
-            fallbackColor = LightCardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner),
-            backdrop = glassBackdrop,
-            forceFallback = forceSolid
+            },
+            color = LightCardBg,
+            grabber = true
         ) {
+          Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .navigationBarsPadding()
+                .padding(start = 20.dp, top = if (compactHeight) 8.dp else 16.dp, end = 20.dp)
+          ) {
             // 标题栏
             ui.feice.mochi.basic.MochiSheetHeader(title = stringResource(R.string.highlights_notes_title), navigationIcon = { ui.feice.mochi.basic.MochiBarIconButton(onClick = { isClosing = true }) { ControlIcon(AppIcons.X, stringResource(R.string.close), modifier = Modifier.size(20.dp)) } })
 
@@ -13707,6 +13664,7 @@ internal fun NotesListSheet(
                     }
                 }
             }
+          }
         }
     }
 }
@@ -14008,7 +13966,7 @@ private fun rememberReaderWindowLifecycle(
     viewModel: ReaderViewModel,
     readViewRef: androidx.compose.runtime.MutableState<ReadView?>
 ): () -> Unit {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val activity = context as? MainActivity
     // 亮度控制：保存系统原始亮度，退出时恢复
     val window = (context as? android.app.Activity)?.window
@@ -14042,11 +14000,7 @@ private fun rememberReaderWindowLifecycle(
         if (!Settings.System.canWrite(context) &&
             screenSleepTimeoutSecondsState.value != DataStoreManager.SCREEN_SLEEP_TIMEOUT_FOLLOW_SYSTEM
         ) {
-            Toast.makeText(
-                context,
-                R.string.screen_sleep_timeout_permission_required,
-                Toast.LENGTH_LONG
-            ).show()
+            AppToastBus.show(resources.getString(R.string.screen_sleep_timeout_permission_required), long = true)
         }
     }
     val requestWriteSettingsPermission: () -> Unit = {
@@ -14058,11 +14012,7 @@ private fun rememberReaderWindowLifecycle(
         runCatching {
             writeSettingsLauncher.launch(intent)
         }.onFailure {
-            Toast.makeText(
-                context,
-                R.string.screen_sleep_timeout_permission_required,
-                Toast.LENGTH_LONG
-            ).show()
+            AppToastBus.show(resources.getString(R.string.screen_sleep_timeout_permission_required), long = true)
         }
     }
     LaunchedEffect(uiState.screenSleepTimeoutSeconds) {

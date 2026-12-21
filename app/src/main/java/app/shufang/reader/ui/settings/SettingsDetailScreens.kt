@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.settings
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.BuildConfig
 import app.shufang.reader.ui.components.LumiMorphText
 import app.shufang.reader.ui.components.ShufangNavigationRow
@@ -19,7 +21,6 @@ import app.shufang.reader.domain.model.ReaderThemeSettings
 import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -612,7 +613,7 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
     val settings = uiState.floatingSubtitleSettings
     // 生命周期观察者只以 lifecycleOwner 为 key，必须用最新值，否则预览会一直用首次组合时的默认位置。
     val currentSettings by rememberUpdatedState(settings)
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val configuration = LocalConfiguration.current
     var hasOverlayPermission by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
@@ -752,7 +753,7 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
             onValueClick = {
                 valueEditor = FloatingSubtitleValueEditor(
                     field = FloatingSubtitleValueField.FONT_SIZE,
-                    title = context.getString(R.string.floating_subtitle_font_size),
+                    title = resources.getString(R.string.floating_subtitle_font_size),
                     value = settings.fontSizeSp,
                     range = FloatingSubtitleSettings.MIN_FONT_SIZE_SP..FloatingSubtitleSettings.MAX_FONT_SIZE_SP,
                     unit = "sp"
@@ -775,7 +776,7 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
             onValueClick = {
                 valueEditor = FloatingSubtitleValueEditor(
                     field = FloatingSubtitleValueField.X_POSITION,
-                    title = context.getString(R.string.floating_subtitle_x_position),
+                    title = resources.getString(R.string.floating_subtitle_x_position),
                     value = settings.xFraction * 100f,
                     range = 0f..100f,
                     unit = "%"
@@ -795,7 +796,7 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
             onValueClick = {
                 valueEditor = FloatingSubtitleValueEditor(
                     field = FloatingSubtitleValueField.Y_POSITION,
-                    title = context.getString(R.string.floating_subtitle_y_position),
+                    title = resources.getString(R.string.floating_subtitle_y_position),
                     value = settings.yFraction * 100f,
                     range = 0f..100f,
                     unit = "%"
@@ -833,7 +834,7 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
             onValueClick = {
                 valueEditor = FloatingSubtitleValueEditor(
                     field = FloatingSubtitleValueField.BACKGROUND_OPACITY,
-                    title = context.getString(R.string.floating_subtitle_background_opacity),
+                    title = resources.getString(R.string.floating_subtitle_background_opacity),
                     value = settings.backgroundOpacity * 100f,
                     range = 0f..100f,
                     unit = "%"
@@ -853,7 +854,7 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
             onValueClick = {
                 valueEditor = FloatingSubtitleValueEditor(
                     field = FloatingSubtitleValueField.CORNER_RADIUS,
-                    title = context.getString(R.string.floating_subtitle_corner_radius),
+                    title = resources.getString(R.string.floating_subtitle_corner_radius),
                     value = settings.cornerRadiusDp,
                     range = FloatingSubtitleSettings.MIN_CORNER_RADIUS_DP..FloatingSubtitleSettings.MAX_CORNER_RADIUS_DP,
                     unit = "dp"
@@ -882,7 +883,7 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
             onValueClick = {
                 valueEditor = FloatingSubtitleValueEditor(
                     field = FloatingSubtitleValueField.WIDTH,
-                    title = context.getString(R.string.floating_subtitle_width),
+                    title = resources.getString(R.string.floating_subtitle_width),
                     value = visibleWidthDp,
                     range = FloatingSubtitleSettings.MIN_WIDTH_DP..maxWidthDp,
                     unit = "dp"
@@ -904,7 +905,7 @@ fun FloatingSubtitleSettingsDetail(viewModel: SettingsViewModel) {
             onValueClick = {
                 valueEditor = FloatingSubtitleValueEditor(
                     field = FloatingSubtitleValueField.HEIGHT,
-                    title = context.getString(R.string.floating_subtitle_height),
+                    title = resources.getString(R.string.floating_subtitle_height),
                     value = settings.heightDp,
                     range = FloatingSubtitleSettings.MIN_HEIGHT_DP..FloatingSubtitleSettings.MAX_HEIGHT_DP,
                     unit = "dp"
@@ -1059,11 +1060,11 @@ private fun FloatingSubtitleSectionTitle(text: String) {
 @Composable
 fun DisplayDetail(viewModel: SettingsViewModel) {
     val uiState by viewModel.uiState.collectAsState()
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     var showAccentColorDialog by rememberSaveable { mutableStateOf(false) }
     // M2-A：移除旧四主题（lumi_chan 彩蛋 / liquid_glass 液态玻璃）入口，只保留随身书房冷灰白与 Material You。
     val appThemeOptions = listOf(
-        "lumi" to "随身书房 · 冷灰白",
+        "lumi" to stringResource(R.string.ui_tail_theme_shufang_cool_white),
         "material3" to "Material You"
     )
     val globalFontOptions = listOf(
@@ -2046,7 +2047,7 @@ fun BackupRestoreDetail(viewModel: SettingsViewModel) {
             runCatching {
                 backupLauncher.launch("shufang_backup_$timestamp.zip")
             }.onFailure {
-                Toast.makeText(context, backupPickerFailureText, Toast.LENGTH_LONG).show()
+                AppToastBus.show(backupPickerFailureText, long = true)
             }
         }
         SettingsDivider()
@@ -2109,7 +2110,7 @@ fun BackupRestoreDetail(viewModel: SettingsViewModel) {
                 runCatching {
                     restoreLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
                 }.onFailure {
-                    Toast.makeText(context, restorePickerFailureText, Toast.LENGTH_LONG).show()
+                    AppToastBus.show(restorePickerFailureText, long = true)
                 }
             },
             onDismiss = { showRestoreConfirmation = false }
@@ -2134,7 +2135,7 @@ fun BackupRestoreDetail(viewModel: SettingsViewModel) {
  */
 @Composable
 fun AboutDetail(viewModel: SettingsViewModel) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = androidx.compose.ui.platform.LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val uiState by viewModel.uiState.collectAsState()
     val update = uiState.updateCheck
     val sectionHorizontalPadding = AppSpace.page
@@ -2262,11 +2263,11 @@ fun AboutDetail(viewModel: SettingsViewModel) {
     // ── 法律与支持卡片 ──
     DetailCard(horizontalPadding = sectionHorizontalPadding) {
         ActionRow(label = stringResource(R.string.privacy_policy), searchLabel = R.string.privacy_policy) {
-            openDoc(context.getString(R.string.privacy_policy), "privacy.html")
+            openDoc(resources.getString(R.string.privacy_policy), "privacy.html")
         }
         SettingsDivider()
         ActionRow(label = stringResource(R.string.terms_of_service), searchLabel = R.string.terms_of_service) {
-            openDoc(context.getString(R.string.terms_of_service), "terms.html")
+            openDoc(resources.getString(R.string.terms_of_service), "terms.html")
         }
     }
 

@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.reader
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
@@ -11,7 +13,6 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.*
@@ -98,7 +99,7 @@ internal class NoteDraft(private val context: Context, private val original: Not
 
     suspend fun add(uris: List<Uri>) {
         if (uris.size + photos.size > NotePhotos.LIMIT) {
-            Toast.makeText(context, R.string.note_tool_limit, Toast.LENGTH_SHORT).show()
+            AppToastBus.show(context.getString(R.string.note_tool_limit))
             return
         }
         for (uri in uris) {
@@ -126,7 +127,7 @@ internal class NoteDraft(private val context: Context, private val original: Not
         scope.launch {
             try { block() }
             catch (cancel: CancellationException) { throw cancel }
-            catch (_: Exception) { Toast.makeText(context, R.string.note_tool_error, Toast.LENGTH_SHORT).show() }
+            catch (_: Exception) { AppToastBus.show(context.getString(R.string.note_tool_error)) }
             finally { busy = false }
         }
     }
@@ -149,7 +150,7 @@ internal fun NoteTools(draft: NoteDraft, forceSolid: Boolean = false, onTags: ()
     val keyboard = LocalSoftwareKeyboardController.current
     val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val picker = rememberLauncherForActivityResult(PickMultipleVisualMedia(NotePhotos.LIMIT)) { uris ->
         if (uris.isNotEmpty()) draft.run(scope) { draft.add(uris) }
     }
@@ -197,7 +198,7 @@ internal fun NoteTools(draft: NoteDraft, forceSolid: Boolean = false, onTags: ()
         }
         action(stringResource(R.string.note_tool_photos), AppIcons.Image) {
             collapse()
-            if (draft.photos.size >= NotePhotos.LIMIT) Toast.makeText(context, R.string.note_tool_limit, Toast.LENGTH_SHORT).show()
+            if (draft.photos.size >= NotePhotos.LIMIT) AppToastBus.show(resources.getString(R.string.note_tool_limit))
             else picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
         }
         action(stringResource(R.string.note_tool_tags), AppIcons.Tag) { collapse(); onTags() }

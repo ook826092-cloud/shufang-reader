@@ -125,6 +125,7 @@ class DetailActivity : ComponentActivity() {
                 globalFontMode = globalFontMode,
                 motionPreference = MotionPreference.fromStoredValue(motionPreferenceValue)
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 val requestLocalNetworkPermission = rememberLocalNetworkPermissionGate(
                     accessManager = localNetworkAccessManager,
                     onPermissionGranted = webdavAutoSyncScheduler::onLocalNetworkPermissionGranted

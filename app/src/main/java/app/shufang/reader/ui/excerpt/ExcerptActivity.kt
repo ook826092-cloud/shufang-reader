@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.excerpt
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -8,7 +10,6 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -132,13 +133,14 @@ class ExcerptActivity : ComponentActivity() {
                 menuAnimationStyle = app.shufang.reader.domain.model.MenuAnimationStyle.fromStoredValue(theme.menuAnimationStyle),
                 shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 var request by remember { mutableStateOf<ExcerptRequest?>(null) }
                 LaunchedEffect(Unit) {
                     try {
                         request = withContext(Dispatchers.IO) { ExcerptLauncher.read(this@ExcerptActivity, intent) }
                     } catch (error: Exception) {
                         if (error is CancellationException) throw error
-                        Toast.makeText(this@ExcerptActivity, R.string.excerpt_failed, Toast.LENGTH_SHORT).show()
+                        AppToastBus.show(this@ExcerptActivity.getString(R.string.excerpt_failed))
                         finish()
                     }
                 }

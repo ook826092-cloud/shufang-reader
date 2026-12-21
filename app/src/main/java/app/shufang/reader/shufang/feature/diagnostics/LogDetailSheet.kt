@@ -15,10 +15,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.shufang.reader.R
 
 /**
  * 本地详情「显示敏感原文（仅本地）」开关与克制的原文提示标签。
@@ -36,11 +38,11 @@ internal fun SensitiveRawToggleCard(
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         SettingToggleCard(
-            title = "显示敏感原文（仅本地）",
+            title = stringResource(R.string.ui_tail_log_raw_toggle_title),
             description = if (showRaw) {
-                "正在显示原始内容，可能包含 token、Cookie 等敏感信息；仅在本机可见，不会自动上传或导出。"
+                stringResource(R.string.ui_tail_log_raw_on_desc)
             } else {
-                "关闭时展示已脱敏内容；打开后仅在本机查看 URL、请求头、响应体与报错原文。"
+                stringResource(R.string.ui_tail_log_raw_off_desc)
             },
             checked = showRaw,
             onCheckedChange = onToggle,
@@ -54,7 +56,7 @@ internal fun SensitiveRawToggleCard(
                 RawViewBadge(palette)
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "仅影响当前页面显示，导出默认仍自动脱敏",
+                    text = stringResource(R.string.ui_tail_log_raw_footnote),
                     color = palette.textSecondary,
                     fontSize = 11.sp
                 )
@@ -72,7 +74,7 @@ internal fun RawViewBadge(palette: LogCenterPalette) {
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
         Text(
-            text = "原文 · 仅本地",
+            text = stringResource(R.string.ui_tail_log_raw_badge),
             color = palette.warning,
             fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold
@@ -96,35 +98,37 @@ internal fun RequestDetailContent(
             RawViewBadge(palette)
         }
     }
-    DetailLabel("完整 URL", palette)
+    DetailLabel(stringResource(R.string.ui_tail_log_url), palette)
     SelectableValue(entry.url, palette)
     if (!entry.protocol.isNullOrBlank() || entry.responseBytes != null) {
+        val protocolLabel = stringResource(R.string.ui_tail_log_protocol)
+        val responseLabel = stringResource(R.string.ui_tail_log_response_size)
         val metaLine = buildString {
-            entry.protocol?.let { append("协议 ").append(it) }
+            entry.protocol?.let { append(protocolLabel).append(" ").append(it) }
             entry.responseBytes?.let {
                 if (isNotEmpty()) append(" · ")
-                append("响应 ").append(formatByteSize(it))
+                append(responseLabel).append(" ").append(formatByteSize(it))
             }
         }
         if (metaLine.isNotEmpty()) {
-            DetailLabel("连接", palette)
+            DetailLabel(stringResource(R.string.ui_tail_log_connection), palette)
             SelectableValue(metaLine, palette)
         }
     }
     if (entry.error != null) {
-        DetailLabel("错误", palette)
+        DetailLabel(stringResource(R.string.ui_tail_log_error), palette)
         SelectableValue(entry.error, palette, colorOverride = palette.danger)
     }
     if (entry.requestHeaders.isNotEmpty()) {
-        DetailLabel("请求头", palette)
+        DetailLabel(stringResource(R.string.ui_tail_log_request_headers), palette)
         HeaderLines(entry.requestHeaders, palette)
     }
     if (entry.responseHeaders.isNotEmpty()) {
-        DetailLabel("响应头", palette)
+        DetailLabel(stringResource(R.string.ui_tail_log_response_headers), palette)
         HeaderLines(entry.responseHeaders, palette)
     }
     if (!entry.responseBodySummary.isNullOrEmpty()) {
-        DetailLabel("响应体摘要", palette)
+        DetailLabel(stringResource(R.string.ui_tail_log_response_summary), palette)
         CodeBlock(entry.responseBodySummary, palette)
     }
 }
@@ -145,20 +149,21 @@ internal fun ErrorDetailContent(
             RawViewBadge(palette)
         }
     }
+    val threadLabel = stringResource(R.string.ui_tail_log_thread)
     val infoLine = buildString {
         entry.exceptionType?.let { append(it) }
         if (isNotEmpty()) append(" · ")
-        append("线程 ").append(entry.threadName)
+        append(threadLabel).append(" ").append(entry.threadName)
     }
-    DetailLabel("异常", palette)
+    DetailLabel(stringResource(R.string.ui_tail_log_exception), palette)
     SelectableValue(infoLine, palette)
-    DetailLabel("环境", palette)
+    DetailLabel(stringResource(R.string.ui_tail_log_environment), palette)
     SelectableValue(
         "App ${entry.appVersion} · ${entry.deviceModel} · ${entry.androidVersion}",
         palette
     )
     if (entry.breadcrumbs.isNotEmpty()) {
-        DetailLabel("最近操作面包屑（${entry.breadcrumbs.size}）", palette)
+        DetailLabel(stringResource(R.string.ui_tail_log_breadcrumbs_title, entry.breadcrumbs.size), palette)
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -179,7 +184,7 @@ internal fun ErrorDetailContent(
         }
     }
     if (entry.extra.isNotEmpty()) {
-        DetailLabel("附加字段", palette)
+        DetailLabel(stringResource(R.string.ui_tail_log_extra_fields), palette)
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             for ((key, value) in entry.extra) {
                 SelectableValue("$key: $value", palette)
@@ -187,7 +192,7 @@ internal fun ErrorDetailContent(
         }
     }
     if (entry.stackTrace.isNotBlank()) {
-        DetailLabel("完整堆栈", palette)
+        DetailLabel(stringResource(R.string.ui_tail_log_stack_trace), palette)
         CodeBlock(entry.stackTrace, palette)
     }
 }

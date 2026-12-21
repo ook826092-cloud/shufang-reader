@@ -1,6 +1,12 @@
 package app.shufang.reader.ui.reader
 
 import app.shufang.reader.ui.components.LumiMorphText
+import androidx.compose.animation.core.Animatable
+import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
+import app.shufang.reader.ui.components.animateBottomSheetIn
+import app.shufang.reader.ui.components.animateBottomSheetOut
+import app.shufang.reader.ui.components.materialBottomSheetMotion
+import app.shufang.reader.ui.components.adaptiveSheetFrame
 import app.shufang.reader.util.readerLetterSpacingEm
 import app.shufang.reader.ui.icons.ControlIcon
 
@@ -18,7 +24,6 @@ import android.widget.ImageView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -182,8 +187,6 @@ import app.shufang.reader.domain.model.ReaderLayoutTarget
 import app.shufang.reader.domain.model.resolveImageSource
 import app.shufang.reader.domain.model.normalizeReaderThemeSuiteName
 import app.shufang.reader.domain.model.readerThemeSuiteNameCodePointCount
-import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
-import app.shufang.reader.ui.components.LiquidGlassSurface
 import app.shufang.reader.ui.components.LocalLiquidGlassBackdrop
 import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.components.LiquidGlassDialog
@@ -193,25 +196,14 @@ import app.shufang.reader.ui.components.LiquidGlassTextButton
 import app.shufang.reader.ui.components.LiquidGlassSwitch
 import app.shufang.reader.ui.components.LiquidGlassSegmentedControl
 import app.shufang.reader.ui.components.lumiRowClickable
-import app.shufang.reader.ui.components.LiquidGlassColumnSheetContainer
 import app.shufang.reader.ui.components.LiquidGlassMenuHost
 import app.shufang.reader.ui.components.LiquidGlassMenuItem
 import app.shufang.reader.ui.components.LiquidGlassMenuSpec
 import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
-import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
-import app.shufang.reader.ui.components.animateBottomSheetIn
-import app.shufang.reader.ui.components.animateBottomSheetOut
-import app.shufang.reader.ui.components.liquidGlassSheetSurface
-import app.shufang.reader.ui.components.materialBottomSheetMotion
-import app.shufang.reader.ui.components.adaptiveSheetFrame
-import app.shufang.reader.ui.components.usesCardSheets
 import androidx.compose.ui.res.stringResource
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import java.io.File
 import java.util.Locale
 import kotlin.math.roundToInt
-import app.shufang.reader.ui.theme.AppPresentation
 import app.shufang.reader.ui.components.AppDropdownMenu
 
 // 设计规范颜色
@@ -417,7 +409,7 @@ fun ThemeSettingsSheet(
     DisposableEffect(Unit) { onDispose { onLayoutPreviewActiveChange(false) } }
     val predictiveBackProgress = ConfigurableBottomSheetBackHandler(enabled = !requestClose) { isClosing = true }
 
-    // 监听 requestClose 状态，触发动画关闭
+    // 监听 requestClose 状态，触发关闭
     LaunchedEffect(requestClose) {
         if (requestClose && !isClosing) {
             isClosing = true
@@ -433,59 +425,43 @@ fun ThemeSettingsSheet(
 
     // 亮度值：-1f=跟随系统，0f~1f=自定义
     val brightnessPercent = if (currentBrightness < 0f) 80f else currentBrightness * 100f
-    val hasGlassSurface = LocalAppTheme.current == "liquid_glass"
-    val isLiquidGlass = hasGlassSurface && !eInkModeEnabled
     val isDark = isAppDark
-    val sheetScrimAlpha = if (isLiquidGlass) 0.20f else 0.08f
     val scrimColor = AppColors.Scrim
-    val sheetContentBackdrop = rememberLayerBackdrop()
-    val cardSheet = usesCardSheets()
-    val sheetCorner = AppPresentation.SheetCorner
-    // M2：顶圆底方白底面板，不再有居中卡片 / 玻璃态分支。
-    val sheetShape = AppRoundedCornerShape(topStart = sheetCorner.coerceAtMost(28.dp), topEnd = sheetCorner.coerceAtMost(28.dp))
+    // M2 UI 尾巴：Aa 面板外壳保持同窗口内绘制（保证滑杆触摸与预览坐标稳定），
+    // 视觉改为 Mochi 规范：顶圆底方 28dp 面板、顶部 grabber、弹簧进出场与预测性返回，
+    // 去掉上游 liquidGlassSheetSurface / 玻璃底层 / 折射 backdrop 全部残余。
+    val sheetShape = AppRoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     val sheetPadding = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
-    // Floating glass insets its entire surface. Clip to those inset bounds before scrolling.
-    val sheetContentBounds = if (hasGlassSurface && !cardSheet) {
-        sheetPadding.clip(sheetShape)
-    } else {
-        Modifier.clip(sheetShape).then(sheetPadding)
-    }
 
     Box(Modifier.fillMaxSize()) {
-        // 遮罩
         Box(
             Modifier.fillMaxSize()
                 .drawBehind {
                     val visibility = 1f - sheetOffset.value.coerceIn(0f, 1f)
-                    drawRect(scrimColor.copy(alpha = sheetScrimAlpha * visibility))
+                    drawRect(scrimColor.copy(alpha = 0.08f * visibility))
                 }
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { isClosing = true }
         )
-
-        // 弹窗容器：玻璃底层与控件内容分层，内部控件折射容器而非书页。平板为居中卡片。
         Box(
-            adaptiveSheetFrame(heightFraction = if (isLiquidGlass) 0.64f else 0.60f)
+            adaptiveSheetFrame(heightFraction = 0.60f)
                 .materialBottomSheetMotion({ sheetOffset.value }, predictiveBackProgress)
+                .clip(sheetShape)
+                .background(AppColors.CardBg)
         ) {
             Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .then(
-                        if (isLiquidGlass) Modifier.layerBackdrop(sheetContentBackdrop)
-                        else Modifier
-                    )
-                    .liquidGlassSheetSurface(
-                        fallbackColor = Color.White,
-                        shape = sheetShape
-                    )
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 8.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(AppRoundedCornerShape(2.dp))
+                    .background(AppColors.Divider.copy(alpha = 0.55f))
             )
-
-            ProvideLiquidGlassBackdrop(sheetContentBackdrop.takeIf { isLiquidGlass }) {
             Column(
                 Modifier
                     .fillMaxWidth()
                     .fillMaxHeight()
-                    .then(sheetContentBounds)
+                    .clip(sheetShape)
+                    .then(sheetPadding)
                     .navigationBarsPadding()
                     .verticalScroll(rememberScrollState())
                     .padding(top = 24.dp, bottom = 24.dp)
@@ -707,42 +683,19 @@ fun ThemeSettingsSheet(
                         Spacer(Modifier.width(8.dp))
                         val isAutoBrightness = currentBrightness < 0f
                         val autoBrightnessDescription = stringResource(R.string.brightness_auto)
-                        if (isLiquidGlass) {
-                            val controlColor = if (isDark) Color.White else Color.Black
-                            LiquidGlassSurface(
-                                controlEdge = true,
-                                shape = CircleShape,
-                                fallbackColor = controlColor,
-                                modifier = Modifier.size(32.dp)
-                                    .semantics { contentDescription = autoBrightnessDescription }
-                                    .testTag("reader-brightness-auto-toggle"),
-                                contentScrimColor = controlColor.copy(
-                                    alpha = if (isAutoBrightness) 0.58f else 0.24f
-                                ),
-                                onClick = {
+                        Box(
+                            modifier = Modifier.size(32.dp).clip(CircleShape)
+                                .then(if (isAutoBrightness) Modifier.background(AppColors.Accent)
+                                    else Modifier.border(1.5.dp, AppColors.TextPrimary, CircleShape))
+                                .semantics { contentDescription = autoBrightnessDescription }
+                                .clickable {
                                     onBrightnessChange(if (isAutoBrightness) brightnessPercent / 100f else -1f)
                                 }
-                            ) {
-                                Text("A", color = if (isAutoBrightness) {
-                                    if (isDark) Color.Black else Color.White
-                                } else AppColors.TextPrimary, fontSize = AppType.Footnote,
-                                    fontWeight = FontWeight.SemiBold)
-                            }
-                        } else {
-                            Box(
-                                modifier = Modifier.size(32.dp).clip(CircleShape)
-                                    .then(if (isAutoBrightness) Modifier.background(AppColors.Accent)
-                                        else Modifier.border(1.5.dp, AppColors.TextPrimary, CircleShape))
-                                    .semantics { contentDescription = autoBrightnessDescription }
-                                    .clickable {
-                                        onBrightnessChange(if (isAutoBrightness) brightnessPercent / 100f else -1f)
-                                    }
-                                    .testTag("reader-brightness-auto-toggle"),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text("A", color = if (isAutoBrightness) AppColors.OnAccent else AppColors.TextPrimary,
-                                    fontSize = AppType.Footnote, fontWeight = FontWeight.SemiBold)
-                            }
+                                .testTag("reader-brightness-auto-toggle"),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("A", color = if (isAutoBrightness) AppColors.OnAccent else AppColors.TextPrimary,
+                                fontSize = AppType.Footnote, fontWeight = FontWeight.SemiBold)
                         }
                     }
                 },
@@ -1026,7 +979,7 @@ fun ThemeSettingsSheet(
                         },
                         selectedKey = currentPageTransition,
                         onSelect = onPageTransitionChange,
-                        glass = isLiquidGlass
+                        glass = false
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -1035,7 +988,7 @@ fun ThemeSettingsSheet(
                     title = stringResource(R.string.display_module_label),
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !eInkModeEnabled,
-                    glass = isLiquidGlass,
+                    glass = false,
                     items = listOf(
                         ReaderModeOption(
                             key = "day",
@@ -1117,10 +1070,8 @@ fun ThemeSettingsSheet(
                 }
             }
             Spacer(Modifier.height(16.dp))
+            }
         }
-    }
-    }
-
     }
     if (showExportConfirm) {
         val suite = readerThemeSuites.firstOrNull { it.id == activeReaderThemeSuiteId }
@@ -2685,7 +2636,7 @@ fun AdvancedSettingsSheet(
     var isClosing by remember { mutableStateOf(false) }
     val predictiveBackProgress = ConfigurableBottomSheetBackHandler { isClosing = true }
 
-    // 监听 requestClose 状态，触发动画关闭
+    // 监听 requestClose 状态，触发关闭
     LaunchedEffect(requestClose) {
         if (requestClose && !isClosing) {
             isClosing = true
@@ -2727,9 +2678,10 @@ fun AdvancedSettingsSheet(
         }
     }
 
+    // M2 UI 尾巴：高级设置（Aa → 高级设置）外壳同样保持同窗口内绘制，视觉走 Mochi 规范
+    // （顶圆底方 28dp 面板、顶部 grabber、弹簧进出场与预测性返回），无任何液态玻璃外壳残留。
     val scrimColor = AppColors.Scrim
     LiquidGlassMenuHost(modifier = Modifier.fillMaxSize()) {
-        // 遮罩
         Box(
             Modifier.fillMaxSize()
                 .drawBehind {
@@ -2738,21 +2690,27 @@ fun AdvancedSettingsSheet(
                 }
                 .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { isClosing = true }
         )
-
-        // 底部弹出（90% 屏幕高度）；平板为居中卡片
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(heightFraction = 0.90f)
-                .pointerInput(Unit) {
-                    detectTapGestures(onTap = {})
-                }
+        Box(
+            adaptiveSheetFrame(heightFraction = 0.90f)
+                .pointerInput(Unit) { detectTapGestures(onTap = {}) }
                 .materialBottomSheetMotion({ sheetOffset.value }, predictiveBackProgress)
-                .graphicsLayer { alpha = marginSheetAlpha },
-            contentModifier = Modifier
-                .fillMaxSize()
-                .navigationBarsPadding(),
-            fallbackColor = LightCardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner)
+                .graphicsLayer { alpha = marginSheetAlpha }
+                .clip(AppRoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+                .background(LightCardBg)
         ) {
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = 8.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(AppRoundedCornerShape(2.dp))
+                    .background(LightTextSecondary.copy(alpha = 0.35f))
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .navigationBarsPadding()
+            ) {
             // 顶部预览区域：背景直接铺到容器顶部，操作按钮悬浮在预览之上。
             Box(
                 modifier = Modifier
@@ -3438,6 +3396,7 @@ fun AdvancedSettingsSheet(
                         .testTag("reader-advanced-settings-tabs")
                 )
             }
+          }
         }
 
         marginPreview?.let { preview ->

@@ -280,7 +280,7 @@ fun BookshelfScreen(
     }
     val folderTransitionAlpha = remember { Animatable(1f) }
     val folderTransitionOffset = remember { Animatable(0f) }
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val haptic = LocalHapticFeedback.current
     val contextMenuState = rememberBookContextMenuState()
     val folderContextMenuState = rememberFolderContextMenuState()
@@ -823,14 +823,14 @@ fun BookshelfScreen(
             } else {
                 moveTargetBook = null
             }
-            onMessage(context.getString(R.string.folder_move_success, request.bookIds.size, request.targetName))
+            onMessage(resources.getString(R.string.folder_move_success, request.bookIds.size, request.targetName))
         }
     }
 
     fun requestBookMove(bookIds: Set<String>, targetFolderId: String?, isBatch: Boolean) {
         val targetName = targetFolderId
             ?.let { id -> uiState.folders.firstOrNull { it.id == id }?.name }
-            ?: context.getString(R.string.library_root)
+            ?: resources.getString(R.string.library_root)
         val request = PendingCrossStorageBookMove(bookIds, targetFolderId, isBatch, targetName)
         if (viewModel.requiresCrossStorageMoveConfirmation(bookIds, targetFolderId)) {
             pendingCrossStorageMove = request
@@ -1515,10 +1515,10 @@ fun BookshelfScreen(
                     }
                 },
                 storageChoices = buildList {
-                    add(context.getString(R.string.folder_storage_virtual) to "")
+                    add(resources.getString(R.string.folder_storage_virtual) to "")
                     uiState.authorizedBookDirectories.forEach { uri ->
                         add(
-                            context.getString(R.string.folder_storage_authorized, uri.substringAfterLast('/')) to uri
+                            resources.getString(R.string.folder_storage_authorized, uri.substringAfterLast('/')) to uri
                         )
                     }
                 },

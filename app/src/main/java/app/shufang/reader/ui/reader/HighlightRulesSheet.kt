@@ -1196,7 +1196,7 @@ private fun RuleFontSelector(
     onFontChange: (String) -> Unit,
     onImportFont: (suspend (Uri, String) -> CustomFontPreset?)?
 ) {
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     var expanded by remember { mutableStateOf(false) }
     var anchorBounds by remember { mutableStateOf(Rect.Zero) }
@@ -1220,7 +1220,7 @@ private fun RuleFontSelector(
         RuleFontOption(
             key = preset.fontTypeKey,
             label = preset.displayName(
-                context.getString(R.string.custom_font_numbered_name, index + 1)
+                resources.getString(R.string.custom_font_numbered_name, index + 1)
             ),
             family = rememberRuleFontFamily(preset.path)
         )

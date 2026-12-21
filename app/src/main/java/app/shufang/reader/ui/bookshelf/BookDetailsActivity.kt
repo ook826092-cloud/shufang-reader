@@ -1,5 +1,7 @@
 package app.shufang.reader.ui.bookshelf
 
+import app.shufang.reader.ui.components.AppToastBus
+
 import app.shufang.reader.ui.icons.ControlIcon
 
 import app.shufang.reader.ui.components.LocalCollapsingPageTopInset
@@ -19,7 +21,6 @@ import android.net.Uri
 import androidx.core.content.FileProvider
 import android.os.Bundle
 import android.provider.OpenableColumns
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -189,6 +190,7 @@ class BookDetailsActivity : ComponentActivity() {
                 appFontSize = appFontSize,
                 globalFontMode = font
             ) {
+                app.shufang.reader.ui.components.AppMochiToastHost()
                 ConfigurableActivityBack(predictiveBackEnabled = predictiveBack, onBack = { finishWithPush() })
                 val dialogBackdrop = rememberLayerBackdrop()
                 val controlsBackdrop = rememberLayerBackdrop()
@@ -274,7 +276,7 @@ fun BookDetailsScreen(
     var deleteOpen by remember { mutableStateOf(false) }
     val blockedUploads by homeViewModel.blockedUploadIds.collectAsState()
     LaunchedEffect(bookId, details.book?.remoteFileName) { homeViewModel.loadCloudCopyState() }
-    val context = LocalContext.current
+    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
     LaunchedEffect(bookId) { detailsViewModel.load(bookId) }
     val book = details.book ?: return
     val currentFolderId = library.bookFolderLinks.firstOrNull { it.bookId == book.id }?.folderId
@@ -290,7 +292,7 @@ fun BookDetailsScreen(
 
     LaunchedEffect(library.folderMessage) {
         val message = library.folderMessage ?: return@LaunchedEffect
-        Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+        AppToastBus.show(message, long = true)
         homeViewModel.clearFolderMessage()
     }
 
@@ -302,11 +304,7 @@ fun BookDetailsScreen(
         ) { success ->
             if (success) {
                 moveOpen = false
-                Toast.makeText(
-                    context,
-                    context.getString(R.string.folder_move_success, request.bookIds.size, request.targetName),
-                    Toast.LENGTH_SHORT
-                ).show()
+                AppToastBus.show(resources.getString(R.string.folder_move_success, request.bookIds.size, request.targetName))
             }
         }
     }
@@ -314,7 +312,7 @@ fun BookDetailsScreen(
     fun requestBookMove(targetFolderId: String?) {
         val targetName = targetFolderId
             ?.let { id -> library.folders.firstOrNull { it.id == id }?.name }
-            ?: context.getString(R.string.library_root)
+            ?: resources.getString(R.string.library_root)
         val request = PendingCrossStorageBookMove(setOf(book.id), targetFolderId, false, targetName)
         if (homeViewModel.requiresCrossStorageMoveConfirmation(setOf(book.id), targetFolderId)) {
             pendingCrossStorageMove = request
@@ -418,7 +416,7 @@ fun BookDetailsScreen(
             deleteOpen = false
             homeViewModel.deleteBook(book, mode) { removed, message ->
                 if (message != null) {
-                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                    AppToastBus.show(message, long = true)
                     homeViewModel.clearError()
                 }
                 if (removed) onBack()
@@ -520,7 +518,7 @@ private fun shareWordOriginal(context: Context, book: Book) {
         }
         context.startActivity(Intent.createChooser(share, context.getString(R.string.word_share_original)))
     }.onFailure {
-        Toast.makeText(context, R.string.word_error_io, Toast.LENGTH_SHORT).show()
+        AppToastBus.show(context.getString(R.string.word_error_io))
     }
 }
 
