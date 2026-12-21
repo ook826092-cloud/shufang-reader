@@ -37,6 +37,7 @@ class MarkdownEditorActivity : ComponentActivity() {
         super.attachBaseContext(app.shufang.reader.util.LocaleHelper.applyLanguage(newBase))
     }
 
+    @Suppress("LongMethod")
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
