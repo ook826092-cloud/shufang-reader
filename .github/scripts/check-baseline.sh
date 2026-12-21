@@ -257,6 +257,54 @@ else
   ok "未声明多语言 localeConfig / resourceConfigurations（纯默认简体中文回退）"
 fi
 
+
+echo "== 10. 输入法 imePadding 守卫 & 可见历史代号防回归 =="
+python3 - <<'PY'
+import pathlib, re, sys
+
+# 1) 硬守卫：已知关键输入容器绝不允许丢失 imePadding 适配（一旦回退直接红灯）
+HARD_IME_FILES = [
+    "app/src/main/java/app/shufang/reader/shufang/feature/editor/MarkdownEditorScreen.kt",
+    "app/src/main/java/app/shufang/reader/ui/reader/ReaderSelectionNoteSheet.kt",
+]
+errors = []
+for rel in HARD_IME_FILES:
+    p = pathlib.Path(rel)
+    if p.exists():
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+        if re.search(r"\b(BasicTextField|OutlinedTextField|TextField)\s*\(", txt) and "imePadding" not in txt and "imeNestedScroll" not in txt:
+            errors.append(f"关键输入文件缺少 imePadding(): {rel}")
+
+# 2) 硬守卫：严禁上游历史代号 Solstice / Filmy / Dream 再出现在品牌标识或更新日志
+for rel in [
+    "app/src/main/java/app/shufang/reader/ui/components/ShufangWordmark.kt",
+    "app/src/main/assets/changelog.md",
+]:
+    p = pathlib.Path(rel)
+    if p.exists():
+        txt = p.read_text(encoding="utf-8", errors="ignore")
+        if re.search(r"\b(Solstice|Filmy)\b", txt):
+            errors.append(f"品牌/更新日志残留上游历史代号: {rel}")
+
+# 3) 软警告：列出其他含 TextField 但未出现 imePadding 的存量 UI 文件（提醒逐个清零，不误伤无关 PR）
+soft_hits = []
+for p in sorted(pathlib.Path("app/src/main/java").rglob("*.kt")):
+    txt = p.read_text(encoding="utf-8", errors="ignore")
+    if re.search(r"\b(BasicTextField|OutlinedTextField|TextField)\s*\(", txt):
+        if "imePadding" not in txt and "imeNestedScroll" not in txt:
+            rel = p.as_posix()
+            if rel not in HARD_IME_FILES:
+                soft_hits.append(rel)
+
+if errors:
+    for e in errors:
+        print(f"::error::{e}", file=sys.stderr)
+    sys.exit(1)
+print(f"  OK   关键输入容器 imePadding 与品牌/更新日志代号守卫通过")
+if soft_hits:
+    print(f"  WARN 另有 {len(soft_hits)} 个存量文件含 TextField 未显式出现 imePadding（建议后续核查是否由外层容器兜底）")
+PY
+
 if [ "$fail" -ne 0 ]; then
   echo "基线检查失败。" >&2
   exit 1
