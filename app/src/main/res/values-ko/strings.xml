@@ -248,8 +248,6 @@
     <string name="bookmarks_notes">북마크 하이라이트 및 메모</string>
     <string name="book_details">책 상세 정보</string>
     <string name="move_to_folder">폴더로 이동</string>
-    <string name="book_detail_read">읽기</string>
-    <string name="book_detail_progress">진행률</string>
     <string name="book_detail_reading_time">총 시간</string>
     <string name="book_detail_notes">메모 및 하이라이트</string>
     <string name="book_detail_bookmarks">북마크</string>
@@ -266,7 +264,36 @@
     <string name="book_detail_local">로컬</string>
     <string name="book_detail_cloud_only">클라우드 전용</string>
     <string name="book_detail_none">없음</string>
-    <string name="book_detail_edit">편집</string>
+    <string name="book_detail_start_reading">읽기 시작</string>
+    <string name="book_detail_continue_reading">계속 읽기</string>
+    <string name="book_detail_share">공유</string>
+    <string name="book_detail_publisher">출판사</string>
+    <string name="book_detail_description">소개</string>
+    <string name="book_detail_show_more">더 보기</string>
+    <string name="book_detail_show_less">접기</string>
+    <string name="book_detail_total_words">전체 글자 수</string>
+    <string name="book_detail_remaining_reading">남은 읽기 시간</string>
+    <string name="book_detail_cumulative_reading">누적 읽기</string>
+    <string name="book_detail_listening_time">듣기 시간</string>
+    <string name="book_detail_chapters">챕터</string>
+    <string name="book_detail_pages">페이지</string>
+    <plurals name="book_detail_chapters_value">
+        <item quantity="other">%1$d장</item>
+    </plurals>
+    <plurals name="book_detail_pages_value">
+        <item quantity="other">%1$d페이지</item>
+    </plurals>
+    <string name="book_detail_words_value">%1$s자</string>
+    <string name="book_detail_finished">다 읽음</string>
+    <string name="book_detail_approx_prefix">약 %1$s</string>
+    <string name="book_detail_duration_hours_minutes">%1$d시간 %2$d분</string>
+    <string name="book_detail_duration_hours">%1$d시간</string>
+    <string name="book_detail_duration_minutes">%1$d분</string>
+    <string name="book_detail_duration_less_minute">1분 미만</string>
+    <string name="book_detail_reading_progress">읽기 진행률</string>
+    <string name="book_detail_stats_loading">계산 중…</string>
+    <string name="book_detail_edit_metadata">메타데이터 편집</string>
+    <string name="book_detail_export_notes">노트 내보내기</string>
     <string name="add_tag">태그 추가</string>
     <string name="tag_sheet_title">태그</string>
     <string name="no_tags">아직 태그가 없습니다</string>

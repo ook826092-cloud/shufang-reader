@@ -248,8 +248,6 @@
     <string name="bookmarks_notes">書籤高亮與筆記</string>
     <string name="book_details">書本詳情</string>
     <string name="move_to_folder">移入資料夾</string>
-    <string name="book_detail_read">閱讀</string>
-    <string name="book_detail_progress">進度</string>
     <string name="book_detail_reading_time">總時長</string>
     <string name="book_detail_notes">筆記與高亮</string>
     <string name="book_detail_bookmarks">書籤</string>
@@ -266,7 +264,36 @@
     <string name="book_detail_local">本機</string>
     <string name="book_detail_cloud_only">僅雲端</string>
     <string name="book_detail_none">無</string>
-    <string name="book_detail_edit">編輯</string>
+    <string name="book_detail_start_reading">開始閱讀</string>
+    <string name="book_detail_continue_reading">繼續閱讀</string>
+    <string name="book_detail_share">分享</string>
+    <string name="book_detail_publisher">出版社</string>
+    <string name="book_detail_description">簡介</string>
+    <string name="book_detail_show_more">展開</string>
+    <string name="book_detail_show_less">收起</string>
+    <string name="book_detail_total_words">總字數</string>
+    <string name="book_detail_remaining_reading">預計讀完</string>
+    <string name="book_detail_cumulative_reading">累計閱讀</string>
+    <string name="book_detail_listening_time">聽書時長</string>
+    <string name="book_detail_chapters">章節</string>
+    <string name="book_detail_pages">頁數</string>
+    <plurals name="book_detail_chapters_value">
+        <item quantity="other">%1$d 章</item>
+    </plurals>
+    <plurals name="book_detail_pages_value">
+        <item quantity="other">%1$d 頁</item>
+    </plurals>
+    <string name="book_detail_words_value">%1$s 字</string>
+    <string name="book_detail_finished">已讀完</string>
+    <string name="book_detail_approx_prefix">約 %1$s</string>
+    <string name="book_detail_duration_hours_minutes">%1$d 小時 %2$d 分鐘</string>
+    <string name="book_detail_duration_hours">%1$d 小時</string>
+    <string name="book_detail_duration_minutes">%1$d 分鐘</string>
+    <string name="book_detail_duration_less_minute">不到 1 分鐘</string>
+    <string name="book_detail_reading_progress">閱讀進度</string>
+    <string name="book_detail_stats_loading">正在統計…</string>
+    <string name="book_detail_edit_metadata">編輯中繼資料</string>
+    <string name="book_detail_export_notes">匯出筆記</string>
     <string name="add_tag">新增標籤</string>
     <string name="tag_sheet_title">標籤</string>
     <string name="no_tags">尚未建立標籤</string>
