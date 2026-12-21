@@ -210,7 +210,6 @@ fun LogCenterScreen(
                     settingsOpen = false
                     onClearAll()
                 },
-                palette = palette,
                 modifier = Modifier.zIndex(3f)
             )
         }
