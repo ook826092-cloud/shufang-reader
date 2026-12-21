@@ -541,17 +541,11 @@ class ContinuousScrollReaderTest {
         try {
             compose.runOnIdle { delayDecode.set(true); revision.value++ }
             compose.waitForIdle()
-            var attempts = 0
-            while (attempts < 30) {
-                val kept = compose.runOnIdle {
-                    runCatching {
-                        visibleTextView().text.isNotEmpty() && list.firstVisibleItemScrollOffset > 1000
-                    }.getOrDefault(false)
-                }
-                if (kept) break
-                compose.mainClock.advanceTimeByFrame()
-                compose.waitForIdle()
-                attempts++
+            // 重排请求经 StateFlow + LaunchedEffect 异步落地：按真实时间等待视口回到原位，避免 CI 负载高时过早断言。
+            compose.waitUntil(15_000) {
+                runCatching {
+                    visibleTextView().text.isNotEmpty() && list.firstVisibleItemScrollOffset > 1000
+                }.getOrDefault(false)
             }
             compose.runOnIdle {
                 assertTrue("keep the displayed chapter during reflow", visibleTextView().text.isNotEmpty())
@@ -960,21 +954,21 @@ class ContinuousScrollReaderTest {
             font.value = 12f
         }
         compose.waitForIdle()
-        // 重排锚点经 requests StateFlow + LaunchedEffect 落地，给足帧数再断言，避免 CI 负载高时单次 waitForIdle 误报。
+        // 重排锚点经 requests StateFlow + LaunchedEffect 异步落地：按真实时间等待锚点恢复后再断言，
+        // 避免 CI 负载高时单次 waitForIdle 尚未应用滚动同步就误报。
         var expected = 0
-        var attempts = 0
-        while (attempts < 30) {
-            compose.runOnIdle {
+        compose.waitUntil(15_000) {
+            runCatching {
                 val layout = visibleTextView().layout
                 expected = layout.getLineTop(layout.getLineForOffset(character))
-            }
-            if (kotlin.math.abs(expected - list.firstVisibleItemScrollOffset) <= 2) break
-            compose.mainClock.advanceTimeByFrame()
-            compose.waitForIdle()
-            attempts++
+                list.firstVisibleItemIndex == 0 &&
+                    kotlin.math.abs(expected - list.firstVisibleItemScrollOffset) <= 2
+            }.getOrDefault(false)
         }
         compose.runOnIdle {
             assertEquals("still in the anchored chapter", 0, list.firstVisibleItemIndex)
+            val layout = visibleTextView().layout
+            expected = layout.getLineTop(layout.getLineForOffset(character))
             assertTrue("expected=$expected actual=${list.firstVisibleItemScrollOffset}",
                 kotlin.math.abs(expected - list.firstVisibleItemScrollOffset) <= 2)
         }
