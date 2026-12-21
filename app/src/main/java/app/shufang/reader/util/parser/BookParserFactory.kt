@@ -21,6 +21,7 @@ object BookParserFactory {
             BookFormat.CBZ -> CbzParser(context)
             BookFormat.MARKDOWN -> MarkdownParser(context)
             BookFormat.DOCX, BookFormat.DOC -> WordParser(context, format.name.lowercase())
+            BookFormat.FB2 -> Fb2Parser(context)
         }
     }
 }

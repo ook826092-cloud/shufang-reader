@@ -71,6 +71,7 @@ object RemoteBookFiles {
         "azw3" -> "application/x-mobi8-ebook"
         "cbz" -> "application/vnd.comicbook+zip"
         "md", "markdown" -> "text/markdown"
+        "fb2" -> "application/x-fictionbook+xml"
         "docx" -> BookFormat.DOCX_MIME
         "doc" -> BookFormat.DOC_MIME
         else -> "text/plain"

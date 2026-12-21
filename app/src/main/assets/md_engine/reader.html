@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="morning">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#FFFFFF">
+<title>随身书房 · 离线 Markdown 渲染核</title>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="md-engine.css">
+</head>
+<body>
+  <!-- 生产宿主页：仅保留正文容器，不加载演示按钮与 md-boot.js；由原生宿主注入 ShufangBridge 后调用 ShufangMd.open -->
+  <main id="sf-flow" class="sf-flow" aria-label="正文"></main>
+
+  <!-- 全部本地离线，按依赖顺序加载；无任何 CDN / 外网请求 -->
+  <script src="vendor/marked.min.js" defer></script>
+  <script src="vendor/purify.min.js" defer></script>
+  <script src="vendor/highlight.common.min.js" defer></script>
+  <script src="vendor/pele.global.js" defer></script>
+  <script src="vendor/katex/katex.min.js" defer></script>
+  <script src="md-engine.js" defer></script>
+</body>
+</html>

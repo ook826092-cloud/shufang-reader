@@ -1043,7 +1043,12 @@ class HomeViewModel @Inject constructor(
         importBooks(context, listOf(uri), targetFolderId)
     }
 
-    fun importBooks(context: Context, uris: List<Uri>, targetFolderId: String? = null) {
+    fun importBooks(
+        context: Context,
+        uris: List<Uri>,
+        targetFolderId: String? = null,
+        markdownZipEntry: String? = null
+    ) {
         importDocumentsAsync(
             context = context,
             documents = uris.mapNotNull { uri ->
@@ -1053,7 +1058,8 @@ class HomeViewModel @Inject constructor(
                     name = name,
                     sourceDocumentKey = authorizedStorageManager.documentKey(uri),
                     sourceLastModified = authorizedStorageManager.queryLastModified(context, uri),
-                    sourceSize = runCatching { app.shufang.reader.util.BookFileAccess.size(context, uri.toString()) }.getOrDefault(0L)
+                    sourceSize = runCatching { app.shufang.reader.util.BookFileAccess.size(context, uri.toString()) }.getOrDefault(0L),
+                    markdownZipEntry = markdownZipEntry
                 )
             },
             copyIntoApp = true,
@@ -1713,7 +1719,8 @@ class HomeViewModel @Inject constructor(
         val sourceDocumentKey: String? = null,
         val sourceLastModified: Long = 0L,
         val sourceSize: Long = 0L,
-        val sourceDirectoryBindings: List<FolderRepository.StorageBinding> = emptyList()
+        val sourceDirectoryBindings: List<FolderRepository.StorageBinding> = emptyList(),
+        val markdownZipEntry: String? = null
     ) {
         fun toCandidate() = BookImportCandidate(
             uri = uri,
@@ -1738,7 +1745,8 @@ class HomeViewModel @Inject constructor(
             sourceDocumentKey = sourceDocumentKey,
             sourceLastModified = sourceLastModified,
             sourceSize = sourceSize,
-            sourceDirectoryBindings = sourceDirectoryBindings
+            sourceDirectoryBindings = sourceDirectoryBindings,
+            markdownZipEntry = markdownZipEntry
         )
     }
 

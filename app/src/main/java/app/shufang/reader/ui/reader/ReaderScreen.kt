@@ -1891,6 +1891,18 @@ private fun ReaderScreenContent(
     }
     var epubPendingFragment by remember(bookId) { mutableStateOf<String?>(null) }
     var pendingExternalLink by remember(bookId) { mutableStateOf<String?>(null) }
+    val mdEngineController = remember(bookId) { MarkdownEngineController() }
+    var mdEngineFallback by remember(bookId) { mutableStateOf(false) }
+    var mdExternalImages by remember(bookId) {
+        mutableStateOf(app.shufang.reader.util.markdown.MarkdownEnginePrefs.externalImagesEnabled(context))
+    }
+    val mdEngineActive = isMarkdownNative && !mdEngineFallback && !uiState.book?.filePath.isNullOrBlank()
+    val mdInitialRestoreRatio = remember(bookId, uiState.book?.filePath) {
+        val locator = uiState.epubLocatorJson?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val progression = locator?.optDouble("progression", Double.NaN)
+            ?.takeIf { !it.isNaN() }?.toFloat()
+        (progression ?: uiState.book?.readingProgress ?: 0f).coerceIn(0f, 1f)
+    }
     var epubSelectionClearToken by remember(bookId) { mutableIntStateOf(0) }
     var readerImagePreview by remember(bookId) { mutableStateOf<EpubImagePreviewRequest?>(null) }
     val readerImagePreviewProgress = remember(bookId) { Animatable(0f) }
@@ -3576,8 +3588,40 @@ private fun ReaderScreenContent(
             // ── 新 Canvas 引擎（TXT/EPUB） ──
             val activeEpubSession = epubSession
             val markdownSource = viewModel.getMarkdownBlockSource()
-            if (uiState.book?.format?.name == "MARKDOWN" && markdownSource != null) {
-                // Native offsets refer to visible Markdown text, not the old DOM/source positions.
+            if (uiState.book?.format?.name == "MARKDOWN" && mdEngineActive) {
+                MarkdownEngineReader(
+                    bookId = bookId,
+                    documentPath = uiState.book?.filePath.orEmpty(),
+                    contentRevision = uiState.contentRevision,
+                    controller = mdEngineController,
+                    dark = nightDisplay,
+                    fontSize = uiState.fontSize,
+                    lineHeight = uiState.lineHeight,
+                    marginX = uiState.marginLeftDp,
+                    firstLineIndent = uiState.firstLineIndent,
+                    initialRestoreRatio = mdInitialRestoreRatio,
+                    externalImages = mdExternalImages,
+                    onExternalImagesEnabled = {
+                        if (!mdExternalImages) {
+                            app.shufang.reader.util.markdown.MarkdownEnginePrefs
+                                .setExternalImagesEnabled(context, true)
+                            mdExternalImages = true
+                        }
+                    },
+                    onRelocate = { percent, headingId, chapterIndex ->
+                        viewModel.onMarkdownEngineRelocate(percent, headingId, chapterIndex)
+                    },
+                    onExternalLink = { href -> pendingExternalLink = href },
+                    onReady = { viewModel.onMarkdownPaginationReady(true) },
+                    onError = { message ->
+                        mdEngineFallback = true
+                        Log.w("MarkdownEngine", "md-engine failed, falling back to native renderer: $message")
+                        Toast.makeText(context, "离线内核暂不可用，已切回原生渲染", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else if (uiState.book?.format?.name == "MARKDOWN" && markdownSource != null) {
+                // Native fallback: offsets refer to visible Markdown text, not old DOM/source positions.
                 val markdownNotes = remember(readerNotes, currentRulePreviewNotes, knownHighlightRuleIds, activeHighlightPalette) {
                     readerNotes.filterNot { it.isGeneratedByHighlightRule && it.sourceRuleId in knownHighlightRuleIds }
                         .map { it.copy(color = resolveReaderHighlightColor(it.color)) } + currentRulePreviewNotes
@@ -4679,7 +4723,12 @@ private fun ReaderScreenContent(
                 ) ?: return@launch
                 beginManualReaderNavigation()
                 val readView = readViewRef.value
-                if (isMarkdownNative) {
+                if (isMarkdownNative && mdEngineActive) {
+                    val headingIndex = uiState.tocEntries.indexOfFirst {
+                        it.anchor == entry.anchor && it.title == entry.title
+                    }
+                    mdEngineController.goToAnchor(entry.anchor, headingIndex)
+                } else if (isMarkdownNative) {
                     epubSearchRequest = null
                     epubLocatorRequest = null
                     epubPageRequest = null
@@ -4730,7 +4779,13 @@ private fun ReaderScreenContent(
             scope.launch {
                 val displayed = viewModel.displayedBookmark(bm)
                 beginManualReaderNavigation()
-            if (isBookLayout) {
+            if (isMarkdownNative && mdEngineActive) {
+                val locator = runCatching { JSONObject(displayed.locatorJson ?: "{}") }.getOrNull()
+                val ratio = locator?.optDouble("progression", Double.NaN)
+                    ?.takeIf { !it.isNaN() }?.toFloat()
+                    ?: bm.position.coerceIn(0f, 1f)
+                mdEngineController.goToRatio(ratio)
+            } else if (isBookLayout) {
                 val chapterHref = epubSession?.chapterHref(bm.chapterIndex).orEmpty()
                 val locatorJson = displayed.locatorJson?.let { json ->
                     if (comicPositionFromLocator(json) != null) JSONObject(json).put("href", chapterHref).toString() else json
@@ -4975,6 +5030,15 @@ private fun ReaderScreenContent(
             if (searchResults.selectedIndex < 0) {
                 linkReturnLocation = captureReaderLocation()
                 linkReturnToken++
+            }
+            if (isMarkdownNative && mdEngineActive && locatorJson != null) {
+                val locator = runCatching { JSONObject(locatorJson) }.getOrNull()
+                val textLength = viewModel.getMarkdownBlockSource()?.document?.text?.length?.coerceAtLeast(1) ?: 1
+                val ratio = locator?.optDouble("progression", Double.NaN)?.takeIf { !it.isNaN() }?.toFloat()
+                    ?: (locator?.optInt("textPosition", 0) ?: 0).toFloat().div(textLength)
+                mdEngineController.goToRatio(ratio)
+                showSearch = false
+                return@open true
             }
             when {
                 locatorJson != null -> {

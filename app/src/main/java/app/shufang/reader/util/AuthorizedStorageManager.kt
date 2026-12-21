@@ -291,6 +291,7 @@ class AuthorizedStorageManager @Inject constructor() {
         "azw3" -> "application/x-mobi8-ebook"
         "cbz" -> "application/vnd.comicbook+zip"
         "md", "markdown" -> "text/markdown"
+        "fb2" -> "application/x-fictionbook+xml"
         "docx" -> app.shufang.reader.domain.model.BookFormat.DOCX_MIME
         "doc" -> app.shufang.reader.domain.model.BookFormat.DOC_MIME
         else -> "text/plain"

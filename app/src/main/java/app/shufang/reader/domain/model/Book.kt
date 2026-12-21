@@ -55,11 +55,11 @@ data class Book(
 }
 
 enum class BookFormat {
-    EPUB, PDF, TXT, MOBI, CBZ, MARKDOWN, AZW, AZW3, DOCX, DOC;
+    EPUB, PDF, TXT, MOBI, CBZ, MARKDOWN, AZW, AZW3, DOCX, DOC, FB2;
 
     val isKindle: Boolean get() = this == MOBI || this == AZW || this == AZW3
     val isWord: Boolean get() = this == DOCX || this == DOC
-    val supportsEpubFeatures: Boolean get() = this == EPUB || isKindle || isWord
+    val supportsEpubFeatures: Boolean get() = this == EPUB || isKindle || isWord || this == FB2
     val supportsHighlightRules: Boolean get() = this == TXT || supportsEpubFeatures
     val supportsBookLayout: Boolean get() = supportsEpubFeatures || this == MARKDOWN
     val supportsTextReading: Boolean get() = !isRasterPageFormat

@@ -459,7 +459,14 @@ class MainActivity : ComponentActivity() {
     ): ImportOutcome {
         val fileName = FileUtils.getBookImportName(this, uri) ?: return ImportOutcome.UNSUPPORTED
         val extension = FileUtils.getFileExtension(fileName)
-        val format = BookFormat.fromExtension(extension) ?: return ImportOutcome.UNSUPPORTED
+        val directFormat = BookFormat.fromExtension(extension)?.takeIf { extension in BookFormat.importExtensions }
+        val format = directFormat ?: if (app.shufang.reader.util.markdown.MarkdownZipPackage.isZipName(fileName)) {
+            val inspection = withContext(Dispatchers.IO) {
+                app.shufang.reader.util.markdown.MarkdownZipPackage.inspect(this@MainActivity, uri.toString())
+            }
+            if (inspection.isMarkdownZip && inspection.preferredEntry != null) BookFormat.MARKDOWN else null
+        } else null
+        if (format == null) return ImportOutcome.UNSUPPORTED
 
         val sourceKey = authorizedStorageManager.documentKey(uri)
         val sourceUri = uri.toString()
@@ -493,7 +500,7 @@ class MainActivity : ComponentActivity() {
             ExternalImportMode.COPY_INTO_APP -> importCopiedBook(
                 uri = uri,
                 fileName = fileName,
-                extension = extension,
+                format = format,
                 sourceKey = sourceKey,
                 sourceHash = sourceHash
             )
@@ -504,7 +511,7 @@ class MainActivity : ComponentActivity() {
                 importMovedBook(
                     uri = uri,
                     fileName = fileName,
-                    extension = extension,
+                    format = format,
                     treeUri = treeUri
                 )
             }
@@ -570,11 +577,10 @@ class MainActivity : ComponentActivity() {
     private suspend fun importCopiedBook(
         uri: Uri,
         fileName: String,
-        extension: String,
+        format: BookFormat,
         sourceKey: String?,
         sourceHash: String?
     ): ImportOutcome {
-        val format = checkNotNull(BookFormat.fromExtension(extension))
         val bookId = FileUtils.generateBookId()
         if (format == BookFormat.MARKDOWN) {
             runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
@@ -625,7 +631,7 @@ class MainActivity : ComponentActivity() {
     private suspend fun importMovedBook(
         uri: Uri,
         fileName: String,
-        extension: String,
+        format: BookFormat,
         treeUri: Uri
     ): ImportOutcome {
         val treeRootUri = authorizedStorageManager.treeRootUri(treeUri)
@@ -640,7 +646,6 @@ class MainActivity : ComponentActivity() {
         }.getOrNull() ?: return ImportOutcome.UNSUPPORTED
 
         val location = move.destinationUri.toString()
-        val format = checkNotNull(BookFormat.fromExtension(extension))
         val bookId = FileUtils.generateBookId()
         val documentKey = authorizedStorageManager.documentKey(move.destinationUri)
         val lastModified = authorizedStorageManager.queryLastModified(this, move.destinationUri)
