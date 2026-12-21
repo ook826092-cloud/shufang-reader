@@ -1,4 +1,4 @@
-@file:Suppress("FunctionNaming", "MagicNumber", "TooManyFunctions")
+@file:Suppress("FunctionNaming", "MagicNumber", "TooManyFunctions", "LongMethod")
 package app.shufang.reader.shufang.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -60,6 +59,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
+import app.shufang.reader.ui.components.lumiRowClickable
+import app.shufang.reader.ui.components.shufangPress
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import app.shufang.reader.shufang.design.ShufangTheme
 import coil3.compose.AsyncImage
 import ui.feice.mochi.shape.MochiRoundedRectangle
@@ -83,7 +86,7 @@ internal object ShufangUiTokens {
     // 文字层级
     val TextPrimaryInk: Color = Color(0xFF111113)
     val TextSecondary: Color = Color(0xFF636366)
-    val TextTertiary: Color = Color(0xFF8E8E93)
+    val TextTertiary: Color = Color(0xFF76767C)
     val TextOledBody: Color = Color(0xFFE5E5EA)
 
     // 语义状态色（仅小点 / 角标，UI_GUIDELINES §2）
@@ -165,27 +168,34 @@ fun HardcoverBookCover(
     cropAnchor: Alignment = Alignment.Center,
     fallbackTone: CoverFallbackTone = CoverFallbackTone.CoolWhite,
     author: String? = null,
-    contentDescription: String? = "《$title》封面",
+    contentDescription: String? = null,
     compactFallback: Boolean = false,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
 ) {
     val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
+    val resolvedContentDescription = contentDescription
+        ?: stringResource(R.string.cover_content_description, title)
     val clickModifier = if (onClick == null && onLongClick == null) {
         Modifier
     } else {
-        Modifier.combinedClickable(
-            onClickLabel = onClickLabel,
-            role = Role.Button,
-            onClick = { onClick?.invoke() },
-            onLongClick = onLongClick?.let { longClick ->
-                {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    longClick()
+        Modifier
+            .shufangPress(interaction)
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
+                onClickLabel = onClickLabel,
+                role = Role.Button,
+                onClick = { onClick?.invoke() },
+                onLongClick = onLongClick?.let { longClick ->
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        longClick()
+                    }
                 }
-            }
-        )
+            )
     }
 
     Box(
@@ -221,7 +231,7 @@ fun HardcoverBookCover(
                 spotColor = ShufangUiTokens.CoverShadow.copy(alpha = 0.24f)
             )
             .clip(CoverShape)
-            .semantics { if (contentDescription != null) this.contentDescription = contentDescription }
+            .semantics { this.contentDescription = resolvedContentDescription }
             .then(clickModifier)
     ) {
         // 无真实封面 → 精装排版兜底；有真实封面 → 只挂 Coil 图片（避免懒加载网格每项多搭一层文字布局）。
@@ -392,7 +402,7 @@ private fun FallbackCover(
                     Spacer(Modifier.height(3.dp))
                 }
                 Text(
-                    text = "随身书房",
+                    text = stringResource(R.string.app_name),
                     style = TextStyle(
                         fontFamily = FontFamily.SansSerif,
                         fontSize = 9.sp,
@@ -501,7 +511,7 @@ private fun BookshelfFolderGroup(
                 Box(
                     Modifier
                         .fillMaxWidth()
-                        .padding(start = 58.dp)
+                        .padding(start = 52.dp)
                         .height(0.5.dp)
                         .background(colors.separator)
                 )
@@ -519,13 +529,17 @@ private fun BookshelfFolderRow(
 ) {
     val colors = ShufangTheme.colors
     val haptics = LocalHapticFeedback.current
+    val interaction = remember { MutableInteractionSource() }
     val bounds = remember { arrayOfNulls<Rect>(1) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(56.dp)
+            .shufangPress(interaction)
             .onGloballyPositioned { coordinates -> bounds[0] = coordinates.boundsInRoot() }
             .combinedClickable(
+                interactionSource = interaction,
+                indication = LocalIndication.current,
                 role = Role.Button,
                 onClickLabel = stringResource(R.string.bookshelf_open_folder, item.name),
                 onClick = { onClick?.invoke(item) },
@@ -594,8 +608,8 @@ private fun WordlessCoverCell(
                 ),
             onClick = onClick,
             onLongClick = onLongClick,
-            onClickLabel = "打开《${item.title}》",
-            contentDescription = "《${item.title}》封面"
+            onClickLabel = stringResource(R.string.cover_open_action, item.title),
+            contentDescription = stringResource(R.string.cover_content_description, item.title)
         )
         Row(
             modifier = Modifier
@@ -619,16 +633,13 @@ private fun WordlessCoverCell(
                 maxLines = 1,
                 modifier = Modifier.weight(1f)
             )
+            val moreLabel = stringResource(R.string.cover_more_actions, item.title)
             Box(
                 modifier = Modifier
                     .requiredSize(44.dp)
                     .clip(RoundedCornerShape(22.dp))
-                    .combinedClickable(
-                        role = Role.Button,
-                        onClickLabel = "《${item.title}》更多操作",
-                        onClick = onMoreClick
-                    )
-                    .semantics { contentDescription = "《${item.title}》更多操作" },
+                    .lumiRowClickable(role = Role.Button, onClick = onMoreClick)
+                    .semantics { contentDescription = moreLabel },
                 contentAlignment = Alignment.Center
             ) {
                 MochiLucideIcon(
@@ -642,8 +653,9 @@ private fun WordlessCoverCell(
 }
 
 /** 进度微字：`未读` / `3%` / `已读完`。 */
+@Composable
 private fun bookshelfProgressLabel(progress: Float, isFinished: Boolean): String = when {
-    isFinished -> "已读完"
-    progress <= 0f -> "未读"
+    isFinished -> stringResource(R.string.shelf_progress_finished)
+    progress <= 0f -> stringResource(R.string.shelf_progress_unread)
     else -> "${(progress.coerceIn(0f, 1f) * 100f + 0.5f).toInt()}%"
 }

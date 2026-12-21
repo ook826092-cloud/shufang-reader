@@ -6,7 +6,6 @@ package app.shufang.reader.shufang.feature.webbookmark
 // 左下 favicon/来源 + 右下心形喜欢；全部文案走 strings.xml 八套语言。
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -41,6 +40,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shufang.reader.R
 import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.shufang.ui.LocalShufangBrowserState
+import app.shufang.reader.shufang.ui.rememberDockContentBottomPadding
+import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.components.MainTabHeader
 import app.shufang.reader.ui.components.MainTabTitle
 import app.shufang.reader.ui.icons.AppIcons
@@ -218,6 +219,8 @@ private fun SearchSection(
         )
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return@Column
+        val embeddedUrl = SharedTextUrlExtractor.extractFirst(trimmed)
+        val bingUrl = BingSearchHelper.buildSearchUrl(trimmed)
         Column(
             Modifier
                 .padding(top = 8.dp)
@@ -225,20 +228,29 @@ private fun SearchSection(
                 .clip(CardShape)
                 .background(colors.card)
         ) {
-            SharedTextUrlExtractor.extractFirst(trimmed)?.let { embeddedUrl ->
+            embeddedUrl?.let { url ->
                 SearchActionRow(
                     title = stringResource(R.string.wb_fetch_bookmark),
-                    subtitle = embeddedUrl,
+                    subtitle = url,
                     icon = AppIcons.Link,
-                    onClick = { onIngest(embeddedUrl); onClear() }
+                    onClick = { onIngest(url); onClear() }
                 )
             }
-            BingSearchHelper.buildSearchUrl(trimmed)?.let { bingUrl ->
+            if (embeddedUrl != null && bingUrl != null) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 46.dp)
+                        .height(0.5.dp)
+                        .background(colors.separator)
+                )
+            }
+            bingUrl?.let { url ->
                 SearchActionRow(
                     title = stringResource(R.string.wb_search_bing, trimmed),
                     subtitle = stringResource(R.string.wb_open_builtin_browser),
                     icon = AppIcons.MagnifyingGlass,
-                    onClick = { onOpenUrl(bingUrl) }
+                    onClick = { onOpenUrl(url) }
                 )
             }
         }
@@ -344,10 +356,11 @@ private fun BookmarkGrid(
     val context = LocalContext.current
     val colors = ShufangTheme.colors
     val textStyles = MochiTheme.textStyles
+    val bottomContentPadding = rememberDockContentBottomPadding()
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 130.dp),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = bottomContentPadding),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -445,7 +458,7 @@ private fun SearchActionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .lumiRowClickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

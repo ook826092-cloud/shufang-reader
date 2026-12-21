@@ -44,10 +44,6 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.content.IntentCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.ViewModelProvider
@@ -79,7 +75,6 @@ import app.shufang.reader.ui.splash.BRANDED_SPLASH_TRANSITION_MS
 import app.shufang.reader.ui.splash.SplashScreen
 import app.shufang.reader.ui.splash.awaitBrandedSplashExit
 import app.shufang.reader.ui.splash.brandedSplashFrame
-import app.shufang.reader.ui.components.AppUpdateDialog
 import app.shufang.reader.ui.components.ExternalImportChoiceDialog
 import app.shufang.reader.ui.components.ExternalImportFolder
 import app.shufang.reader.ui.components.LiquidGlassDialogHost
@@ -168,17 +163,6 @@ private fun Intent?.extractImportUris(): List<Uri> {
     return uris.distinctBy(Uri::toString)
 }
 
-
-private data class PendingAppUpdate(
-    val appVersion: String,
-    val latestVersionCode: Long,
-    val title: String,
-    val message: String,
-    val changelog: String,
-    val releaseUrl: String,
-    val force: Boolean,
-    val isBeta: Boolean = false
-)
 
 /** Build types driven by the macrobenchmark and Baseline Profile generator. */
 internal val BENCHMARK_BUILD_TYPES = setOf("benchmark", "nonMinifiedRelease")
@@ -270,10 +254,7 @@ class MainActivity : ComponentActivity() {
         return super.dispatchKeyEvent(event)
     }
 
-    // Startup dialog pending states.
-    /** Pending app update dialog; non-null means show it after startup. */
-    private var pendingAppUpdate by mutableStateOf<PendingAppUpdate?>(null)
-
+    // Startup dialog pending state.
     /** Pending terms/privacy policy update dialog; non-null means show it after startup. */
     private var pendingPolicyUpdate by mutableStateOf<PendingPolicyUpdate?>(null)
 
@@ -866,8 +847,8 @@ class MainActivity : ComponentActivity() {
         handleBrowserIntent(intent)
         handleWebBookmarkShareIntent(intent)
 
-        // 启动时自动检查更新（静默执行，有变更时弹窗）
-        performStartupUpdateCheck()
+        // 启动时静默检查协议 / 隐私政策版本（不再检查 App 版本更新）
+        performStartupPolicyCheck()
 
         val isExternalBookOpen = intent.extractImportUris().isNotEmpty()
         val homeViewModel by lazy {
@@ -1071,8 +1052,7 @@ class MainActivity : ComponentActivity() {
                         )
                         val canShowStartupDialog = !onReaderRoute && !showSplash
                         val globalGlassDialogVisible = canShowStartupDialog && (
-                            pendingAppUpdate != null ||
-                                policyDialog != null ||
+                            policyDialog != null ||
                                 pendingWebdavSyncUpgrade ||
                                 // 外部导入询问弹窗也是玻璃容器，同样需要在它显示期间捕获主内容，
                                 // 否则玻璃表面拿到的是一份没有内容的 backdrop，只剩半透明底色。
@@ -1149,35 +1129,9 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                    // Startup dialog priority: app update > policy > sync upgrade.
+                    // Startup dialog priority: policy > sync upgrade.
                     // 阅读页不渲染启动弹窗，避免 layerBackdrop 切换导致内容闪烁。
-                    val appUpdate = pendingAppUpdate
                     when {
-                        canShowStartupDialog && appUpdate != null -> {
-                            AppUpdateDialog(
-                                appVersion = appUpdate.appVersion,
-                                downloadUrl = appUpdate.releaseUrl,
-                                updateTitle = appUpdate.title,
-                                updateMessage = appUpdate.message,
-                                changelog = appUpdate.changelog,
-                                force = appUpdate.force,
-                                isBeta = appUpdate.isBeta,
-                                onDownloadStarted = {
-                                    if (!appUpdate.force) pendingAppUpdate = null
-                                },
-                                onLater = {
-                                    if (!appUpdate.force) pendingAppUpdate = null
-                                },
-                                onIgnoreVersion = if (appUpdate.force) null else {
-                                    {
-                                        lifecycleScope.launch {
-                                            dataStoreManager.ignoreAppUpdate(appUpdate.latestVersionCode)
-                                        }
-                                        pendingAppUpdate = null
-                                    }
-                                }
-                            )
-                        }
                         canShowStartupDialog && policyDialog != null -> {
                             val update = policyDialog
                             if (update != null) {
@@ -1279,8 +1233,8 @@ class MainActivity : ComponentActivity() {
         return (uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     }
 
-    /** Load the remote configuration (update / policy versions). */
-    private fun performStartupUpdateCheck() {
+    /** Load the remote configuration and surface the terms / privacy policy dialog when needed. */
+    private fun performStartupPolicyCheck() {
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val terms = BundledPolicy.TERMS.version
@@ -1294,59 +1248,19 @@ class MainActivity : ComponentActivity() {
                     dataStoreManager.hasAcceptedBundledPolicies.first { it }
                 }
                 val config = UpdateChecker.fetchUpdateConfig() ?: return@launch
-                val packageInfo = try {
-                    packageManager.getPackageInfo(packageName, 0)
-                } catch (_: Exception) { null }
-                val currentVersion = packageInfo?.versionName ?: "1.0"
-                val currentVersionCode = packageInfo?.let { PackageInfoCompat.getLongVersionCode(it) } ?: 0L
-
                 val acceptedTerms = dataStoreManager.acceptedTermsVersion.first()
                 val acceptedPrivacy = dataStoreManager.acceptedPrivacyVersion.first()
-                val ignoredAppUpdateVersionCode = dataStoreManager.ignoredAppUpdateVersionCode.first()
-                val updateChannel = dataStoreManager.appUpdateChannel.first()
-
-                val result = UpdateChecker.evaluate(
-                    config = config,
-                    currentVersion = currentVersion,
-                    currentVersionCode = currentVersionCode,
-                    acceptedTerms = acceptedTerms,
-                    acceptedPrivacy = acceptedPrivacy,
-                    channel = updateChannel
-                )
-
-                val nextAppUpdate = result
-                    .takeIf {
-                        it.hasAppUpdate && !(
-                                !it.isForceUpdate &&
-                                        it.latestVersionCode > 0L &&
-                                        it.latestVersionCode == ignoredAppUpdateVersionCode
-                                )
-                    }
-                    ?.let {
-                        PendingAppUpdate(
-                            appVersion = it.appVersion,
-                            latestVersionCode = it.latestVersionCode,
-                            title = it.updateTitle,
-                            message = it.updateMessage,
-                            changelog = it.changelog,
-                            releaseUrl = it.releaseUrl,
-                            force = it.isForceUpdate,
-                            isBeta = it.isBeta
-                        )
-                    }
-                val nextPolicy = if (result.hasTermsUpdate || result.hasPrivacyUpdate) {
+                val nextPolicy = if (config.termsVersion > acceptedTerms || config.privacyVersion > acceptedPrivacy) {
                     PendingPolicyUpdate(
-                        hasTermsUpdate = result.hasTermsUpdate,
-                        termsVersion = result.termsVersion,
-                        hasPrivacyUpdate = result.hasPrivacyUpdate,
-                        privacyVersion = result.privacyVersion
+                        hasTermsUpdate = config.termsVersion > acceptedTerms,
+                        termsVersion = config.termsVersion,
+                        hasPrivacyUpdate = config.privacyVersion > acceptedPrivacy,
+                        privacyVersion = config.privacyVersion
                     )
                 } else {
                     null
                 }
-
                 withContext(Dispatchers.Main) {
-                    pendingAppUpdate = nextAppUpdate
                     pendingPolicyUpdate = nextPolicy
                 }
             } catch (_: Exception) {

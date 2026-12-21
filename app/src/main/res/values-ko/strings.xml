@@ -17,7 +17,6 @@
     <string name="app_name">Shufang Reader</string>
 
     <!-- 홈 -->
-    <string name="home_title">홈</string>
     <string name="import_book">책 가져오기</string>
 
     <!-- 통계 페이지 -->
@@ -176,8 +175,6 @@
     <string name="restore_confirm_action">백업 선택</string>
 
     <!-- 업데이트 확인 -->
-    <string name="check_update">업데이트 확인</string>
-    <string name="checking_update">확인 중...</string>
     <string name="update_already_latest">현재 최신 버전입니다</string>
     <string name="update_config_unavailable">원격 업데이트 설정이 없습니다. 현재 버전을 계속 사용할 수 있습니다</string>
     <string name="network_error">네트워크 연결에 실패했습니다. 나중에 다시 시도해 주세요</string>
@@ -1121,12 +1118,6 @@
     <string name="app_update_empty_changelog">변경 내역이 없습니다.</string>
     <string name="app_update_required_title">업데이트 필요</string>
     <string name="app_update_default_title">새 버전 있음</string>
-    <string name="update_channel_title">업데이트 채널</string>
-    <string name="update_channel_stable">정식 버전</string>
-    <string name="update_channel_beta">미리보기 및 정식 버전</string>
-    <string name="update_channel_preview_title">미리보기 업데이트를 켤까요?</string>
-    <string name="update_channel_preview_message">미리보기 버전에는 오류가 있거나 작동이 불안정할 수 있습니다. 설치하기 전에 데이터를 백업하는 것을 권장합니다.</string>
-    <string name="update_channel_preview_confirm">미리보기 켜기</string>
     <string name="app_update_beta_title">새 베타 버전 있음</string>
     <string name="app_update_beta_available_message">베타 %1$s 버전이 출시되었습니다. 다운로드하시겠습니까?</string>
     <string name="app_update_beta_warning">베타 버전은 불안정할 수 있습니다. 업데이트 전에 데이터를 백업하세요.</string>

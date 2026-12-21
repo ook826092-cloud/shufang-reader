@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- P0 基础硬伤清理：阅读目标面板 / 书封无障碍 / 内置浏览器剪藏 / Markdown 主入口 -->
+    <string name="goal_sheet_today_read">Read today</string>
+    <string name="goal_sheet_no_goal">No daily goal set yet</string>
+    <string name="goal_sheet_remaining">%1$d min left to reach your goal</string>
+    <string name="goal_sheet_reached">Today\'s reading goal reached</string>
+    <string name="goal_sheet_streak">%1$d-day reading streak</string>
+    <string name="goal_sheet_current_book">Reading “%1$s”</string>
+    <string name="goal_sheet_weekly_checkin">This week</string>
+    <string name="goal_sheet_pick_hint">Choose daily reading time (minutes)</string>
+    <string name="goal_sheet_current">Current goal: %1$d min</string>
+    <string name="goal_sheet_save">Save daily goal: %1$d min</string>
+    <string name="goal_sheet_duration_hm">%1$dh %2$dm</string>
+    <string name="goal_sheet_duration_h">%1$dh</string>
+    <string name="goal_sheet_duration_m">%1$d min</string>
+    <string name="cover_content_description">%1$s cover</string>
+    <string name="cover_open_action">Open %1$s</string>
+    <string name="cover_more_actions">More actions for %1$s</string>
+    <string name="shelf_progress_finished">Finished</string>
+    <string name="shelf_progress_unread">Unread</string>
+    <string name="browser_clip_saved">Saved to library</string>
+    <string name="browser_clip_exists">Already in your library</string>
+    <string name="browser_clip_failed">Couldn\'t save clip</string>
+    <string name="browser_clip_in_progress">Saving…</string>
+    <string name="browser_clip_offline">Save offline article</string>
+    <string name="markdown_pick_entry_title">Choose the main Markdown file</string>
+    <string name="markdown_pick_entry_message">This ZIP contains multiple Markdown files. Choose the one to use as the main text (relative images load with it).</string>
+</resources>
