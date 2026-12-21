@@ -6,6 +6,8 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.shufang.reader.shufang.feature.diagnostics.perf.PerfOkHttpEventListener
+import app.shufang.reader.shufang.feature.diagnostics.perf.ShufangPerfMonitor
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -132,6 +134,7 @@ class LogCenterController(
 
     fun setEnabled(enabled: Boolean) {
         updateSettings { it.copy(policy = it.policy.copy(enabled = enabled)) }
+        ShufangPerfMonitor.onLogCenterMasterSwitchChanged(enabled)
     }
 
     fun setOmitLargePayloads(omit: Boolean) {
@@ -253,6 +256,9 @@ object ShufangLogCenter {
     /** Adds the process-wide request-log interceptor to [builder] when the center is initialized. */
     fun attachNetworkInterceptor(builder: OkHttpClient.Builder): OkHttpClient.Builder {
         peek()?.networkInterceptor?.let { builder.addInterceptor(it) }
+        ShufangPerfMonitor.peek()?.let { perf ->
+            builder.eventListener(PerfOkHttpEventListener(perf.monitor))
+        }
         return builder
     }
 

@@ -1,4 +1,4 @@
-@file:Suppress("MaxLineLength")
+@file:Suppress("MaxLineLength", "LongMethod", "FunctionNaming")
 package app.shufang.reader.shufang.feature.diagnostics
 
 import app.shufang.reader.ui.components.AppToastBus
@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.core.content.FileProvider
+import app.shufang.reader.shufang.feature.diagnostics.perf.PerfMonitorController
+import app.shufang.reader.shufang.feature.diagnostics.perf.ShufangPerfMonitor
 import java.io.File
 
 /** 日志中心分段（名称走资源，随语言切换）。 */
@@ -59,6 +61,9 @@ fun LogCenterScreen(
     val context = LocalContext.current
     val state = controller.state
     val exportFailedLabel = androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.log_export_failed)
+    val perfController = remember(context.applicationContext) {
+        ShufangPerfMonitor.getOrInit(context.applicationContext, app.shufang.reader.BuildConfig.VERSION_NAME)
+    }
     LogCenterScreen(
         state = state,
         onBack = onBack,
@@ -80,7 +85,8 @@ fun LogCenterScreen(
         onClearAll = controller::clearAll,
         onToggleExportRedact = controller::setExportRedact,
         modifier = modifier,
-        palette = palette
+        palette = palette,
+        perfController = perfController
     )
 }
 
@@ -99,9 +105,10 @@ fun LogCenterScreen(
     onMaxSizeMbChange: (Int?) -> Unit,
     onExport: (LogExportFormat) -> Unit,
     onClearAll: () -> Unit,
-    onToggleExportRedact: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
-    palette: LogCenterPalette = rememberLogCenterPalette()
+    onToggleExportRedact: (Boolean) -> Unit = {},
+    palette: LogCenterPalette = rememberLogCenterPalette(),
+    perfController: PerfMonitorController? = null
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(LogCenterTab.REQUESTS) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -193,7 +200,8 @@ fun LogCenterScreen(
                     }
                 },
                 onRequestClear = { confirmClearOpen = true },
-                palette = palette
+                palette = palette,
+                perfController = perfController
             )
         }
 
