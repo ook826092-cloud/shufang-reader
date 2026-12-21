@@ -26,7 +26,9 @@ import java.util.UUID
 data class LogCenterSettings(
     val policy: LogRetentionPolicy = LogRetentionPolicy.DEFAULT,
     val omitLargePayloads: Boolean = true,
-    val captureResponseBody: Boolean = true
+    val captureResponseBody: Boolean = true,
+    /** 分享/导出时自动脱敏：默认开启；用户可手动关闭并确认导出原文。 */
+    val exportRedact: Boolean = true
 )
 
 /** SharedPreferences 持久化。 */
@@ -39,7 +41,8 @@ class LogSettingsStore(private val prefs: SharedPreferences) {
             maxSizeMb = prefs.getInt(KEY_MAX_SIZE_MB, 0).takeIf { it > 0 }
         ),
         omitLargePayloads = prefs.getBoolean(KEY_OMIT_LARGE_PAYLOADS, true),
-        captureResponseBody = prefs.getBoolean(KEY_CAPTURE_RESPONSE_BODY, true)
+        captureResponseBody = prefs.getBoolean(KEY_CAPTURE_RESPONSE_BODY, true),
+        exportRedact = prefs.getBoolean(KEY_EXPORT_REDACT, true)
     )
 
     fun save(settings: LogCenterSettings) {
@@ -49,6 +52,7 @@ class LogSettingsStore(private val prefs: SharedPreferences) {
             .putInt(KEY_MAX_SIZE_MB, settings.policy.maxSizeMb ?: 0)
             .putBoolean(KEY_OMIT_LARGE_PAYLOADS, settings.omitLargePayloads)
             .putBoolean(KEY_CAPTURE_RESPONSE_BODY, settings.captureResponseBody)
+            .putBoolean(KEY_EXPORT_REDACT, settings.exportRedact)
             .apply()
     }
 
@@ -59,6 +63,7 @@ class LogSettingsStore(private val prefs: SharedPreferences) {
         private const val KEY_MAX_SIZE_MB = "max_size_mb"
         private const val KEY_OMIT_LARGE_PAYLOADS = "omit_large_payloads"
         private const val KEY_CAPTURE_RESPONSE_BODY = "capture_response_body"
+        private const val KEY_EXPORT_REDACT = "export_redact"
     }
 }
 
@@ -136,6 +141,10 @@ class LogCenterController(
         updateSettings { it.copy(captureResponseBody = capture) }
     }
 
+    fun setExportRedact(redact: Boolean) {
+        updateSettings { it.copy(exportRedact = redact) }
+    }
+
     /** null = 永久保留；否则按天数自动删除。 */
     fun setRetentionDays(days: Int?) {
         updateSettings { it.copy(policy = it.policy.copy(retentionDays = days)) }
@@ -155,17 +164,18 @@ class LogCenterController(
 
     fun recordBreadcrumb(action: String) = errorLogger.recordBreadcrumb(action)
 
-    /** 同步导出到缓存目录（生成后可直接用 FileProvider 分享）。 */
+    /** 同步导出到缓存目录（生成后可直接用 FileProvider 分享）。默认脱敏，`redact=false` 时导出原文。 */
     fun exportNow(
         format: LogExportFormat,
         scope: LogExportScope = LogExportScope.ALL,
-        limitPerChannel: Int = Int.MAX_VALUE
+        limitPerChannel: Int = Int.MAX_VALUE,
+        redact: Boolean = true
     ): File? {
         val dir = exportDir ?: return null
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
         val file = File(dir, "shufang-logs-$stamp.${format.extension}")
         return try {
-            exporter.exportToFile(file, format, scope, limitPerChannel)
+            exporter.exportToFile(file, format, scope, limitPerChannel, redact)
             file
         } catch (e: IOException) {
             state = state.copy(message = "导出失败：${e.message ?: e.javaClass.simpleName}")
@@ -176,22 +186,23 @@ class LogCenterController(
         }
     }
 
-    /** 后台导出，完成后在主线程回调。 */
+    /** 后台导出，完成后在主线程回调。默认脱敏；`redact=false` 时导出原文并在提示中标注未脱敏。 */
     fun exportAsync(
         format: LogExportFormat,
         scope: LogExportScope = LogExportScope.ALL,
         limitPerChannel: Int = Int.MAX_VALUE,
+        redact: Boolean = true,
         onReady: (File?) -> Unit = {}
     ) {
         this@LogCenterController.scope.launch {
-            val file = exportNow(format, scope, limitPerChannel)
+            val file = exportNow(format, scope, limitPerChannel, redact)
             withContext(mainDispatcher) {
                 state = state.copy(
                     lastExportPath = file?.absolutePath ?: state.lastExportPath,
-                    message = if (file != null) {
-                        "已导出 ${format.displayName} 报告"
-                    } else {
-                        state.message ?: "导出失败"
+                    message = when {
+                        file == null -> state.message ?: "导出失败"
+                        redact -> "已导出 ${format.displayName} 报告"
+                        else -> "已导出未脱敏 ${format.displayName} 报告，请注意分享范围"
                     }
                 )
                 onReady(file)

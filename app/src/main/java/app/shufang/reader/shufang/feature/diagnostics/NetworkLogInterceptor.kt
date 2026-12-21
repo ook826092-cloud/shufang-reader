@@ -12,7 +12,46 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * 一条网络请求日志（已脱敏）。首字段 `ts` 供 [LogRetentionEngine] 做时间清理。
+ * 仅保存在应用私有沙盒中的请求原始敏感字段，供本地「显示敏感原文（仅本地）」与
+ * 用户主动关闭「分享/导出时自动脱敏」时使用。仅在日志总开关打开时采集。
+ */
+data class RequestLogRaw(
+    val url: String? = null,
+    val host: String? = null,
+    val requestHeaders: Map<String, String> = emptyMap(),
+    val responseHeaders: Map<String, String> = emptyMap(),
+    val requestBodySummary: String? = null,
+    val responseBodySummary: String? = null,
+    val error: String? = null
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        if (url != null) put("url", url)
+        if (host != null) put("host", host)
+        if (requestHeaders.isNotEmpty()) put("reqHeaders", JSONObject(requestHeaders))
+        if (responseHeaders.isNotEmpty()) put("respHeaders", JSONObject(responseHeaders))
+        if (requestBodySummary != null) put("reqBody", requestBodySummary)
+        if (responseBodySummary != null) put("respBody", responseBodySummary)
+        if (error != null) put("error", error)
+    }
+
+    companion object {
+        fun fromJson(json: JSONObject?): RequestLogRaw? {
+            if (json == null) return null
+            return RequestLogRaw(
+                url = json.optStringOrNull("url"),
+                host = json.optStringOrNull("host"),
+                requestHeaders = json.optJSONObject("reqHeaders")?.toStringMap().orEmpty(),
+                responseHeaders = json.optJSONObject("respHeaders")?.toStringMap().orEmpty(),
+                requestBodySummary = json.optStringOrNull("reqBody"),
+                responseBodySummary = json.optStringOrNull("respBody"),
+                error = json.optStringOrNull("error")
+            )
+        }
+    }
+}
+
+/**
+ * 一条网络请求日志（对外展示与默认导出的字段均已脱敏）。首字段 `ts` 供 [LogRetentionEngine] 做时间清理。
  */
 data class RequestLogEntry(
     val id: String,
@@ -31,8 +70,23 @@ data class RequestLogEntry(
     val requestBodySummary: String? = null,
     val responseBodySummary: String? = null,
     val responseBytes: Long? = null,
-    val error: String? = null
+    val error: String? = null,
+    /** 私有原始字段（仅本地沙盒保存）；旧日志或没有敏感差异时为 null。 */
+    val raw: RequestLogRaw? = null
 ) {
+    /** 展示/导出原文时合并 raw 字段；没有 raw 时回退到已存（脱敏）字段。 */
+    fun withRawView(): RequestLogEntry {
+        val r = raw ?: return this
+        return copy(
+            url = r.url ?: url,
+            host = r.host ?: host,
+            requestHeaders = r.requestHeaders.ifEmpty { requestHeaders },
+            responseHeaders = r.responseHeaders.ifEmpty { responseHeaders },
+            requestBodySummary = r.requestBodySummary ?: requestBodySummary,
+            responseBodySummary = r.responseBodySummary ?: responseBodySummary,
+            error = r.error ?: error
+        )
+    }
     /** 状态码分类：2xx/3xx/4xx/5xx/异常。 */
     val statusFamily: StatusFamily
         get() {
@@ -62,6 +116,7 @@ data class RequestLogEntry(
         if (responseBodySummary == null) put("respBody", JSONObject.NULL) else put("respBody", responseBodySummary)
         if (responseBytes == null) put("bytes", JSONObject.NULL) else put("bytes", responseBytes)
         if (error == null) put("error", JSONObject.NULL) else put("error", error)
+        if (raw != null) put("raw", raw.toJson())
     }
 
     fun toJsonLine(): String = toJson().toString()
@@ -85,7 +140,8 @@ data class RequestLogEntry(
                 requestBodySummary = json.optStringOrNull("reqBody"),
                 responseBodySummary = json.optStringOrNull("respBody"),
                 responseBytes = bytes,
-                error = json.optStringOrNull("error")
+                error = json.optStringOrNull("error"),
+                raw = if (json.has("raw") && !json.isNull("raw")) RequestLogRaw.fromJson(json.optJSONObject("raw")) else null
             )
         }
 
@@ -266,57 +322,69 @@ class NetworkLogInterceptor(
         val startedAt = clock()
         val startNs = System.nanoTime()
         val method = request.method
-        val sanitizedUrl = redactor.sanitizeUrl(request.url.toString())
+        val rawUrl = request.url.toString()
         val host = request.url.host
         val path = buildDisplayPath(request)
-        val requestHeaders = redactor.redactHeaders(headersToMap(request.headers))
+        val rawRequestHeaders = headersToMap(request.headers)
+        val sanitizedUrl = redactor.sanitizeUrl(rawUrl)
+        val requestHeaders = redactor.redactHeaders(rawRequestHeaders)
 
         val response: Response = try {
             chain.proceed(request)
         } catch (e: IOException) {
             val durationMs = elapsedMillis(startNs)
-            recordEntry(
-                RequestLogEntry(
-                    id = nextId(startedAt),
-                    timestamp = startedAt,
-                    method = method,
-                    url = sanitizedUrl,
-                    host = host,
-                    path = path,
-                    statusCode = null,
-                    durationMs = durationMs,
-                    requestHeaders = requestHeaders,
-                    error = redactor.sanitizeText(
-                        "${e.javaClass.simpleName}: ${e.message.orEmpty()}",
-                        512
-                    )
-                )
+            val rawError = "${e.javaClass.simpleName}: ${e.message.orEmpty()}"
+            val stored = RequestLogEntry(
+                id = nextId(startedAt),
+                timestamp = startedAt,
+                method = method,
+                url = sanitizedUrl,
+                host = host,
+                path = path,
+                statusCode = null,
+                durationMs = durationMs,
+                requestHeaders = requestHeaders,
+                error = redactor.sanitizeText(rawError, 512)
             )
+            val rawFields = RequestLogRaw(
+                url = rawUrl,
+                host = host,
+                requestHeaders = rawRequestHeaders,
+                error = rawError
+            )
+            recordEntry(withPrivateRaw(stored, rawFields))
             throw e
         }
 
         val durationMs = elapsedMillis(startNs)
         try {
-            val responseHeaders = redactor.redactHeaders(headersToMap(response.headers))
-            val bodySummary = buildResponseBodySummary(response)
+            val rawResponseHeaders = headersToMap(response.headers)
+            val responseHeaders = redactor.redactHeaders(rawResponseHeaders)
+            val bodySummaries = buildResponseBodySummaries(response)
             val contentLength = response.body?.contentLength()?.takeIf { it >= 0 }
-            recordEntry(
-                RequestLogEntry(
-                    id = nextId(startedAt),
-                    timestamp = startedAt,
-                    method = method,
-                    url = sanitizedUrl,
-                    host = host,
-                    path = path,
-                    statusCode = response.code,
-                    durationMs = durationMs,
-                    protocol = response.protocol.toString(),
-                    requestHeaders = requestHeaders,
-                    responseHeaders = responseHeaders,
-                    responseBodySummary = bodySummary,
-                    responseBytes = contentLength
-                )
+            val stored = RequestLogEntry(
+                id = nextId(startedAt),
+                timestamp = startedAt,
+                method = method,
+                url = sanitizedUrl,
+                host = host,
+                path = path,
+                statusCode = response.code,
+                durationMs = durationMs,
+                protocol = response.protocol.toString(),
+                requestHeaders = requestHeaders,
+                responseHeaders = responseHeaders,
+                responseBodySummary = bodySummaries?.sanitized,
+                responseBytes = contentLength
             )
+            val rawFields = RequestLogRaw(
+                url = rawUrl,
+                host = host,
+                requestHeaders = rawRequestHeaders,
+                responseHeaders = rawResponseHeaders,
+                responseBodySummary = bodySummaries?.raw
+            )
+            recordEntry(withPrivateRaw(stored, rawFields))
         } catch (loggingError: RuntimeException) {
             // 日志记录失败绝不能影响正常响应返回。
             Log.w("ShufangLog", "failed to record response log", loggingError)
@@ -332,7 +400,21 @@ class NetworkLogInterceptor(
         }
     }
 
-    private fun buildResponseBodySummary(response: Response): String? {
+    /** 仅当原始字段与脱敏字段确实不同时才附带 raw，避免无谓放大私有日志文件。 */
+    private fun withPrivateRaw(stored: RequestLogEntry, raw: RequestLogRaw): RequestLogEntry {
+        val differs = raw.url != stored.url ||
+            raw.host != stored.host ||
+            raw.requestHeaders != stored.requestHeaders ||
+            raw.responseHeaders != stored.responseHeaders ||
+            raw.requestBodySummary != stored.requestBodySummary ||
+            raw.responseBodySummary != stored.responseBodySummary ||
+            raw.error != stored.error
+        return if (differs) stored.copy(raw = raw) else stored
+    }
+
+    private data class ResponseBodySummaries(val raw: String?, val sanitized: String?)
+
+    private fun buildResponseBodySummaries(response: Response): ResponseBodySummaries? {
         val isHttpError = response.code >= 400
         if (!captureResponseBody() && !isHttpError) return null
         val body = response.body ?: return null
@@ -340,30 +422,40 @@ class NetworkLogInterceptor(
         val contentLength = body.contentLength()
 
         if (!LargePayloadOmitter.isTextualContentType(contentType)) {
-            return LargePayloadOmitter.describeBinaryPayload(contentType, contentLength)
+            val placeholder = LargePayloadOmitter.describeBinaryPayload(contentType, contentLength)
+            return ResponseBodySummaries(raw = placeholder, sanitized = placeholder)
         }
 
         val omit = omitLargePayloads()
         if (omit && contentLength > PEEK_BYTES_OMIT) {
-            return LargePayloadOmitter.describeOmittedLargePayload(contentType, contentLength)
+            val placeholder = LargePayloadOmitter.describeOmittedLargePayload(contentType, contentLength)
+            return ResponseBodySummaries(raw = placeholder, sanitized = placeholder)
         }
 
         val peekLimit = if (omit) PEEK_BYTES_OMIT else PEEK_BYTES_KEEP
-        val raw = try {
+        val rawBody = try {
             response.peekBody(peekLimit).string()
         } catch (e: IOException) {
-            return "<响应体读取失败 · ${e.javaClass.simpleName}>"
+            val placeholder = "<响应体读取失败 · ${e.javaClass.simpleName}>"
+            return ResponseBodySummaries(raw = placeholder, sanitized = placeholder)
         } catch (e: IllegalStateException) {
-            return "<响应体读取失败 · ${e.javaClass.simpleName}>"
+            val placeholder = "<响应体读取失败 · ${e.javaClass.simpleName}>"
+            return ResponseBodySummaries(raw = placeholder, sanitized = placeholder)
         }
-        val truncatedByPeek = contentLength > peekLimit || (contentLength < 0 && raw.toByteArray(Charsets.UTF_8).size.toLong() >= peekLimit)
-        val sanitized = redactor.sanitizeBody(raw)
-        return LargePayloadOmitter.processTextSummary(
-            raw = sanitized,
+        val truncatedByPeek = contentLength > peekLimit || (contentLength < 0 && rawBody.toByteArray(Charsets.UTF_8).size.toLong() >= peekLimit)
+        val sanitized = LargePayloadOmitter.processTextSummary(
+            raw = redactor.sanitizeBody(rawBody),
             omitLargePayloads = omit,
             maxChars = maxBodySummaryChars,
             truncatedByPeek = truncatedByPeek
         ).ifEmpty { null }
+        val raw = LargePayloadOmitter.processTextSummary(
+            raw = rawBody,
+            omitLargePayloads = omit,
+            maxChars = maxBodySummaryChars,
+            truncatedByPeek = truncatedByPeek
+        ).ifEmpty { null }
+        return ResponseBodySummaries(raw = raw, sanitized = sanitized)
     }
 
     private fun buildDisplayPath(request: Request): String {

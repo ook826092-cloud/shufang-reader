@@ -11,6 +11,9 @@ import kotlin.coroutines.CoroutineContext
 
 private const val TAG = "ShufangLog"
 
+private fun JSONObject.optStringOrNull(name: String): String? =
+    if (!has(name) || isNull(name)) null else optString(name).takeIf { it.isNotEmpty() }
+
 /** 报错来源。 */
 enum class ErrorSource(val label: String) {
     UNCAUGHT("未捕获崩溃"),
@@ -18,10 +21,11 @@ enum class ErrorSource(val label: String) {
     BUSINESS("业务报错")
 }
 
-/** 最近操作面包屑。 */
+/** 最近操作面包屑。[rawAction] 仅在内存环形缓冲中保留原始动作供本地原文视图使用，不写入默认字段。 */
 data class Breadcrumb(
     val timestamp: Long,
-    val action: String
+    val action: String,
+    val rawAction: String? = null
 )
 
 /** 设备与版本信息；测试可注入，避免依赖真实 Android 环境。 */
@@ -54,7 +58,66 @@ data class DeviceInfo(
 }
 
 /**
- * 一条 APP 业务逻辑层报错日志（含未捕获崩溃、协程异常、业务主动上报）。
+ * 仅保存在应用私有沙盒中的报错原始敏感字段，供本地「显示敏感原文（仅本地）」与
+ * 用户主动关闭「分享/导出时自动脱敏」时使用。仅在日志总开关打开时采集。
+ */
+data class ErrorLogRaw(
+    val tag: String? = null,
+    val message: String? = null,
+    val stackTrace: String? = null,
+    val breadcrumbs: List<Breadcrumb>? = null,
+    val extra: Map<String, String> = emptyMap()
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        if (tag != null) put("tag", tag)
+        if (message != null) put("message", message)
+        if (stackTrace != null) put("stackTrace", stackTrace)
+        if (breadcrumbs != null) {
+            val array = JSONArray()
+            for (crumb in breadcrumbs) {
+                array.put(JSONObject().apply {
+                    put("ts", crumb.timestamp)
+                    put("action", crumb.action)
+                })
+            }
+            put("breadcrumbs", array)
+        }
+        if (extra.isNotEmpty()) put("extra", JSONObject(extra))
+    }
+
+    companion object {
+        fun fromJson(json: JSONObject?): ErrorLogRaw? {
+            if (json == null) return null
+            val crumbs = json.optJSONArray("breadcrumbs")?.let { array ->
+                val list = ArrayList<Breadcrumb>()
+                for (index in 0 until array.length()) {
+                    val item = array.optJSONObject(index) ?: continue
+                    list.add(Breadcrumb(item.optLong("ts"), item.optString("action")))
+                }
+                list
+            }
+            val extra = LinkedHashMap<String, String>()
+            val extraObject = json.optJSONObject("extra")
+            if (extraObject != null) {
+                val keys = extraObject.keys()
+                while (keys.hasNext()) {
+                    val key = keys.next()
+                    extra[key] = extraObject.optString(key)
+                }
+            }
+            return ErrorLogRaw(
+                tag = json.optStringOrNull("tag"),
+                message = json.optStringOrNull("message"),
+                stackTrace = json.optStringOrNull("stackTrace"),
+                breadcrumbs = crumbs,
+                extra = extra
+            )
+        }
+    }
+}
+
+/**
+ * 一条 APP 业务逻辑层报错日志（对外展示与默认导出的字段均已脱敏；原始值仅在私有 `raw` 中）。
  * 首字段 `ts` 供 [LogRetentionEngine] 做时间清理；堆栈完整保留。
  */
 data class ErrorLogEntry(
@@ -70,8 +133,21 @@ data class ErrorLogEntry(
     val deviceModel: String,
     val androidVersion: String,
     val breadcrumbs: List<Breadcrumb> = emptyList(),
-    val extra: Map<String, String> = emptyMap()
+    val extra: Map<String, String> = emptyMap(),
+    /** 私有原始字段（仅本地沙盒保存）；旧日志或没有敏感差异时为 null。 */
+    val raw: ErrorLogRaw? = null
 ) {
+    /** 展示/导出原文时合并 raw 字段；没有 raw 时回退到已存（脱敏）字段。 */
+    fun withRawView(): ErrorLogEntry {
+        val r = raw ?: return this
+        return copy(
+            tag = r.tag ?: tag,
+            message = r.message ?: message,
+            stackTrace = r.stackTrace ?: stackTrace,
+            breadcrumbs = r.breadcrumbs ?: breadcrumbs,
+            extra = r.extra.ifEmpty { extra }
+        )
+    }
     fun toJson(): JSONObject = JSONObject().apply {
         put("ts", timestamp)
         put("id", id)
@@ -93,6 +169,7 @@ data class ErrorLogEntry(
         }
         put("breadcrumbs", crumbs)
         put("extra", JSONObject(extra))
+        if (raw != null) put("raw", raw.toJson())
     }
 
     fun toJsonLine(): String = toJson().toString()
@@ -131,7 +208,8 @@ data class ErrorLogEntry(
                 deviceModel = json.optString("deviceModel"),
                 androidVersion = json.optString("androidVersion"),
                 breadcrumbs = crumbs,
-                extra = extra
+                extra = extra,
+                raw = if (json.has("raw") && !json.isNull("raw")) ErrorLogRaw.fromJson(json.optJSONObject("raw")) else null
             )
         }
 
@@ -156,12 +234,12 @@ class BreadcrumbRingBuffer(val capacity: Int = DEFAULT_CAPACITY) {
     private val lock = Any()
     private val items = ArrayDeque<Breadcrumb>()
 
-    fun record(timestamp: Long, action: String) {
+    fun record(timestamp: Long, action: String, rawAction: String? = null) {
         synchronized(lock) {
             while (items.size >= capacity) {
                 items.removeFirst()
             }
-            items.addLast(Breadcrumb(timestamp, action))
+            items.addLast(Breadcrumb(timestamp, action, rawAction))
         }
     }
 
@@ -228,9 +306,11 @@ class CrashAndErrorLogger(
     /** 记录一条最近操作面包屑（总开关关闭时直接跳过）。 */
     fun recordBreadcrumb(action: String) {
         if (!engine.policy.enabled) return
-        val cleaned = redactor.sanitizeText(action.replace('\n', ' ').replace('\r', ' '), 160).trim()
+        val rawAction = action.replace('\n', ' ').replace('\r', ' ').trim()
+        if (rawAction.isEmpty()) return
+        val cleaned = redactor.sanitizeText(rawAction, 160).trim()
         if (cleaned.isEmpty()) return
-        breadcrumbs.record(clock(), cleaned)
+        breadcrumbs.record(clock(), cleaned, rawAction)
     }
 
     /**
@@ -272,7 +352,7 @@ class CrashAndErrorLogger(
                     message = throwable.message ?: throwable.javaClass.name,
                     throwable = throwable,
                     source = ErrorSource.COROUTINE,
-                    extra = mapOf("coroutineContext" to redactor.sanitizeText(context.toString(), 160))
+                    extra = mapOf("coroutineContext" to context.toString())
                 )
             } catch (loggingError: Throwable) {
                 // 记录器自身异常绝不能反向击穿协程调度器；输出到 stderr 留痕，不静默吞掉。
@@ -299,23 +379,43 @@ class CrashAndErrorLogger(
             Log.w(TAG, "device info provider failed", e)
             DeviceInfo()
         }
-        val rawMessage = message.ifBlank { throwable?.message.orEmpty() }
-        val sanitizedMessage = redactor.sanitizeText(rawMessage.replace('\n', ' '), 1024)
+        val rawTag = tag.ifBlank { "app" }
+        val sanitizedTag = redactor.sanitizeText(rawTag, 64)
+        val rawMessage = message.ifBlank { throwable?.message.orEmpty() }.replace('\n', ' ')
+        val sanitizedMessage = redactor.sanitizeText(rawMessage, 1024)
         val fullStack = throwable?.let(::formatStackTrace).orEmpty()
+        val sanitizedStack = redactor.sanitizeStackTrace(fullStack)
+        val sanitizedThread = redactor.sanitizeText(threadName.ifBlank { "unknown" }, 128)
+        val rawBreadcrumbs = breadcrumbs.snapshot()
+        val storedBreadcrumbs = rawBreadcrumbs.map { Breadcrumb(it.timestamp, it.action) }
+        val rawExtra = extra
+        val sanitizedExtra = rawExtra.mapValues { (_, value) -> redactor.sanitizeText(value, 256) }
+        val rawViewBreadcrumbs = rawBreadcrumbs.map { Breadcrumb(it.timestamp, it.rawAction ?: it.action) }
+        val rawFields = ErrorLogRaw(
+            tag = rawTag.takeIf { it != sanitizedTag },
+            message = rawMessage.takeIf { it != sanitizedMessage },
+            stackTrace = fullStack.takeIf { it != sanitizedStack },
+            breadcrumbs = rawViewBreadcrumbs.takeIf { it != storedBreadcrumbs },
+            extra = rawExtra.takeIf { it != sanitizedExtra }.orEmpty()
+        ).takeIf {
+            it.tag != null || it.message != null || it.stackTrace != null ||
+                it.breadcrumbs != null || it.extra.isNotEmpty()
+        }
         val entry = ErrorLogEntry(
             id = nextId(timestamp),
             timestamp = timestamp,
             source = source,
-            tag = redactor.sanitizeText(tag.ifBlank { "app" }, 64),
+            tag = sanitizedTag,
             message = sanitizedMessage,
             exceptionType = throwable?.javaClass?.name,
-            threadName = redactor.sanitizeText(threadName.ifBlank { "unknown" }, 128),
-            stackTrace = redactor.sanitizeStackTrace(fullStack),
+            threadName = sanitizedThread,
+            stackTrace = sanitizedStack,
             appVersion = device.appVersion,
             deviceModel = device.deviceModel,
             androidVersion = device.androidVersion,
-            breadcrumbs = breadcrumbs.snapshot(),
-            extra = extra.mapValues { (_, value) -> redactor.sanitizeText(value, 256) }
+            breadcrumbs = storedBreadcrumbs,
+            extra = sanitizedExtra,
+            raw = rawFields
         )
         val appended = try {
             engine.append(LogChannel.ERROR, timestamp, entry.toJsonLine())
