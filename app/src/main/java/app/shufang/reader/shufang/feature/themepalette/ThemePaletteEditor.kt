@@ -70,7 +70,7 @@ private val SliderThumbRadius = 13.dp
 private val SliderTouchHeight = 48.dp
 private val SliderTrackHeight = 10.dp
 private val PresetTouchSize = 44.dp
-private const val PresetPressScale = 0.94f
+private const val PRESET_PRESS_SCALE = 0.94f
 private const val HUE_RANGE_MAX = 360f
 private const val HUE_STOPS = 6
 
@@ -322,21 +322,7 @@ private fun ColorChannelSlider(
     val thumbRadiusPx = with(LocalDensity.current) { SliderThumbRadius.toPx() }
     val clampedFraction = fraction.coerceIn(0f, 1f)
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 4.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = label,
-                color = colors.textPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = valueText,
-                color = colors.textSecondary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium
-            )
-        }
+        ChannelSliderHeader(label = label, valueText = valueText)
         Spacer(Modifier.height(2.dp))
         val trackHairline = colors.outline.copy(alpha = 0.35f)
         Canvas(
@@ -399,6 +385,29 @@ private fun ColorChannelSlider(
                 style = Stroke(width = 0.5.dp.toPx())
             )
         }
+    }
+}
+
+@Composable
+private fun ChannelSliderHeader(label: String, valueText: String, modifier: Modifier = Modifier) {
+    val colors = ShufangTheme.colors
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            color = colors.textPrimary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
+        Spacer(Modifier.weight(1f))
+        Text(
+            text = valueText,
+            color = colors.textSecondary,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 
@@ -485,7 +494,7 @@ private fun PresetColorDot(
             .size(PresetTouchSize)
             .shelfPress(
                 interactionSource = interactionSource,
-                pressedScale = PresetPressScale,
+                pressedScale = PRESET_PRESS_SCALE,
                 label = "palettePresetDot"
             )
             .clip(CircleShape)
