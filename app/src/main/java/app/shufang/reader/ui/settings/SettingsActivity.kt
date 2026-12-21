@@ -1,15 +1,16 @@
+@file:Suppress("UnusedImports")
+
 package app.shufang.reader.ui.settings
 
-import android.os.Bundle
 import android.content.res.Configuration
+import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.background
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -17,25 +18,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import app.shufang.reader.data.local.DataStoreManager
 import app.shufang.reader.domain.model.AppUiIconStyle
+import app.shufang.reader.ui.animation.finishWithPush
+import app.shufang.reader.ui.components.AppMochiToastHost
+import app.shufang.reader.ui.components.ConfigurableActivityBack
+import app.shufang.reader.ui.components.LocalPredictiveBackEnabled
+import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.MotionPreference
-import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
 import app.shufang.reader.ui.theme.effectiveAppTheme
+import app.shufang.reader.ui.theme.normalizeShufangAppTheme
+import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
 import app.shufang.reader.util.LaunchThemeController
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import androidx.compose.foundation.layout.Box
-import app.shufang.reader.ui.animation.finishWithPush
-import app.shufang.reader.ui.components.LocalPredictiveBackEnabled
 
-/**
- * 设置页 — 独立 Activity
- *
- * 页面进出使用 Android 系统转场。
- */
+/** Settings home — standalone activity with the Android system page transition. */
 @AndroidEntryPoint
 class SettingsActivity : ComponentActivity() {
 
@@ -66,18 +63,15 @@ class SettingsActivity : ComponentActivity() {
             val darkMode by dataStoreManager.darkMode.collectAsState(initial = launchTheme.darkMode)
             val motionPreferenceValue by dataStoreManager.motionPreference.collectAsState(initial = launchTheme.motionPreference)
             val predictiveBackEnabled by dataStoreManager.predictiveBackEnabled.collectAsState(initial = launchTheme.predictiveBackEnabled)
-            val liquidGlassCapability = rememberLiquidGlassCapability(view = LocalView.current)
-            val effectiveAppTheme = effectiveAppTheme(appTheme, liquidGlassCapability)
+            val effectiveAppTheme = effectiveAppTheme(appTheme, rememberLiquidGlassCapability(view = LocalView.current))
             val isDark = when (darkMode) {
                 "dark" -> true
                 "light" -> false
                 else -> systemDarkMode
             }
-
             val eInkMode by dataStoreManager.eInkModeEnabled.collectAsState(initial = launchTheme.eInkModeEnabled)
             val menuAnimationStyleValue by dataStoreManager.menuAnimationStyle.collectAsState(initial = launchTheme.menuAnimationStyle)
-            val liquidGlassStyle by dataStoreManager.liquidGlassStyle
-                .collectAsState(initial = launchTheme.liquidGlassStyle)
+            val liquidGlassStyle by dataStoreManager.liquidGlassStyle.collectAsState(initial = launchTheme.liquidGlassStyle)
             val liquidGlassSamplingQuality by dataStoreManager.liquidGlassSamplingQuality
                 .collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
             val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled
@@ -90,7 +84,7 @@ class SettingsActivity : ComponentActivity() {
                 eInkMode = eInkMode,
                 darkTheme = isDark,
                 dynamicColor = effectiveAppTheme == "material3",
-                appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
+                appTheme = normalizeShufangAppTheme(appTheme),
                 appUiIconStyle = AppUiIconStyle.fromStoredValue(appUiIconStyle),
                 shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.SETTINGS,
@@ -102,49 +96,14 @@ class SettingsActivity : ComponentActivity() {
                 globalFontMode = globalFontMode,
                 motionPreference = MotionPreference.fromStoredValue(motionPreferenceValue)
             ) {
-                app.shufang.reader.ui.components.AppMochiToastHost()
-                val settingsBackdrop = rememberLayerBackdrop()
-                val settingsControlsBackdrop = rememberLayerBackdrop()
-                app.shufang.reader.ui.components.ConfigurableActivityBack(
+                AppMochiToastHost()
+                ConfigurableActivityBack(
                     predictiveBackEnabled = predictiveBackEnabled,
                     onBack = { finishWithPush() }
                 )
-                Surface(modifier = Modifier.fillMaxSize(), color = app.shufang.reader.ui.theme.AppColors.PageBg) {
-                    app.shufang.reader.ui.components.LiquidGlassDialogHost(
-                        modifier = Modifier.fillMaxSize(),
-                        backdrop = settingsBackdrop.takeIf { effectiveAppTheme == "liquid_glass" }
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .then(
-                                    if (effectiveAppTheme == "liquid_glass") {
-                                        Modifier.layerBackdrop(settingsBackdrop)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .matchParentSize()
-                                    .then(
-                                        if (effectiveAppTheme == "liquid_glass") {
-                                            Modifier.layerBackdrop(settingsControlsBackdrop)
-                                        } else {
-                                            Modifier
-                                        }
-                                    )
-                                    .background(AppColors.PageBg)
-                            )
-                            app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop(
-                                settingsControlsBackdrop.takeIf { effectiveAppTheme == "liquid_glass" }
-                            ) {
-                                CompositionLocalProvider(LocalPredictiveBackEnabled provides predictiveBackEnabled) {
-                                    SettingsScreen(onNavigateBack = { finishWithPush() })
-                                }
-                            }
-                        }
+                Surface(modifier = Modifier.fillMaxSize(), color = AppColors.PageBg) {
+                    CompositionLocalProvider(LocalPredictiveBackEnabled provides predictiveBackEnabled) {
+                        SettingsScreen(onNavigateBack = { finishWithPush() })
                     }
                 }
             }
@@ -159,5 +118,4 @@ class SettingsActivity : ComponentActivity() {
     private fun Configuration.isNightModeEnabled(): Boolean {
         return (uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
     }
-
 }

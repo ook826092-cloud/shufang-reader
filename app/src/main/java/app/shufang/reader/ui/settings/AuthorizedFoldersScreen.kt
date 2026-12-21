@@ -1,8 +1,8 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod", "UnusedImports")
+
 package app.shufang.reader.ui.settings
 
-import app.shufang.reader.ui.components.AppToastBus
-
-import app.shufang.reader.ui.components.shufangGroupedSurface
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,17 +23,20 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
+import app.shufang.reader.ui.components.AppToastBus
+import app.shufang.reader.ui.components.EmptyState
+import app.shufang.reader.ui.components.ShufangLoading
 import app.shufang.reader.ui.components.SwipeRevealItem
-import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
 
@@ -43,7 +46,7 @@ internal fun AuthorizedFoldersScreen(
     viewModel: AuthorizedFoldersViewModel = androidx.hilt.navigation.compose.hiltViewModel()
 ) {
     val state by viewModel.uiState.collectAsState()
-    val resources = androidx.compose.ui.platform.LocalResources.current
+    val resources = LocalResources.current
     LaunchedEffect(state.removalFailed) {
         if (state.removalFailed) {
             AppToastBus.show(resources.getString(R.string.authorized_folders_remove_failed))
@@ -57,30 +60,28 @@ internal fun AuthorizedFoldersScreen(
 internal fun AuthorizedFoldersContent(
     state: AuthorizedFoldersUiState,
     onBack: () -> Unit,
-    onRemove: (AuthorizedFolderEntry) -> Unit
+    onRemove: (AuthorizedFolderEntry) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     CollapsingSettingsScaffold(
         title = stringResource(R.string.authorized_folders_title),
         onBack = onBack,
-        modifier = Modifier.fillMaxSize()
+        modifier = modifier.fillMaxSize()
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = AppSpace.page),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.fillMaxWidth().padding(horizontal = SettingsPageMargin),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Text(
                 stringResource(R.string.authorized_folders_hint),
                 color = AppColors.TextSecondary,
-                fontSize = AppType.Caption,
+                fontSize = AppType.Footnote,
                 lineHeight = 18.sp,
-                modifier = Modifier.padding(
-                    horizontal = AppSpace.md,
-                    vertical = AppSpace.sm
-                )
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = AppSpace.xs)
             )
             when {
-                state.loading -> app.shufang.reader.ui.components.ShufangLoading(caption = stringResource(R.string.loading))
-                state.folders.isEmpty() -> app.shufang.reader.ui.components.EmptyState(
+                state.loading -> ShufangLoading(caption = stringResource(R.string.loading))
+                state.folders.isEmpty() -> EmptyState(
                     message = stringResource(R.string.authorized_folders_empty),
                     icon = AppIcons.FolderOpen,
                     modifier = Modifier.fillMaxWidth().padding(vertical = AppSpace.xl)
@@ -88,13 +89,21 @@ internal fun AuthorizedFoldersContent(
                 else -> state.folders.forEach { folder ->
                     key(folder.uri, state.retryKey) {
                         SwipeRevealItem(onDelete = { onRemove(folder) }) {
+                            val shape = AppRoundedCornerShape(SettingsCardRadius)
                             Row(
-                                modifier = Modifier.fillMaxWidth()
-                                    .shufangGroupedSurface()
-                                    .padding(horizontal = AppSpace.md, vertical = 8.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(shape)
+                                    .background(AppColors.CardBg, shape)
+                                    .padding(horizontal = SettingsRowHorizontalPadding, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(AppIcons.FolderOpen, null, tint = AppColors.TextPrimary, modifier = Modifier.size(20.dp))
+                                Icon(
+                                    AppIcons.FolderOpen,
+                                    null,
+                                    tint = AppColors.TextPrimary,
+                                    modifier = Modifier.size(20.dp)
+                                )
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(

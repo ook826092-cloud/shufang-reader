@@ -509,11 +509,6 @@
     <string name="day_sunday">일</string>
     <string name="label_splash_screen">시작 화면</string>
     <string name="splash_setting_next_launch">다음 앱 시작 시 적용됩니다</string>
-    <string name="icon_style_title">아이콘 스타일</string>
-    <string name="icon_style_shufang2">Shufang 2</string>
-    <string name="icon_style_classic">클래식</string>
-    <string name="icon_style_appearance_auto">자동</string>
-    <string name="icon_style_appearance_auto_hint">자동은 Android의 라이트/다크 리소스를 사용합니다. 홈 화면 아이콘의 자동 업데이트는 시스템과 런처의 지원 여부에 따라 달라집니다.</string>
     <string name="icon_style_change_failed">홈 화면 아이콘을 변경할 수 없습니다. 잠시 후 다시 시도해 주세요.</string>
     <string name="category_third_party_services">서비스</string>
     <string name="title_third_party_services">서비스</string>
@@ -1134,7 +1129,6 @@
     <string name="policy_update_decline">동의하지 않고 종료</string>
     <string name="policy_update_view_content">업데이트 내용 보기</string>
     <string name="latest_label">최신</string>
-    <string name="font_monospace">고정폭</string>
     <string name="cache_cleared">캐시를 삭제했습니다</string>
     <string name="all_data_cleared">모든 데이터를 삭제했습니다</string>
     <string name="tts_timer_decimal_hours">%1$.1f시간</string>

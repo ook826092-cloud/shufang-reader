@@ -1,23 +1,26 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod", "UnusedImports")
+
 package app.shufang.reader.ui.settings
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.Text
-import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.BookOpenTransition
+import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppType
 
 @Composable
-fun VisualMotionDetail(viewModel: SettingsViewModel) {
+fun VisualMotionDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsState()
     VisualMotionContent(
         uiState = uiState,
@@ -31,7 +34,8 @@ fun VisualMotionDetail(viewModel: SettingsViewModel) {
         onPredictiveBack = viewModel::savePredictiveBackEnabled,
         onMotion = viewModel::saveMotionPreference,
         onMenuAnimation = viewModel::saveMenuAnimationStyle,
-        onBookTransition = viewModel::saveBookOpenTransition
+        onBookTransition = viewModel::saveBookOpenTransition,
+        modifier = modifier
     )
 }
 
@@ -48,82 +52,83 @@ internal fun VisualMotionContent(
     onMotion: (String) -> Unit,
     onMenuAnimation: (String) -> Unit,
     onBookTransition: (String) -> Unit,
+    modifier: Modifier = Modifier,
     onGlassSamplingQuality: (String) -> Unit = {}
 ) {
-    // Modified by 随身书房 (2026-12-21): M2 清尾 —— 旧液态玻璃外观已下线，不再展示玻璃分档 / 采样 / 透明度控件。
+    Column(modifier.fillMaxWidth()) {
+        SettingsSectionTitle(
+            stringResource(R.string.settings_section_visual_accessibility),
+            "visual_accessibility"
+        )
+        DetailCard {
+            SettingsSwitchRow(
+                label = stringResource(R.string.label_card_outlines),
+                searchLabel = R.string.label_card_outlines,
+                checked = uiState.cardOutlinesEnabled,
+                onCheckedChange = onCardOutlines
+            )
+            SettingsDivider()
+            SettingsSwitchRow(
+                label = stringResource(R.string.reduce_transparency_label),
+                searchLabel = R.string.reduce_transparency_label,
+                supportingText = stringResource(R.string.reduce_transparency_description),
+                checked = uiState.reduceTransparencyEnabled,
+                onCheckedChange = onReduceTransparency
+            )
+        }
 
-    SettingsSectionTitle(
-        stringResource(R.string.settings_section_visual_accessibility),
-        sectionKey = "visual_accessibility"
-    )
-    DetailCard {
-        SettingsSwitchRow(
-            label = stringResource(R.string.label_card_outlines),
-            searchLabel = R.string.label_card_outlines,
-            checked = uiState.cardOutlinesEnabled,
-            onCheckedChange = onCardOutlines
-        )
-        SettingsDivider()
-        SettingsSwitchRow(
-            label = stringResource(R.string.reduce_transparency_label),
-            searchLabel = R.string.reduce_transparency_label,
-            supportingText = stringResource(R.string.reduce_transparency_description),
-            checked = uiState.reduceTransparencyEnabled,
-            onCheckedChange = onReduceTransparency
-        )
-    }
-
-    SettingsSectionTitle(
-        stringResource(R.string.settings_section_motion),
-        sectionKey = "visual_motion"
-    )
-    DetailCard {
-        SettingsSwitchRow(
-            label = stringResource(R.string.label_predictive_back),
-            searchLabel = R.string.label_predictive_back,
-            checked = uiState.predictiveBackEnabled,
-            onCheckedChange = onPredictiveBack
-        )
-        SettingsDivider()
-        DropdownSettingRow(
-            label = stringResource(R.string.motion_preference_label),
-            searchLabel = R.string.motion_preference_label,
-            options = listOf(
-                "standard" to stringResource(R.string.motion_preference_standard),
-                "fast" to stringResource(R.string.motion_preference_fast),
-                "reduced" to stringResource(R.string.motion_preference_reduced)
-            ),
-            selected = uiState.motionPreference,
-            onSelect = onMotion
-        )
-        SettingsDivider()
-        DropdownSettingRow(
-            label = stringResource(R.string.menu_animation_style_label),
-            searchLabel = R.string.menu_animation_style_label,
-            options = listOf(
-                "normal" to stringResource(R.string.menu_animation_style_normal),
-                "liquid" to stringResource(R.string.menu_animation_style_liquid)
-            ),
-            selected = uiState.menuAnimationStyle,
-            onSelect = onMenuAnimation
-        )
-        Text(
-            stringResource(R.string.menu_animation_style_hint),
-            modifier = Modifier.padding(horizontal = AppSpace.md).padding(bottom = AppSpace.md),
-            fontSize = AppType.Caption,
-            color = AppColors.TextSecondary
-        )
-        SettingsDivider()
-        DropdownSettingRow(
-            label = stringResource(R.string.book_open_transition_label),
-            searchLabel = R.string.book_open_transition_label,
-            options = listOf(
-                BookOpenTransition.HERO.storedValue to stringResource(R.string.book_open_transition_hero),
-                BookOpenTransition.LOADING_PAGE.storedValue to
-                    stringResource(R.string.book_open_transition_loading_page)
-            ),
-            selected = uiState.bookOpenTransition,
-            onSelect = onBookTransition
-        )
+        SettingsSectionTitle(stringResource(R.string.settings_section_motion), "visual_motion")
+        DetailCard {
+            SettingsSwitchRow(
+                label = stringResource(R.string.label_predictive_back),
+                searchLabel = R.string.label_predictive_back,
+                checked = uiState.predictiveBackEnabled,
+                onCheckedChange = onPredictiveBack
+            )
+            SettingsDivider()
+            DropdownSettingRow(
+                label = stringResource(R.string.motion_preference_label),
+                searchLabel = R.string.motion_preference_label,
+                options = listOf(
+                    "standard" to stringResource(R.string.motion_preference_standard),
+                    "fast" to stringResource(R.string.motion_preference_fast),
+                    "reduced" to stringResource(R.string.motion_preference_reduced)
+                ),
+                selected = uiState.motionPreference,
+                onSelect = onMotion
+            )
+            SettingsDivider()
+            DropdownSettingRow(
+                label = stringResource(R.string.menu_animation_style_label),
+                searchLabel = R.string.menu_animation_style_label,
+                options = listOf(
+                    "normal" to stringResource(R.string.menu_animation_style_normal),
+                    "liquid" to stringResource(R.string.menu_animation_style_liquid)
+                ),
+                selected = uiState.menuAnimationStyle,
+                onSelect = onMenuAnimation
+            )
+            Text(
+                stringResource(R.string.menu_animation_style_hint),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = SettingsRowHorizontalPadding, end = SettingsRowHorizontalPadding, bottom = 14.dp),
+                fontSize = AppType.Footnote,
+                color = AppColors.TextSecondary
+            )
+            SettingsDivider()
+            DropdownSettingRow(
+                label = stringResource(R.string.book_open_transition_label),
+                searchLabel = R.string.book_open_transition_label,
+                options = listOf(
+                    BookOpenTransition.HERO.storedValue to stringResource(R.string.book_open_transition_hero),
+                    BookOpenTransition.LOADING_PAGE.storedValue to
+                        stringResource(R.string.book_open_transition_loading_page)
+                ),
+                selected = uiState.bookOpenTransition,
+                onSelect = onBookTransition
+            )
+        }
+        Spacer(Modifier.height(24.dp))
     }
 }

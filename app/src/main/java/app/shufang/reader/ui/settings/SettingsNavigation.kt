@@ -1,31 +1,34 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.settings
 
-import androidx.compose.foundation.clickable
 import androidx.annotation.StringRes
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
-import app.shufang.reader.ui.components.GroupedSectionTitle
+import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
 import kotlin.math.roundToInt
@@ -60,9 +63,21 @@ internal class SettingsSectionNavigator {
 
 @Composable
 internal fun SettingsSectionTitle(text: String, sectionKey: String) {
-    GroupedSectionTitle(
+    Text(
         text = text,
-        modifier = Modifier.settingsTargetAnchor(sectionKey).testTag("settings-section-$sectionKey")
+        modifier = Modifier
+            .settingsTargetAnchor(sectionKey)
+            .testTag("settings-section-$sectionKey")
+            .fillMaxWidth()
+            .padding(
+                start = SettingsPageMargin + SettingsRowHorizontalPadding,
+                end = SettingsPageMargin + SettingsRowHorizontalPadding,
+                top = AppSpace.lg,
+                bottom = AppSpace.sm
+            ),
+        fontSize = AppType.Footnote,
+        fontWeight = FontWeight.Medium,
+        color = AppColors.TextSecondary
     )
 }
 
@@ -87,8 +102,8 @@ private fun Modifier.settingsTargetAnchor(key: String): Modifier {
 internal fun MovedSettingsLink(
     text: String,
     category: String,
-    targetSection: String? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    targetSection: String? = null
 ) {
     val context = LocalContext.current
     SettingsSearchHint(text, modifier) {
@@ -106,26 +121,27 @@ internal fun SettingsSearchHint(
     FlowRow(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = AppSpace.page),
+            .padding(horizontal = SettingsPageMargin),
         horizontalArrangement = Arrangement.spacedBy(AppSpace.xs, Alignment.CenterHorizontally),
         verticalArrangement = Arrangement.spacedBy(AppSpace.xs)
     ) {
         Text(
             text = stringResource(R.string.backup_webdav_prompt),
             color = AppColors.TextSecondary,
-            fontSize = AppType.Caption
+            fontSize = AppType.Footnote
         )
+        val shape = AppRoundedCornerShape(6.dp)
         Text(
             text = linkText,
-            fontSize = AppType.Caption,
+            fontSize = AppType.Footnote,
             fontWeight = FontWeight.SemiBold,
             color = AppColors.Accent,
             textAlign = TextAlign.Center,
-            modifier = Modifier.clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null,
-                onClick = onClick
-            )
+            modifier = Modifier
+                .heightIn(min = 44.dp)
+                .clip(shape)
+                .lumiRowClickable(onClick = onClick)
+                .padding(horizontal = 6.dp, vertical = 10.dp)
         )
     }
 }

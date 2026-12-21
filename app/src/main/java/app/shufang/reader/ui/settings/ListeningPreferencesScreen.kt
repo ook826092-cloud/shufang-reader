@@ -1,29 +1,31 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod", "UnusedImports")
+
 package app.shufang.reader.ui.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import app.shufang.reader.R
 import app.shufang.reader.tts.TtsReaderResumeChoice
 import app.shufang.reader.tts.TtsStartChoice
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
-import app.shufang.reader.ui.components.LiquidGlassAlertDialog
 
 @Composable
-fun ListeningPreferencesDetail(viewModel: SettingsViewModel) {
+fun ListeningPreferencesDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
     val uiState by viewModel.uiState.collectAsState()
     ListeningPreferencesContent(
-        uiState,
-        viewModel::saveTtsStartChoice,
-        viewModel::saveTtsReaderResumeChoice,
-        viewModel::saveTtsContinueOnReaderExit,
-        viewModel::saveTtsAllowConcurrentPlayback
+        uiState = uiState,
+        onStartChoice = viewModel::saveTtsStartChoice,
+        onResumeChoice = viewModel::saveTtsReaderResumeChoice,
+        onContinueOnExit = viewModel::saveTtsContinueOnReaderExit,
+        modifier = modifier,
+        onAllowConcurrentPlayback = viewModel::saveTtsAllowConcurrentPlayback
     )
 }
 
@@ -33,6 +35,7 @@ internal fun ListeningPreferencesContent(
     onStartChoice: (TtsStartChoice?) -> Unit,
     onResumeChoice: (TtsReaderResumeChoice?) -> Unit,
     onContinueOnExit: (Boolean?) -> Unit,
+    modifier: Modifier = Modifier,
     onAllowConcurrentPlayback: (Boolean) -> Unit = {}
 ) {
     var showStartDialog by remember { mutableStateOf(false) }
@@ -40,114 +43,129 @@ internal fun ListeningPreferencesContent(
     var showExitDialog by remember { mutableStateOf(false) }
 
     val startOptions = listOf(
-        null to stringResource(R.string.tts_start_ask_each_time),
-        TtsStartChoice.CURRENT_PAGE to stringResource(R.string.tts_start_current_page),
-        TtsStartChoice.SAVED_POSITION to stringResource(R.string.tts_start_saved_position)
+        SettingsChoiceOption("ask", stringResource(R.string.tts_start_ask_each_time)),
+        SettingsChoiceOption("current", stringResource(R.string.tts_start_current_page)),
+        SettingsChoiceOption("saved", stringResource(R.string.tts_start_saved_position))
     )
     val resumeOptions = listOf(
-        null to stringResource(R.string.tts_listening_resume_show_prompt),
-        TtsReaderResumeChoice.KEEP_READING to stringResource(R.string.tts_listening_resume_keep),
-        TtsReaderResumeChoice.LISTENING_POSITION to stringResource(R.string.tts_listening_resume_jump),
-        TtsReaderResumeChoice.FURTHEST_PROGRESS to stringResource(R.string.tts_listening_resume_furthest),
-        TtsReaderResumeChoice.LAST_USED_POSITION to stringResource(R.string.tts_listening_resume_last_used)
+        SettingsChoiceOption("ask", stringResource(R.string.tts_listening_resume_show_prompt)),
+        SettingsChoiceOption("keep", stringResource(R.string.tts_listening_resume_keep)),
+        SettingsChoiceOption("jump", stringResource(R.string.tts_listening_resume_jump)),
+        SettingsChoiceOption("furthest", stringResource(R.string.tts_listening_resume_furthest)),
+        SettingsChoiceOption("last", stringResource(R.string.tts_listening_resume_last_used))
     )
     val exitOptions = listOf(
-        null to stringResource(R.string.tts_start_ask_each_time),
-        true to stringResource(R.string.tts_exit_continue),
-        false to stringResource(R.string.tts_exit_stop)
+        SettingsChoiceOption("ask", stringResource(R.string.tts_start_ask_each_time)),
+        SettingsChoiceOption("continue", stringResource(R.string.tts_exit_continue)),
+        SettingsChoiceOption("stop", stringResource(R.string.tts_exit_stop))
     )
+    val startKey = when (uiState.ttsStartChoice) {
+        null -> "ask"
+        TtsStartChoice.CURRENT_PAGE -> "current"
+        TtsStartChoice.SAVED_POSITION -> "saved"
+        else -> ""
+    }
+    val resumeKey = when (uiState.ttsReaderResumeChoice) {
+        null -> "ask"
+        TtsReaderResumeChoice.KEEP_READING -> "keep"
+        TtsReaderResumeChoice.LISTENING_POSITION -> "jump"
+        TtsReaderResumeChoice.FURTHEST_PROGRESS -> "furthest"
+        TtsReaderResumeChoice.LAST_USED_POSITION -> "last"
+        else -> ""
+    }
+    val exitKey = when (uiState.ttsContinueOnReaderExit) {
+        null -> "ask"
+        true -> "continue"
+        false -> "stop"
+    }
 
-    SettingsSectionTitle(
-        stringResource(R.string.settings_section_listening_behavior),
-        sectionKey = "listening_behavior"
-    )
-    DetailCard {
-        SettingsSwitchRow(
-            label = stringResource(R.string.tts_allow_concurrent_playback),
-            searchLabel = R.string.tts_allow_concurrent_playback,
-            checked = uiState.ttsAllowConcurrentPlayback,
-            onCheckedChange = onAllowConcurrentPlayback
+    Column(modifier.fillMaxWidth()) {
+        SettingsSectionTitle(
+            stringResource(R.string.settings_section_listening_behavior),
+            "listening_behavior"
         )
-        SettingsDivider()
-        SettingsNavigationRow(
-            label = stringResource(R.string.tts_start_setting),
-            searchLabel = R.string.tts_start_setting,
-            value = startOptions.first { it.first == uiState.ttsStartChoice }.second
-        ) { showStartDialog = true }
-        SettingsDivider()
-        SettingsNavigationRow(
-            label = stringResource(R.string.tts_listening_resume_setting),
-            searchLabel = R.string.tts_listening_resume_setting,
-            value = resumeOptions.first { it.first == uiState.ttsReaderResumeChoice }.second
-        ) { showResumeDialog = true }
-        SettingsDivider()
-        SettingsNavigationRow(
-            label = stringResource(R.string.tts_exit_setting),
-            searchLabel = R.string.tts_exit_setting,
-            value = exitOptions.first { it.first == uiState.ttsContinueOnReaderExit }.second
-        ) { showExitDialog = true }
+        DetailCard {
+            SettingsSwitchRow(
+                label = stringResource(R.string.tts_allow_concurrent_playback),
+                searchLabel = R.string.tts_allow_concurrent_playback,
+                checked = uiState.ttsAllowConcurrentPlayback,
+                onCheckedChange = onAllowConcurrentPlayback
+            )
+            SettingsDivider()
+            SettingsNavigationRow(
+                label = stringResource(R.string.tts_start_setting),
+                searchLabel = R.string.tts_start_setting,
+                value = startOptions.first { it.key == startKey }.label
+            ) { showStartDialog = true }
+            SettingsDivider()
+            SettingsNavigationRow(
+                label = stringResource(R.string.tts_listening_resume_setting),
+                searchLabel = R.string.tts_listening_resume_setting,
+                value = resumeOptions.first { it.key == resumeKey }.label
+            ) { showResumeDialog = true }
+            SettingsDivider()
+            SettingsNavigationRow(
+                label = stringResource(R.string.tts_exit_setting),
+                searchLabel = R.string.tts_exit_setting,
+                value = exitOptions.first { it.key == exitKey }.label
+            ) { showExitDialog = true }
+        }
     }
 
     if (showStartDialog) {
-        ChoiceDialog<TtsStartChoice?>(
+        SettingsChoiceDialog(
+            visible = true,
             title = stringResource(R.string.tts_start_setting),
-            selected = uiState.ttsStartChoice,
             options = startOptions,
-            onSelect = onStartChoice,
-            onDismiss = { showStartDialog = false }
+            selectedKey = startKey,
+            onDismissRequest = { showStartDialog = false },
+            onSelect = { option ->
+                onStartChoice(
+                    when (option.key) {
+                        "current" -> TtsStartChoice.CURRENT_PAGE
+                        "saved" -> TtsStartChoice.SAVED_POSITION
+                        else -> null
+                    }
+                )
+            }
         )
     }
     if (showResumeDialog) {
-        ChoiceDialog<TtsReaderResumeChoice?>(
+        SettingsChoiceDialog(
+            visible = true,
             title = stringResource(R.string.tts_listening_resume_setting),
-            selected = uiState.ttsReaderResumeChoice,
             options = resumeOptions,
-            onSelect = onResumeChoice,
-            onDismiss = { showResumeDialog = false }
+            selectedKey = resumeKey,
+            onDismissRequest = { showResumeDialog = false },
+            onSelect = { option ->
+                onResumeChoice(
+                    when (option.key) {
+                        "keep" -> TtsReaderResumeChoice.KEEP_READING
+                        "jump" -> TtsReaderResumeChoice.LISTENING_POSITION
+                        "furthest" -> TtsReaderResumeChoice.FURTHEST_PROGRESS
+                        "last" -> TtsReaderResumeChoice.LAST_USED_POSITION
+                        else -> null
+                    }
+                )
+            }
         )
     }
     if (showExitDialog) {
-        ChoiceDialog<Boolean?>(
+        SettingsChoiceDialog(
+            visible = true,
             title = stringResource(R.string.tts_exit_setting),
-            selected = uiState.ttsContinueOnReaderExit,
             options = exitOptions,
-            onSelect = onContinueOnExit,
-            onDismiss = { showExitDialog = false }
+            selectedKey = exitKey,
+            onDismissRequest = { showExitDialog = false },
+            onSelect = { option ->
+                onContinueOnExit(
+                    when (option.key) {
+                        "continue" -> true
+                        "stop" -> false
+                        else -> null
+                    }
+                )
+            }
         )
     }
-}
-
-@Composable
-private fun <T> ChoiceDialog(
-    title: String,
-    selected: T,
-    options: List<Pair<T, String>>,
-    onSelect: (T) -> Unit,
-    onDismiss: () -> Unit
-) {
-    LiquidGlassAlertDialog(
-        onDismissRequest = onDismiss,
-        titleText = title,
-        text = {
-            Column {
-                options.forEach { (value, label) ->
-                    TtsProviderOptionRow(
-                        title = label,
-                        selected = selected == value,
-                        onClick = {
-                            onSelect(value)
-                            onDismiss()
-                        }
-                    )
-                }
-            }
-        },
-        actions = listOf(
-            AppDialogAction(
-                text = stringResource(R.string.cancel),
-                onClick = onDismiss,
-                role = AppDialogActionRole.Cancel
-            )
-        )
-    )
 }

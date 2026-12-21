@@ -509,11 +509,6 @@
     <string name="day_sunday">日</string>
     <string name="label_splash_screen">啟動畫面</string>
     <string name="splash_setting_next_launch">將在下次啟動時生效</string>
-    <string name="icon_style_title">圖示風格</string>
-    <string name="icon_style_shufang2">随身书房 2</string>
-    <string name="icon_style_classic">經典</string>
-    <string name="icon_style_appearance_auto">自動</string>
-    <string name="icon_style_appearance_auto_hint">自動模式使用 Android 系統深淺色資源。桌面圖示能否自動更新取決於系統和桌面的支援。</string>
     <string name="icon_style_change_failed">無法切換桌面圖示，請稍後再試</string>
     <string name="category_third_party_services">服務</string>
     <string name="title_third_party_services">服務</string>
@@ -1133,7 +1128,6 @@
     <string name="policy_update_decline">不同意並離開</string>
     <string name="policy_update_view_content">查看更新內容</string>
     <string name="latest_label">最新</string>
-    <string name="font_monospace">等寬</string>
     <string name="cache_cleared">快取已清除</string>
     <string name="all_data_cleared">所有資料已清除</string>
     <string name="tts_timer_decimal_hours">%1$.1f 小時</string>

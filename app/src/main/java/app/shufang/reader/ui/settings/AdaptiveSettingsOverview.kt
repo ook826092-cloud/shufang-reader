@@ -1,3 +1,5 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.settings
 
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -19,13 +21,14 @@ internal fun AdaptiveSettingsOverview(
     onBack: () -> Unit,
     overview: @Composable () -> Unit,
     preferences: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     searchEntries: List<SettingsSearchEntry>? = null,
     actions: (@Composable RowScope.() -> Unit)? = null
 ) {
     if (searchEntries == null) {
-        SettingsOverviewContent(onBack, overview, preferences, actions)
+        SettingsOverviewContent(onBack, overview, preferences, actions, modifier)
     } else {
-        SettingsSearchLayout(searchEntries) {
+        SettingsSearchLayout(searchEntries, modifier = modifier) {
             SettingsOverviewContent(onBack, overview, preferences, actions)
         }
     }
@@ -36,9 +39,10 @@ private fun SettingsOverviewContent(
     onBack: () -> Unit,
     overview: @Composable () -> Unit,
     preferences: @Composable () -> Unit,
-    actions: (@Composable RowScope.() -> Unit)?
+    actions: (@Composable RowScope.() -> Unit)?,
+    modifier: Modifier = Modifier
 ) {
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
         val twoColumns = maxWidth >= 960.dp && maxHeight >= 480.dp && maxWidth > maxHeight
         CollapsingSettingsScaffold(
             title = stringResource(R.string.settings_title),

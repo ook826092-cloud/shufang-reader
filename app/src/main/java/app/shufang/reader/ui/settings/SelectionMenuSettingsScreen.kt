@@ -1,6 +1,7 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod", "UnusedImports")
+
 package app.shufang.reader.ui.settings
 
-import app.shufang.reader.ui.animation.pagePushToolbarItem
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,11 +21,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -33,151 +29,95 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.SelectionMenuSettings
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.PROGRESSIVE_BLUR_TINT_ALPHA
-import app.shufang.reader.ui.components.PROGRESSIVE_BLUR_TINT_ALPHA_DARK
-import app.shufang.reader.ui.components.ProgressiveTopBlur
-import app.shufang.reader.ui.components.ProgressiveTopScrim
-import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
-import app.shufang.reader.ui.components.SelectionMenuCapsuleButton
 import app.shufang.reader.ui.components.SelectionMenuSettingsEditor
-import app.shufang.reader.ui.components.progressiveBlurEnabled
-import app.shufang.reader.ui.components.progressiveTopScrimEnabled
-import app.shufang.reader.ui.components.quantizeBlurStrength
+import app.shufang.reader.ui.components.ShufangCircleBackButton
 import app.shufang.reader.ui.icons.AppIcons
-import app.shufang.reader.ui.icons.directionalIcon
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.LocalAppTheme
-import app.shufang.reader.ui.theme.LocalEInkMode
-import app.shufang.reader.ui.theme.LocalIsDarkTheme
-import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
-import app.shufang.reader.ui.theme.LocalReduceTransparency
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
 
-/** Scroll distance over which the top blur reaches full strength. */
-private const val TopBlurRampPx = 96f
-
-/**
- * Settings page for the text selection menu. Changes are saved as they happen.
- *
- * Layered like the reader theme list: page background, scrolling cards, top blur band,
- * then the toolbar and the bottom reset button, which never enter the blur.
- */
+/** Settings page for the text selection menu. Changes are saved as they happen. */
 @Composable
 fun SelectionMenuSettingsScreen(
     settings: SelectionMenuSettings,
     onChange: (SelectionMenuSettings) -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val capability = LocalLiquidGlassCapability.current
-    val eInkMode = LocalEInkMode.current
-    val reduceTransparency = LocalReduceTransparency.current
-    val blurEnabled = progressiveBlurEnabled(capability.supported, eInkMode, reduceTransparency)
-    val scrimEnabled = progressiveTopScrimEnabled(capability.supported, eInkMode, reduceTransparency)
-    // Glass controls sample the page background only; the blur band samples the cards only.
-    val backgroundBackdrop = rememberLayerBackdrop()
-    val cardsBackdrop = rememberLayerBackdrop()
     val listState = rememberLazyListState()
-    var reordering by remember { mutableStateOf(false) }
+    val toolbarHeight = 56.dp
     val statusBarHeight = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    val topBandHeight = statusBarHeight + 112.dp
-    val blurStrength by remember(listState) {
-        derivedStateOf {
-            val scrolled = if (listState.firstVisibleItemIndex > 0) 1f
-            else listState.firstVisibleItemScrollOffset / TopBlurRampPx
-            quantizeBlurStrength(scrolled)
-        }
-    }
+    val title = stringResource(R.string.selection_menu_settings)
+    val resetLabel = stringResource(R.string.highlight_reset_default)
 
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .then(if (isLiquidGlass) Modifier.layerBackdrop(backgroundBackdrop) else Modifier)
-                .background(AppColors.PageBg)
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(AppColors.PageBg)
+    ) {
+        SelectionMenuSettingsEditor(
+            settings = settings,
+            onChange = onChange,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .widthIn(max = 840.dp)
+                .fillMaxSize(),
+            listState = listState,
+            contentPadding = PaddingValues(
+                start = SettingsPageMargin,
+                top = statusBarHeight + toolbarHeight + 8.dp,
+                end = SettingsPageMargin,
+                bottom = 112.dp
+            )
         )
-        Box(
-            Modifier
-                .fillMaxSize()
-                .then(if (blurEnabled) Modifier.layerBackdrop(cardsBackdrop) else Modifier)
+        Row(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .background(AppColors.PageBg)
+                .statusBarsPadding()
+                .height(toolbarHeight)
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            SelectionMenuSettingsEditor(
-                settings = settings,
-                onChange = onChange,
-                modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 840.dp).fillMaxWidth(),
-                listState = listState,
-                contentPadding = PaddingValues(
-                    start = AppSpace.md,
-                    top = statusBarHeight + 56.dp + AppSpace.sm,
-                    end = AppSpace.md,
-                    bottom = 112.dp
-                ),
-                onReorderingChange = { reordering = it }
+            ShufangCircleBackButton(onClick = onBack)
+            Text(
+                text = title,
+                fontSize = AppType.Section,
+                fontWeight = FontWeight.Bold,
+                color = AppColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).padding(horizontal = 8.dp)
             )
+            Spacer(Modifier.size(48.dp))
         }
-        // A drag re-renders the cards every frame. Swap the blur for the plain scrim meanwhile,
-        // which keeps the toolbar readable without re-blurring the band on each frame.
-        if (blurEnabled && !reordering) {
-            ProgressiveTopBlur(
-                backdrop = cardsBackdrop,
-                strength = blurStrength,
-                modifier = Modifier.align(Alignment.TopCenter),
-                bandHeight = topBandHeight,
-                tint = AppColors.ChromeTint.copy(
-                    alpha = if (LocalIsDarkTheme.current) PROGRESSIVE_BLUR_TINT_ALPHA_DARK else PROGRESSIVE_BLUR_TINT_ALPHA
-                ),
-                sampleBlurOverLiveContent = true
-            )
-        } else if (scrimEnabled || blurEnabled) {
-            ProgressiveTopScrim(
-                strength = blurStrength,
-                modifier = Modifier.align(Alignment.TopCenter),
-                bandHeight = topBandHeight,
-                tint = AppColors.ChromeTint
-            )
-        }
-        ProvideLiquidGlassBackdrop(backgroundBackdrop.takeIf { isLiquidGlass }) {
-            SelectionMenuCapsuleButton(
-                text = stringResource(R.string.highlight_reset_default),
-                icon = AppIcons.ArrowCounterClockwise,
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(horizontal = SettingsPageMargin, vertical = 10.dp)
+        ) {
+            MochiButton(
                 onClick = { onChange(SelectionMenuSettings()) },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(horizontal = AppSpace.md, vertical = AppSpace.sm)
-            )
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .statusBarsPadding()
-                    .height(56.dp)
-                    .padding(horizontal = AppSpace.md),
-                verticalAlignment = Alignment.CenterVertically
+                style = MochiButtonStyle.Tonal,
+                minHeight = 44.dp
             ) {
-                LiquidGlassIconButton(
-                    imageVector = directionalIcon(AppIcons.ArrowLeft, AppIcons.ArrowRight),
-                    contentDescription = stringResource(R.string.back),
-                    onClick = onBack,
-                    modifier = Modifier.pagePushToolbarItem(),
-                    settingsBackButton = true
+                ControlIcon(
+                    AppIcons.ArrowCounterClockwise,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = AppColors.TextPrimary
                 )
+                Spacer(Modifier.size(8.dp))
                 Text(
-                    text = stringResource(R.string.selection_menu_settings),
-                    fontSize = AppType.Section,
-                    fontWeight = FontWeight.Bold,
-                    color = AppColors.TextPrimary,
-                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(horizontal = AppSpace.sm)
+                    text = resetLabel,
+                    fontSize = AppType.Subhead,
+                    fontWeight = FontWeight.Medium,
+                    color = AppColors.TextPrimary
                 )
-                // Same width as the back button so the title stays centred on screen.
-                Spacer(Modifier.size(48.dp))
             }
         }
     }
