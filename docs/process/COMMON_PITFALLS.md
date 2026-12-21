@@ -49,3 +49,50 @@
 - **上游老抖动单测**：修根因（`waitUntil` 状态落位 + 协程异常清理），严禁 `@Ignore` 或删断言。
 - **跨表/跨模块契约必对账**：新增 Room 表或持久化字段时，必须同步检查：① `PortableSnapshot` / 本地备份、② WebDAV 同步与删除墓碑、③ `remapWebdavBookIds()`、④ 删书级联清理。
 - **Git 署名与发版**：署名锁定 `ook826092-cloud`；未达用户拍板的门禁分（UI `≥ 9.0`、发版 `≥ 9.5`）绝不发 Release。
+- **严禁挤牙膏式「先改重点」**：同一块 UI 或模块要么不动，动就一次性按目标标准彻底做干净，绝不留尾巴二次返工。
+
+## 6. 「假绿灯」与运行时业务逻辑暗病（12-20～12-21 审稿 B/C 真实案例）
+
+编译绿 + 单测绿不等于真机可用！合入前必查以下 6 类暗病：
+
+1. **资源路径注册顺序截胡 404**：`WebViewAssetLoader` 若把宽泛 `/assets/` 注册在具体 `/assets/md_engine/assets/` 之前，离线图片在真机必 404。
+2. **拦截器/组件写了却没挂载**：如 `NetworkLogInterceptor` 没挂进 `OkHttpClient` 导致日志永远为空、`MarkdownEditorLauncher` 写了却 0 调用。
+3. **前后端/双模块契约失配**：如 TOC 目录生成一套 `slug`、正文锚点生成另一套 `slug`，导致目录点击大面积哑火。
+4. **缓存 key 漏维度导致假刷新**：如 WebView 缓存只按 `bookId` 不含内容哈希/版本，「更新源内容」后仍显示旧快照。
+5. **新表/新字段漏同步或只存内存**：
+   - 喜欢红心曾只存内存，杀进程归零；
+   - `web_bookmarks` 曾漏进 `PortableSnapshot` 与 WebDAV（换机归零），删除缺墓碑（同步后复活）；
+   - `remapWebdavBookIds()` 曾漏重映射 `markdownTaskStates` 外层 `bookId` key。
+6. **安全与边界绕过**：SSRF 防护只挡了业务请求却被 `Coil` 加载 `og:image` 绕过；重定向超时未跨跳累计；多选 ZIP 静默丢弃其他书。
+
+## 7. 依赖升级、工具链与构建缓存大坑
+
+- 当前核心基线：**Kotlin `2.4.21` / AGP `9.5.3` / Gradle `9.7.0` / Compose BOM `2026.12.00` / OkHttp `5.5.1`（`mockwebserver3`）/ Coil `3.7.0`（`io.coil-kt.coil3`）/ AboutLibraries `15.3.0` / `minSdk = 34` / 仅 `arm64-v8a` / `16 KB` 页对齐**。
+- **禁止偷懒“暂缓”兼容的正式稳定版依赖**；只有真实撞上不可修复硬冲突并附报错日志才允许说明暂缓。
+- **严禁给 CodeQL 的编译步骤加 `--build-cache`**：否则 autobuilder tracer 抓不到 AST，会导致静默漏扫安全漏洞！
+- **依赖缓存与防 429 抖动**：4 个单测分片与 `Detekt` 必须统一复用 `gradle-deps-*` 缓存，缓存命中优先 `--offline` 离线起跑，避免多台免费 runner 齐刷刷去 Maven Central 抢包撞 HTTP 429。
+- **上游已知抖动测试根因**：`ContinuousScrollReaderTest`（未 `waitUntil` 视口落位就逐帧拖动）、`CollapsingSettingsListTest`（Robolectric 同沙箱残留未捕获协程异常）——修确定性根因，绝不 `@Ignore`。
+
+## 8. 品牌清理、审美红线与文档纪律（新人必背）
+
+- **严禁遗留上游残留**：`Lumi` / `LumiCodename` / `LumiReader` / `LumiBooks` / `liblumi_kindle.so` / 旧 QQ 群跳转 / 上游赞助页 / `checkUpdate` 弹窗（`docs/app-config.json` 404 会固定弹网络错误）。
+- **UI 审美红线**：
+  - 浅色纯冷灰 `#F2F2F7` + 纯白 `#FFFFFF`、暗色 OLED 纯黑 `#000000` + `#1C1C1E`，**严禁米黄暖黄「AI 味」配色**；
+  - 书架默认且唯一 **2 列大书封 + 无字模式**；
+  - 列表拍平过度卡片化，统一 **纯白通底 + 左缩进 `0.5dp` 细线 `#E5E5EA`（暗黑 `#38383A`）**；
+  - 顶圆底方 `MochiSheet`、唯一 `MainTabHeader`、4 Tab 页边距与圆角统一、零脏大阴影、零无意义描边。
+- **并行与文档纪律**：
+  - 多路并行先划死零冲突文件边界，严禁多路同时改同一份巨型文件或同一处 hunk；
+  - 过期文档与过时注释会毒害后续判断，大变更合入后必须同步刷新文档（直推 `main` 带 `[skip ci]`）；
+  - 仓库简介与 README 突出《随身书房》自身特色，开源致谢规范保留在 `NOTICE` / `UPSTREAM.md`。
+
+## 9. 新人开工 30 秒自查清单（勾选完再写代码）
+
+- [ ] 已核对文件边界，不撞并行分支
+- [ ] 所有用户文案只写 `app/src/main/res/values/strings.xml`（纯简体中文）
+- [ ] 新增功能/Launcher 同一轮已接真实 1–2 击 UI 入口，且符合使用频率分层
+- [ ] 新 WebView 已复用安全配置 + `onRenderProcessGone`，无裸 `javaScriptEnabled` / `allowContentAccess` / `addJavascriptInterface`
+- [ ] 零裸 M3（`Switch`/`AlertDialog`/`ModalBottomSheet`/`TextButton`/`IconButton`/`Toast`）、零脏阴影、零负字距中文
+- [ ] 所有可点项热区 `≥ 44dp` 且自带克制按压反馈（`0.97f` spring 缩微）
+- [ ] 新增持久化字段已同步备份、WebDAV 墓碑、ID 重映射与删书级联
+- [ ] 本机只跑 `git diff --check` + `check-baseline.sh`，一次打包修清再 push 给云端 runner
