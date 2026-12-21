@@ -35,7 +35,9 @@ data class LogExportMeta(
     val policy: LogRetentionPolicy,
     val requestCount: Int,
     val errorCount: Int,
-    val skippedCorruptLines: Int
+    val skippedCorruptLines: Int,
+    /** 是否已脱敏；`false` 表示用户主动关闭了「分享/导出时自动脱敏」。 */
+    val redacted: Boolean = true
 )
 
 /** 一次导出生成的报告文本 + 元信息。 */
@@ -64,14 +66,16 @@ class LogExporter(
      * 生成报告文本。
      *
      * @param limitPerChannel 每个通道最多导出最新多少条；默认全量
+     * @param redact 默认 `true`（分享/导出时自动脱敏）；用户主动关闭时传 `false`，合并私有 `raw` 字段导出原文
      */
     fun generate(
         format: LogExportFormat,
         scope: LogExportScope = LogExportScope.ALL,
-        limitPerChannel: Int = Int.MAX_VALUE
+        limitPerChannel: Int = Int.MAX_VALUE,
+        redact: Boolean = true
     ): LogReport {
         val builder = StringBuilder()
-        val meta = render(format, scope, limitPerChannel, builder)
+        val meta = render(format, scope, limitPerChannel, redact, builder)
         return LogReport(format = format, content = builder.toString(), meta = meta)
     }
 
@@ -80,13 +84,14 @@ class LogExporter(
         file: File,
         format: LogExportFormat,
         scope: LogExportScope = LogExportScope.ALL,
-        limitPerChannel: Int = Int.MAX_VALUE
+        limitPerChannel: Int = Int.MAX_VALUE,
+        redact: Boolean = true
     ): File {
         file.parentFile?.mkdirs()
         FileOutputStream(file, false).use { output ->
             OutputStreamWriter(output, Charsets.UTF_8).use { writer ->
                 BufferedWriter(writer).use { buffered ->
-                    render(format, scope, limitPerChannel, buffered)
+                    render(format, scope, limitPerChannel, redact, buffered)
                     buffered.flush()
                 }
             }
@@ -98,9 +103,11 @@ class LogExporter(
         format: LogExportFormat,
         scope: LogExportScope,
         limitPerChannel: Int,
+        redact: Boolean,
         out: Appendable
     ): LogExportMeta {
         var skipped = 0
+        val activeRedactor = if (redact) redactor else LogRedactor(redact = false)
         val requests = ArrayList<RequestLogEntry>()
         if (scope != LogExportScope.ERRORS) {
             for (line in engine.readAll(LogChannel.REQUEST, limitPerChannel)) {
@@ -108,7 +115,7 @@ class LogExporter(
                 if (parsed == null) {
                     skipped += 1
                 } else {
-                    requests.add(redactor.redactRequestEntry(parsed))
+                    requests.add(activeRedactor.redactRequestEntry(parsed))
                 }
             }
         }
@@ -119,7 +126,7 @@ class LogExporter(
                 if (parsed == null) {
                     skipped += 1
                 } else {
-                    errors.add(redactor.redactErrorEntry(parsed))
+                    errors.add(activeRedactor.redactErrorEntry(parsed))
                 }
             }
         }
@@ -138,12 +145,13 @@ class LogExporter(
             policy = engine.policy,
             requestCount = requests.size,
             errorCount = errors.size,
-            skippedCorruptLines = skipped
+            skippedCorruptLines = skipped,
+            redacted = redact
         )
         when (format) {
-            LogExportFormat.JSON -> out.append(renderJson(requests, errors, meta))
-            LogExportFormat.TXT -> renderTxt(requests, errors, meta, out)
-            LogExportFormat.MARKDOWN -> renderMarkdown(requests, errors, meta, out)
+            LogExportFormat.JSON -> out.append(renderJson(requests, errors, meta, activeRedactor))
+            LogExportFormat.TXT -> renderTxt(requests, errors, meta, activeRedactor, out)
+            LogExportFormat.MARKDOWN -> renderMarkdown(requests, errors, meta, activeRedactor, out)
         }
         return meta
     }
@@ -153,11 +161,15 @@ class LogExporter(
     private fun renderJson(
         requests: List<RequestLogEntry>,
         errors: List<ErrorLogEntry>,
-        meta: LogExportMeta
+        meta: LogExportMeta,
+        redactor: LogRedactor
     ): String {
         val root = JSONObject().apply {
             put("schema", "shufang-log-report/v1")
             put("format", "json")
+            if (!meta.redacted) {
+                put("notice", "未脱敏警示：本报告包含原始敏感字段（Authorization/Cookie/token/邮箱/IP 等），仅限本地排查，请勿公开分享。")
+            }
             put("exportedAt", meta.exportedAt)
             put("exportedAtIso", formatIso(meta.exportedAt))
             put("meta", JSONObject().apply {
@@ -167,6 +179,7 @@ class LogExporter(
                 put("requestLogCount", meta.requestCount)
                 put("errorLogCount", meta.errorCount)
                 put("skippedCorruptLines", meta.skippedCorruptLines)
+                put("redacted", meta.redacted)
             })
             put("retention", JSONObject().apply {
                 put("enabled", meta.policy.enabled)
@@ -233,6 +246,7 @@ class LogExporter(
         requests: List<RequestLogEntry>,
         errors: List<ErrorLogEntry>,
         meta: LogExportMeta,
+        redactor: LogRedactor,
         out: Appendable
     ) {
         out.append("随身书房 · 日志报告（TXT）\n")
@@ -248,7 +262,11 @@ class LogExporter(
         if (meta.skippedCorruptLines > 0) {
             out.append("跳过损坏行: ").append(meta.skippedCorruptLines.toString()).append("\n")
         }
-        out.append("说明: URL query token、Authorization/Cookie/X-API-Key 等敏感头与报错文本均已脱敏。\n")
+        if (meta.redacted) {
+            out.append("说明: URL query token、Authorization/Cookie/X-API-Key 等敏感头与报错文本均已脱敏。\n")
+        } else {
+            out.append("警示: 本报告未脱敏，包含原始敏感字段（Authorization/Cookie/token/邮箱/IP 等），仅限本地排查，勿公开分享。\n")
+        }
         out.append('\n')
 
         out.append("==================== 网络请求日志（").append(meta.requestCount.toString()).append(" 条） ====================\n")
@@ -276,8 +294,8 @@ class LogExporter(
             if (entry.error != null) {
                 out.append("    错误: ").append(redactor.sanitizeText(entry.error, 512)).append("\n")
             }
-            appendHeaderBlockTxt(out, "请求头", entry.requestHeaders)
-            appendHeaderBlockTxt(out, "响应头", entry.responseHeaders)
+            appendHeaderBlockTxt(out, "请求头", entry.requestHeaders, redactor)
+            appendHeaderBlockTxt(out, "响应头", entry.responseHeaders, redactor)
             if (entry.requestBodySummary != null) {
                 appendIndentedBlockTxt(out, "请求体摘要", redactor.sanitizeBody(entry.requestBodySummary))
             }
@@ -319,7 +337,7 @@ class LogExporter(
         }
     }
 
-    private fun appendHeaderBlockTxt(out: Appendable, title: String, headers: Map<String, String>) {
+    private fun appendHeaderBlockTxt(out: Appendable, title: String, headers: Map<String, String>, redactor: LogRedactor) {
         if (headers.isEmpty()) return
         out.append("    ").append(title).append(":\n")
         for ((name, value) in redactor.redactHeaders(headers)) {
@@ -341,12 +359,17 @@ class LogExporter(
         requests: List<RequestLogEntry>,
         errors: List<ErrorLogEntry>,
         meta: LogExportMeta,
+        redactor: LogRedactor,
         out: Appendable
     ) {
         out.append("# 随身书房 · 日志报告\n\n")
         out.append("> 生成时间：").append(formatLocal(meta.exportedAt))
             .append("（").append(formatIso(meta.exportedAt)).append("）\n")
-        out.append("> 脱敏说明：URL query token、`Authorization` / `Cookie` / `Set-Cookie` / `X-API-Key` 等敏感头与报错文本均已清洗。\n\n")
+        if (meta.redacted) {
+            out.append("> 脱敏说明：URL query token、`Authorization` / `Cookie` / `Set-Cookie` / `X-API-Key` 等敏感头与报错文本均已清洗。\n\n")
+        } else {
+            out.append("> **未脱敏警示**：本报告包含原始敏感字段（`Authorization` / `Cookie` / token / 邮箱 / IP 等），仅限本地排查，请勿公开分享。\n\n")
+        }
         out.append("| 项目 | 值 |\n| --- | --- |\n")
         out.append("| App 版本 | ").append(mdCell(meta.appVersion)).append(" |\n")
         out.append("| 设备 | ").append(mdCell(meta.deviceModel)).append(" |\n")
@@ -384,8 +407,8 @@ class LogExporter(
                 out.append("- 错误：").append(mdInline(redactor.sanitizeText(entry.error, 512))).append("\n")
             }
             out.append('\n')
-            appendHeadersMd(out, "请求头", entry.requestHeaders)
-            appendHeadersMd(out, "响应头", entry.responseHeaders)
+            appendHeadersMd(out, "请求头", entry.requestHeaders, redactor)
+            appendHeadersMd(out, "响应头", entry.responseHeaders, redactor)
             if (entry.requestBodySummary != null) {
                 appendFenceMd(out, "请求体摘要", "text", redactor.sanitizeBody(entry.requestBodySummary))
             }
@@ -431,7 +454,7 @@ class LogExporter(
         }
     }
 
-    private fun appendHeadersMd(out: Appendable, title: String, headers: Map<String, String>) {
+    private fun appendHeadersMd(out: Appendable, title: String, headers: Map<String, String>, redactor: LogRedactor) {
         if (headers.isEmpty()) return
         val sanitized = redactor.redactHeaders(headers)
         val content = sanitized.entries.joinToString("\n") { (name, value) -> "$name: $value" }

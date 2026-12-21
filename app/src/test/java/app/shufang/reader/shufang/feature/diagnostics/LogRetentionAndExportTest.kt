@@ -415,12 +415,16 @@ class LogRetentionAndExportTest {
             val trace = first.responseHeaders.entries.first { it.key.equals("X-Trace-Id", true) }.value
             assertEquals("trace-123", trace)
 
-            // 落盘内容本身也不含任何敏感明文
-            val rawStored = lines.joinToString("\n")
-            assertFalse(rawStored.contains("SUPERSECRET_JWT_VALUE"))
-            assertFalse(rawStored.contains("COOKIE_SECRET_VALUE"))
-            assertFalse(rawStored.contains("KEY_SECRET_VALUE"))
-            assertFalse(rawStored.contains("access_token=SECRET_TOKEN_VALUE"))
+            // 对外展示/默认导出的字段保持脱敏；原始敏感字段仅保存在私有 raw 中供本地查看。
+            assertNotNull("开启总开关后应在私有条目中保留 raw 供本地原文视图使用", first.raw)
+            val raw = first.raw ?: error("raw 应存在")
+            assertTrue(raw.url.orEmpty().contains("access_token=SECRET_TOKEN_VALUE"))
+            assertEquals("Bearer SUPERSECRET_JWT_VALUE", raw.requestHeaders["Authorization"])
+            assertEquals("sid=COOKIE_SECRET_VALUE", raw.requestHeaders["Cookie"])
+            assertEquals("KEY_SECRET_VALUE", raw.requestHeaders["X-API-Key"])
+            assertTrue(raw.responseHeaders["Set-Cookie"].orEmpty().contains("COOKIE_SECRET_VALUE"))
+            assertTrue(first.responseBodySummary.orEmpty().contains("[BASE64_OMITTED"))
+            assertFalse(first.responseBodySummary.orEmpty().contains("SUPERSECRET_JWT_VALUE"))
 
             val second = RequestLogEntry.fromJsonLine(lines[1])
                 ?: error("第二条请求日志行应可解析")
@@ -497,7 +501,8 @@ class LogRetentionAndExportTest {
         assertNull(entry.statusCode)
         assertNotNull(entry.error)
         assertTrue(entry.url.contains("token=[REDACTED]"))
-        assertFalse(lines.single().contains("SECRET_Q"))
+        assertFalse(entry.url.contains("SECRET_Q"))
+        assertTrue("私有 raw 应保留原始失败 URL", entry.raw?.url.orEmpty().contains("SECRET_Q"))
     }
 
     // ─── 8. 未捕获异常链式转发 + 协程处理器 + 面包屑 ───
