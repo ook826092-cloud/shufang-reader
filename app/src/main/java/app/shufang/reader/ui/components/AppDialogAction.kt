@@ -1,20 +1,28 @@
+@file:Suppress("FunctionNaming", "MagicNumber", "MaxLineLength", "UnusedParameter", "LongMethod")
+
 package app.shufang.reader.ui.components
 
+// Modified by 随身书房 (2026-12-21): M2 清理尾巴 —— 对话框动作按钮不再退回 Material 3 TextButton，
+// 统一走 mochi-compose MochiButton（胶囊按钮、按压缩放、无 Ripple），保留原有自适应横排 / 竖排布局。
+
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.ui.theme.*
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
 
 enum class AppDialogActionRole { Primary, Secondary, Cancel, Destructive }
 
@@ -43,30 +51,48 @@ internal fun orderedDialogActions(actions: List<AppDialogAction>, stacked: Boole
 
 @Composable
 internal fun AppDialogActionButton(action: AppDialogAction, modifier: Modifier = Modifier, glass: Boolean = true) {
-    val tint = action.tintedColor ?: if (glass && action.role == AppDialogActionRole.Primary) AppColors.Accent else null
+    val tint = action.tintedColor ?: if (action.role == AppDialogActionRole.Primary) AppColors.Accent else null
     val ink = action.contentColor ?: when {
         tint != null -> AppColors.OnAccent
         action.role == AppDialogActionRole.Destructive -> AppColors.Destructive
-        !glass && action.role == AppDialogActionRole.Primary -> AppColors.Accent
         else -> AppColors.TextPrimary
     }
-    if (glass) {
-        LiquidGlassButton(
-            onClick = action.onClick,
-            enabled = action.enabled,
-            tintedColor = tint,
-            contentColor = ink,
-            modifier = modifier.heightIn(min = AppPresentation.ActionMinHeight)
-        ) {
-            Text(action.text, color = ink, fontSize = AppType.Body, fontWeight = FontWeight.SemiBold,
-                textAlign = TextAlign.Center, modifier = Modifier.padding(vertical = 4.dp))
-        }
+    val style = if (tint != null) MochiButtonStyle.Filled else if (glass) MochiButtonStyle.Tonal else MochiButtonStyle.Text
+    val base = MochiButtonDefaults.colors(style)
+    val colors = if (tint != null) {
+        base.copy(
+            container = tint,
+            content = ink,
+            disabledContainer = tint.copy(alpha = 0.38f),
+            disabledContent = ink.copy(alpha = 0.5f)
+        )
     } else {
-        TextButton(onClick = action.onClick, enabled = action.enabled, modifier = modifier,
-            colors = ButtonDefaults.textButtonColors(
-                containerColor = tint ?: Color.Transparent,
-                contentColor = ink
-            )) { Text(action.text, textAlign = TextAlign.Center) }
+        base.copy(
+            content = ink,
+            disabledContent = AppColors.TextSecondary
+        )
+    }
+    MochiButton(
+        onClick = action.onClick,
+        enabled = action.enabled,
+        style = style,
+        colors = colors,
+        modifier = modifier
+            .heightIn(min = AppPresentation.ActionMinHeight)
+            .semantics(mergeDescendants = true) {},
+        minHeight = AppPresentation.ActionMinHeight,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)
+    ) {
+        Text(
+            text = action.text,
+            color = ink,
+            fontSize = AppType.Body,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(vertical = 2.dp)
+        )
     }
 }
 

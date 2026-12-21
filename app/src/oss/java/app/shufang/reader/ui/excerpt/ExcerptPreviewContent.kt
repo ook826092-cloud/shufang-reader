@@ -7,7 +7,6 @@ import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -130,14 +129,17 @@ internal fun ExcerptPreviewContent(
                         clipData = ClipData.newUri(context.contentResolver, "excerpt", uri)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }, resources.getString(R.string.excerpt_share)))
-                    else Toast.makeText(context, R.string.excerpt_saved, Toast.LENGTH_SHORT).show()
+                    else AppToastBus.show(resources.getString(R.string.excerpt_saved))
                 }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                Toast.makeText(context, if (share) R.string.excerpt_share_failed else R.string.excerpt_save_failed, Toast.LENGTH_LONG).show()
+                AppToastBus.show(
+                    resources.getString(if (share) R.string.excerpt_share_failed else R.string.excerpt_save_failed),
+                    long = true
+                )
             } catch (_: OutOfMemoryError) {
-                Toast.makeText(context, R.string.excerpt_failed, Toast.LENGTH_LONG).show()
+                AppToastBus.show(resources.getString(R.string.excerpt_failed), long = true)
             } finally {
                 busy = false
             }

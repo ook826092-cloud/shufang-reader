@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber", "MaxLineLength", "FunctionNaming")
+
 package app.shufang.reader.ui.components
 
 import android.app.Application
@@ -9,7 +11,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -22,6 +23,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.ui.theme.*
 import app.shufang.reader.ui.home.ImportBooksActionSheet
+import ui.feice.mochi.basic.MochiButton
 import app.shufang.reader.R
 import androidx.test.core.app.ApplicationProvider
 import com.kyant.backdrop.backdrops.layerBackdrop
@@ -163,38 +165,35 @@ class AppDialogPresentationTest {
         compose.onNodeWithText("清晰内容").assertIsDisplayed()
     }
 
-    @Test fun importActionsUseContainerDialogAndKeepPickerWorkflowAlive() {
+    @Test fun importActionsSheetShowsRowsAndKeepsPickerWorkflowAlive() {
         val showing = mutableStateOf(false)
         val preparing = mutableStateOf(false)
         var selections = 0
         var cancellations = 0
-        lateinit var host: LiquidGlassDialogHostState
         val context = ApplicationProvider.getApplicationContext<Application>()
+        val closeDescription = context.getString(R.string.close)
         compose.setContent {
             EBookReaderTheme {
-                CompositionLocalProvider(LocalAppTheme provides "liquid_glass",
-                    LocalLiquidGlassCapability provides LiquidGlassCapability(false, false)) {
-                    val backdrop = rememberLayerBackdrop()
-                    LiquidGlassDialogHost(backdrop = backdrop, modifier = Modifier.fillMaxSize()) {
-                        host = LocalLiquidGlassDialogHost.current!!
-                        Box(Modifier.fillMaxSize().background(AppColors.WindowBg).layerBackdrop(backdrop)) {
-                            LiquidGlassTextButton("Import", { showing.value = true }, Modifier.padding(40.dp))
-                            if (showing.value) ImportBooksActionSheet(
-                                isPreparing = preparing.value, authorizedDirectoryUris = emptyList(),
-                                onDismiss = { cancellations++; showing.value = false },
-                                onSelectFiles = { selections++ }, onAuthorizeDirectory = {},
-                                onOpenFolderBooks = {}, onImportWebdav = {}, onImportOpds = {}
-                            )
-                        }
+                Box(Modifier.fillMaxSize().background(AppColors.WindowBg)) {
+                    MochiButton(
+                        onClick = { showing.value = true },
+                        modifier = Modifier.padding(40.dp)
+                    ) {
+                        Text("Import")
                     }
+                    if (showing.value) ImportBooksActionSheet(
+                        isPreparing = preparing.value, authorizedDirectoryUris = emptyList(),
+                        onDismiss = { cancellations++; showing.value = false },
+                        onSelectFiles = { selections++ }, onAuthorizeDirectory = {},
+                        onOpenFolderBooks = {}, onImportWebdav = {}, onImportOpds = {}
+                    )
                 }
             }
         }
         compose.onNodeWithText("Import").performClick()
-        compose.waitUntil { host.visible }
-        assertEquals(Alignment.BottomCenter, host.spec?.alignment)
         val files = context.getString(R.string.import_select_files)
-        compose.onNodeWithText(files).performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(files).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(files).performClick()
         assertEquals(1, selections)
         assertEquals(0, cancellations)
         assertTrue(showing.value)
@@ -203,13 +202,12 @@ class AppDialogPresentationTest {
         // A successful external picker result moves to the confirmation page, rather than cancelling.
         compose.runOnIdle { showing.value = false }
         compose.waitForIdle()
-        compose.waitUntil { !host.visible }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(files).fetchSemanticsNodes().isEmpty() }
         assertEquals(0, cancellations)
         compose.runOnIdle { preparing.value = false; showing.value = true }
-        compose.waitForIdle()
-        compose.waitUntil { host.visible }
-        compose.runOnIdle { host.spec?.onDismissRequest?.invoke() }
-        compose.waitUntil { !showing.value }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(files).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithContentDescription(closeDescription).performClick()
+        compose.waitUntil(5_000) { !showing.value }
         assertEquals(1, cancellations)
     }
 

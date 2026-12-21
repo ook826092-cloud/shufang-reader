@@ -15,7 +15,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.progressSemantics
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -118,7 +117,6 @@ internal fun AppLoadingIndicator(
             MorphingLoadingGlyph(indicator.then(shadow), color, ExpressiveLoadingMorphs)
         }
         theme == "material3" -> MorphingLoadingGlyph(indicator, color, ExpressiveLoadingMorphs)
-        variant == "lumi_chan" -> CircularProgressIndicator(indicator, color = color, strokeWidth = 2.dp)
         else -> MorphingLoadingGlyph(indicator, color, FlatLoadingMorphs)
     }
 }

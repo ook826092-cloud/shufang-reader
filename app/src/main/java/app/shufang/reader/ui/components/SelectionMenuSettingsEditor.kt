@@ -38,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -188,7 +187,6 @@ private fun SelectionMenuActionCard(
         modifier = modifier
             .fillMaxWidth()
             .testTag("selection-menu-${action.storageKey}")
-            .shadow(8.dp, shape, ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
             .clip(shape)
             .shufangCardSurface(shape = shape)
             .heightIn(min = 60.dp)
