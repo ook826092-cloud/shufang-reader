@@ -74,6 +74,30 @@ class MarkdownEngineReaderWiringTest {
     }
 
     @Test
+    fun packagedReaderHtmlAndVendorAreServedThroughTheMdEnginePrefix() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val loader = buildMarkdownEngineAssetLoader(context, null, null)
+        val reader = loader.shouldInterceptRequest(
+            Uri.parse("https://appassets.androidplatform.net/assets/md_engine/reader.html")
+        )
+        assertNotNull("reader.html must resolve to assets/md_engine/reader.html", reader)
+        assertEquals("text/html", reader!!.mimeType)
+        assertEquals("utf-8", reader.encoding)
+        val html = reader.data!!.use { it.readBytes().decodeToString() }
+        assertTrue(html.contains("sf-flow"))
+        val engine = loader.shouldInterceptRequest(
+            Uri.parse("https://appassets.androidplatform.net/assets/md_engine/md-engine.js")
+        )
+        assertEquals("application/javascript", engine?.mimeType)
+        assertNull(
+            "path traversal must not escape md_engine/",
+            loader.shouldInterceptRequest(
+                Uri.parse("https://appassets.androidplatform.net/assets/md_engine/%2E%2E/html/privacy.html")
+            )?.data?.use { input -> input.readBytes().takeIf { bytes -> bytes.isNotEmpty() } }
+        )
+    }
+
+    @Test
     fun anchorNavigationFallsBackToHeadingIndexWhenAnchorMisses() {
         val js = markdownAnchorNavigationJs("第一章概述", 3)
         assertNotNull(js)

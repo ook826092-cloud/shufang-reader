@@ -23,7 +23,7 @@ import app.shufang.reader.ui.components.AppDialogActionRole
 
 import app.shufang.reader.ui.theme.LocalReduceTransparency
 import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
-import app.shufang.reader.shufang.design.ShufangGlassTokens
+import app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
 import app.shufang.reader.domain.model.SelectionMenuAction
 import app.shufang.reader.domain.model.SelectionMenuSettings
 import app.shufang.reader.ui.components.SelectionMenuSettingsDialog
@@ -3734,6 +3734,14 @@ private fun ReaderScreenContent(
                     onError = { message ->
                         mdEngineFallback = true
                         Log.w("MarkdownEngine", "md-engine failed, falling back to native renderer: $message")
+                        ShufangLogCenter.peek()?.errorLogger?.recordError(
+                            tag = "MarkdownEngine",
+                            message = message,
+                            extra = mapOf(
+                                "bookId" to bookId,
+                                "documentPath" to uiState.book?.filePath.orEmpty()
+                            )
+                        )
                         AppToastBus.show(context.getString(R.string.reader_markdown_engine_fallback))
                     },
                     modifier = Modifier.fillMaxSize()
@@ -5656,8 +5664,14 @@ private fun ReaderScreenContent(
                     add(LiquidGlassMenuItem(stringResource(R.string.reader_toc), AppIcons.ListBullets) {
                         viewModel.hideMenu(); showToc = true
                     })
-                    if (pageFlipAvailable) add(LiquidGlassMenuItem(stringResource(R.string.page_flip_title), AppIcons.SquaresFour) {
-                        viewModel.hideMenu(); showPageFlip = true
+                    // 页面总览入口常驻更多菜单：无法直接打开时给出清晰提示，绝不让功能一声不吭蒸发。
+                    add(LiquidGlassMenuItem(stringResource(R.string.page_flip_title), AppIcons.SquaresFour) {
+                        viewModel.hideMenu()
+                        if (pageFlipAvailable) {
+                            showPageFlip = true
+                        } else {
+                            AppToastBus.show(context.getString(R.string.page_flip_unavailable_hint))
+                        }
                     })
                     add(LiquidGlassMenuItem(stringResource(R.string.reader_notes), AppIcons.Bookmark.filled) {
                         viewModel.hideMenu(); showNotesList = true
@@ -12898,12 +12912,8 @@ private fun SelectionMenuPill(
     // the capsule from competing with the menu labels.
     val darkPill = menuBg.luminance() < 0.5f
     val eInk = LocalEInkMode.current
-    val glassBase = if (darkPill) ShufangGlassTokens.SurfaceGlassDark else ShufangGlassTokens.SurfaceGlassLight
-    val glassScrim = if (forceSolidSurface) {
-        if (darkPill) Color.White.copy(alpha = 0.04f) else Color.White.copy(alpha = 0.12f)
-    } else {
-        if (darkPill) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.24f)
-    }
+    // 胶囊底色压实到 95%–97%：保留淡淡玻璃质感，同时挡住底字穿透，菜单文字始终清晰。
+    val glassScrim = menuBg.copy(alpha = if (forceSolidSurface) 0.97f else 0.96f)
     val glassEnabled = !eInk && LocalLiquidGlassCapability.current.supported
     val lowResolution by remember(reappearKey) { derivedStateOf { enter.value < .99f } }
     val sampling = com.kyant.backdrop.LocalBackdropSamplingScale
@@ -12915,7 +12925,7 @@ private fun SelectionMenuPill(
             controlEdge = glassEnabled,
             interactive = false,
             shape = pillShape,
-            fallbackColor = if (eInk) menuBg else glassBase,
+            fallbackColor = if (eInk) menuBg else glassScrim,
             backdrop = glassBackdrop,
             contentScrimColor = if (eInk) Color.Transparent else glassScrim,
             forceFallback = eInk,
@@ -13020,7 +13030,7 @@ private fun SelectionMenuInlineRow(
     }
 }
 
-/** 折叠横条末尾的「>」：点开后整条胶囊变形成竖向菜单 */
+/** 折叠横条末尾的「>」：44dp 透明热区 + 纤细小箭头，点开后整条胶囊变形成竖向菜单 */
 @Composable
 private fun SelectionMenuMoreButton(
     menuText: Color,
@@ -13029,8 +13039,6 @@ private fun SelectionMenuMoreButton(
     Box(
         modifier = Modifier
             .size(SELECTION_MENU_MORE_BUTTON_DP.dp)
-            .clip(CircleShape)
-            .background(menuText.copy(alpha = 0.08f))
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() }
@@ -13040,8 +13048,8 @@ private fun SelectionMenuMoreButton(
         ControlIcon(
             directionalIcon(AppIcons.CaretRight, AppIcons.CaretLeft),
             contentDescription = stringResource(R.string.more_options),
-            tint = menuText.copy(alpha = 0.85f),
-            modifier = Modifier.size(18.dp)
+            tint = menuText.copy(alpha = 0.72f),
+            modifier = Modifier.size(14.dp)
         )
     }
 }

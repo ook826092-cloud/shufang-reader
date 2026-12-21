@@ -56,9 +56,11 @@ import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 import app.shufang.reader.R
+import app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
 import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.ui.reader.configureEpubWebViewSettings
 import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.util.markdown.MarkdownEngineAssetPathHandler
 import java.io.ByteArrayInputStream
 import org.json.JSONObject
 
@@ -90,11 +92,12 @@ window.ShufangBridge = (function () {
 true;
 """.trimIndent()
 
-/** 预览态彻底只读：任务勾选框禁用点击，避免视觉上被改动。 */
+/** 预览态彻底只读：任务勾选框禁用点击，并隐藏阅读器右侧页轨细线（预览不需要章节刻度）。 */
 private val PREVIEW_READONLY_CSS_JS = """
 (function () {
   var style = document.createElement('style');
-  style.textContent = '.sf-task { pointer-events: none !important; }';
+  style.textContent = '.sf-task { pointer-events: none !important; }' +
+    '.sf-rail, .sf-rail-bubble { display: none !important; }';
   if (document.head) document.head.appendChild(style);
 })();
 true;
@@ -180,11 +183,30 @@ internal fun MarkdownPreviewPane(
             }
 
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (request.isForMainFrame) loadFailed = true
+                if (request.isForMainFrame) {
+                    loadFailed = true
+                    logPreviewLoadFailure(
+                        "主框架加载失败（${error.errorCode}）：${error.description?.toString().orEmpty()} @ ${request.url}"
+                    )
+                }
+            }
+
+            override fun onReceivedHttpError(
+                view: WebView,
+                request: WebResourceRequest,
+                errorResponse: WebResourceResponse
+            ) {
+                if (request.isForMainFrame) {
+                    loadFailed = true
+                    logPreviewLoadFailure(
+                        "主框架 HTTP ${errorResponse.statusCode}：${errorResponse.reasonPhrase.orEmpty()} @ ${request.url}"
+                    )
+                }
             }
 
             override fun onRenderProcessGone(view: WebView, detail: android.webkit.RenderProcessGoneDetail): Boolean {
                 loadFailed = true
+                logPreviewLoadFailure("WebView 渲染进程已退出（didCrash=${detail.didCrash()}）")
                 return true
             }
         }
@@ -246,38 +268,17 @@ private fun applyReadOnlyPreviewTweaks(view: WebView, isDark: Boolean) {
 /** 仅暴露 APK 内 `assets/md_engine/` 下的文件，其余路径一律 404；彻底离线。 */
 private fun buildPreviewAssetLoader(context: Context): WebViewAssetLoader = WebViewAssetLoader.Builder()
     .setDomain(PREVIEW_ASSET_DOMAIN)
-    .addPathHandler("/assets/md_engine/", WebViewAssetLoader.PathHandler { suffix ->
-        val relative = suffix.substringBefore('?').substringBefore('#').trimStart('/')
-        if (relative.isEmpty() || relative.contains("..")) return@PathHandler null
-        val stream = runCatching { context.assets.open("md_engine/$relative") }.getOrNull() ?: return@PathHandler null
-        val mime = previewMimeType(relative)
-        val encoding = if (isTextualMimeType(mime)) "utf-8" else null
-        WebResourceResponse(mime, encoding, stream).apply {
-            responseHeaders = mapOf(
-                "X-Content-Type-Options" to "nosniff",
-                "Cache-Control" to "no-store"
-            )
-        }
-    })
+    .addPathHandler("/assets/md_engine/", MarkdownEngineAssetPathHandler(context))
     .build()
 
-private fun previewMimeType(relative: String): String = when (relative.substringAfterLast('.', "").lowercase()) {
-    "html" -> "text/html"
-    "js" -> "application/javascript"
-    "css" -> "text/css"
-    "svg" -> "image/svg+xml"
-    "json" -> "application/json"
-    "woff2" -> "font/woff2"
-    "woff" -> "font/woff"
-    "ttf" -> "font/ttf"
-    else -> "application/octet-stream"
+private fun logPreviewLoadFailure(message: String) {
+    android.util.Log.w("MarkdownPreview", message)
+    ShufangLogCenter.peek()?.errorLogger?.recordError(
+        tag = "MarkdownPreview",
+        message = message,
+        extra = mapOf("surface" to "markdown_editor_preview")
+    )
 }
-
-private val TEXTUAL_MIME_MARKERS = listOf("javascript", "json", "svg")
-
-private fun isTextualMimeType(mime: String): Boolean =
-    mime.startsWith("text/") || TEXTUAL_MIME_MARKERS.any { marker -> mime.contains(marker) }
-
 private fun handlePreviewEvent(context: Context, resources: Resources, method: String, payload: JSONObject) {
     when (method) {
         "onExternalLink" -> AppToastBus.show(resources.getString(R.string.md_editor_preview_link_blocked))
