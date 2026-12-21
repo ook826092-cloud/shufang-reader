@@ -1,4 +1,4 @@
-@file:Suppress("FunctionNaming", "LongMethod")
+@file:Suppress("FunctionNaming", "LongMethod", "MagicNumber")
 package app.shufang.reader.shufang.ui
 
 import androidx.compose.foundation.clickable
@@ -77,15 +77,15 @@ object ShufangDockDefaults {
         itemWidth = ItemWidth,
         gel = 0.6f,
         fuseRadius = 18.dp,
-        pressScale = 1.10f,
+        pressScale = 1.12f,
         showLabels = true,
         selectedLabelOnly = false
     )
 
     /**
-     * 随身书房专属 Dock 配色：不走 mochi 默认的 secondaryContainer（会带出主题种子绿），
-     * 浅色玻璃胶囊上是一枚清晰可见的柔和冷灰高亮胶囊（`#E5E5EA`）+ 深黑选中图标/文字；
-     * OLED / 深色为 `#1C1C1E` 玻璃 + `#3A3A3C` 高亮胶囊。
+     * 随身书房专属 Dock 配色：底栏外壳保持现有玻璃胶囊不改；
+     * 滑块胶囊改用 mochi-compose 原厂自适应液态玻璃选中色（浅色黑 10% / 深色黑 30% 半透明），
+     * 不再是 `#D1D1D6` 那种不透明灰塑料片——按住长滑时折射、边缘高光与弹性放大能完整透出来。
      */
     @Composable
     fun colors(): MochiTabBarColors {
@@ -93,7 +93,7 @@ object ShufangDockDefaults {
         return remember(colors) {
             MochiTabBarColors(
                 container = colors.card,
-                indicator = if (colors.isDark) ShufangPalette.DarkContainerHighest else Color(0xFFD1D1D6),
+                indicator = Color.Black.copy(alpha = if (colors.isDark) 0.30f else 0.10f),
                 selectedContent = colors.textPrimary,
                 content = ShufangUiTokens.TextSecondary,
                 shadow = if (colors.isDark) Color.Black.copy(alpha = 0.45f) else Color.Black.copy(alpha = 0.12f),

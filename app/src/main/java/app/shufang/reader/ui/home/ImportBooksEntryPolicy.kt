@@ -28,12 +28,20 @@ data class ImportSheetSection(
 )
 
 /**
- * 「导入」中频弹层的单一入口清单：先保留原有 5 个导入方式，再以独立分组挂出
- * 新建 Markdown 文档 / 打开并编辑 .md 文件（消灭 MarkdownEditorLauncher 零入口孤岛）。
+ * 「导入」中频弹层的单一入口清单：把新建 / 编辑 Markdown 文档提到最醒目的第一组，
+ * 其后再列 5 个导入方式（消灭 MarkdownEditorLauncher 零入口孤岛，也解决新建文稿藏太深）。
  * 纯逻辑清单，顺序与文案资源由 JVM 单测锁定。
  */
 object ImportBooksEntryPolicy {
     val sections: List<ImportSheetSection> = listOf(
+        ImportSheetSection(
+            id = ImportSheetSectionId.MARKDOWN,
+            headerRes = R.string.import_section_markdown,
+            entries = listOf(
+                ImportSheetEntry(ImportSheetEntryId.MARKDOWN_NEW, R.string.import_markdown_new),
+                ImportSheetEntry(ImportSheetEntryId.MARKDOWN_OPEN, R.string.import_markdown_open)
+            )
+        ),
         ImportSheetSection(
             id = ImportSheetSectionId.IMPORT,
             headerRes = null,
@@ -43,14 +51,6 @@ object ImportBooksEntryPolicy {
                 ImportSheetEntry(ImportSheetEntryId.FOLDER_BOOKS, R.string.import_select_folder_books),
                 ImportSheetEntry(ImportSheetEntryId.WEBDAV, R.string.import_webdav),
                 ImportSheetEntry(ImportSheetEntryId.OPDS, R.string.import_opds)
-            )
-        ),
-        ImportSheetSection(
-            id = ImportSheetSectionId.MARKDOWN,
-            headerRes = R.string.import_section_markdown,
-            entries = listOf(
-                ImportSheetEntry(ImportSheetEntryId.MARKDOWN_NEW, R.string.import_markdown_new),
-                ImportSheetEntry(ImportSheetEntryId.MARKDOWN_OPEN, R.string.import_markdown_open)
             )
         )
     )

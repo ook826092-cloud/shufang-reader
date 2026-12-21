@@ -4,7 +4,6 @@
     <string name="import_opds" translatable="false">OPDS</string>
     <string name="remote_library_url_hint_webdav" translatable="false">https://example.com/dav/books/</string>
     <string name="remote_library_url_hint_opds" translatable="false">https://example.com/opds</string>
-    <string name="import_dialog_remote_description">3. WebDAV / OPDS：浏览你的网络书库，查看书籍详情后再下载导入。</string>
 
     <string name="remote_library_webdav_title">WebDAV 书库</string>
     <string name="remote_library_opds_title">OPDS 书库</string>

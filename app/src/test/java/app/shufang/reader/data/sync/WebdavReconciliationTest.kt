@@ -434,6 +434,23 @@ class WebdavReconciliationTest {
         assertTrue(a.manager.supersededCloudCopies().isEmpty())
     }
 
+    @Test fun forceDeleteQuietlyCompletesLocalRemovalWhenWebdavIsDisabled() = scenario {
+        val book = a.local("local-only")
+        dataStore.saveWebdavConfig(config.copy(enabled = false))
+        var localDeleteRan = false
+        val result = a.manager.deleteRemoteBooks(
+            books = listOf(book),
+            detachLocal = false,
+            passwordReader = { "test" }
+        ) {
+            localDeleteRan = true
+            a.books.deleteBook(book)
+        }
+        assertTrue(result.message, result.success)
+        assertTrue(localDeleteRan)
+        assertNull(a.books.getBookById(book.id))
+    }
+
     private fun scenario(test: suspend Scenario.() -> Unit) = runBlocking {
         val remote = Dav()
         MockWebServer().use { server ->

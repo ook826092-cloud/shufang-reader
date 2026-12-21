@@ -98,9 +98,13 @@ import app.shufang.reader.ui.bookshelf.ShelfCircleButton
 import app.shufang.reader.ui.bookshelf.ShelfHairline
 import app.shufang.reader.ui.bookshelf.shelfPress
 import app.shufang.reader.ui.components.AppDropdownMenu
+import app.shufang.reader.ui.components.LiquidGlassSurface
+import app.shufang.reader.ui.components.ios26GlassBase
+import app.shufang.reader.ui.components.ios26GlassHighlight
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.util.parser.BookParserFactory
 import coil3.compose.AsyncImage
@@ -250,84 +254,91 @@ fun ImportBooksActionSheet(
     ImportSheetFrame(
         title = stringResource(R.string.import_books),
         onDismiss = onDismiss,
-        modifier = modifier
+        modifier = modifier,
+        backgroundColor = AppColors.WindowBg
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
         ) {
-            Text(
-                text = stringResource(R.string.import_dialog_description) + "\n" +
-                    stringResource(R.string.import_dialog_remote_description),
-                color = AppColors.TextSecondary,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                modifier = Modifier.padding(
-                    start = ImportSheetHorizontalPadding,
-                    end = ImportSheetHorizontalPadding,
-                    top = 2.dp,
-                    bottom = 12.dp
-                )
-            )
-            // 入口清单统一由 ImportBooksEntryPolicy 提供：原 5 项导入方式 + 「Markdown 文档」独立分组。
+            Spacer(Modifier.height(4.dp))
+            // 不再堆顶部 1/2/3 说明小作文：直接以 iOS 26 分组液态玻璃卡片呈现入口，
+            // Markdown 新建 / 打开排在第一组最醒目的位置。
             ImportBooksEntryPolicy.sections.forEachIndexed { sectionIndex, section ->
-                if (sectionIndex > 0) {
-                    ShelfHairline(startInset = ImportActionTextInset)
-                }
+                if (sectionIndex > 0) Spacer(Modifier.height(18.dp))
                 section.headerRes?.let { headerRes ->
                     Text(
                         text = stringResource(headerRes),
                         color = AppColors.TextSecondary,
                         fontSize = AppType.Footnote,
                         fontWeight = FontWeight.Medium,
-                        modifier = Modifier.padding(
-                            start = ImportSheetHorizontalPadding,
-                            end = ImportSheetHorizontalPadding,
-                            top = 14.dp,
-                            bottom = 4.dp
-                        )
+                        modifier = Modifier.padding(start = 8.dp, bottom = 6.dp)
                     )
                 }
-                section.entries.forEachIndexed { entryIndex, entry ->
-                    if (entryIndex > 0) {
-                        ShelfHairline(startInset = ImportActionTextInset)
-                    }
-                    ImportActionRow(
-                        icon = importEntryIcon(entry.id),
-                        title = stringResource(entry.labelRes),
-                        enabled = !isPreparing,
-                        onClick = {
-                            when (entry.id) {
-                                ImportSheetEntryId.SELECT_FILES -> onSelectFiles()
-                                ImportSheetEntryId.AUTHORIZE_DIRECTORY -> onAuthorizeDirectory()
-                                ImportSheetEntryId.FOLDER_BOOKS -> onOpenFolderBooks()
-                                ImportSheetEntryId.WEBDAV -> onImportWebdav()
-                                ImportSheetEntryId.OPDS -> onImportOpds()
-                                ImportSheetEntryId.MARKDOWN_NEW -> onCreateMarkdown()
-                                ImportSheetEntryId.MARKDOWN_OPEN -> onOpenMarkdown()
+                LiquidGlassSurface(
+                    forceGlass = true,
+                    controlEdge = true,
+                    interactive = false,
+                    shape = AppRoundedCornerShape(26.dp),
+                    fallbackColor = ios26GlassBase(),
+                    contentScrimColor = ios26GlassHighlight(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(Modifier.fillMaxWidth()) {
+                        section.entries.forEachIndexed { entryIndex, entry ->
+                            if (entryIndex > 0) {
+                                ShelfHairline(startInset = ImportActionTextInset)
                             }
+                            ImportActionRow(
+                                icon = importEntryIcon(entry.id),
+                                title = stringResource(entry.labelRes),
+                                enabled = !isPreparing,
+                                prominent = entry.id == ImportSheetEntryId.MARKDOWN_NEW,
+                                onClick = {
+                                    when (entry.id) {
+                                        ImportSheetEntryId.SELECT_FILES -> onSelectFiles()
+                                        ImportSheetEntryId.AUTHORIZE_DIRECTORY -> onAuthorizeDirectory()
+                                        ImportSheetEntryId.FOLDER_BOOKS -> onOpenFolderBooks()
+                                        ImportSheetEntryId.WEBDAV -> onImportWebdav()
+                                        ImportSheetEntryId.OPDS -> onImportOpds()
+                                        ImportSheetEntryId.MARKDOWN_NEW -> onCreateMarkdown()
+                                        ImportSheetEntryId.MARKDOWN_OPEN -> onOpenMarkdown()
+                                    }
+                                }
+                            )
                         }
-                    )
+                    }
                 }
             }
             if (isPreparing) {
-                ShelfHairline(startInset = ImportActionTextInset)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = ImportActionRowMinHeight)
-                        .padding(horizontal = ImportSheetHorizontalPadding),
-                    verticalAlignment = Alignment.CenterVertically
+                Spacer(Modifier.height(18.dp))
+                LiquidGlassSurface(
+                    forceGlass = true,
+                    controlEdge = true,
+                    interactive = false,
+                    shape = AppRoundedCornerShape(26.dp),
+                    fallbackColor = ios26GlassBase(),
+                    contentScrimColor = ios26GlassHighlight(),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    MochiActivityIndicator(size = 20.dp, color = AppColors.Accent)
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = stringResource(R.string.import_scanning_directory),
-                        color = AppColors.TextSecondary,
-                        fontSize = AppType.Footnote
-                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = ImportActionRowMinHeight)
+                            .padding(horizontal = ImportSheetHorizontalPadding),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MochiActivityIndicator(size = 20.dp, color = AppColors.Accent)
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            text = stringResource(R.string.import_scanning_directory),
+                            color = AppColors.TextSecondary,
+                            fontSize = AppType.Footnote
+                        )
+                    }
                 }
             }
             Spacer(Modifier.height(16.dp))
@@ -348,7 +359,7 @@ fun ImportBooksActionSheet(
                 color = AppColors.TextSecondary,
                 fontSize = AppType.Caption2,
                 lineHeight = 15.sp,
-                modifier = Modifier.padding(horizontal = ImportSheetHorizontalPadding)
+                modifier = Modifier.padding(horizontal = 6.dp)
             )
             Spacer(Modifier.height(24.dp))
         }
@@ -418,6 +429,7 @@ private fun ImportSheetFrame(
     title: String?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    backgroundColor: Color = AppColors.CardBg,
     headerActions: (@Composable RowScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
@@ -442,7 +454,7 @@ private fun ImportSheetFrame(
         state = sheetState,
         modifier = modifier,
         onDismiss = onDismiss,
-        color = AppColors.CardBg,
+        color = backgroundColor,
         grabber = true
     ) {
         if (title != null) {
@@ -484,7 +496,8 @@ private fun ImportActionRow(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     title: String,
     enabled: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    prominent: Boolean = false
 ) {
     val interaction = remember { MutableInteractionSource() }
     Row(
@@ -503,19 +516,37 @@ private fun ImportActionRow(
             .padding(horizontal = ImportSheetHorizontalPadding, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ControlIcon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (enabled) AppColors.Accent else AppColors.TextSecondary.copy(alpha = 0.5f),
-            modifier = Modifier.size(ImportActionIconSize)
-        )
-        Spacer(Modifier.width(16.dp))
+        if (prominent) {
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(AppRoundedCornerShape(11.dp))
+                    .background(if (enabled) AppColors.Accent else AppColors.TextSecondary.copy(alpha = 0.35f)),
+                contentAlignment = Alignment.Center
+            ) {
+                ControlIcon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = AppColors.OnAccent,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+            Spacer(Modifier.width(12.dp))
+        } else {
+            ControlIcon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (enabled) AppColors.Accent else AppColors.TextSecondary.copy(alpha = 0.5f),
+                modifier = Modifier.size(ImportActionIconSize)
+            )
+            Spacer(Modifier.width(16.dp))
+        }
         Text(
             text = title,
             color = if (enabled) AppColors.TextPrimary else AppColors.TextSecondary,
             fontSize = 17.sp,
             lineHeight = 22.sp,
-            fontWeight = FontWeight.Medium,
+            fontWeight = if (prominent) FontWeight.SemiBold else FontWeight.Medium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f)
@@ -524,7 +555,7 @@ private fun ImportActionRow(
             ControlIcon(
                 imageVector = AppIcons.CaretRight,
                 contentDescription = null,
-                tint = AppColors.TextSecondary.copy(alpha = 0.6f),
+                tint = if (prominent) AppColors.Accent.copy(alpha = 0.8f) else AppColors.TextSecondary.copy(alpha = 0.6f),
                 modifier = Modifier.size(14.dp)
             )
         }

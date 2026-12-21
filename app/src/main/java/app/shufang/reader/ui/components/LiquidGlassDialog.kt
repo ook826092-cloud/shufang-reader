@@ -1,9 +1,13 @@
-@file:Suppress("LongMethod", "FunctionNaming")
+@file:Suppress("LongMethod", "FunctionNaming", "MagicNumber")
 package app.shufang.reader.ui.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
@@ -44,6 +48,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import app.shufang.reader.ui.theme.AppPresentation
 import app.shufang.reader.ui.theme.AppSurfaceRole
@@ -51,6 +56,7 @@ import app.shufang.reader.ui.theme.AppType
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -65,9 +71,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.Lifecycle
@@ -510,6 +520,23 @@ fun LiquidGlassAlertDialog(
     actions: List<AppDialogAction>? = null,
     titleText: String? = null
 ) {
+    // iOS 26 / iOS 27.2 液态玻璃确认框：所有带 titleText + actions 的确认弹窗统一走新细线版式。
+    if (actions != null && titleText != null) {
+        Ios26LiquidAlertDialog(
+            onDismissRequest = onDismissRequest,
+            titleText = titleText,
+            text = text,
+            actions = actions,
+            modifier = modifier,
+            backdrop = backdrop,
+            properties = properties,
+            contentScrimColor = contentScrimColor,
+            backgroundScrimColor = backgroundScrimColor,
+            fallbackBlurRadius = fallbackBlurRadius,
+            transparencyOverride = transparencyOverride
+        )
+        return
+    }
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val resolvedTitle: (@Composable () -> Unit)? = titleText?.let { value -> { Text(value) } } ?: title
 
@@ -610,5 +637,179 @@ fun LiquidGlassAlertDialog(
                 confirmButton()
             }
         }
+    }
+}
+
+/**
+ * iOS 26 / iOS 27.2 Liquid Glass 确认弹窗：
+ * - 居中加粗标题 + 居中简短副标题；
+ * - 按钮逐行竖向排列，每行 52dp 热区，行间 0.5dp #E5E5EA / #38383A 细线；
+ * - 删除红 #FF3B30、取消 / 主操作 Apple 蓝 #007AFF；
+ * - 浅色 / 深色都铺液态玻璃底板 + 光学棱边，弹入为克制弹簧缩放。
+ */
+@Composable
+private fun Ios26LiquidAlertDialog(
+    onDismissRequest: () -> Unit,
+    titleText: String,
+    text: (@Composable () -> Unit)?,
+    actions: List<AppDialogAction>,
+    modifier: Modifier = Modifier,
+    backdrop: Backdrop? = null,
+    properties: DialogProperties = DialogProperties(),
+    contentScrimColor: Color = AppColors.CardBg.copy(alpha = 0.60f),
+    backgroundScrimColor: Color = Color.Black.copy(alpha = 0.20f),
+    fallbackBlurRadius: Dp = AppPresentation.OverlayFallbackBlur,
+    transparencyOverride: Float? = null
+) {
+    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
+    val alertShape = AppRoundedCornerShape(36.dp)
+    if (isLiquidGlass) {
+        LiquidGlassDialog(
+            onDismissRequest = onDismissRequest,
+            modifier = modifier,
+            backdrop = backdrop,
+            shape = alertShape,
+            maxWidth = AppPresentation.AlertMaxWidth,
+            contentScrimColor = contentScrimColor,
+            backgroundScrimColor = backgroundScrimColor,
+            fallbackBlurRadius = fallbackBlurRadius,
+            transparencyOverride = transparencyOverride,
+            properties = properties
+        ) {
+            Ios26AlertCardContent(title = titleText, text = text, actions = actions)
+        }
+        return
+    }
+    Dialog(onDismissRequest = onDismissRequest, properties = properties) {
+        val motion = LocalMotionEnabled.current
+        val entrance = remember { Animatable(if (motion) 0f else 1f) }
+        LaunchedEffect(Unit) {
+            if (motion) entrance.animateTo(1f, spring(dampingRatio = 0.80f, stiffness = 420f))
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(horizontal = 16.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            LiquidGlassSurface(
+                forceGlass = true,
+                controlEdge = true,
+                interactive = false,
+                role = AppSurfaceRole.Overlay,
+                shape = alertShape,
+                fallbackColor = ios26GlassBase(),
+                contentScrimColor = ios26GlassHighlight(),
+                modifier = Modifier
+                    .widthIn(max = AppPresentation.AlertMaxWidth)
+                    .fillMaxWidth()
+                    .then(modifier)
+                    .graphicsLayer {
+                        val p = entrance.value.coerceIn(0f, 1f)
+                        scaleX = 0.92f + 0.08f * p
+                        scaleY = 0.92f + 0.08f * p
+                        alpha = p
+                    }
+            ) {
+                Ios26AlertCardContent(title = titleText, text = text, actions = actions)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Ios26AlertCardContent(
+    title: String,
+    text: (@Composable () -> Unit)?,
+    actions: List<AppDialogAction>
+) {
+    Column(Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 18.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = title,
+                color = AppColors.TextPrimary,
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (text != null) {
+                Spacer(Modifier.height(6.dp))
+                ProvideTextStyle(
+                    MaterialTheme.typography.bodyMedium.copy(
+                        fontSize = 13.sp,
+                        lineHeight = 18.sp,
+                        color = AppColors.TextSecondary,
+                        textAlign = TextAlign.Center
+                    )
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 320.dp)
+                            .verticalScroll(rememberScrollState()),
+                        contentAlignment = Alignment.Center
+                    ) { text() }
+                }
+            }
+        }
+        actions.forEach { action ->
+            Box(Modifier.fillMaxWidth().height(0.5.dp).background(ios26Hairline()))
+            Ios26AlertActionRow(action)
+        }
+    }
+}
+
+@Composable
+private fun Ios26AlertActionRow(action: AppDialogAction) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val motion = LocalMotionEnabled.current
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && action.enabled && motion) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = 0.80f, stiffness = 900f),
+        label = "ios26AlertActionPress"
+    )
+    val ink = when {
+        !action.enabled -> AppColors.TextSecondary.copy(alpha = 0.45f)
+        action.contentColor != null -> action.contentColor
+        action.role == AppDialogActionRole.Destructive -> ios26Destructive()
+        action.role == AppDialogActionRole.Cancel -> AppColors.Accent
+        action.role == AppDialogActionRole.Primary -> AppColors.Accent
+        else -> AppColors.TextPrimary
+    }
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+            .background(if (pressed && action.enabled) AppColors.TextPrimary.copy(alpha = 0.05f) else Color.Transparent)
+            .clickable(
+                enabled = action.enabled,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = action.onClick
+            )
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = action.text,
+            color = ink,
+            fontSize = 17.sp,
+            lineHeight = 22.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

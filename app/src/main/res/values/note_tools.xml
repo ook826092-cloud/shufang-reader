@@ -7,4 +7,5 @@
     <string name="note_tool_error">未能保存，请重试</string>
     <string name="note_tool_limit">每条笔记最多添加 9 张照片</string>
     <string name="note_tool_color">颜色 %1$d</string>
+    <string name="note_sheet_color_label">高亮颜色</string>
 </resources>

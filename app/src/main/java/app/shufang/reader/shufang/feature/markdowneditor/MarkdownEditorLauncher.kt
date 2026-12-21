@@ -16,6 +16,8 @@ object MarkdownEditorLauncher {
     const val EXTRA_INITIAL_TEXT = "md_editor_initial_text"
     const val EXTRA_TITLE = "md_editor_title"
     const val EXTRA_DRAFT_KEY = "md_editor_draft_key"
+    /** 新建文稿保存后自动收进书架，返回书架即可一键打开。 */
+    const val EXTRA_ADD_TO_LIBRARY = "md_editor_add_to_library"
     const val EXTRA_RETURN_RESULT = "md_editor_return_result"
     const val EXTRA_RESULT_TEXT = "md_editor_result_text"
     const val EXTRA_RESULT_URI = "md_editor_result_uri"
@@ -35,6 +37,7 @@ object MarkdownEditorLauncher {
     fun newDocumentIntent(context: Context, title: String? = null): Intent =
         baseIntent(context)
             .putExtra(EXTRA_TITLE, title)
+            .putExtra(EXTRA_ADD_TO_LIBRARY, true)
             .putExtra(EXTRA_DRAFT_KEY, PREFIX_NEW + UUID.randomUUID())
 
     fun openDocumentIntent(context: Context, uri: Uri): Intent =

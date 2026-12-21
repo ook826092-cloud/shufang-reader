@@ -22,6 +22,8 @@ import app.shufang.reader.ui.components.AppDialogAction
 import app.shufang.reader.ui.components.AppDialogActionRole
 
 import app.shufang.reader.ui.theme.LocalReduceTransparency
+import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
+import app.shufang.reader.shufang.design.ShufangGlassTokens
 import app.shufang.reader.domain.model.SelectionMenuAction
 import app.shufang.reader.domain.model.SelectionMenuSettings
 import app.shufang.reader.ui.components.SelectionMenuSettingsDialog
@@ -96,6 +98,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -2465,7 +2468,26 @@ private fun ReaderScreenContent(
         dictionaryLookupText = ""
         dictionaryAppOptions = emptyList()
     }
+    var selectionClearJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun cancelTransientSelectionClear() {
+        selectionClearJob?.cancel()
+        selectionClearJob = null
+    }
+    // 选区回调（WebView selectionchange / 滚动 / 选区重算）会有瞬间抖动，
+    // 不能一收到 selectionCleared 就把悬浮菜单秒掉；宽限 650ms，期间重新收到选区就取消。
+    fun scheduleTransientSelectionClear() {
+        selectionClearJob?.cancel()
+        selectionClearJob = scope.launch {
+            delay(650L)
+            if (!isSelectionDragging) {
+                selectionState = null
+                isSelectionDragging = false
+                resetSelectionSubmenus()
+            }
+        }
+    }
     fun dismissSelectionMenu() {
+        cancelTransientSelectionClear()
         val annotationOnly = selectionState?.annotationOnly == true
         selectionState = null
         epubDictionarySelection = null
@@ -3740,6 +3762,7 @@ private fun ReaderScreenContent(
                     onVisibleCharacters = { continuousVisibleCharacters.value = it },
                     ttsFollowEnabled = ttsAutoFollowEnabled && ttsCurrentSentence != ttsManualResumeSentence,
                     onSelection = { selection ->
+                        cancelTransientSelectionClear()
                         val overlapping = findOverlappingNotes(readerNotes, 0, selection.startPosition, selection.endPosition, "highlight")
                         selectionState = SelectionState(
                             chapterIndex = 0, pageInChapter = uiState.currentPageIndex,
@@ -3771,7 +3794,7 @@ private fun ReaderScreenContent(
                         }
                     },
                     onMenu = { if (selectionState != null) dismissSelectionMenu() else viewModel.toggleMenu() },
-                    onSelectionCleared = { dismissSelectionMenu() },
+                    onSelectionCleared = { scheduleTransientSelectionClear() },
                     onSelectionDragging = { isSelectionDragging = it },
                     onNavigation = { result ->
                         val request = epubNavigationRequest
@@ -4081,6 +4104,7 @@ private fun ReaderScreenContent(
                     },
                     onSelection = { selection ->
                         if (selection.text.isNotBlank()) {
+                            cancelTransientSelectionClear()
                             val selectionChapter = selection.chapterIndex ?: uiState.currentChapterIndex
                             val selectionPage = selection.pageIndex ?: uiState.currentPageIndex
                             val isNewSelection = selectionState == null
@@ -4133,7 +4157,7 @@ private fun ReaderScreenContent(
                     },
                     onSelectionCleared = {
                         if (epubDictionarySelection == null) {
-                            selectionState = null
+                            scheduleTransientSelectionClear()
                         }
                     },
                     onSearchResolved = { token, found ->
@@ -4320,13 +4344,12 @@ private fun ReaderScreenContent(
                         isSelectionDragging = true
                     },
                     onSelectionCleared = {
-                        selectionState = null
-                        isSelectionDragging = false
-                        resetSelectionSubmenus()
+                        scheduleTransientSelectionClear()
                     },
                     onSelection = { chapterIndex, selection ->
                         // 长按选中后菜单马上出现，这里主动收起放大镜，
                         // 否则放大镜会和菜单叠在一起（系统不保证把 ACTION_UP 送进来）。
+                        cancelTransientSelectionClear()
                         readViewRef.value?.curPageView?.endSelectionMagnifier()
                         val overlappingHighlights = findOverlappingNotes(
                             readerNotes, chapterIndex, selection.start, selection.end, "highlight"
@@ -4575,6 +4598,7 @@ private fun ReaderScreenContent(
                                 // 🔥 拖拽进行中时跳过：primary SpanWatcher 每次 span 变化都触发此回调，
                                 // 若不 guard，会取消 dragHideRunnable（300ms 重弹计时器），导致菜单永不重弹
                                 if (isSelectionDragging) return
+                                cancelTransientSelectionClear()
                                 selectionCrossPage = false
                                 val info = readViewRef.value?.getSelectionInfo(sourceView)
                                     ?: return
@@ -4601,6 +4625,7 @@ private fun ReaderScreenContent(
                                             val r = Runnable {
                                                 val fresh = readViewRef.value?.getSelectionInfo(sourceView)
                                                 if (fresh != null) {
+                                                    cancelTransientSelectionClear()
                                                     selectionState = selectionStateForReaderInfo(readerNotes, fresh)
                                                     menuReappearKey++
                                                 }
@@ -4622,6 +4647,7 @@ private fun ReaderScreenContent(
                             ) {
                                 // 跨页自持选区：拖拽期间 ReadView 只在落地（松手/吸附）后回调，
                                 // 因此这里直接刷新菜单状态并按新坐标重弹。
+                                cancelTransientSelectionClear()
                                 isSelectionDragging = false
                                 selectionState = selectionStateForReaderInfo(readerNotes, info)
                                 menuReappearKey++
@@ -4633,13 +4659,14 @@ private fun ReaderScreenContent(
                             }
 
                             override fun onReaderSelectionCleared() {
-                                selectionState = null
-                                isSelectionDragging = false
+                                // 选区重算 / 翻页回调会短暂清空选区，宽限 650ms 再收菜单，避免瞬间秒掉。
+                                scheduleTransientSelectionClear()
                                 selectionCrossPage = false
                             }
 
                             override fun onReaderSelectionDragStarted() {
                                 // 跨页选区手柄被重新抓住：先收起菜单，松手后按新坐标重弹。
+                                cancelTransientSelectionClear()
                                 selectionState = null
                                 isSelectionDragging = true
                             }
@@ -11654,6 +11681,8 @@ private fun ReaderSelectionNoteSheet(
         onTagsChange = { tags = it },
         onCreateTag = viewModel::createAnnotationTag,
         editedNote = editingNote,
+        quoteText = (editingNote?.selectedText ?: pendingSelection?.selectedText)
+            ?.takeIf { it.isNotBlank() },
         saveDraft = { draft ->
             val note = editingNote ?: checkNotNull(pendingSelection).let { selection ->
                 app.shufang.reader.domain.model.Note(
@@ -12786,26 +12815,49 @@ private fun MenuDivider(color: Color) {
     Box(
         modifier = Modifier
             .width(0.5.dp)
-            .height(18.dp)
+            .height(20.dp)
             .background(color)
     )
 }
 
 @Composable
 private fun MenuChip(label: String, textColor: Color, onHold: (() -> Unit)? = null, onClick: () -> Unit) {
-    val horizontalPadding = if (LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current) 14.dp else 16.dp
-    // 字号与 SelectionMenuMetrics 的行高推算共用同一常量，避免菜单高度与文字脱节
-    Text(
-        text = label,
-        fontSize = SELECTION_MENU_CHIP_FONT_SIZE_SP.sp,
-        fontWeight = FontWeight.Medium,
-        color = textColor,
-        modifier = Modifier
-            .clip(AppRoundedCornerShape(16.dp))
-            .combinedClickable(indication = null, interactionSource = remember { MutableInteractionSource() },
-                onLongClick = onHold, onClick = onClick)
-            .padding(horizontal = horizontalPadding, vertical = SELECTION_MENU_CHIP_VERTICAL_PADDING_DP.dp)
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val motion = LocalMotionEnabled.current
+    val scale by animateFloatAsState(
+        targetValue = if (pressed && motion) 0.95f else 1f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 900f),
+        label = "selectionMenuChipPress"
     )
+    // iOS 26 / iOS 27.2 极简悬浮胶囊：14sp Semibold 清楚文字 + ≥44dp 热区 + 克制的按压缩微。
+    Box(
+        modifier = Modifier
+            .heightIn(min = SELECTION_MENU_MIN_ROW_HEIGHT_DP.dp)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
+            .clip(AppRoundedCornerShape(22.dp))
+            .background(if (pressed) textColor.copy(alpha = 0.08f) else Color.Transparent)
+            .combinedClickable(
+                indication = null,
+                interactionSource = interaction,
+                onLongClick = onHold,
+                onClick = onClick
+            )
+            .padding(horizontal = 15.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = SELECTION_MENU_CHIP_FONT_SIZE_SP.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = textColor,
+            maxLines = 1,
+            softWrap = false
+        )
+    }
 }
 
 /** 独立胶囊菜单：自带入场动画，enterDelayMillis 用于多菜单级联依次弹出 */
@@ -12838,18 +12890,29 @@ private fun SelectionMenuPill(
     }
     // A frosted veil (white on light pages, black on dark ones) keeps the page text behind
     // the capsule from competing with the menu labels.
-    val veilAlpha = if (menuBg.luminance() < 0.5f) 0.5f else 0.6f
+    val darkPill = menuBg.luminance() < 0.5f
+    val eInk = LocalEInkMode.current
+    val glassBase = if (darkPill) ShufangGlassTokens.SurfaceGlassDark else ShufangGlassTokens.SurfaceGlassLight
+    val glassScrim = if (forceSolidSurface) {
+        if (darkPill) Color.White.copy(alpha = 0.04f) else Color.White.copy(alpha = 0.12f)
+    } else {
+        if (darkPill) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.24f)
+    }
+    val glassEnabled = !eInk && LocalLiquidGlassCapability.current.supported
     val lowResolution by remember(reappearKey) { derivedStateOf { enter.value < .99f } }
     val sampling = com.kyant.backdrop.LocalBackdropSamplingScale
     androidx.compose.runtime.CompositionLocalProvider(
         sampling provides if (lowResolution && motionEnabled) VisualMotion.MovingGlassScale else sampling.current
     ) {
         LiquidGlassSurface(
+            forceGlass = glassEnabled,
+            controlEdge = glassEnabled,
+            interactive = false,
             shape = pillShape,
-            fallbackColor = menuBg,
+            fallbackColor = if (eInk) menuBg else glassBase,
             backdrop = glassBackdrop,
-            contentScrimColor = menuBg.copy(alpha = veilAlpha),
-            forceFallback = forceSolidSurface,
+            contentScrimColor = if (eInk) Color.Transparent else glassScrim,
+            forceFallback = eInk,
             modifier = modifier
                 .then(if (wrapWidth) Modifier.widthIn(max = width) else Modifier.width(width))
                 // 行高按系统字体缩放推导，避免大字体下 chip 文字被固定高度裁掉
@@ -12863,7 +12926,7 @@ private fun SelectionMenuPill(
                     clip = false
                     transformOrigin = androidx.compose.ui.graphics.TransformOrigin.Center
                 }
-                .selectionMenuOuterShadow(pillShape, dark = menuBg.luminance() < 0.5f),
+                .selectionMenuOuterShadow(pillShape, dark = darkPill),
             contentAlignment = Alignment.Center
         ) {
             content()
@@ -12972,7 +13035,7 @@ private fun SelectionMenuMoreButton(
             directionalIcon(AppIcons.CaretRight, AppIcons.CaretLeft),
             contentDescription = stringResource(R.string.more_options),
             tint = menuText.copy(alpha = 0.85f),
-            modifier = Modifier.size(16.dp)
+            modifier = Modifier.size(18.dp)
         )
     }
 }
@@ -13076,7 +13139,7 @@ private fun SelectionMenuSettingsButton(
 ) {
     Box(
         modifier = Modifier
-            .size(22.dp)
+            .size(40.dp)
             .clip(CircleShape)
             .clickable(
                 indication = null,
@@ -13087,8 +13150,8 @@ private fun SelectionMenuSettingsButton(
         ControlIcon(
             AppIcons.Gear,
             contentDescription = stringResource(R.string.menu_settings),
-            tint = menuText.copy(alpha = 0.5f),
-            modifier = Modifier.size(16.dp)
+            tint = menuText.copy(alpha = 0.65f),
+            modifier = Modifier.size(18.dp)
         )
     }
 }

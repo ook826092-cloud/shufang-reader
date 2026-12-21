@@ -120,7 +120,9 @@ internal fun MarkdownEditorScreen(
     isDark: Boolean,
     onFinish: () -> Unit,
     onResult: (String, Uri?) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    addToLibrary: Boolean = false,
+    onAddSavedDocument: (suspend (Uri, String) -> Boolean)? = null
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -149,6 +151,7 @@ internal fun MarkdownEditorScreen(
     var pendingDraft by remember { mutableStateOf<MarkdownDraft?>(null) }
     var draftPersisted by remember { mutableStateOf(false) }
     var draftCheckedKey by remember { mutableStateOf<String?>(null) }
+    var addedToLibrary by remember { mutableStateOf(false) }
 
     val defaultUntitled = stringResource(R.string.md_editor_untitled)
     val displayTitle = documentTitle.ifBlank { defaultUntitled }
@@ -245,11 +248,21 @@ internal fun MarkdownEditorScreen(
                     draftPersisted = false
                     if (returnResult) onResult(engine.state.text, uri)
                 }
+                var addedNow = false
+                if (kind == SaveKind.SAVE && addToLibrary && !addedToLibrary && onAddSavedDocument != null) {
+                    val shelfTitle = displayTitle
+                    addedNow = withContext(Dispatchers.IO) {
+                        runCatching { onAddSavedDocument(uri, shelfTitle) }.getOrDefault(false)
+                    }
+                    if (addedNow) addedToLibrary = true
+                }
                 val shownName = name ?: MarkdownFileNames.suggestedFileName(displayTitle)
                 if (kind == SaveKind.EXPORT) {
                     AppToastBus.show(resources.getString(R.string.md_editor_exported_toast, shownName))
                 } else {
-                    AppToastBus.show(resources.getString(R.string.md_editor_saved_toast))
+                    AppToastBus.show(resources.getString(
+                        if (addedNow) R.string.md_editor_saved_to_shelf_toast else R.string.md_editor_saved_toast
+                    ))
                 }
                 val next = pendingAfterSave
                 pendingAfterSave = null
