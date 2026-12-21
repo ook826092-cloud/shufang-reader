@@ -116,6 +116,7 @@
     <string name="md_editor_status_unsaved">未保存</string>
     <string name="md_editor_status_draft">草稿已自动保存</string>
     <string name="md_editor_saved_toast">已保存</string>
+    <string name="md_editor_saved_to_shelf_toast">已保存并加入书架</string>
     <string name="md_editor_exported_toast">已导出 %1$s</string>
     <string name="md_editor_open_failed">无法打开该文件</string>
     <string name="md_editor_save_failed">保存失败</string>
@@ -1069,9 +1070,6 @@
     <string name="epub_image_saved_to_gallery">已保存到相册</string>
     <string name="epub_image_save_failed">图片保存失败</string>
     <string name="epub_image_load_failed">图片加载失败</string>
-    <string name="import_dialog_description">你可以一次性选择多本书籍：
-1. 选择文件：书籍将被复制到应用目录下进行读取和编辑，不影响原文件。
-2. 授权书籍文件夹：直接读取该文件夹内的书籍原文件，不复制到应用目录，TXT 编辑也会直接保存到原文件。</string>
     <string name="import_select_files">选择文件</string>
     <string name="import_authorize_directory">授权一个书籍文件夹</string>
     <string name="import_select_folder_books">选择文件夹书籍</string>
@@ -1355,7 +1353,7 @@
     <string name="webdav_clean_duplicates_message">以下 %1$d 个仅云端副本与本机已有的书同名，很可能是修改书籍内容前留下的旧版本。清理后会从云端删除它们，并把其中的阅读数据并入本机的书；本机的书籍文件不受影响。\n\n%2$s</string>
     <string name="webdav_clean_duplicates_confirm">清理</string>
     <string name="force_delete">强制删除</string>
-    <string name="force_delete_hint">强制删除会先从本地书库移除，并尝试清理 WebDAV；即使云端失败，本地删除仍会完成。仅在普通删除失败时使用。</string>
+    <string name="force_delete_hint">强制删除会先移除本地书目，再尝试清理云端；仅普通删除失败时使用。</string>
     <string name="force_delete_cloud_failed">已删除本地书目，但云端清理未完成：%1$s</string>
     <string name="force_delete_file_cleanup_failed">已从书库删除《%1$s》，但本地文件未能清理</string>
     <string name="pdf_page_number">第 %1$d 页</string>

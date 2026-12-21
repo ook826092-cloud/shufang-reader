@@ -9,16 +9,16 @@ package app.shufang.reader.ui.reader
  */
 
 /** 菜单 chip 文字字号（与 MenuChip/MenuDivider 排版保持一致） */
-internal const val SELECTION_MENU_CHIP_FONT_SIZE_SP = 12f
+internal const val SELECTION_MENU_CHIP_FONT_SIZE_SP = 14f
 
 /** chip 自身的上下内边距（MenuChip 的 padding(vertical)） */
-internal const val SELECTION_MENU_CHIP_VERTICAL_PADDING_DP = 5f
+internal const val SELECTION_MENU_CHIP_VERTICAL_PADDING_DP = 6f
 
 /** 胶囊行的上下内边距（菜单 Row 的 padding(vertical)） */
-internal const val SELECTION_MENU_ROW_VERTICAL_PADDING_DP = 3f
+internal const val SELECTION_MENU_ROW_VERTICAL_PADDING_DP = 0f
 
-/** 常规字号下的菜单行高：细一些的胶囊，接近系统选择菜单 */
-internal const val SELECTION_MENU_MIN_ROW_HEIGHT_DP = 36f
+/** 常规字号下的菜单行高：iOS 26 / iOS 27.2 胶囊热区 ≥ 44dp */
+internal const val SELECTION_MENU_MIN_ROW_HEIGHT_DP = 44f
 
 /**
  * @param chipLineHeightDp 菜单 chip 内单行文字的实测高度（已按系统 fontScale 换算成 dp）
@@ -30,8 +30,8 @@ internal fun selectionMenuRowHeightDp(chipLineHeightDp: Float): Float {
     return contentHeight.coerceAtLeast(SELECTION_MENU_MIN_ROW_HEIGHT_DP)
 }
 
-/** 折叠横条末尾「>」圆形按钮的直径 */
-internal const val SELECTION_MENU_MORE_BUTTON_DP = 28f
+/** 折叠横条末尾「>」圆形按钮的直径（44dp 热区） */
+internal const val SELECTION_MENU_MORE_BUTTON_DP = 44f
 
 /** 「>」按钮与前一个 chip 的间距 */
 internal const val SELECTION_MENU_MORE_GAP_DP = 4f

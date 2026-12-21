@@ -9,20 +9,20 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 锁定「导入」中频弹层的入口顺序 / 分组 / 文案资源：原有 5 项在前，Markdown 文档分组压尾。 */
+/** 锁定「导入」弹层的入口顺序 / 分组 / 文案资源：Markdown 新建/打开提到第一组，5 项导入紧随其后。 */
 class ImportBooksEntryPolicyTest {
 
     @Test
-    fun importRowsKeepOriginalOrderBeforeMarkdownGroup() {
+    fun markdownEntriesComeFirstBeforeImportRows() {
         assertEquals(
             listOf(
+                ImportSheetEntryId.MARKDOWN_NEW,
+                ImportSheetEntryId.MARKDOWN_OPEN,
                 ImportSheetEntryId.SELECT_FILES,
                 ImportSheetEntryId.AUTHORIZE_DIRECTORY,
                 ImportSheetEntryId.FOLDER_BOOKS,
                 ImportSheetEntryId.WEBDAV,
-                ImportSheetEntryId.OPDS,
-                ImportSheetEntryId.MARKDOWN_NEW,
-                ImportSheetEntryId.MARKDOWN_OPEN
+                ImportSheetEntryId.OPDS
             ),
             ImportBooksEntryPolicy.entries.map { it.id }
         )
@@ -32,32 +32,32 @@ class ImportBooksEntryPolicyTest {
     fun labelsBindToTheExpectedStringResources() {
         assertEquals(
             listOf(
+                R.string.import_markdown_new,
+                R.string.import_markdown_open,
                 R.string.import_select_files,
                 R.string.import_authorize_directory,
                 R.string.import_select_folder_books,
                 R.string.import_webdav,
-                R.string.import_opds,
-                R.string.import_markdown_new,
-                R.string.import_markdown_open
+                R.string.import_opds
             ),
             ImportBooksEntryPolicy.entries.map { it.labelRes }
         )
     }
 
     @Test
-    fun markdownEntriesAreGroupedUnderTheirOwnSectionHeader() {
-        val importSection = ImportBooksEntryPolicy.sections.first()
-        assertEquals(ImportSheetSectionId.IMPORT, importSection.id)
-        assertNull(importSection.headerRes)
-        assertEquals(5, importSection.entries.size)
-
-        val markdownSection = ImportBooksEntryPolicy.sections.last()
+    fun markdownEntriesAreGroupedFirstUnderTheirOwnSectionHeader() {
+        val markdownSection = ImportBooksEntryPolicy.sections.first()
         assertEquals(ImportSheetSectionId.MARKDOWN, markdownSection.id)
         assertEquals(R.string.import_section_markdown, markdownSection.headerRes)
         assertEquals(
             listOf(ImportSheetEntryId.MARKDOWN_NEW, ImportSheetEntryId.MARKDOWN_OPEN),
             markdownSection.entries.map { it.id }
         )
+
+        val importSection = ImportBooksEntryPolicy.sections.last()
+        assertEquals(ImportSheetSectionId.IMPORT, importSection.id)
+        assertNull(importSection.headerRes)
+        assertEquals(5, importSection.entries.size)
     }
 
     @Test

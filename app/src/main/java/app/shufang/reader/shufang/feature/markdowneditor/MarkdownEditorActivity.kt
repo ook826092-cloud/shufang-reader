@@ -15,6 +15,7 @@ import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.shufang.design.ShufangThemeMode
 import app.shufang.reader.ui.animation.finishWithPush
 import app.shufang.reader.ui.components.AppMochiToastHost
+import app.shufang.reader.ui.home.BookImportPipeline
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.effectiveAppTheme
 import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
@@ -29,10 +30,14 @@ class MarkdownEditorActivity : ComponentActivity() {
     @Inject
     lateinit var dataStoreManager: DataStoreManager
 
+    @Inject
+    lateinit var bookImportPipeline: BookImportPipeline
+
     override fun attachBaseContext(newBase: android.content.Context) {
         super.attachBaseContext(app.shufang.reader.util.LocaleHelper.applyLanguage(newBase))
     }
 
+    @Suppress("LongMethod")
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
@@ -43,6 +48,7 @@ class MarkdownEditorActivity : ComponentActivity() {
         val initialDraftKey = intent.getStringExtra(MarkdownEditorLauncher.EXTRA_DRAFT_KEY)
             ?: if (initialUri != null) "uri:$initialUri" else "new:${UUID.randomUUID()}"
         val returnResult = intent.getBooleanExtra(MarkdownEditorLauncher.EXTRA_RETURN_RESULT, false)
+        val addToLibrary = intent.getBooleanExtra(MarkdownEditorLauncher.EXTRA_ADD_TO_LIBRARY, false)
 
         val launchTheme = app.shufang.reader.util.LaunchThemeController.themeSnapshot(this)
         setContent {
@@ -103,10 +109,33 @@ class MarkdownEditorActivity : ComponentActivity() {
                                     uri?.let { putExtra(MarkdownEditorLauncher.EXTRA_RESULT_URI, it.toString()) }
                                 }
                             )
-                        }
+                        },
+                        addToLibrary = addToLibrary,
+                        onAddSavedDocument = ::addSavedDocumentToLibrary
                     )
                 }
             }
         }
+    }
+
+    private suspend fun addSavedDocumentToLibrary(uri: android.net.Uri, title: String): Boolean {
+        val savedName = MarkdownDocumentIo.displayName(this, uri)
+            ?: MarkdownFileNames.suggestedFileName(title)
+        val result = bookImportPipeline.import(
+            context = this,
+            documents = listOf(
+                BookImportPipeline.Document(
+                    uri = uri,
+                    name = savedName,
+                    persistSourceUri = false,
+                    titleOverride = title.takeIf { it.isNotBlank() }
+                )
+            ),
+            copyIntoApp = true,
+            targetFolderId = null,
+            groupByAuthorizedSource = false
+        )
+        val status = result.outcomes.firstOrNull()?.status
+        return status == BookImportPipeline.Status.IMPORTED || status == BookImportPipeline.Status.DUPLICATE
     }
 }

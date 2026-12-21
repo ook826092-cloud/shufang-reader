@@ -1,3 +1,4 @@
+@file:Suppress("MagicNumber")
 package app.shufang.reader.ui.components
 
 import app.shufang.reader.ui.components.AppDialogAction
@@ -86,17 +87,29 @@ fun CloudAwareBookDeleteDialog(
             stringResource(R.string.delete_selected_books_title)
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(if (hasRemoteBooks) {
-                    stringResource(R.string.delete_cloud_book_choice, bookCount)
-                } else {
-                    stringResource(R.string.delete_selected_books_confirm, bookCount)
-                })
+            Column(
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
-                    text = stringResource(R.string.force_delete_hint),
+                    text = if (hasRemoteBooks) {
+                        stringResource(R.string.delete_cloud_book_choice, bookCount)
+                    } else {
+                        stringResource(R.string.delete_selected_books_confirm, bookCount)
+                    },
                     color = AppColors.TextSecondary,
-                    fontSize = AppType.Footnote
+                    fontSize = AppType.Footnote,
+                    lineHeight = 18.sp
                 )
+                // 强制删除说明只在真的存在云端副本需要清理时出现，普通本地删除不再堆长段废话。
+                if (hasRemoteBooks) {
+                    Text(
+                        text = stringResource(R.string.force_delete_hint),
+                        color = AppColors.TextSecondary.copy(alpha = 0.82f),
+                        fontSize = AppType.Caption,
+                        lineHeight = 16.sp
+                    )
+                }
             }
         },
         actions = buildList {
@@ -111,12 +124,12 @@ fun CloudAwareBookDeleteDialog(
                 }
                 add(AppDialogAction(stringResource(R.string.delete_local_and_cloud),
                     { onDelete(BookDeleteMode.LOCAL_AND_CLOUD) }, AppDialogActionRole.Destructive))
+                add(AppDialogAction(stringResource(R.string.force_delete),
+                    { onDelete(BookDeleteMode.FORCE_LOCAL_AND_CLOUD) }, AppDialogActionRole.Destructive))
             } else {
                 add(AppDialogAction(stringResource(R.string.delete),
                     { onDelete(BookDeleteMode.LOCAL_ONLY) }, AppDialogActionRole.Destructive))
             }
-            add(AppDialogAction(stringResource(R.string.force_delete),
-                { onDelete(BookDeleteMode.FORCE_LOCAL_AND_CLOUD) }, AppDialogActionRole.Destructive))
             add(AppDialogAction(stringResource(R.string.cancel), onDismiss, AppDialogActionRole.Cancel))
         })
 }

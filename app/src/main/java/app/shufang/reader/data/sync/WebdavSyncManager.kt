@@ -1042,7 +1042,15 @@ class WebdavSyncManager @Inject constructor(
                     return@withLock SyncResult(context.getString(R.string.webdav_different_library), false)
                 }
                 if (fileNames.isEmpty()) return@withLock SyncResult(context.getString(R.string.no_books_selected), true)
-                if (!config.enabled) return@withLock SyncResult(context.getString(R.string.webdav_disabled), false)
+                if (!config.enabled) {
+                    // 强制删除（deleteLocallyFirst != null）在 WebDAV 未启用时应安静完成本地移出书库，
+                    // 不能把「WebDAV 未启用」当成失败吓唬用户。
+                    return@withLock if (deleteLocallyFirst != null) {
+                        SyncResult("", true)
+                    } else {
+                        SyncResult(context.getString(R.string.webdav_disabled), false)
+                    }
+                }
                 localNetworkPermissionFailure(config.serverUrl)?.let { return@withLock it }
                 val password = passwordReader()
                     ?: return@withLock SyncResult(context.getString(R.string.webdav_password_missing), false)

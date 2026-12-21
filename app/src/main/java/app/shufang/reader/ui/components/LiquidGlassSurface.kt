@@ -481,6 +481,11 @@ fun LiquidGlassSurface(
     controlEdge: Boolean = false,
     /** Record only the finished surface, so child controls cannot sample the raw page. */
     provideSurfaceBackdrop: Boolean = false,
+    /**
+     * iOS 26 液态玻璃：即使全局已归一为扁平主题，也让这一块表面走液态玻璃管线
+     * （有背景源时实时折射采样，没有背景源时走渐变 + 高光棱边玻璃）。
+     */
+    forceGlass: Boolean = false,
     /** Material is independent of click handling; containers opt into Overlay explicitly. */
     role: AppSurfaceRole = AppSurfaceRole.Control,
     /** Animated extra blur, resolved only when drawing; replaces [blurBoost] when supplied. */
@@ -491,7 +496,7 @@ fun LiquidGlassSurface(
 ) {
     val glassLayer = LocalLiquidGlassLayer.current + if (role == AppSurfaceRole.Content) 0 else 1
     val frostedActive = frostedOverlay && !LocalEInkMode.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" &&
+    val isLiquidGlass = (LocalAppTheme.current == "liquid_glass" || forceGlass) &&
         role != AppSurfaceRole.Content &&
         LocalLiquidGlassCapability.current.supported &&
         !forceFallback && !frostedActive && glassLayer <= 3
