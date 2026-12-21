@@ -1712,4 +1712,9 @@
     <string name="shelf_search_bing_hint">用内置浏览器查看必应搜索结果</string>
     <string name="shelf_segment_epub">EPUB</string>
     <string name="shelf_more_filters">更多筛选</string>
+    <!-- 阅读器 HUD（M2.2 Apple Books 极简浮层） -->
+    <string name="reader_page_chapter_label">%1$d / %2$d · 第%3$d章 %4$d</string>
+    <string name="reader_markdown_engine_fallback">离线内核暂不可用，已切回原生渲染</string>
+    <string name="pdf_convert_short">转文字</string>
+    <string name="tts_timer_minutes_option">%1$d 分钟</string>
 </resources>

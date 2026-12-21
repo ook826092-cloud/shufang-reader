@@ -82,10 +82,7 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
@@ -105,7 +102,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -141,20 +137,30 @@ import app.shufang.reader.tts.TtsPlaybackState
 import app.shufang.reader.ui.animation.AppEasing
 import app.shufang.reader.ui.animation.cardPressEffect
 import app.shufang.reader.ui.components.AppLoadingIndicator
-import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
 import app.shufang.reader.ui.components.ConfigurableBackHandler
-import app.shufang.reader.ui.components.LiquidGlassSurface
-import app.shufang.reader.ui.components.LiquidGlassIconButton
 import app.shufang.reader.ui.components.SwipeRevealItem
 import app.shufang.reader.ui.components.LiquidGlassMenuHost
+import app.shufang.reader.ui.components.LiquidGlassMenuItem
+import app.shufang.reader.ui.components.LiquidGlassMenuSpec
+import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
+import app.shufang.reader.ui.components.liquidGlassMenuAnchor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiProgressRing
+import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetContent
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.MochiSwitch
+import ui.feice.mochi.basic.rememberMochiSheetState
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import app.shufang.reader.ui.components.animateBottomSheetIn
-import app.shufang.reader.ui.components.animateBottomSheetOut
-import app.shufang.reader.ui.components.LiquidGlassColumnSheetContainer
-import app.shufang.reader.ui.components.LiquidGlassSegmentedControl
-import app.shufang.reader.ui.components.materialBottomSheetMotion
-import app.shufang.reader.ui.components.adaptiveSheetFrame
 import app.shufang.reader.ui.components.ReaderSystemBarStyle
 import app.shufang.reader.ui.components.readerStatusBarPadding
 import app.shufang.reader.ui.theme.AppColors
@@ -207,12 +213,8 @@ import androidx.compose.ui.text.font.FontFamily
 import java.io.File
 import java.io.Closeable
 import java.util.LinkedHashMap
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.Backdrop
-import app.shufang.reader.ui.components.AppSheetHeader
 import app.shufang.reader.ui.theme.AppPresentation
-import app.shufang.reader.ui.components.LiquidGlassSwitch
 
 internal enum class PdfMultiTouchMode {
     UNDECIDED,
@@ -584,7 +586,6 @@ fun RasterReaderScreen(
     }
     val motionEnabled = LocalMotionEnabled.current
     val effectivePdfPageMode = uiState.pdfPageMode
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !eInkMode
     LaunchedEffect(ttsState.errorMessage) {
         val message = ttsState.errorMessage ?: return@LaunchedEffect
         AppToastBus.show(message, long = true)
@@ -1424,29 +1425,27 @@ fun RasterReaderScreen(
     // natural scrollable height.
     var scrollViewportHeightPx by remember(bookId) { mutableStateOf(0) }
 
-    val pdfGlassBackdrop = rememberLayerBackdrop()
-    val capturePdfBackdrop = isLiquidGlass && openingComplete
     TtsStartDialog(
         position = ttsStartPrompt.takeIf { readerActive },
         chapterTitle = ttsStartPrompt?.let {
             stringResource(R.string.pdf_page_number, it.chapterIndex + 1)
         }.orEmpty(),
         paperColor = rasterBackgroundColor, contentColor = AppColors.TextPrimary,
-        eInkMode = eInkMode, backdrop = pdfGlassBackdrop.takeIf { capturePdfBackdrop },
+        eInkMode = eInkMode, backdrop = null,
         onDismiss = viewModel::dismissTtsStart, onChoose = viewModel::chooseTtsStart
     )
     TtsExitDialog(
         visible = showTtsExitDialog && readerActive,
         floatingSubtitlesEnabled = floatingSubtitlesEnabled,
         paperColor = rasterBackgroundColor, contentColor = AppColors.TextPrimary,
-        eInkMode = eInkMode, backdrop = pdfGlassBackdrop.takeIf { capturePdfBackdrop },
+        eInkMode = eInkMode, backdrop = null,
         onDismiss = { showTtsExitDialog = false },
         onExit = { keep, remember -> viewModel.chooseTtsReaderExit(keep, remember, completeReaderExit) }
     )
     val inkPageLayouts = remember(pageSource) { mutableStateMapOf<Int, LayoutCoordinates>() }
     CompositionLocalProvider(LocalRasterPagePrepared provides reportPagePrepared, LocalPdfTextAnnotations provides pdfText,
         LocalRasterInkPages provides inkPageLayouts) {
-    LiquidGlassMenuHost(Modifier.fillMaxSize(), backdrop = pdfGlassBackdrop.takeIf { capturePdfBackdrop }) {
+    LiquidGlassMenuHost(Modifier.fillMaxSize()) {
     Box(
         Modifier
             .fillMaxSize()
@@ -1459,10 +1458,6 @@ fun RasterReaderScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .onSizeChanged { scrollViewportHeightPx = it.height }
-                .then(
-                    if (capturePdfBackdrop) Modifier.layerBackdrop(pdfGlassBackdrop)
-                    else Modifier
-                )
                 .pointerInput(pageMode, annotationMode, scale, isRightToLeft, spreadEnabled, pageCount, currentPage, showMenu, inkColorExpanded) {
                     detectTapGestures { position ->
                         if (!showMenu && !annotationMode && scale <= PDF_ZOOM_EPSILON &&
@@ -1964,27 +1959,13 @@ fun RasterReaderScreen(
             )
         }
 
-        // 普通主题使用阅读辅助渐变；液态玻璃直接采样原始书页。
-        if (!isLiquidGlass) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(280.dp)
-                    .align(Alignment.BottomCenter)
-                    .graphicsLayer { alpha = menuAlpha.value }
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to AppColors.WindowBg.copy(alpha = 0f),
-                                0.2f to AppColors.WindowBg.copy(alpha = 0.4f),
-                                0.5f to AppColors.WindowBg.copy(alpha = 0.8f),
-                                0.8f to AppColors.WindowBg.copy(alpha = 0.95f),
-                                1.0f to AppColors.WindowBg
-                            )
-                        )
-                    )
-            )
-        }
+        // M2.2：底部统一使用 Apple Books 柔和纸色渐变，不再按旧玻璃主题分叉。
+        ReaderChromeBottomScrim(
+            color = rasterBackgroundColor,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .graphicsLayer { alpha = menuAlpha.value }
+        )
 
         // ── 底部胶囊菜单（淡入+从底部上移）──
         AnimatedVisibility(
@@ -2248,7 +2229,7 @@ fun RasterReaderScreen(
         pdfText?.let { controller ->
             var annotationJumpJob by remember(controller) { mutableStateOf<Job?>(null) }
             PdfTextAnnotationOverlays(controller, viewModel, uiState.selectionMenuItems, availableAnnotationTags,
-                pdfGlassBackdrop.takeIf { capturePdfBackdrop }, pageCount = pageCount,
+                null, pageCount = pageCount,
                 showSearchNavigation = readerActive && openingComplete && !showMenu && !isAnySheetOpen && !annotationMode,
                 searchNavigationModifier = Modifier.align(Alignment.BottomCenter),
                 solidSearchNavigation = eInkMode,
@@ -2305,7 +2286,7 @@ fun RasterReaderScreen(
 
         PdfBookmarksSheet(
             visible = showPdfBookmarks,
-            glassBackdrop = pdfGlassBackdrop.takeIf { capturePdfBackdrop },
+            glassBackdrop = null,
             bookmarks = bookmarks,
             currentPage = currentPage,
             bookmarkRemarkPromptEnabled = uiState.bookmarkRemarkPromptEnabled,
@@ -2335,7 +2316,7 @@ fun RasterReaderScreen(
             onDismiss = { pendingBookmarkRemarkId = null; bookmarkRemarkText = "" }
         )
         ReaderAnnotationTagControls(
-            backdrop = pdfGlassBackdrop.takeIf { capturePdfBackdrop },
+            backdrop = null,
             quickTarget = quickTagTarget.takeIf { pendingBookmarkRemarkId == null },
             editingTarget = tagEditorTarget,
             bookmarks = bookmarks,
@@ -2755,229 +2736,145 @@ private fun PdfTopBar(
     onBookmarkToggle: () -> Unit = {}
 ) {
     val eInkMode = eInkModeEnabled || LocalEInkMode.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !eInkMode
+    val paper = AppColors.WindowBg
+    val contentColor = readerChromeContent(paper)
+    val container = readerChromeFill(paper = paper, scrim = glassContentScrimColor)
+    val menuHost = LocalLiquidGlassMenuHost.current
+    val moreMenuId = remember { Any() }
+    var moreAnchorBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    val moreExpanded = menuHost?.activeMenu?.sourceId == moreMenuId
+    val moreLabel = stringResource(R.string.more_options)
+    val zoomLabel = stringResource(if (isZoomLocked) R.string.pdf_zoom_unlock else R.string.pdf_zoom_lock)
+    val renderLabel = stringResource(
+        when (renderMode) {
+            PageRenderMode.NORMAL -> R.string.page_render_mode_normal
+            PageRenderMode.HIGH -> R.string.page_render_mode_high
+            PageRenderMode.NATIVE -> R.string.page_render_mode_native
+        }
+    )
+    val renderModeDesc = stringResource(R.string.page_render_mode_desc, renderLabel)
+    val nextPageMode = pageMode.next()
+    val nextPageModeLabel = stringResource(
+        when (nextPageMode) {
+            PdfPageMode.HORIZONTAL_PAGING -> R.string.pdf_switch_to_horizontal
+            PdfPageMode.VERTICAL_PAGING -> R.string.pdf_switch_to_vertical_paging
+            PdfPageMode.VERTICAL_SCROLL -> R.string.pdf_switch_to_vertical
+        }
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            // The right rail contains four 36 dp controls (plus spacing). Keep
-            // enough measured height for the full rail so the last button is
-            // not constrained into a flattened sliver by the top bar.
-            .height(240.dp)
-            .then(
-                if (isLiquidGlass) {
-                    Modifier
-                } else {
-                    Modifier.background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to AppColors.WindowBg,
-                                0.3f to AppColors.WindowBg,
-                                0.6f to AppColors.WindowBg.copy(alpha = 0.85f),
-                                1.0f to AppColors.WindowBg.copy(alpha = 0f)
-                            )
-                        )
-                    )
-                }
-            )
+            .background(if (eInkMode) paper else paper.copy(alpha = ReaderChromeTokens.FillAlpha))
     ) {
         Row(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(start = 28.dp, top = 42.dp, end = 28.dp, bottom = 0.dp),
-            verticalAlignment = Alignment.Top
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // 左侧：返回按钮 + 页码（内部垂直居中，整体与右侧第一个按钮对齐）
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LiquidGlassSurface(
-                    controlEdge = true,
-                    shape = CircleShape,
-                    fallbackColor = AppColors.BgGray.copy(alpha = 0.8f),
-                    contentScrimColor = glassContentScrimColor,
-                    modifier = Modifier
-                        .size(36.dp),
-                    onClick = onBack,
-                    contentAlignment = Alignment.Center
-                ) {
-                    ControlIcon(AppIcons.ArrowLeft, stringResource(R.string.pdf_back), tint = AppColors.TextPrimary, modifier = Modifier.size(18.dp))
-                }
-                Spacer(Modifier.width(10.dp))
-                // 页码徽章：与返回键等高的胶囊，左侧控件保持同一视觉高度
-                LiquidGlassSurface(
-                    controlEdge = true,
-                    shape = AppRoundedCornerShape(18.dp),
-                    fallbackColor = Color.Black.copy(alpha = 0.35f),
-                    contentScrimColor = glassContentScrimColor,
-                    modifier = Modifier
-                        .height(36.dp)
+            ReaderChromeCircleButton(
+                icon = AppIcons.CaretLeft,
+                contentDescription = stringResource(R.string.pdf_back),
+                onClick = onBack,
+                container = container,
+                contentColor = contentColor
+            )
+            Row(
+                modifier = Modifier.weight(1f),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                ReaderChromeCapsule(
+                    modifier = Modifier.height(36.dp),
+                    container = container,
+                    contentColor = contentColor
                 ) {
                     Text(
                         text = pageLabel,
+                        color = contentColor,
                         fontSize = AppType.Caption,
-                        color = if (isLiquidGlass) AppColors.TextPrimary else Color.White,
                         fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(horizontal = 12.dp)
                     )
                 }
-                // 渲染清晰度档位：正常 → 高清 → 原图 → 正常。
-                if (!eInkMode) {
-                    Spacer(Modifier.width(6.dp))
-                    val renderModeLabel = stringResource(
-                        when (renderMode) {
-                            PageRenderMode.NORMAL -> R.string.page_render_mode_normal
-                            PageRenderMode.HIGH -> R.string.page_render_mode_high
-                            PageRenderMode.NATIVE -> R.string.page_render_mode_native
-                        }
-                    )
-                    LiquidGlassSurface(
-                        controlEdge = true,
-                        shape = AppRoundedCornerShape(18.dp),
-                        fallbackColor = if (renderMode == PageRenderMode.NORMAL) {
-                            AppColors.BgGray.copy(alpha = 0.8f)
-                        } else {
-                            AppColors.Accent.copy(alpha = 0.18f)
-                        },
-                        contentScrimColor = glassContentScrimColor,
-                        modifier = Modifier.height(36.dp),
-                        onClick = onRenderModeToggle
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxHeight()
-                                .padding(horizontal = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            ControlIcon(
-                                imageVector = AppIcons.Image,
-                                contentDescription = stringResource(
-                                    R.string.page_render_mode_desc,
-                                    renderModeLabel
-                                ),
-                                tint = if (renderMode == PageRenderMode.NORMAL) {
-                                    AppColors.TextSecondary
-                                } else {
-                                    AppColors.Accent
-                                },
-                                modifier = Modifier.size(13.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                text = renderModeLabel,
-                                fontSize = AppType.Caption,
-                                fontWeight = FontWeight.Medium,
-                                color = if (isLiquidGlass) AppColors.TextPrimary else AppColors.TextSecondary
-                            )
-                        }
-                    }
-                }
             }
-
-            // 中间：书名
-            ReaderTitleCapsule(
-                title = title,
-                contentColor = if (isLiquidGlass) Color.White else AppColors.TextSecondary.copy(alpha = 0.7f),
-                // M2-A 防透字：PDF 顶栏浮层使用高可读磨砂实底。
-                fallbackColor = if (isLiquidGlass || LocalIsDarkTheme.current) Color(0xF01C1C1E) else Color(0xEBFFFFFF),
-                glassContentScrimColor = if (isLiquidGlass) Color.Black.copy(alpha = 0.8f)
-                    else glassContentScrimColor,
-                isLiquidGlass = isLiquidGlass,
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(horizontal = 8.dp),
-                contentAlignment = Alignment.CenterStart,
-                textAlign = TextAlign.Start
+            if (showTtsAction) {
+                ReaderChromeCircleButton(
+                    icon = AppIcons.Headphones,
+                    contentDescription = stringResource(R.string.tts_listen),
+                    onClick = onTtsToggle,
+                    container = container,
+                    contentColor = contentColor,
+                    active = isTtsActive,
+                    iconSize = ReaderChromeTokens.ButtonIcon
+                )
+            }
+            ReaderChromeCircleButton(
+                icon = AppIcons.Bookmark.resolve(isBookmarked),
+                contentDescription = stringResource(R.string.pdf_bookmark),
+                onClick = onBookmarkToggle,
+                container = container,
+                contentColor = contentColor,
+                active = isBookmarked,
+                iconSize = ReaderChromeTokens.ButtonIcon
             )
-
-            // 右侧按钮：竖向排列
-            Column(
-                modifier = Modifier.width(36.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.Top),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                LiquidGlassSurface(
-                    controlEdge = true,
-                    shape = CircleShape,
-                    fallbackColor = AppColors.BgGray.copy(alpha = 0.8f),
-                    contentScrimColor = glassContentScrimColor,
-                    modifier = Modifier.size(36.dp),
-                    onClick = onPageModeToggle,
-                    contentAlignment = Alignment.Center
-                ) {
-                    val nextPageMode = pageMode.next()
-                    ControlIcon(
-                        when (pageMode) {
-                            PdfPageMode.HORIZONTAL_PAGING -> AppIcons.Cards
-                            PdfPageMode.VERTICAL_PAGING -> AppIcons.Rows
-                            PdfPageMode.VERTICAL_SCROLL -> AppIcons.Rows
-                        },
-                        contentDescription = stringResource(
-                            when (nextPageMode) {
-                                PdfPageMode.HORIZONTAL_PAGING -> R.string.pdf_switch_to_horizontal
-                                PdfPageMode.VERTICAL_PAGING -> R.string.pdf_switch_to_vertical_paging
-                                PdfPageMode.VERTICAL_SCROLL -> R.string.pdf_switch_to_vertical
+            if (!eInkMode) {
+                ReaderChromeCircleButton(
+                    icon = AppIcons.DotsThreeVertical,
+                    contentDescription = moreLabel,
+                    onClick = {
+                        if (menuHost != null && moreAnchorBounds != androidx.compose.ui.geometry.Rect.Zero) {
+                            val items = buildList {
+                                add(
+                                    LiquidGlassMenuItem(
+                                        label = nextPageModeLabel,
+                                        icon = if (nextPageMode == PdfPageMode.HORIZONTAL_PAGING) AppIcons.Cards else AppIcons.Rows,
+                                        groupTitle = title.takeIf { it.isNotBlank() },
+                                        onClick = onPageModeToggle
+                                    )
+                                )
+                                add(
+                                    LiquidGlassMenuItem(
+                                        label = zoomLabel,
+                                        icon = if (isZoomLocked) AppIcons.Lock else AppIcons.LockOpen,
+                                        selected = isZoomLocked,
+                                        dividerBefore = true,
+                                        onClick = onZoomLockToggle
+                                    )
+                                )
+                                add(
+                                    LiquidGlassMenuItem(
+                                        label = renderModeDesc,
+                                        icon = AppIcons.Image,
+                                        onClick = onRenderModeToggle
+                                    )
+                                )
                             }
-                        ),
-                        tint = AppColors.TextPrimary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                LiquidGlassSurface(
-                    controlEdge = true,
-                    shape = CircleShape,
-                    fallbackColor = if (isZoomLocked) {
-                        AppColors.Accent.copy(alpha = 0.18f)
-                    } else {
-                        AppColors.BgGray.copy(alpha = 0.8f)
+                            menuHost.toggle(
+                                LiquidGlassMenuSpec(
+                                    anchorBounds = moreAnchorBounds,
+                                    sourceId = moreMenuId,
+                                    width = 272.dp,
+                                    items = items,
+                                    surfaceColor = container,
+                                    contentColor = contentColor,
+                                    forceSolid = true
+                                )
+                            )
+                        }
                     },
-                    contentScrimColor = glassContentScrimColor,
-                    modifier = Modifier.size(36.dp),
-                    onClick = onZoomLockToggle,
-                    contentAlignment = Alignment.Center
-                ) {
-                    ControlIcon(
-                        imageVector = if (isZoomLocked) AppIcons.Lock else AppIcons.LockOpen,
-                        contentDescription = stringResource(
-                            if (isZoomLocked) R.string.pdf_zoom_unlock else R.string.pdf_zoom_lock
-                        ),
-                        tint = if (isZoomLocked) AppColors.Accent else AppColors.TextPrimary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-                if (showTtsAction) {
-                    LiquidGlassSurface(
-                        controlEdge = true,
-                        shape = CircleShape,
-                        fallbackColor = AppColors.BgGray.copy(alpha = 0.8f),
-                        contentScrimColor = glassContentScrimColor,
-                        modifier = Modifier.size(36.dp),
-                        onClick = onTtsToggle,
-                        contentAlignment = Alignment.Center
-                    ) {
-                        ControlIcon(
-                            AppIcons.Headphones,
-                            contentDescription = stringResource(R.string.tts_listen),
-                            tint = if (isTtsActive) AppColors.Accent else AppColors.TextPrimary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                }
-                LiquidGlassSurface(
-                    controlEdge = true,
-                    shape = CircleShape,
-                    fallbackColor = AppColors.BgGray.copy(alpha = 0.8f),
-                    contentScrimColor = glassContentScrimColor,
+                    container = container,
+                    contentColor = contentColor,
+                    active = moreExpanded,
+                    iconSize = ReaderChromeTokens.ButtonIcon,
                     modifier = Modifier
-                        .size(36.dp),
-                    onClick = onBookmarkToggle,
-                    contentAlignment = Alignment.Center
-                ) {
-                    ControlIcon(
-                        AppIcons.Bookmark.resolve(isBookmarked),
-                        contentDescription = stringResource(R.string.pdf_bookmark),
-                        tint = if (isBookmarked) AppColors.Accent else AppColors.TextPrimary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+                        .liquidGlassMenuAnchor(moreMenuId)
+                        .onGloballyPositioned { moreAnchorBounds = it.boundsInWindow() }
+                )
             }
         }
     }
@@ -3014,14 +2911,22 @@ private fun PdfBottomMenu(
     controlBinding: ReaderControlBinding? = null,
     modifier: Modifier = Modifier
 ) {
+    val paper = AppColors.WindowBg
+    val contentColor = readerChromeContent(paper)
+    val container = readerChromeFill(paper = paper, scrim = glassContentScrimColor)
     if (customLayout != null && controlBinding != null) {
-        Column(modifier.fillMaxWidth()) {
+        Column(modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)) {
             if (onSwitchBackToEpub != null || (!isComic && conversionState is PdfConversionState.Running)) {
-                Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (onSwitchBackToEpub != null) {
-                        androidx.compose.material3.TextButton(onClick = onSwitchBackToEpub) {
-                            Text(stringResource(R.string.epub_comic_switch_back))
-                        }
+                        ReaderChromeActionCapsule(
+                            icon = AppIcons.ArrowLeft,
+                            label = stringResource(R.string.epub_comic_switch_back),
+                            container = container,
+                            contentColor = contentColor,
+                            onClick = onSwitchBackToEpub,
+                            modifier = Modifier.fillMaxWidth()
+                        )
                     }
                     if (!isComic && conversionState is PdfConversionState.Running) {
                         PdfConversionCapsule(
@@ -3035,7 +2940,7 @@ private fun PdfBottomMenu(
             ReaderCustomBottomBar(
                 layout = customLayout,
                 binding = controlBinding,
-                style = ReaderControlStyle(AppColors.BgGray, AppColors.TextPrimary, glassContentScrimColor, false),
+                style = ReaderControlStyle(container, contentColor, glassContentScrimColor, false),
                 visible = true,
                 catalogFull = {
                     PdfCatalogCapsule(
@@ -3059,37 +2964,46 @@ private fun PdfBottomMenu(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 12.dp)
-            .padding(bottom = 24.dp),
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp)
+            .padding(top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (onSwitchBackToEpub != null) {
-            androidx.compose.material3.TextButton(onClick = onSwitchBackToEpub) {
-                Text(stringResource(R.string.epub_comic_switch_back))
-            }
+            ReaderChromeActionCapsule(
+                icon = AppIcons.ArrowLeft,
+                label = stringResource(R.string.epub_comic_switch_back),
+                container = container,
+                contentColor = contentColor,
+                onClick = onSwitchBackToEpub,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
         if (isComic) {
-            // 漫画没有可重排文本，这里换成阅读方向与双页对开两个开关。
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                PdfActionCapsule(
+                ReaderChromeActionCapsule(
                     icon = AppIcons.ArrowsLeftRight,
                     label = stringResource(
                         if (readingDirection.isRightToLeft) R.string.cbz_direction_rtl
                         else R.string.cbz_direction_ltr
                     ),
-                    modifier = Modifier.weight(1f),
-                    onClick = onDirectionToggle
+                    container = container,
+                    contentColor = contentColor,
+                    onClick = onDirectionToggle,
+                    modifier = Modifier.weight(1f)
                 )
                 if (showTwoPageSpreadToggle) {
-                    PdfActionCapsule(
+                    ReaderChromeActionCapsule(
                         icon = AppIcons.Cards,
                         label = stringResource(R.string.cbz_two_page_spread),
+                        container = container,
+                        contentColor = contentColor,
                         active = twoPageSpreadEnabled,
-                        modifier = Modifier.weight(1f),
-                        onClick = onTwoPageSpreadToggle
+                        onClick = onTwoPageSpreadToggle,
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
@@ -3100,7 +3014,6 @@ private fun PdfBottomMenu(
                 onClick = onConversionClick
             )
         }
-        // 目录胶囊
         Box(Modifier.onGloballyPositioned { onCatalogBoundsChanged?.invoke(it.boundsInWindow(clipBounds = false)) }) {
             PdfCatalogCapsule(
                 title = chapterTitle,
@@ -3114,15 +3027,58 @@ private fun PdfBottomMenu(
                 onProgressDragEnd = onCatalogProgressDragEnd
             )
         }
-        RasterReaderActionRow(
-            isComic = isComic,
-            onAnnotationClick = onAnnotationClick,
-            onNotesClick = onNotesClick,
-            onBookmarksClick = onBookmarksClick,
-            onImageAdjustmentsClick = onImageAdjustmentsClick,
-            onConversionClick = onConversionClick,
-            glassContentScrimColor = glassContentScrimColor
-        )
+        // Apple Books 工具条：单一 58dp 94% 实底胶囊，图标 + 小字，所有动作一击直达。
+        ReaderChromeCapsule(
+            modifier = Modifier.fillMaxWidth().height(ReaderChromeTokens.ToolbarHeight),
+            container = container,
+            contentColor = contentColor,
+            contentAlignment = Alignment.Center
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ReaderChromeToolItem(
+                    icon = AppIcons.PencilSimple,
+                    label = stringResource(R.string.pdf_annotation_tool),
+                    contentColor = contentColor,
+                    onClick = onAnnotationClick,
+                    modifier = Modifier.weight(1f)
+                )
+                ReaderChromeToolItem(
+                    icon = AppIcons.Bookmark.filled,
+                    label = stringResource(R.string.reader_bookmark),
+                    contentColor = contentColor,
+                    onClick = onBookmarksClick,
+                    modifier = Modifier.weight(1f)
+                )
+                if (!isComic && onNotesClick != null) {
+                    ReaderChromeToolItem(
+                        icon = AppIcons.FileText,
+                        label = stringResource(R.string.menu_note),
+                        contentColor = contentColor,
+                        onClick = onNotesClick,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                ReaderChromeToolItem(
+                    icon = AppIcons.Gear,
+                    label = stringResource(R.string.reader_image_adjustment_entry),
+                    contentColor = contentColor,
+                    onClick = onImageAdjustmentsClick,
+                    modifier = Modifier.weight(1f)
+                )
+                if (!isComic) {
+                    ReaderChromeToolItem(
+                        icon = AppIcons.Books,
+                        label = stringResource(R.string.pdf_convert_short),
+                        contentColor = contentColor,
+                        onClick = onConversionClick,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -3133,38 +3089,44 @@ private fun PdfConversionCapsule(
     onClick: () -> Unit
 ) {
     val running = conversionState as? PdfConversionState.Running
-    LiquidGlassSurface(
-        controlEdge = true,
-        shape = AppRoundedCornerShape(24.dp),
-        fallbackColor = AppColors.BgGray,
-        contentScrimColor = glassContentScrimColor,
+    val paper = AppColors.WindowBg
+    val contentColor = readerChromeContent(paper)
+    val container = readerChromeFill(paper = paper, scrim = glassContentScrimColor)
+    ReaderChromeCapsule(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp),
+            .height(46.dp),
+        container = container,
+        contentColor = contentColor,
         onClick = onClick
     ) {
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp),
+                .padding(horizontal = 18.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (running != null) {
-                CircularProgressIndicator(
-                    progress = { running.progress / 100f },
-                    modifier = Modifier.size(18.dp),
-                    color = AppColors.Accent,
-                    strokeWidth = 2.dp
-                )
+                if (running.totalPages > 0) {
+                    MochiProgressRing(
+                        progress = running.progress.coerceIn(0, 100) / 100f,
+                        size = 18.dp,
+                        strokeWidth = 2.dp,
+                        color = AppColors.Accent,
+                        content = {}
+                    )
+                } else {
+                    MochiActivityIndicator(Modifier.size(18.dp))
+                }
             } else {
                 ControlIcon(
-                    AppIcons.Books,
+                    imageVector = AppIcons.Books,
                     contentDescription = null,
-                    tint = AppColors.TextPrimary,
+                    tint = contentColor,
                     modifier = Modifier.size(18.dp)
                 )
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(10.dp))
             Text(
                 text = if (running == null) {
                     stringResource(R.string.pdf_convert_action)
@@ -3173,18 +3135,30 @@ private fun PdfConversionCapsule(
                 },
                 fontSize = AppType.BodySmall,
                 fontWeight = FontWeight.SemiBold,
-                color = AppColors.TextPrimary
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
             if (running != null && running.totalPages > 0) {
-                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = "${running.currentPage} / ${running.totalPages}",
                     fontSize = AppType.Caption,
-                    color = AppColors.TextSecondary
+                    color = contentColor.copy(alpha = ReaderChromeTokens.SecondaryAlpha)
                 )
             }
         }
     }
+}
+
+private fun pdfConversionTitleRes(sheet: PdfConversionSheet): Int = when (sheet) {
+    is PdfConversionSheet.Confirm -> R.string.pdf_convert_choose_method_title
+    is PdfConversionSheet.Existing -> R.string.pdf_convert_existing_title
+    PdfConversionSheet.Progress -> R.string.pdf_convert_progress_title
+    is PdfConversionSheet.Completed -> R.string.pdf_convert_complete_title
+    PdfConversionSheet.Cancel -> R.string.pdf_convert_cancel_title
+    is PdfConversionSheet.Failure -> R.string.pdf_convert_failed_title
 }
 
 @Composable
@@ -3199,21 +3173,22 @@ private fun PdfConversionBottomSheet(
     onStayPdf: () -> Unit,
     onOpenConverted: (String) -> Unit
 ) {
-    val scope = rememberCoroutineScope()
     val eInkMode = LocalEInkMode.current
-    val offset = remember { Animatable(1f) }
-    var isClosing by remember { mutableStateOf(false) }
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    val scope = rememberCoroutineScope()
+    var closing by remember { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
-        offset.snapTo(1f)
-        if (eInkMode) offset.snapTo(0f) else offset.animateBottomSheetIn()
-    }
+    LaunchedEffect(Unit) { sheetState.show() }
 
     fun closeThen(action: () -> Unit = {}) {
-        if (isClosing) return
-        isClosing = true
+        if (closing) return
+        closing = true
         scope.launch {
-            if (eInkMode) offset.snapTo(1f) else offset.animateBottomSheetOut()
+            sheetState.hide()
+            delay(240)
             onDismiss()
             action()
         }
@@ -3227,162 +3202,107 @@ private fun PdfConversionBottomSheet(
         }
     }
 
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler { dismissForCurrentState() }
-
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    AppColors.Scrim.copy(
-                        alpha = 0.28f * (1f - offset.value)
+    MochiSheet(
+        state = sheetState,
+        onDismiss = { dismissForCurrentState() },
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        MochiSheetHeader(
+            title = stringResource(pdfConversionTitleRes(sheet)),
+            navigationIcon = {
+                MochiBarIconButton(onClick = { dismissForCurrentState() }) {
+                    ControlIcon(
+                        imageVector = AppIcons.X,
+                        contentDescription = stringResource(R.string.reader_close),
+                        modifier = Modifier.size(18.dp),
+                        tint = AppColors.TextPrimary
                     )
-                )
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() }
-                ) { dismissForCurrentState() }
+                }
+            }
         )
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.85f)
-                .materialBottomSheetMotion(offset.value, predictiveBackProgress),
-            contentModifier = Modifier
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 24.dp),
-            fallbackColor = AppColors.CardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterHorizontally)
-                    .size(width = 36.dp, height = 4.dp)
-                    .clip(AppRoundedCornerShape(2.dp))
-                    .background(AppColors.TextSecondary.copy(alpha = 0.25f))
-            )
-            Spacer(Modifier.height(4.dp))
+        MochiSheetContent {
             AnimatedContent(
                 targetState = sheet,
                 transitionSpec = {
                     if (eInkMode) {
-                        EnterTransition.None.togetherWith(ExitTransition.None)
-                            .using(SizeTransform(clip = true))
+                        EnterTransition.None.togetherWith(ExitTransition.None).using(SizeTransform(clip = true))
                     } else {
-                        (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 5 })
-                            .togetherWith(
-                                fadeOut(tween(160)) + slideOutVertically(tween(200)) { -it / 5 }
-                            )
-                            .using(SizeTransform(clip = true))
+                        (fadeIn(tween(220)) + slideInVertically(tween(260)) { it / 5 }).togetherWith(
+                            fadeOut(tween(160)) + slideOutVertically(tween(200)) { -it / 5 }
+                        ).using(SizeTransform(clip = true))
                     }
                 },
                 label = "pdfConversionSheetContent"
             ) { currentSheet ->
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
+                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     when (currentSheet) {
                         is PdfConversionSheet.Confirm -> {
                             PdfSheetText(
-                                title = stringResource(R.string.pdf_convert_choose_method_title),
-                                message = stringResource(R.string.pdf_convert_choose_method_body)
+                                stringResource(R.string.pdf_convert_choose_method_title),
+                                stringResource(R.string.pdf_convert_choose_method_body)
                             )
                             PdfConversionMethodButton(
-                                icon = AppIcons.DeviceMobile,
-                                title = stringResource(R.string.pdf_convert_local_title),
-                                description = stringResource(R.string.pdf_convert_sheet_body),
-                                onClick = {
-                                    onStartLocal(currentSheet.replaceExisting)
-                                    onSheetChange(PdfConversionSheet.Progress)
-                                }
-                            )
-                            PdfSheetButton(
-                                label = stringResource(R.string.cancel),
-                                onClick = { closeThen() }
-                            )
+                                AppIcons.DeviceMobile,
+                                stringResource(R.string.pdf_convert_local_title),
+                                stringResource(R.string.pdf_convert_sheet_body)
+                            ) {
+                                onStartLocal(currentSheet.replaceExisting)
+                                onSheetChange(PdfConversionSheet.Progress)
+                            }
+                            PdfSheetButton(stringResource(R.string.cancel)) { closeThen() }
                         }
                         is PdfConversionSheet.Existing -> {
                             PdfSheetText(
-                                title = stringResource(R.string.pdf_convert_existing_title),
-                                message = stringResource(R.string.pdf_convert_existing_body)
+                                stringResource(R.string.pdf_convert_existing_title),
+                                stringResource(R.string.pdf_convert_existing_body)
                             )
-                            PdfSheetButton(
-                                label = stringResource(R.string.pdf_convert_open_existing),
-                                primary = true,
-                                onClick = {
-                                    closeThen { onOpenExisting(currentSheet.convertedBookId) }
-                                }
-                            )
-                            PdfSheetButton(
-                                label = stringResource(R.string.pdf_convert_replace),
-                                destructive = true,
-                                onClick = { onSheetChange(PdfConversionSheet.Confirm(replaceExisting = true)) }
-                            )
-                            PdfSheetButton(
-                                label = stringResource(R.string.cancel),
-                                onClick = { closeThen() }
-                            )
+                            PdfSheetButton(stringResource(R.string.pdf_convert_open_existing), primary = true) {
+                                closeThen { onOpenExisting(currentSheet.convertedBookId) }
+                            }
+                            PdfSheetButton(stringResource(R.string.pdf_convert_replace), destructive = true) {
+                                onSheetChange(PdfConversionSheet.Confirm(replaceExisting = true))
+                            }
+                            PdfSheetButton(stringResource(R.string.cancel)) { closeThen() }
                         }
                         PdfConversionSheet.Progress -> {
-                            val running = conversionState as? PdfConversionState.Running
-                            PdfConversionProgressContent(running)
-                            PdfSheetButton(
-                                label = stringResource(R.string.pdf_convert_cancel_action),
-                                onClick = { onSheetChange(PdfConversionSheet.Cancel) }
-                            )
+                            PdfConversionProgressContent(conversionState as? PdfConversionState.Running)
+                            PdfSheetButton(stringResource(R.string.pdf_convert_cancel_action)) {
+                                onSheetChange(PdfConversionSheet.Cancel)
+                            }
                         }
                         is PdfConversionSheet.Completed -> {
                             PdfSheetText(
-                                title = stringResource(R.string.pdf_convert_complete_title),
-                                message = stringResource(
+                                stringResource(R.string.pdf_convert_complete_title),
+                                stringResource(
                                     R.string.pdf_convert_complete_body,
                                     currentSheet.textPages,
                                     currentSheet.totalPages
                                 )
                             )
-                            PdfSheetButton(
-                                label = stringResource(R.string.pdf_convert_open_result),
-                                primary = true,
-                                onClick = {
-                                    closeThen {
-                                        onOpenConverted(currentSheet.convertedBookId)
-                                    }
-                                }
-                            )
-                            PdfSheetButton(
-                                label = stringResource(R.string.pdf_convert_stay_pdf),
-                                onClick = { closeThen(onStayPdf) }
-                            )
+                            PdfSheetButton(stringResource(R.string.pdf_convert_open_result), primary = true) {
+                                closeThen { onOpenConverted(currentSheet.convertedBookId) }
+                            }
+                            PdfSheetButton(stringResource(R.string.pdf_convert_stay_pdf)) { closeThen(onStayPdf) }
                         }
                         PdfConversionSheet.Cancel -> {
                             PdfSheetText(
-                                title = stringResource(R.string.pdf_convert_cancel_title),
-                                message = stringResource(R.string.pdf_convert_cancel_body)
+                                stringResource(R.string.pdf_convert_cancel_title),
+                                stringResource(R.string.pdf_convert_cancel_body)
                             )
-                            PdfSheetButton(
-                                label = stringResource(R.string.pdf_convert_cancel_action),
-                                destructive = true,
-                                onClick = { closeThen(onCancelConversion) }
-                            )
-                            PdfSheetButton(
-                                label = stringResource(R.string.pdf_convert_keep_running),
-                                primary = true,
-                                onClick = { onSheetChange(PdfConversionSheet.Progress) }
-                            )
+                            PdfSheetButton(stringResource(R.string.pdf_convert_cancel_action), destructive = true) {
+                                closeThen(onCancelConversion)
+                            }
+                            PdfSheetButton(stringResource(R.string.pdf_convert_keep_running), primary = true) {
+                                onSheetChange(PdfConversionSheet.Progress)
+                            }
                         }
                         is PdfConversionSheet.Failure -> {
                             PdfSheetText(
-                                title = stringResource(R.string.pdf_convert_failed_title),
-                                message = stringResource(
-                                    pdfConversionErrorResource(currentSheet.errorCode)
-                                )
+                                stringResource(R.string.pdf_convert_failed_title),
+                                stringResource(pdfConversionErrorResource(currentSheet.errorCode))
                             )
-                            PdfSheetButton(
-                                label = stringResource(R.string.close),
-                                primary = true,
-                                onClick = { closeThen() }
-                            )
+                            PdfSheetButton(stringResource(R.string.close), primary = true) { closeThen() }
                         }
                     }
                 }
@@ -3398,40 +3318,25 @@ private fun PdfConversionMethodButton(
     description: String,
     onClick: () -> Unit
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(AppRoundedCornerShape(8.dp))
-            .background(AppColors.BgGray)
-            .clickable(
-                indication = null,
-                interactionSource = remember { MutableInteractionSource() },
-                onClick = onClick
-            )
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.Top
+    ReaderChromeCapsule(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+        container = AppColors.BgGray,
+        contentColor = AppColors.TextPrimary,
+        shape = MochiRoundedRectangle(14.dp),
+        onClick = onClick,
+        contentAlignment = Alignment.CenterStart
     ) {
-        ControlIcon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = AppColors.TextPrimary,
-            modifier = Modifier.size(22.dp)
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = title,
-                fontSize = AppType.Subhead,
-                fontWeight = FontWeight.SemiBold,
-                color = AppColors.TextPrimary
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                text = description,
-                fontSize = AppType.Caption,
-                lineHeight = 18.sp,
-                color = AppColors.TextSecondary
-            )
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ControlIcon(imageVector = icon, contentDescription = null, tint = AppColors.TextPrimary, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = AppType.Subhead, fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
+                Spacer(Modifier.height(4.dp))
+                Text(description, fontSize = AppType.Caption, lineHeight = 18.sp, color = AppColors.TextSecondary)
+            }
         }
     }
 }
@@ -3439,19 +3344,11 @@ private fun PdfConversionMethodButton(
 @Composable
 private fun PdfSheetText(title: String, message: String) {
     Text(
-        text = title,
-        fontSize = AppType.Section,
-        fontWeight = FontWeight.Bold,
-        fontFamily = resolveAppFontFamily(KaiTi),
-        color = AppColors.TextPrimary
-    )
-    Text(
         text = message,
-        fontSize = AppType.BodySmall,
-        lineHeight = 22.sp,
+        fontSize = AppType.Subhead,
+        lineHeight = 21.sp,
         color = AppColors.TextSecondary
     )
-    Spacer(Modifier.height(4.dp))
 }
 
 @Composable
@@ -3459,38 +3356,28 @@ private fun androidx.compose.foundation.layout.ColumnScope.PdfConversionProgress
     running: PdfConversionState.Running?
 ) {
     val progress = running?.progress?.coerceIn(0, 100) ?: 0
-    Text(
-        text = stringResource(R.string.pdf_convert_progress_title),
-        fontSize = AppType.Section,
-        fontWeight = FontWeight.Bold,
-        fontFamily = resolveAppFontFamily(KaiTi),
-        color = AppColors.TextPrimary
-    )
     Box(
         modifier = Modifier
             .align(Alignment.CenterHorizontally)
-            .size(76.dp),
+            .size(80.dp),
         contentAlignment = Alignment.Center
     ) {
         if (running == null || running.totalPages <= 0) {
-            CircularProgressIndicator(
-                modifier = Modifier.fillMaxSize(),
-                color = AppColors.Accent,
-                strokeWidth = 5.dp
-            )
+            MochiActivityIndicator(Modifier.size(46.dp))
         } else {
-            CircularProgressIndicator(
-                progress = { progress / 100f },
-                modifier = Modifier.fillMaxSize(),
+            MochiProgressRing(
+                progress = progress / 100f,
+                size = 80.dp,
+                strokeWidth = 5.dp,
                 color = AppColors.Accent,
-                trackColor = AppColors.BgGray,
-                strokeWidth = 5.dp
-            )
-            Text(
-                text = "$progress%",
-                fontSize = AppType.BodySmall,
-                fontWeight = FontWeight.Bold,
-                color = AppColors.TextPrimary
+                content = {
+                    Text(
+                        text = "$progress%",
+                        fontSize = AppType.Subhead,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppColors.TextPrimary
+                    )
+                }
             )
         }
     }
@@ -3504,9 +3391,9 @@ private fun androidx.compose.foundation.layout.ColumnScope.PdfConversionProgress
         } else {
             stringResource(R.string.pdf_convert_preparing)
         },
-        modifier = Modifier.align(Alignment.CenterHorizontally),
+        color = AppColors.TextSecondary,
         fontSize = AppType.Footnote,
-        color = AppColors.TextSecondary
+        modifier = Modifier.align(Alignment.CenterHorizontally)
     )
     Spacer(Modifier.height(4.dp))
 }
@@ -3524,24 +3411,27 @@ private fun PdfSheetButton(
         else -> AppColors.BgGray
     }
     val contentColor = if (primary) AppColors.OnAccent else if (destructive) Color.White else AppColors.TextPrimary
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .clip(AppRoundedCornerShape(24.dp))
-            .background(background)
-            .cardPressEffect()
+            .height(50.dp)
+            .readerPress(interaction)
+            .clip(CircleShape)
+            .background(background, CircleShape)
             .clickable(
+                interactionSource = interaction,
                 indication = null,
-                interactionSource = remember { MutableInteractionSource() }
+                role = Role.Button
             ) { onClick() },
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = label,
-            fontSize = AppType.BodySmall,
+            fontSize = AppType.Body,
             fontWeight = FontWeight.SemiBold,
-            color = contentColor
+            color = contentColor,
+            maxLines = 1
         )
     }
 }
@@ -3568,7 +3458,6 @@ private fun PdfCatalogCapsule(
     onProgressPageChange: ((Int) -> Unit)? = null,
     onProgressDragEnd: ((Int) -> Unit)? = null
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
     val density = androidx.compose.ui.platform.LocalDensity.current
     var dragProgress by remember { mutableFloatStateOf(progress) }
     var isDragging by remember { mutableStateOf(false) }
@@ -3594,13 +3483,11 @@ private fun PdfCatalogCapsule(
     val previewWidth = (LocalConfiguration.current.screenWidthDp - 120)
         .coerceIn(224, 248)
         .dp
-    // Use the actual page ratio when available; the portrait ratio is only a loading fallback.
     val previewAspectRatio = previewBitmap?.let { bitmap ->
         bitmap.width.toFloat() / bitmap.height.toFloat().coerceAtLeast(1f)
     } ?: (1f / 1.414f)
     val previewHeight = previewWidth / previewAspectRatio.coerceAtLeast(0.1f)
 
-    // Render a reasonably dense bitmap once, then let Compose scale it into the large card.
     LaunchedEffect(pageSource, previewPage, isDragging) {
         if (previewPage == null || !isDragging) {
             previewBitmap = null
@@ -3609,28 +3496,27 @@ private fun PdfCatalogCapsule(
         previewBitmap = pageSource?.renderThumbnail(previewPage, CATALOG_PREVIEW_WIDTH_PX)
     }
 
+    val paper = AppColors.WindowBg
+    val contentColor = readerChromeContent(paper)
+    val container = readerChromeFill(paper = paper, scrim = glassContentScrimColor)
+    val edgeColor = contentColor.copy(alpha = ReaderChromeTokens.HairlineAlpha)
+    val previewShape = MochiRoundedRectangle(ReaderChromeTokens.CardCorner)
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(48.dp)
+            .height(50.dp)
     ) {
         if (isDragging && previewPage != null) {
-            LiquidGlassSurface(
-                shape = AppRoundedCornerShape(16.dp),
-                fallbackColor = AppColors.CardBg,
-                contentScrimColor = glassContentScrimColor.copy(alpha = if (isLiquidGlass) 0.28f else 0.12f),
+            Box(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    // Keep the preview prominent enough to identify a page while leaving
-                    // the progress capsule visible below it.
-                    .offset(y = -(previewHeight + 12.dp))
-                    // The catalog capsule is only 48dp tall and passes that max constraint
-                    // to its children; required* keeps this preview from being flattened.
+                    .offset(y = -(previewHeight + 14.dp))
                     .requiredWidth(previewWidth)
                     .requiredHeight(previewHeight)
-                    .shadow(16.dp, AppRoundedCornerShape(20.dp)),
-                onClick = null,
-                interactive = false,
+                    .clip(previewShape)
+                    .background(readerChromeFill(paper = paper, scrim = glassContentScrimColor), previewShape)
+                    .border(ReaderChromeTokens.Hairline, edgeColor, previewShape),
                 contentAlignment = Alignment.Center
             ) {
                 val bitmap = previewBitmap
@@ -3640,85 +3526,68 @@ private fun PdfCatalogCapsule(
                         contentDescription = stringResource(R.string.pdf_page_desc, previewPage + 1),
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(2.dp)
-                            .clip(AppRoundedCornerShape(14.dp)),
+                            .padding(4.dp)
+                            .clip(MochiRoundedRectangle(ReaderChromeTokens.ThumbCorner)),
                         contentScale = ContentScale.Fit
                     )
                 } else {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(30.dp),
-                        strokeWidth = 2.dp,
-                        color = if (isLiquidGlass) AppColors.TextPrimary else AppColors.Accent
-                    )
+                    MochiActivityIndicator(Modifier.size(26.dp))
                 }
                 Text(
                     text = stringResource(R.string.pdf_page_desc, previewPage + 1),
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .background(
-                            if (isLiquidGlass) AppColors.WindowBg.copy(alpha = 0.65f)
-                            else AppColors.CardBg.copy(alpha = 0.90f),
-                            AppRoundedCornerShape(8.dp)
-                        )
+                        .padding(bottom = 8.dp)
+                        .background(readerChromeFill(paper = paper, scrim = glassContentScrimColor), CircleShape)
                         .padding(horizontal = 10.dp, vertical = 4.dp),
-                    fontSize = AppType.BodySmall,
+                    fontSize = AppType.Caption,
                     fontWeight = FontWeight.SemiBold,
-                    color = AppColors.TextPrimary
+                    color = contentColor
                 )
             }
         }
-        LiquidGlassSurface(
-            controlEdge = true,
-            shape = AppRoundedCornerShape(24.dp),
-            fallbackColor = AppColors.BgGray,
-            contentScrimColor = glassContentScrimColor,
+        ReaderChromeCapsule(
             modifier = Modifier.fillMaxSize(),
-            onClick = null,
-            interactive = false,
+            container = container,
+            contentColor = contentColor,
+            hairlineColor = edgeColor,
             contentAlignment = Alignment.TopStart
         ) {
-            if (isLiquidGlass) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .fillMaxWidth()
-                        .padding(horizontal = 18.dp, vertical = 5.dp)
-                        .height(3.dp)
-                        .clip(CircleShape)
-                        .background(AppColors.TextPrimary.copy(alpha = 0.10f))
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxHeight()
-                            .fillMaxWidth((displayProgress / 100f).coerceIn(0f, 1f))
-                            .clip(CircleShape)
-                            .background(AppColors.Accent.copy(alpha = 0.82f))
-                    )
-                }
-            } else {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 6.dp)
+                    .height(3.dp)
+                    .clip(CircleShape)
+                    .background(contentColor.copy(alpha = ReaderChromeTokens.HairlineAlpha))
+            ) {
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
                         .fillMaxWidth((displayProgress / 100f).coerceIn(0f, 1f))
-                        .clip(AppRoundedCornerShape(24.dp))
-                        .background(AppColors.Accent.copy(alpha = 0.8f))
+                        .clip(CircleShape)
+                        .background(AppColors.Accent)
                 )
             }
             Row(
-                modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 18.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                val foreground = if (isLiquidGlass || displayProgress <= 5f) AppColors.TextPrimary else Color.White
-                ControlIcon(AppIcons.Bookmark.filled, null, tint = foreground, modifier = Modifier.size(18.dp))
+                ControlIcon(AppIcons.ListBullets, contentDescription = null, tint = contentColor, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.pdf_toc), fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold, color = foreground)
+                Text(
+                    text = stringResource(R.string.pdf_toc),
+                    fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = contentColor
+                )
                 Spacer(Modifier.weight(1f))
                 Text(
-                    formatReadingProgressPercent(displayProgress),
+                    text = formatReadingProgressPercent(displayProgress),
                     fontSize = AppType.Footnote,
-                    fontWeight = FontWeight.Bold,
-                    color = if (!isLiquidGlass && displayProgress > 70f) Color.White.copy(alpha = 0.9f)
-                    else AppColors.TextSecondary
+                    fontWeight = FontWeight.SemiBold,
+                    color = contentColor.copy(alpha = ReaderChromeTokens.SecondaryAlpha)
                 )
             }
         }
@@ -3811,77 +3680,69 @@ private fun PdfAnnotationToolCapsule(
     onColorSelected: (Int) -> Unit
 ) {
     val capsuleWidth by animateDpAsState(
-        targetValue = if (colorExpanded) 246.dp else 174.dp,
+        targetValue = if (colorExpanded) 288.dp else 158.dp,
         animationSpec = spring(dampingRatio = 0.72f, stiffness = 420f),
         label = "pdfAnnotationCapsuleWidth"
     )
-    LiquidGlassSurface(
-        controlEdge = true,
-        shape = AppRoundedCornerShape(24.dp),
-        fallbackColor = AppColors.BgGray,
-        contentScrimColor = AppColors.WindowBg.copy(alpha = 0.18f),
-        modifier = Modifier
-            .width(capsuleWidth)
-            .height(48.dp),
+    val paper = AppColors.WindowBg
+    val contentColor = readerChromeContent(paper)
+    ReaderChromeCapsule(
+        modifier = Modifier.width(capsuleWidth).height(50.dp),
+        container = readerChromeFill(paper = paper),
+        contentColor = contentColor,
+        hairlineColor = contentColor.copy(alpha = ReaderChromeTokens.HairlineAlpha),
         contentAlignment = Alignment.Center
     ) {
         AnimatedContent(
             targetState = colorExpanded,
             transitionSpec = {
-                (fadeIn(tween(170)) + androidx.compose.animation.scaleIn(initialScale = 0.82f, animationSpec = spring(dampingRatio = 0.72f)))
-                    .togetherWith(fadeOut(tween(100)) + androidx.compose.animation.scaleOut(spring(stiffness = 400f), targetScale = 0.82f))
-                    .using(SizeTransform(clip = false))
+                (fadeIn(tween(170)) + androidx.compose.animation.scaleIn(
+                    initialScale = 0.82f,
+                    animationSpec = spring(dampingRatio = 0.72f)
+                )).togetherWith(fadeOut(tween(100)) + androidx.compose.animation.scaleOut(
+                    spring(stiffness = 400f),
+                    targetScale = 0.82f
+                )).using(SizeTransform(clip = false))
             },
             contentAlignment = Alignment.Center,
             label = "pdfAnnotationColorTransition"
         ) { expanded ->
             if (expanded) {
                 Row(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 6.dp),
                     horizontalArrangement = Arrangement.SpaceEvenly,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ReaderHighlightPalette.forEachIndexed { index, (_, color) ->
+                        val selected = index == selectedColorSlot
+                        val interaction = remember { MutableInteractionSource() }
                         Box(
-                            modifier = Modifier
-                                .size(if (index == selectedColorSlot) 25.dp else 21.dp)
-                                .clip(CircleShape)
-                                .background(color)
-                                .then(
-                                    if (index == selectedColorSlot) {
-                                        Modifier.border(2.dp, AppColors.TextPrimary, CircleShape)
-                                    } else Modifier
-                                )
-                                .clickable(
-                                    indication = null,
-                                    interactionSource = remember { MutableInteractionSource() }
-                                ) { onColorSelected(index) }
-                        )
+                            modifier = Modifier.size(44.dp).readerPress(interaction).clip(CircleShape)
+                                .clickable(interactionSource = interaction, indication = null, role = Role.Button) { onColorSelected(index) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                Modifier.size(if (selected) 26.dp else 22.dp).clip(CircleShape).background(color, CircleShape)
+                                    .then(if (selected) Modifier.border(2.dp, contentColor, CircleShape) else Modifier)
+                            )
+                        }
                     }
                 }
             } else {
                 Row(
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .wrapContentWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(0.dp),
-                    verticalAlignment = Alignment.Bottom
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    PdfAnnotationToolButton(
-                        tool = PdfInkTool.PEN,
-                        selected = selectedTool == PdfInkTool.PEN,
-                        onClick = { onToolSelected(PdfInkTool.PEN) }
-                    )
-                    PdfAnnotationToolButton(
-                        tool = PdfInkTool.HIGHLIGHTER,
-                        selected = selectedTool == PdfInkTool.HIGHLIGHTER,
-                        onClick = { onToolSelected(PdfInkTool.HIGHLIGHTER) }
-                    )
-                    PdfAnnotationToolButton(
-                        tool = PdfInkTool.ERASER,
-                        selected = selectedTool == PdfInkTool.ERASER,
-                        onClick = { onToolSelected(PdfInkTool.ERASER) }
-                    )
+                    PdfAnnotationToolButton(PdfInkTool.PEN, selectedTool == PdfInkTool.PEN) {
+                        onToolSelected(PdfInkTool.PEN)
+                    }
+                    PdfAnnotationToolButton(PdfInkTool.HIGHLIGHTER, selectedTool == PdfInkTool.HIGHLIGHTER) {
+                        onToolSelected(PdfInkTool.HIGHLIGHTER)
+                    }
+                    PdfAnnotationToolButton(PdfInkTool.ERASER, selectedTool == PdfInkTool.ERASER) {
+                        onToolSelected(PdfInkTool.ERASER)
+                    }
                 }
             }
         }
@@ -3895,7 +3756,7 @@ private fun PdfAnnotationToolButton(
     onClick: () -> Unit
 ) {
     val scale by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (selected) 1.16f else 0.94f,
+        targetValue = if (selected) 1.16f else 1f,
         animationSpec = spring(dampingRatio = 0.62f, stiffness = 430f),
         label = "pdfAnnotationToolScale"
     )
@@ -3909,27 +3770,32 @@ private fun PdfAnnotationToolButton(
         PdfInkTool.HIGHLIGHTER -> stringResource(R.string.pdf_annotation_highlighter)
         PdfInkTool.ERASER -> stringResource(R.string.pdf_annotation_eraser)
     }
+    val interaction = remember { MutableInteractionSource() }
     Box(
         modifier = Modifier
-            .width(50.dp)
+            .width(48.dp)
             .height(48.dp)
+            .readerPress(interaction, pressedScale = 0.94f)
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
             }
+            .clip(CircleShape)
             .clickable(
+                interactionSource = interaction,
                 indication = null,
-                interactionSource = remember { MutableInteractionSource() },
+                role = Role.Button,
                 onClick = onClick
-            ),
+            )
+            .semantics { this.contentDescription = contentDescription },
         contentAlignment = Alignment.Center
     ) {
         ControlIcon(
             imageVector = icon,
-            contentDescription = contentDescription,
+            contentDescription = null,
             tint = if (selected) AppColors.Accent else AppColors.TextPrimary,
-            modifier = Modifier.size(22.dp)
+            modifier = Modifier.size(ReaderChromeTokens.LargeIcon)
         )
     }
 }
@@ -4152,14 +4018,15 @@ private fun PdfPageItem(
                 contentAlignment = Alignment.Center
             ) {
                 if (decodeFailed) {
-                    androidx.compose.material3.TextButton(onClick = { retryGeneration++ }) {
-                        Text(stringResource(R.string.epub_comic_page_retry, pageIndex + 1))
-                    }
-                } else CircularProgressIndicator(
-                    Modifier.size(20.dp),
-                    strokeWidth = 2.dp,
-                    color = AppColors.TextSecondary.copy(alpha = 0.4f)
-                )
+                    ReaderChromeTextButton(
+                        text = stringResource(R.string.epub_comic_page_retry, pageIndex + 1),
+                        onClick = { retryGeneration++ },
+                        color = AppColors.TextSecondary,
+                        fontSize = AppType.Footnote
+                    )
+                } else {
+                    MochiActivityIndicator(Modifier.size(20.dp))
+                }
             }
         }
         if (annotationEnabled) {
@@ -4648,16 +4515,18 @@ private fun PdfTocSheet(
     if (!visible || pageCount <= 0) return
 
     val eInkMode = eInkModeEnabled || LocalEInkMode.current
-    val sheetOffset = remember { Animatable(1f) }
-    var isClosing by remember { mutableStateOf(false) }
     var pendingPage by remember { mutableStateOf<Int?>(null) }
     var thumbnailsSelected by remember { mutableStateOf(false) }
+    var isClosing by remember { mutableStateOf(false) }
     val showTabs = outline == null || outline.isNotEmpty()
     val showOutline = showTabs && !thumbnailsSelected
     val gridState = rememberLazyGridState()
     val outlineState = rememberLazyListState()
     val scope = rememberCoroutineScope()
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler { isClosing = true }
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
 
     val gridEntries = remember(pageCount, chapterGroups, showOutline) {
         if (showOutline) emptyList() else buildList {
@@ -4676,6 +4545,8 @@ private fun PdfTocSheet(
         gridEntries.indexOfFirst { it is PdfTocGridEntry.Page && it.pageIndex == currentPage }
     }
 
+    LaunchedEffect(Unit) { sheetState.show() }
+
     LaunchedEffect(currentGridIndex) {
         if (currentGridIndex < 0) return@LaunchedEffect
         androidx.compose.runtime.snapshotFlow { gridState.layoutInfo.viewportSize.height }
@@ -4692,74 +4563,59 @@ private fun PdfTocSheet(
         }
     }
 
-    LaunchedEffect(visible) {
-        if (visible) {
-            sheetOffset.snapTo(1f)
-            if (eInkMode) sheetOffset.snapTo(0f) else sheetOffset.animateBottomSheetIn()
-        }
-    }
-
     LaunchedEffect(isClosing) {
         if (isClosing) {
-            if (eInkMode) sheetOffset.snapTo(1f) else sheetOffset.animateBottomSheetOut()
-            pendingPage?.let { onPageSelected(it) }
+            sheetState.hide()
+            delay(if (eInkMode) 120 else 240)
+            pendingPage?.let(onPageSelected)
             pendingPage = null
             onDismiss()
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
-        // 半透明遮罩
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    AppColors.Scrim.copy(
-                        alpha = 0.24f * (1f - sheetOffset.value.coerceIn(0f, 1f))
-                    )
-                )
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
-                    isClosing = true
-                }
-        )
-
-        // Sheet 面板（70% 屏幕高度）；平板为居中卡片
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(heightFraction = 0.7f)
-                .materialBottomSheetMotion(sheetOffset.value, predictiveBackProgress),
-            contentModifier = Modifier
-                .fillMaxSize()
+    MochiSheet(
+        state = sheetState,
+        onDismiss = { if (!isClosing) isClosing = true },
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
                 .navigationBarsPadding()
-                .padding(start = 24.dp, top = 24.dp, end = 24.dp),
-            fallbackColor = AppColors.CardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner)
+                .padding(horizontal = 20.dp)
         ) {
-            // 标题栏
-            AppSheetHeader(title = stringResource(R.string.pdf_toc), onClose = { isClosing = true })
-
-            Spacer(Modifier.height(16.dp))
-
-            if (showTabs) {
-                LiquidGlassSegmentedControl(
-                    itemCount = 2,
-                    selectedIndex = if (showOutline) 0 else 1,
-                    onSelected = { thumbnailsSelected = it == 1 },
-                    modifier = Modifier.fillMaxWidth()
-                ) { index, selected ->
-                    Text(
-                        text = stringResource(if (index == 0) R.string.pdf_toc else R.string.pdf_toc_thumbnails),
-                        fontSize = AppType.BodySmall,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (selected) AppColors.TextPrimary else AppColors.TextSecondary
-                    )
+            MochiSheetHeader(
+                title = stringResource(R.string.pdf_toc),
+                navigationIcon = {
+                    MochiBarIconButton(onClick = { if (!isClosing) isClosing = true }) {
+                        ControlIcon(
+                            imageVector = AppIcons.X,
+                            contentDescription = stringResource(R.string.reader_close),
+                            modifier = Modifier.size(20.dp),
+                            tint = AppColors.TextPrimary
+                        )
+                    }
                 }
-                Spacer(Modifier.height(12.dp))
+            )
+            if (showTabs) {
+                Spacer(Modifier.height(4.dp))
+                MochiSegmentedControl(
+                    selectedIndex = if (showOutline) 0 else 1,
+                    onSelect = { thumbnailsSelected = it == 1 },
+                    items = persistentListOf(
+                        stringResource(R.string.pdf_toc),
+                        stringResource(R.string.pdf_toc_thumbnails)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
-
+            Spacer(Modifier.height(16.dp))
             if (showOutline) {
                 if (outline == null) {
                     Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                        AppLoadingIndicator(background = AppColors.CardBg)
+                        MochiActivityIndicator()
                     }
                 } else {
                     PdfOutlineList(
@@ -4773,64 +4629,62 @@ private fun PdfTocSheet(
                         }
                     )
                 }
-                return@LiquidGlassColumnSheetContainer
-            }
-
-            // 缩略图网格（3 列）
-            Box(Modifier.fillMaxWidth().weight(1f)) {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    state = gridState,
-                    modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    contentPadding = PaddingValues(bottom = 24.dp)
-                ) {
-                    items(
-                        count = gridEntries.size,
-                        key = { index ->
-                            when (val entry = gridEntries[index]) {
-                                is PdfTocGridEntry.ChapterHeader -> "header_${entry.firstPageIndex}"
-                                is PdfTocGridEntry.Page -> "page_${entry.pageIndex}"
-                            }
-                        },
-                        span = { index ->
-                            if (gridEntries[index] is PdfTocGridEntry.ChapterHeader) {
-                                GridItemSpan(maxLineSpan)
-                            } else {
-                                GridItemSpan(1)
-                            }
-                        }
-                    ) { index ->
-                        when (val entry = gridEntries[index]) {
-                            is PdfTocGridEntry.ChapterHeader -> ChapterHeaderLabel(entry.label)
-                            is PdfTocGridEntry.Page -> PdfThumbnailItem(
-                                pageSource = pageSource,
-                                pageIndex = entry.pageIndex,
-                                isCurrentPage = entry.pageIndex == currentPage,
-                                isBookmarked = entry.pageIndex in bookmarkedPages,
-                                onClick = {
-                                    pendingPage = entry.pageIndex
-                                    isClosing = true
+            } else {
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(3),
+                        state = gridState,
+                        modifier = Modifier.fillMaxSize(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp)
+                    ) {
+                        items(
+                            count = gridEntries.size,
+                            key = { index ->
+                                when (val entry = gridEntries[index]) {
+                                    is PdfTocGridEntry.ChapterHeader -> "header_${entry.firstPageIndex}"
+                                    is PdfTocGridEntry.Page -> "page_${entry.pageIndex}"
                                 }
-                            )
+                            },
+                            span = { index ->
+                                if (gridEntries[index] is PdfTocGridEntry.ChapterHeader) {
+                                    GridItemSpan(maxLineSpan)
+                                } else {
+                                    GridItemSpan(1)
+                                }
+                            }
+                        ) { index ->
+                            when (val entry = gridEntries[index]) {
+                                is PdfTocGridEntry.ChapterHeader -> ChapterHeaderLabel(entry.label)
+                                is PdfTocGridEntry.Page -> PdfThumbnailItem(
+                                    pageSource = pageSource,
+                                    pageIndex = entry.pageIndex,
+                                    isCurrentPage = entry.pageIndex == currentPage,
+                                    isBookmarked = entry.pageIndex in bookmarkedPages,
+                                    onClick = {
+                                        pendingPage = entry.pageIndex
+                                        isClosing = true
+                                    }
+                                )
+                            }
                         }
                     }
-                }
 
-                val currentPageVisible = gridState.layoutInfo.visibleItemsInfo.any { it.index == currentGridIndex }
-                TocReturnToCurrentButton(
-                    visible = currentGridIndex >= 0 && !currentPageVisible,
-                    motionEnabled = motionEnabled,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 8.dp, bottom = 16.dp),
-                    onClick = {
-                        if (currentGridIndex >= 0) {
-                            scope.launch { gridState.animateScrollToItem(currentGridIndex) }
+                    val currentPageVisible = gridState.layoutInfo.visibleItemsInfo.any { it.index == currentGridIndex }
+                    TocReturnToCurrentButton(
+                        visible = currentGridIndex >= 0 && !currentPageVisible,
+                        motionEnabled = motionEnabled && !eInkMode,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 8.dp, bottom = 16.dp),
+                        onClick = {
+                            if (currentGridIndex >= 0) {
+                                scope.launch { gridState.animateScrollToItem(currentGridIndex) }
+                            }
                         }
-                    }
-                )
+                    )
+                }
             }
         }
     }
@@ -4849,55 +4703,45 @@ private fun PdfOutlineList(
         var bestIndex = -1
         entries.forEachIndexed { index, entry ->
             val page = entry.pageIndex
-            if (page != null && page in bestPage..currentPage) {
-                bestPage = page
-                bestIndex = index
-            }
+            if (page != null && page in bestPage..currentPage) { bestPage = page; bestIndex = index }
         }
         bestIndex
     }
-    LaunchedEffect(activeIndex) {
-        if (activeIndex >= 0) listState.scrollToItem(activeIndex)
-    }
-    LazyColumn(
-        state = listState,
-        modifier = modifier,
-        contentPadding = PaddingValues(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp)
-    ) {
+    LaunchedEffect(activeIndex) { if (activeIndex >= 0) listState.scrollToItem(activeIndex) }
+    LazyColumn(state = listState, modifier = modifier, contentPadding = PaddingValues(bottom = 24.dp)) {
         items(entries.size) { index ->
             val entry = entries[index]
             val page = entry.pageIndex
             val active = index == activeIndex
-            val titleColor = when {
-                active -> AppColors.Accent
-                page == null -> AppColors.TextSecondary
-                else -> AppColors.TextPrimary
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(AppRoundedCornerShape(8.dp))
-                    .background(if (active) AppColors.Accent.copy(alpha = 0.12f) else Color.Transparent)
-                    .then(if (page != null) Modifier.clickable { onPageSelected(page) } else Modifier)
-                    .heightIn(min = 48.dp)
-                    .padding(start = (8 + 14 * entry.depth.coerceAtMost(5)).dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(
-                    text = entry.title,
-                    modifier = Modifier.weight(1f),
-                    fontSize = AppType.BodySmall,
-                    fontWeight = if (active || page == null) FontWeight.SemiBold else FontWeight.Normal,
-                    color = titleColor
-                )
-                if (page != null) {
-                    Text(
-                        text = stringResource(R.string.pdf_page_desc, page + 1),
-                        fontSize = AppType.Footnote,
-                        color = titleColor
-                    )
+            val tint = when { active -> AppColors.Accent; page == null -> AppColors.TextSecondary; else -> AppColors.TextPrimary }
+            val interaction = remember(entry) { MutableInteractionSource() }
+            val indent = ReaderChromeTokens.OutlineIndentBase + ReaderChromeTokens.OutlineIndentStep * entry.depth.coerceAtMost(5).toFloat()
+            Column(Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                        .readerPress(interaction, enabled = page != null, pressedScale = ReaderChromeTokens.RowPressedScale)
+                        .background(if (active) AppColors.Accent.copy(alpha = 0.08f) else Color.Transparent, CircleShape)
+                        .then(
+                            if (page != null) {
+                                Modifier.clickable(interactionSource = interaction, indication = null, role = Role.Button) {
+                                    onPageSelected(page)
+                                }
+                            } else Modifier
+                        )
+                        .padding(start = indent + ReaderChromeTokens.Gap, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Text(entry.title, modifier = Modifier.weight(1f), fontSize = AppType.Subhead,
+                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal, color = tint,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    if (page != null) {
+                        Text(stringResource(R.string.pdf_page_desc, page + 1), fontSize = AppType.Caption,
+                            color = if (active) AppColors.Accent else AppColors.TextSecondary)
+                    }
+                }
+                if (index < entries.lastIndex) {
+                    ReaderChromeHairline(color = AppColors.Divider, startInset = indent + ReaderChromeTokens.Gap)
                 }
             }
         }
@@ -4913,10 +4757,10 @@ private sealed interface PdfTocGridEntry {
 private fun ChapterHeaderLabel(label: String) {
     Text(
         text = label,
-        fontSize = AppType.Footnote,
+        fontSize = AppType.Caption,
         fontWeight = FontWeight.SemiBold,
         color = AppColors.TextSecondary,
-        modifier = Modifier.padding(top = 4.dp, bottom = 2.dp)
+        modifier = Modifier.padding(top = 10.dp, bottom = 4.dp)
     )
 }
 
@@ -4938,55 +4782,50 @@ private fun PdfBookmarksSheet(
     eInkModeEnabled: Boolean = false
 ) {
     if (!visible) return
-    val eInkMode = eInkModeEnabled || LocalEInkMode.current
-    val sheetOffset = remember { Animatable(1f) }
+    val sheetState = rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large), initial = MochiSheetDetent.Large)
     var closing by remember { mutableStateOf(false) }
     var editingRemark by remember { mutableStateOf<Bookmark?>(null) }
     var remarkText by remember { mutableStateOf("") }
     var remarkTags by remember { mutableStateOf<List<String>>(emptyList()) }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler { closing = true }
-
-    LaunchedEffect(visible) {
-        sheetOffset.snapTo(1f)
-        if (eInkMode) sheetOffset.snapTo(0f) else sheetOffset.animateBottomSheetIn()
-    }
+    LaunchedEffect(Unit) { sheetState.show() }
     LaunchedEffect(closing) {
         if (closing) {
-            if (eInkMode) sheetOffset.snapTo(1f) else sheetOffset.animateBottomSheetOut()
+            sheetState.hide()
+            delay(if (eInkModeEnabled) 120 else 240)
             onDismiss()
         }
     }
-
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize()
-            .background(AppColors.Scrim.copy(alpha = 0.24f * (1f - sheetOffset.value)))
-            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
-                closing = true
-            })
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(heightFraction = 0.8f)
-                .materialBottomSheetMotion(sheetOffset.value, predictiveBackProgress),
-            contentModifier = Modifier.fillMaxSize().navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 24.dp),
-            fallbackColor = AppColors.CardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner)
-        ) {
-            AppSheetHeader(title = stringResource(R.string.reader_bookmark), onClose = { closing = true })
-            Spacer(Modifier.height(14.dp))
+    MochiSheet(state = sheetState, onDismiss = { if (!closing) closing = true }, color = AppColors.CardBg, grabber = true) {
+        Column(Modifier.fillMaxWidth().weight(1f).navigationBarsPadding().padding(horizontal = 20.dp)) {
+            MochiSheetHeader(
+                title = stringResource(R.string.reader_bookmark),
+                navigationIcon = {
+                    MochiBarIconButton(onClick = { if (!closing) closing = true }) {
+                        ControlIcon(AppIcons.X, stringResource(R.string.reader_close), Modifier.size(20.dp), tint = AppColors.TextPrimary)
+                    }
+                }
+            )
+            Spacer(Modifier.height(4.dp))
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                    .clip(AppRoundedCornerShape(8.dp)).background(AppColors.BgGray)
-                    .clickable { onBookmarkRemarkPromptEnabledChange(!bookmarkRemarkPromptEnabled) }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        role = Role.Switch
+                    ) { onBookmarkRemarkPromptEnabledChange(!bookmarkRemarkPromptEnabled) }
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(stringResource(R.string.bookmark_remark_prompt_setting),
-                    modifier = Modifier.weight(1f), fontSize = AppType.BodySmall,
-                    color = AppColors.TextPrimary)
-                LiquidGlassSwitch(checked = bookmarkRemarkPromptEnabled,
-                    onCheckedChange = onBookmarkRemarkPromptEnabledChange)
+                Text(
+                    stringResource(R.string.bookmark_remark_prompt_setting),
+                    modifier = Modifier.weight(1f),
+                    fontSize = AppType.BodySmall,
+                    color = AppColors.TextPrimary
+                )
+                MochiSwitch(checked = bookmarkRemarkPromptEnabled, onCheckedChange = onBookmarkRemarkPromptEnabledChange)
             }
-            Spacer(Modifier.height(10.dp))
+            ReaderChromeHairline(color = AppColors.Divider)
+            Spacer(Modifier.height(8.dp))
             PdfBookmarkEntries(
                 bookmarks = bookmarks,
                 currentPage = currentPage,
@@ -5025,69 +4864,83 @@ private fun PdfBookmarkEntries(
     onEditTags: (Bookmark) -> Unit,
     modifier: Modifier = Modifier
 ) {
-            if (bookmarks.isEmpty()) {
-                Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                    Text(
-                        stringResource(R.string.no_bookmarks),
-                        color = AppColors.TextSecondary,
-                        fontSize = AppType.BodySmall
-                    )
-                }
-            } else {
-                LazyColumn(
-                    modifier = modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 16.dp)
+    if (bookmarks.isEmpty()) {
+        Box(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+            Text(
+                stringResource(R.string.no_bookmarks),
+                color = AppColors.TextSecondary,
+                fontSize = AppType.BodySmall
+            )
+        }
+    } else {
+        LazyColumn(
+            modifier = modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(bottom = 16.dp)
+        ) {
+            items(bookmarks, key = { it.id }) { bookmark ->
+                SwipeRevealItem(
+                    onEdit = { onEditRemark(bookmark) },
+                    onEditTags = { onEditTags(bookmark) },
+                    onDelete = { onDelete(bookmark) },
+                    onClick = { onPageSelected(bookmark.chapterIndex) }
                 ) {
-                    items(bookmarks, key = { it.id }) { bookmark ->
-                        SwipeRevealItem(
-                            onEdit = { onEditRemark(bookmark) },
-                            onEditTags = { onEditTags(bookmark) },
-                            onDelete = { onDelete(bookmark) },
-                            onClick = { onPageSelected(bookmark.chapterIndex) }
+                    val active = bookmark.chapterIndex == currentPage
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .background(if (active) AppColors.Accent.copy(alpha = 0.08f) else AppColors.CardBg)
+                    ) {
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 64.dp)
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 64.dp)
-                                    .clip(AppRoundedCornerShape(16.dp))
-                                    .border(1.dp, AppColors.TextSecondary.copy(alpha = 0.24f), AppRoundedCornerShape(16.dp))
-                                    .background(
-                                        if (bookmark.chapterIndex == currentPage) AppColors.Accent.copy(alpha = 0.12f)
-                                        else AppColors.BgGray
-                                    )
-                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(AppIcons.Bookmark.filled, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.width(10.dp))
-                                Column(Modifier.weight(1f)) {
+                            ControlIcon(
+                                imageVector = AppIcons.Bookmark.filled,
+                                contentDescription = null,
+                                tint = if (active) AppColors.Accent else AppColors.TextSecondary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    bookmark.title.ifBlank { stringResource(R.string.reader_bookmark) },
+                                    fontSize = AppType.BodySmall,
+                                    color = AppColors.TextPrimary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    stringResource(R.string.pdf_page_desc, bookmark.chapterIndex + 1),
+                                    fontSize = AppType.Caption,
+                                    color = AppColors.TextSecondary
+                                )
+                                if (bookmark.remark.isNotBlank()) {
+                                    Spacer(Modifier.height(2.dp))
                                     Text(
-                                        bookmark.title.ifBlank { stringResource(R.string.reader_bookmark) },
-                                        fontSize = AppType.BodySmall,
-                                        color = AppColors.TextPrimary,
+                                        bookmark.remark,
+                                        fontSize = AppType.Caption,
+                                        color = AppColors.TextSecondary,
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    Spacer(Modifier.height(2.dp))
-                                    Text(
-                                        stringResource(R.string.pdf_page_desc, bookmark.chapterIndex + 1),
-                                        fontSize = AppType.Caption,
-                                        color = AppColors.TextSecondary
-                                    )
-                                    if (bookmark.remark.isNotBlank()) {
-                                        Text(bookmark.remark, fontSize = AppType.Caption,
-                                            color = AppColors.TextSecondary)
-                                    }
-                                    app.shufang.reader.ui.components.AnnotationTagChips(
-                                        bookmark.tags, modifier = Modifier.padding(top = 4.dp), bleedEnd = 16.dp
-                                    )
                                 }
+                                app.shufang.reader.ui.components.AnnotationTagChips(
+                                    bookmark.tags,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                    bleedEnd = 16.dp
+                                )
                             }
                         }
+                        ReaderChromeHairline(color = AppColors.Divider, startInset = 36.dp)
                     }
                 }
             }
+        }
+    }
 }
 
 @Composable
@@ -5105,52 +4958,56 @@ private fun PdfThumbnailItem(
     LaunchedEffect(pageSource, pageIndex) {
         thumbnail = pageSource?.renderThumbnail(pageIndex, THUMBNAIL_RENDER_WIDTH_PX)
     }
+    val interaction = remember(pageIndex) { MutableInteractionSource() }
+    val pageLabel = stringResource(R.string.pdf_page_desc, pageIndex + 1)
+    val thumbShape = MochiRoundedRectangle(ReaderChromeTokens.ThumbCorner)
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(0.75f)
-                .clip(AppRoundedCornerShape(8.dp))
+                .readerPress(interaction)
+                .clip(thumbShape)
+                .background(AppColors.BgGray, thumbShape)
                 .then(
-                    if (isCurrentPage) Modifier.border(3.dp, accentColor, AppRoundedCornerShape(8.dp))
-                    else Modifier
+                    if (isCurrentPage) Modifier.border(2.dp, accentColor, thumbShape) else Modifier
                 )
-                .background(AppColors.BgGray)
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
-                    onClick()
-                },
+                .clickable(
+                    interactionSource = interaction,
+                    indication = null,
+                    role = Role.Button
+                ) { onClick() }
+                .semantics { this.contentDescription = pageLabel },
             contentAlignment = Alignment.Center
         ) {
             val renderedThumbnail = thumbnail
             if (renderedThumbnail != null) {
                 Image(
                     bitmap = renderedThumbnail.asImageBitmap(),
-                    contentDescription = stringResource(R.string.pdf_page_desc, pageIndex + 1),
+                    contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.FillBounds
                 )
             } else {
-                CircularProgressIndicator(
-                    Modifier.size(16.dp), strokeWidth = 2.dp,
-                    color = AppColors.TextSecondary.copy(alpha = 0.4f)
-                )
+                MochiActivityIndicator(Modifier.size(16.dp))
             }
         }
         Spacer(Modifier.height(4.dp))
         Row(
-            modifier = Modifier.height(16.dp),
+            modifier = Modifier.height(18.dp),
             horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "${pageIndex + 1}",
+                text = "${pageIndex + 1}",
                 fontSize = AppType.Caption2,
-                color = AppColors.TextSecondary,
+                fontWeight = if (isCurrentPage) FontWeight.SemiBold else FontWeight.Normal,
+                color = if (isCurrentPage) accentColor else AppColors.TextSecondary,
                 maxLines = 1
             )
             if (isBookmarked) {
-                Icon(
+                ControlIcon(
                     imageVector = AppIcons.Bookmark.filled,
                     contentDescription = stringResource(R.string.pdf_bookmark),
                     tint = accentColor,
@@ -5160,4 +5017,3 @@ private fun PdfThumbnailItem(
         }
     }
 }
-

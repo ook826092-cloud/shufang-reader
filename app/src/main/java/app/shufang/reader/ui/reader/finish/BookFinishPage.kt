@@ -6,6 +6,10 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -51,7 +55,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -92,7 +95,13 @@ import app.shufang.reader.ui.components.AppDialogActionRole
 import app.shufang.reader.ui.components.LiquidGlassAlertDialog
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
+import app.shufang.reader.ui.reader.ReaderChromeCircleButton
+import app.shufang.reader.ui.reader.ReaderChromeHairline
+import app.shufang.reader.ui.reader.ReaderChromeTextButton
+import app.shufang.reader.ui.reader.ReaderChromeTokens
+import app.shufang.reader.ui.reader.readerPress
 import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import com.kyant.backdrop.Backdrop
@@ -101,6 +110,7 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import kotlin.math.abs
 import kotlinx.coroutines.launch
+import ui.feice.mochi.shape.MochiRoundedRectangle
 
 /** Where the finish page comes from, matching the reader's page-turn direction. */
 enum class BookFinishEntrance { FROM_RIGHT, FROM_LEFT, FROM_BOTTOM, FADE }
@@ -487,13 +497,14 @@ private fun BookFinishContent(
 private fun FinishHeader(state: BookFinishUiState, colors: BookFinishColors, onReplay: () -> Unit) {
     val book = state.book
     val replayLabel = stringResource(R.string.book_finish_replay)
+    val coverShape = MochiRoundedRectangle(8.dp)
     Box(
         Modifier
-            .width(112.dp)
-            .height(160.dp)
-            .shadow(10.dp, RoundedCornerShape(10.dp), clip = false)
-            .clip(RoundedCornerShape(10.dp))
-            .background(colors.ink.copy(alpha = 0.08f)),
+            .width(124.dp)
+            .height(176.dp)
+            .clip(coverShape)
+            .background(colors.ink.copy(alpha = 0.08f), coverShape)
+            .border(ReaderChromeTokens.Hairline, colors.ink.copy(alpha = 0.12f), coverShape),
         contentAlignment = Alignment.Center
     ) {
         if (book?.coverPath != null) {
@@ -507,38 +518,33 @@ private fun FinishHeader(state: BookFinishUiState, colors: BookFinishColors, onR
             Text(
                 text = book?.title?.take(1).orEmpty(),
                 color = colors.ink.copy(alpha = 0.6f),
-                fontSize = 40.sp,
-                fontWeight = FontWeight.Bold
+                fontSize = 42.sp,
+                fontWeight = FontWeight.SemiBold
             )
         }
     }
-    Spacer(Modifier.height(20.dp))
+    Spacer(Modifier.height(22.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = stringResource(R.string.book_finish_title),
             color = colors.ink,
-            fontSize = 30.sp,
+            fontSize = 28.sp,
             fontWeight = FontWeight.Bold
         )
-        Spacer(Modifier.width(8.dp))
-        Box(
-            Modifier
-                .size(32.dp)
-                .clip(RoundedCornerShape(16.dp))
-                .clickable(role = Role.Button, onClick = onReplay)
-                .semantics { contentDescription = replayLabel },
-            contentAlignment = Alignment.Center
-        ) {
-            ReviewStar(
-                fill = 1f,
-                emptyColor = Color.Transparent,
-                fillColor = reviewStarFillColor,
-                modifier = Modifier.size(20.dp)
-            )
-        }
+        Spacer(Modifier.width(6.dp))
+        ReaderChromeCircleButton(
+            icon = AppIcons.ArrowClockwise,
+            contentDescription = replayLabel,
+            onClick = onReplay,
+            container = colors.ink.copy(alpha = 0.06f),
+            contentColor = colors.ink.copy(alpha = 0.72f),
+            hairlineColor = colors.ink.copy(alpha = 0.12f),
+            size = ReaderChromeTokens.TouchTarget,
+            iconSize = ReaderChromeTokens.RegularIcon
+        )
     }
     if (book != null) {
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.book_finish_subtitle, book.title),
             color = colors.ink.copy(alpha = 0.78f),
@@ -548,7 +554,7 @@ private fun FinishHeader(state: BookFinishUiState, colors: BookFinishColors, onR
             overflow = TextOverflow.Ellipsis
         )
         if (book.author.isNotBlank()) {
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 text = book.author,
                 color = colors.ink.copy(alpha = 0.55f),
@@ -570,24 +576,31 @@ private fun FinishStats(state: BookFinishUiState, colors: BookFinishColors) {
         stringResource(R.string.book_detail_notes) to AnnotatedString(state.noteCount.toString()),
         stringResource(R.string.book_detail_bookmarks) to AnnotatedString(state.bookmarkCount.toString())
     )
+    val cardShape = MochiRoundedRectangle(16.dp)
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(colors.ink.copy(alpha = 0.05f))
-            .padding(vertical = 12.dp, horizontal = 8.dp),
+            .clip(cardShape)
+            .background(colors.ink.copy(alpha = 0.05f), cardShape)
+            .padding(vertical = 16.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(Modifier.fillMaxWidth()) {
             cells.forEach { (label, value) ->
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(value, color = colors.ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(value, color = colors.ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Spacer(Modifier.height(2.dp))
                     Text(label, color = colors.ink.copy(alpha = 0.55f), fontSize = 11.sp, maxLines = 1,
                         overflow = TextOverflow.Ellipsis)
                 }
             }
         }
         if (span != null) {
+            Spacer(Modifier.height(12.dp))
+            ReaderChromeHairline(
+                color = colors.ink.copy(alpha = 0.08f),
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
             Spacer(Modifier.height(10.dp))
             Text(
                 text = stringResource(R.string.book_finish_span) + "  " +
@@ -622,28 +635,26 @@ private fun FinishReadFlag(
     if (state.isMarkedRead) {
         Row(
             Modifier
-                .clip(RoundedCornerShape(50))
-                .background(colors.ink.copy(alpha = 0.06f))
-                .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                .heightIn(min = 44.dp)
+                .clip(CircleShape)
+                .background(colors.ink.copy(alpha = 0.06f), CircleShape)
+                .padding(start = 16.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(AppIcons.CheckCircle, null, tint = colors.ink.copy(alpha = 0.75f), modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(6.dp))
-            Text(stringResource(R.string.book_finish_marked), color = colors.ink.copy(alpha = 0.8f), fontSize = 13.sp)
+            Text(stringResource(R.string.book_finish_marked), color = colors.ink.copy(alpha = 0.8f), fontSize = 14.sp)
             if (state.markedByFinishPage) {
-                Spacer(Modifier.width(4.dp))
-                Text(
+                Spacer(Modifier.width(2.dp))
+                ReaderChromeTextButton(
                     text = stringResource(R.string.book_finish_undo),
+                    onClick = { onSetRead(false) },
                     color = colors.ink,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(50))
-                        .clickable(role = Role.Button) { onSetRead(false) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
                 )
             } else {
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(10.dp))
             }
         }
     } else {
@@ -665,19 +676,24 @@ private fun FinishActionGrid(
     onNotes: () -> Unit,
     onArchive: () -> Unit
 ) {
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FinishActionTile(
-                AppIcons.PencilSimple,
-                stringResource(if (hasReview) R.string.book_finish_edit_review else R.string.book_finish_write_review),
-                colors, onReview, Modifier.weight(1f)
-            )
-            FinishActionTile(AppIcons.ShareNetwork, stringResource(R.string.book_finish_share), colors, onShare, Modifier.weight(1f))
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FinishActionTile(AppIcons.FileText, stringResource(R.string.book_finish_notes), colors, onNotes, Modifier.weight(1f))
-            FinishActionTile(AppIcons.Archive, stringResource(R.string.book_finish_archive), colors, onArchive, Modifier.weight(1f))
-        }
+    val cardShape = MochiRoundedRectangle(16.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(colors.ink.copy(alpha = 0.05f), cardShape)
+    ) {
+        FinishActionTile(
+            AppIcons.PencilSimple,
+            stringResource(if (hasReview) R.string.book_finish_edit_review else R.string.book_finish_write_review),
+            colors, onReview, Modifier.fillMaxWidth()
+        )
+        ReaderChromeHairline(color = colors.ink.copy(alpha = 0.08f), startInset = 48.dp)
+        FinishActionTile(AppIcons.ShareNetwork, stringResource(R.string.book_finish_share), colors, onShare, Modifier.fillMaxWidth())
+        ReaderChromeHairline(color = colors.ink.copy(alpha = 0.08f), startInset = 48.dp)
+        FinishActionTile(AppIcons.FileText, stringResource(R.string.book_finish_notes), colors, onNotes, Modifier.fillMaxWidth())
+        ReaderChromeHairline(color = colors.ink.copy(alpha = 0.08f), startInset = 48.dp)
+        FinishActionTile(AppIcons.Archive, stringResource(R.string.book_finish_archive), colors, onArchive, Modifier.fillMaxWidth())
     }
 }
 
@@ -689,33 +705,45 @@ private fun FinishActionTile(
     onClick: () -> Unit,
     modifier: Modifier
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Row(
         modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(colors.ink.copy(alpha = 0.07f))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 14.dp),
+            .heightIn(min = 52.dp)
+            .readerPress(interaction, pressedScale = ReaderChromeTokens.RowPressedScale)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ControlIcon(icon, null, Modifier.size(18.dp), tint = colors.ink.copy(alpha = 0.85f))
-        Spacer(Modifier.width(10.dp))
-        Text(text, color = colors.ink, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = text,
+            color = colors.ink,
+            fontSize = 15.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        ControlIcon(AppIcons.CaretRight, null, Modifier.size(14.dp), tint = colors.ink.copy(alpha = 0.32f))
     }
 }
 
 @Composable
 private fun FinishPill(icon: ImageVector, text: String, colors: BookFinishColors, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
     Row(
         Modifier
-            .clip(RoundedCornerShape(50))
-            .background(colors.ink.copy(alpha = 0.08f))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 9.dp),
+            .heightIn(min = 44.dp)
+            .readerPress(interaction)
+            .clip(CircleShape)
+            .background(colors.ink.copy(alpha = 0.07f), CircleShape)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ControlIcon(icon, null, Modifier.size(16.dp), tint = colors.ink.copy(alpha = 0.85f))
         Spacer(Modifier.width(6.dp))
-        Text(text, color = colors.ink, fontSize = 13.sp)
+        Text(text, color = colors.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -742,15 +770,12 @@ private fun FinishNavigationRow(
 
 @Composable
 private fun FinishTextButton(text: String, colors: BookFinishColors, onClick: () -> Unit) {
-    Text(
+    ReaderChromeTextButton(
         text = text,
+        onClick = onClick,
         color = colors.ink.copy(alpha = 0.72f),
-        fontSize = 13.sp,
-        maxLines = 1,
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 10.dp)
+        fontSize = AppType.Footnote,
+        fontWeight = FontWeight.Normal
     )
 }
 

@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyLayoutScrollScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import androidx.compose.material3.*
@@ -129,20 +130,22 @@ internal fun FullScreenTtsScreen(
     val dark = LocalIsDarkTheme.current
     val animated = LocalMotionEnabled.current && !eInk
     val reduce = LocalReduceTransparency.current || eInk
+    // Modified by 随身书房 (2026-12-21): M2.2 —— Apple Music / Books 原生极简听书页：
+    // 中性冷灰 / OLED 黑底 + 大封面居中 + 细线进度条，零手搓阴影、零脏卡片。
     val foreground = when {
         eInk -> Color.Black
-        dark -> Color(0xFFF5F7FA)
-        else -> Color(0xFF182C35)
+        dark -> ReaderChromePalette.TtsDarkForeground
+        else -> ReaderChromePalette.TtsLightForeground
     }
     val background = when {
         eInk -> Color.White
-        dark -> Color(0xFF151F28)
-        else -> Color(0xFFD5E4EB)
+        dark -> ReaderChromePalette.TtsDarkBackground
+        else -> ReaderChromePalette.TtsLightBackground
     }
     val backgroundTint = if (dark) {
-        Brush.verticalGradient(listOf(Color(0xB8101923), Color(0xD91C2834)))
+        Brush.verticalGradient(listOf(ReaderChromePalette.TtsDarkTintTop, ReaderChromePalette.TtsDarkTintBottom))
     } else {
-        Brush.verticalGradient(listOf(Color(0xB8CEE0E8), Color(0xD9E6ECEF)))
+        Brush.verticalGradient(listOf(ReaderChromePalette.TtsLightTintTop, ReaderChromePalette.TtsLightTintBottom))
     }
     val scope = rememberCoroutineScope()
     val motion = remember { ListeningMotion(entered || !animated) }
@@ -196,8 +199,8 @@ internal fun FullScreenTtsScreen(
     var coverBounds by remember { mutableStateOf(Rect.Zero) }
     val density = LocalDensity.current
     val context = LocalContext.current
-    val coverTone by produceState(Color(0xFF7196A9), state.cover) {
-        value = loadCoverSwatches(context, state.cover).glow ?: Color(0xFF7196A9)
+    val coverTone by produceState(ReaderChromePalette.TtsDefaultGlow, state.cover) {
+        value = loadCoverSwatches(context, state.cover).glow ?: ReaderChromePalette.TtsDefaultGlow
     }
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().testTag("listening-page")) {
         val heightPx = constraints.maxHeight.toFloat()
@@ -299,13 +302,13 @@ internal fun FullScreenTtsScreen(
                 val coverY = lerpDp(h * .12f, h * .055f, mode)
                 val coverPlaceholder = when {
                     eInk -> AppColors.BgGray
-                    dark -> Color(0xFF334456)
-                    else -> Color(0xFF44596F)
+                    dark -> ReaderChromePalette.TtsDarkPlaceholder
+                    else -> ReaderChromePalette.TtsLightPlaceholder
                 }
                 Box(Modifier.offset(x = xInset + coverX, y = coverY).size(coverW, coverH)
                     .then(layer(0)).zIndex(1f).testTag("listening-cover").onGloballyPositioned { coverBounds = it.boundsInRoot() }
-                    .shadow(if (eInk) 0.dp else 24.dp, AppRoundedCornerShape(8.dp))
                     .clip(AppRoundedCornerShape(8.dp)).background(coverPlaceholder)
+                    .border(ReaderChromeTokens.Hairline, foreground.copy(alpha = 0.10f), AppRoundedCornerShape(8.dp))
                     .clickable(enabled = !closing, indication = null, interactionSource = remember { MutableInteractionSource() }) {
                         touch(); actions.toggleMode()
                     }) {
@@ -323,12 +326,12 @@ internal fun FullScreenTtsScreen(
                         layout(metadata.width, metadata.height) { metadata.placeRelative(0, y.roundToInt()) }
                     }.testTag("listening-metadata").then(layer(1)).zIndex(1f)) {
                     Text(state.title, color = foreground, fontSize = (20f - mode * 4f).sp,
-                        fontWeight = FontWeight.Normal, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                        lineHeight = (28f - mode * 5f).sp,
+                        fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        lineHeight = (27f - mode * 5f).sp,
                         textAlign = if (mode < .5f) TextAlign.Center else TextAlign.Start,
                         modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(8.dp))
-                    Text(state.author, color = foreground.copy(.74f), fontSize = (13f - mode).sp,
+                    Spacer(Modifier.height(6.dp))
+                    Text(state.author, color = foreground.copy(alpha = 0.70f), fontSize = (14f - mode).sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                         textAlign = if (mode < .5f) TextAlign.Center else TextAlign.Start,
                         modifier = Modifier.fillMaxWidth())
@@ -359,7 +362,8 @@ internal fun FullScreenTtsScreen(
                     Text(if (state.text.chapterCount > 0) stringResource(
                         if (state.pdf) R.string.tts_full_page else R.string.tts_full_chapter,
                         state.text.chapter + 1, state.text.chapterCount) else "",
-                        color = foreground.copy(.74f), fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp))
+                        color = foreground.copy(alpha = 0.64f), fontSize = AppType.Caption,
+                        fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
                 }
                 Row(Modifier.offset(xInset, playbackY).width(w).testTag("listening-playback").then(layer(4, controlsAlpha)),
                     horizontalArrangement = Arrangement.spacedBy(w * .10f, Alignment.CenterHorizontally),
@@ -392,9 +396,11 @@ internal fun FullScreenTtsScreen(
                 Row(Modifier.align(Alignment.TopEnd).offset(x = -xInset - w * .03f, y = h * .02f).then(layer(0))) {
                     ListeningPressControl(stringResource(if (state.subtitles) R.string.tts_full_cover else R.string.tts_full_subtitles),
                         !closing, animated, foreground, onClick = { touch(); actions.toggleMode() }) {
-                        Box(Modifier.size(32.dp).clip(RoundedCornerShape(50)).background(foreground.copy(.2f)),
+                        Box(Modifier.size(36.dp).clip(CircleShape)
+                            .background(foreground.copy(alpha = 0.12f))
+                            .border(ReaderChromeTokens.Hairline, foreground.copy(alpha = 0.16f), CircleShape),
                             contentAlignment = Alignment.Center) {
-                            Icon(painterResource(R.drawable.ic_listening_lyrics), null, Modifier.size(21.dp), tint = foreground)
+                            Icon(painterResource(R.drawable.ic_listening_lyrics), null, Modifier.size(20.dp), tint = foreground)
                         }
                     }
                 }
@@ -430,7 +436,12 @@ private fun ListeningPressControl(
             scaleX = scale; scaleY = scale; translationX = nudge.value * density
             alpha = if (enabled) 1f else .35f
         }.clip(AppRoundedCornerShape(30.dp)).background(
-            foreground.copy(alpha = if (pill) if (pressed && enabled) .24f else .13f else if (pressed && enabled) .10f else 0f)),
+            foreground.copy(alpha = if (pill) if (pressed && enabled) .20f else .10f else if (pressed && enabled) .10f else 0f))
+            .then(
+                if (pill) {
+                    Modifier.border(ReaderChromeTokens.Hairline, foreground.copy(alpha = 0.10f), AppRoundedCornerShape(30.dp))
+                } else Modifier
+            ),
             contentAlignment = Alignment.Center, content = content)
     }
 }
@@ -465,11 +476,19 @@ private fun ListeningSettings(
         moreLabel)
     val descriptions = listOf(stringResource(R.string.tts_speech_rate), stringResource(R.string.tts_pitch_label),
         stringResource(R.string.tts_timer_label), moreLabel)
+    val timerMinutes = listOf(10, 20, 30, 40, 50, 60, 90, 120, 150, 180)
+    val timerOptionLabels = listOf(
+        stringResource(R.string.tts_timer_minutes_option, 10), stringResource(R.string.tts_timer_minutes_option, 20),
+        stringResource(R.string.tts_timer_minutes_option, 30), stringResource(R.string.tts_timer_minutes_option, 40),
+        stringResource(R.string.tts_timer_minutes_option, 50), stringResource(R.string.tts_timer_minutes_option, 60),
+        stringResource(R.string.tts_timer_minutes_option, 90), stringResource(R.string.tts_timer_minutes_option, 120),
+        stringResource(R.string.tts_timer_minutes_option, 150), stringResource(R.string.tts_timer_minutes_option, 180)
+    )
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         repeat(4) { index ->
             val active = enabled && (index != 1 || state.androidEngine)
             ListeningPressControl(descriptions[index], active, animated, foreground,
-                Modifier.weight(1f).height(36.dp).liquidGlassMenuAnchor(ids[index]), pill = true,
+                Modifier.weight(1f).height(44.dp).liquidGlassMenuAnchor(ids[index]), pill = true,
                 onClick = {
                     onTouch()
                     fun option(label: String, selected: Boolean = false, click: () -> Unit) =
@@ -482,8 +501,9 @@ private fun ListeningSettings(
                         1 -> listOf(option(follow, state.pitchMode == TtsProsodyMode.FOLLOW_ENGINE) { actions.pitchMode(TtsProsodyMode.FOLLOW_ENGINE) }) +
                             listOf(.5f, .75f, 1f, 1.25f, 1.5f, 1.75f, 2f).map { value ->
                                 option("${formatListeningNumber(value)}x", state.pitch == value && state.pitchMode == TtsProsodyMode.OVERRIDE) { actions.pitch(value) } }
-                        2 -> listOf(10, 20, 30, 40, 50, 60, 90, 120, 150, 180).map { minutes ->
-                            option("$minutes min", state.timer?.let { (it + 59999) / 60000 == minutes.toLong() } == true) { actions.timer(minutes) }
+                        2 -> timerMinutes.mapIndexed { position, minutes ->
+                            option(timerOptionLabels[position],
+                                state.timer?.let { (it + 59999) / 60000 == minutes.toLong() } == true) { actions.timer(minutes) }
                         } + if (state.timer != null) listOf(option(cancel) { actions.cancelTimer() }) else emptyList()
                         else -> {
                             val providers = listOf(TtsProviderSelection.SystemDefault to system) +
@@ -528,7 +548,7 @@ private fun ListeningProgress(
     val scale by animateFloatAsState(if (draft == null) 1f else 1.15f,
         if (animated) spring(.65f, 450f) else snap(), label = "progress indicator")
     val description = stringResource(R.string.tts_full_progress)
-    Box(Modifier.fillMaxWidth().height(36.dp)
+    Box(Modifier.fillMaxWidth().height(44.dp)
         .semantics {
             contentDescription = description
             progressBarRangeInfo = ProgressBarRangeInfo(draft ?: progress, 0f..1f)
@@ -544,15 +564,16 @@ private fun ListeningProgress(
                     // Relative movement: touching the far end never jumps playback there.
                     draft = ((draft ?: latestProgress) + delta / size.width).coerceIn(0f, 1f)
                 })
-        }, contentAlignment = Alignment.CenterStart) {
-        Box(Modifier.fillMaxWidth().height(30.dp).testTag("listening-progress-track")
-            .clip(RoundedCornerShape(50)).background(foreground.copy(.14f))) {
+        }, contentAlignment = Alignment.TopStart) {
+        Text("${(displayedProgress * 100).roundToInt()}%", color = foreground.copy(alpha = 0.86f),
+            fontSize = AppType.Footnote, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 2.dp).graphicsLayer { scaleX = scale; scaleY = scale })
+        Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp)
+            .testTag("listening-progress-track")
+            .clip(CircleShape).background(foreground.copy(alpha = 0.16f))) {
             Box(Modifier.fillMaxWidth(displayedProgress).fillMaxHeight().testTag("listening-progress-fill")
-                .clip(RoundedCornerShape(50)).background(tone.copy(.30f)))
+                .clip(CircleShape).background(tone.copy(alpha = 0.90f)))
         }
-        Text("${(displayedProgress * 100).roundToInt()}%", color = foreground, fontSize = 22.sp,
-            fontWeight = FontWeight.Thin,
-            modifier = Modifier.padding(start = 14.dp).graphicsLayer { scaleX = scale; scaleY = scale })
     }
 }
 
