@@ -287,35 +287,9 @@ private fun NoteInputSheetContent(
                 }
                 Spacer(Modifier.height(8.dp))
                 Column(Modifier.weight(1f, fill = draft == null).verticalScroll(rememberScrollState())) {
-                    val inputShape = AppRoundedCornerShape(20.dp)
-                    BasicTextField(
-                        value = initialText,
-                        enabled = draft?.busy != true,
-                        onValueChange = onTextChange,
-                        textStyle = TextStyle(fontSize = 17.sp, lineHeight = 25.sp, color = AppColors.TextPrimary),
-                        cursorBrush = SolidColor(AppColors.Accent),
-                        decorationBox = { inner ->
-                            Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
-                                if (initialText.isEmpty()) Text(
-                                    placeholder ?: stringResource(R.string.note_input_placeholder),
-                                    fontSize = 17.sp, lineHeight = 25.sp, color = AppColors.TextSecondary
-                                )
-                                inner()
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 150.dp, max = 260.dp)
-                            .clip(inputShape)
-                            .background(AppColors.BgGray.copy(alpha = 0.55f))
-                            .border(0.5.dp, AppColors.Divider, inputShape)
-                            .onFocusChanged { if (it.isFocused) draft?.expanded = false }
-                            .focusRequester(focusRequester),
-                        maxLines = 10
-                    )
                     if (draft != null) {
                         val activeSlot = readerHighlightSlotForColor(draft.color)
-                        Column(Modifier.fillMaxWidth().padding(top = 10.dp)) {
+                        Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
                             Text(
                                 text = stringResource(R.string.note_sheet_color_label),
                                 fontSize = AppType.Footnote,
@@ -359,6 +333,32 @@ private fun NoteInputSheetContent(
                             }
                         }
                     }
+                    val inputShape = AppRoundedCornerShape(20.dp)
+                    BasicTextField(
+                        value = initialText,
+                        enabled = draft?.busy != true,
+                        onValueChange = onTextChange,
+                        textStyle = TextStyle(fontSize = 17.sp, lineHeight = 25.sp, color = AppColors.TextPrimary),
+                        cursorBrush = SolidColor(AppColors.Accent),
+                        decorationBox = { inner ->
+                            Box(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp)) {
+                                if (initialText.isEmpty()) Text(
+                                    placeholder ?: stringResource(R.string.note_input_placeholder),
+                                    fontSize = 17.sp, lineHeight = 25.sp, color = AppColors.TextSecondary
+                                )
+                                inner()
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 150.dp, max = 260.dp)
+                            .clip(inputShape)
+                            .background(AppColors.BgGray.copy(alpha = 0.55f))
+                            .border(0.5.dp, AppColors.Divider, inputShape)
+                            .onFocusChanged { if (it.isFocused) draft?.expanded = false }
+                            .focusRequester(focusRequester),
+                        maxLines = 10
+                    )
                     if (draft != null) NotePhotoStrip(draft.photos, draft)
                     AnnotationTagChips(
                         tags,
