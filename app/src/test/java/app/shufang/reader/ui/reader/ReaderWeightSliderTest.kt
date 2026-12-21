@@ -11,6 +11,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import app.shufang.reader.R
 import app.shufang.reader.ui.components.LiquidGlassDialogHost
 import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
@@ -22,6 +23,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -159,7 +161,7 @@ class ReaderWeightSliderTest {
             compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size == 1
         }
         compose.onNode(hasSetTextAction()).performTextReplacement("425.7")
-        compose.onNodeWithText("OK").performClick()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.confirm)).performClick()
         compose.runOnIdle { assertEquals(425.7f, weight.value, 0.001f) }
         compose.onNode(hasSetTextAction()).assertDoesNotExist()
     }

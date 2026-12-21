@@ -55,15 +55,14 @@ class WelcomeThemeRenderTest {
                 ) {
                     WelcomeScreen(
                         isNewInstallation = !ink,
-                        shouldShowLanguageSetup = false,
-                        initialLanguage = "zh-CN",
+                        shouldShowDisplaySetup = false,
                         initialEInkMode = ink,
                         isEInkMode = ink,
                         isDark = dark,
                         isLiquidGlass = false,
                         onFinished = { finished = true },
                         onOpenSponsor = {},
-                        onLanguageSetupComplete = { _, _ -> },
+                        onDisplaySetupComplete = { },
                         appThemeOptions = listOf("lumi", "material3")
                     )
                 }
@@ -103,8 +102,8 @@ class WelcomeThemeRenderTest {
     }
 
     @Test
-    fun completedLanguageSetupIsNotDrawnWhenWelcomeStateIsRestored() {
-        var shouldShowLanguageSetup = true
+    fun completedDisplaySetupIsNotDrawnWhenWelcomeStateIsRestored() {
+        var shouldShowDisplaySetup = true
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
             DisposableEffect(Unit) {
@@ -113,27 +112,26 @@ class WelcomeThemeRenderTest {
             EBookReaderTheme(darkTheme = false, eInkMode = false) {
                 WelcomeScreen(
                     isNewInstallation = true,
-                    shouldShowLanguageSetup = shouldShowLanguageSetup,
-                    initialLanguage = "zh-CN",
+                    shouldShowDisplaySetup = shouldShowDisplaySetup,
                     initialEInkMode = false,
                     isEInkMode = false,
                     isDark = false,
                     isLiquidGlass = false,
                     onFinished = {},
                     onOpenSponsor = {},
-                    onLanguageSetupComplete = { _, _ -> }
+                    onDisplaySetupComplete = { }
                 )
             }
         }
-        val languageTitle = context.getString(R.string.welcome_language_title)
-        compose.onNodeWithText(languageTitle).assertExists()
+        val displayTitle = context.getString(R.string.welcome_display_title)
+        compose.onNodeWithText(displayTitle).assertExists()
 
         // Activity recreation sees the persisted completion flag but restores the old page.
         // Let the tester dispose the old content before freezing the restored page's animation.
-        compose.runOnIdle { shouldShowLanguageSetup = false }
+        compose.runOnIdle { shouldShowDisplaySetup = false }
         restoration.emulateSavedInstanceStateRestore()
         compose.mainClock.advanceTimeByFrame()
-        compose.onNodeWithText(languageTitle).assertDoesNotExist()
+        compose.onNodeWithText(displayTitle).assertDoesNotExist()
         compose.onNodeWithText(context.getString(R.string.welcome_title)).assertExists()
     }
 

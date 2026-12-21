@@ -52,7 +52,7 @@ import app.shufang.reader.ui.icons.ControlIcon
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 
-private val GridCardCorner = 14.dp
+private val GridCardCorner = 16.dp
 private val GridCardShape: Shape = MochiRoundedRectangle(GridCardCorner)
 private val FaviconShape: Shape = MochiRoundedRectangle(4.dp)
 private val FavoriteRed = Color(0xFFFF3B30)

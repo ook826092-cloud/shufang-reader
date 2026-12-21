@@ -1,8 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="selection_deselect_all">すべて解除</string>
-    <string name="folder_import_count">%1$d 冊のインポートを確認</string>
-    <string name="book_review_unsaved_title">保存していない変更を破棄しますか？</string>
-    <string name="book_review_unsaved_message">レビューや評価の変更は、このまま戻ると保存されません。</string>
-    <string name="book_review_discard">破棄</string>
-</resources>

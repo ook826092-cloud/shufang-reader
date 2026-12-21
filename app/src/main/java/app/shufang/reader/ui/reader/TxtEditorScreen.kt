@@ -1,3 +1,4 @@
+@file:Suppress("FunctionNaming", "MagicNumber", "LongMethod", "MaxLineLength", "CyclomaticComplexMethod")
 package app.shufang.reader.ui.reader
 
 import app.shufang.reader.ui.components.AppToastBus
@@ -30,7 +31,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,16 +53,7 @@ import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActionScope
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -75,11 +66,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -96,7 +86,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.core.widget.NestedScrollView
@@ -104,6 +93,12 @@ import app.shufang.reader.R
 import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
 import app.shufang.reader.ui.components.LiquidGlassDialog
 import app.shufang.reader.ui.components.LiquidGlassIconButton
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiTextField
 import app.shufang.reader.ui.components.LiquidGlassSegmentedControl
 import app.shufang.reader.ui.components.LiquidGlassSurface
 import app.shufang.reader.ui.components.animateBottomSheetIn
@@ -423,17 +418,7 @@ fun TxtEditorScreen(
             Modifier
                 .fillMaxWidth()
                 .height(topBarHeightDp + 32.dp)
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.00f to AppColors.WindowBg,
-                            0.55f to AppColors.WindowBg,
-                            0.80f to AppColors.WindowBg.copy(alpha = 0.80f),
-                            0.92f to AppColors.WindowBg.copy(alpha = 0.30f),
-                            1.00f to AppColors.WindowBg.copy(alpha = 0f)
-                        )
-                    )
-                )
+                .background(AppColors.WindowBg)
         )
 
         Row(
@@ -575,7 +560,7 @@ fun TxtEditorScreen(
                 Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(color = AppColors.Accent)
+                MochiActivityIndicator(size = 28.dp, color = AppColors.Accent)
             }
         }
     }
@@ -599,25 +584,21 @@ fun TxtEditorScreen(
                 )
                 Spacer(Modifier.height(20.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(
+                    TxtEditorActionButton(
+                        text = stringResource(R.string.cancel),
                         onClick = { showReplaceAllDialog = false },
-                        modifier = Modifier.weight(1f),
-                        shape = AppRoundedCornerShape(50),
-                        border = BorderStroke(1.dp, AppColors.Divider)
-                    ) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                    Button(
+                        primary = false,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TxtEditorActionButton(
+                        text = stringResource(R.string.confirm),
                         onClick = {
                             showReplaceAllDialog = false
                             viewModel.replaceAll(textFieldValue.text, currentCursor())
                         },
-                        modifier = Modifier.weight(1f),
-                        shape = AppRoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(containerColor = AppColors.Accent)
-                    ) {
-                        Text(stringResource(R.string.confirm), color = Color.White)
-                    }
+                        primary = true,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
@@ -642,22 +623,18 @@ fun TxtEditorScreen(
                 )
                 Spacer(Modifier.height(20.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    OutlinedButton(
+                    TxtEditorActionButton(
+                        text = stringResource(R.string.cancel),
                         onClick = { showDiscardDialog = false },
-                        modifier = Modifier.weight(1f),
-                        shape = AppRoundedCornerShape(50),
-                        border = BorderStroke(1.dp, AppColors.Divider)
-                    ) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                    Button(
+                        primary = false,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TxtEditorActionButton(
+                        text = stringResource(R.string.confirm),
                         onClick = { showDiscardDialog = false; onNavigateBack(false, null) },
-                        modifier = Modifier.weight(1f),
-                        shape = AppRoundedCornerShape(50),
-                        colors = ButtonDefaults.buttonColors(containerColor = AppColors.Accent)
-                    ) {
-                        Text(stringResource(R.string.confirm), color = Color.White)
-                    }
+                        primary = true,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
             }
         }
@@ -816,13 +793,6 @@ private fun TxtEditorSearchSheet(
                 // Find/replace stays docked above the keyboard on tablets too: the editor scrolls
                 // matches above this panel's top edge, which a centered card would cover.
                 .materialBottomSheetMotion(sheetOffset.value, predictiveBackProgress, centeredCard = false)
-                .shadow(
-                    elevation = 20.dp,
-                    shape = sheetShape,
-                    clip = false,
-                    ambientColor = Color.Black.copy(alpha = 0.14f),
-                    spotColor = Color.Black.copy(alpha = 0.20f)
-                )
         ) {
             Column(Modifier.fillMaxWidth().navigationBarsPadding()
                 .padding(horizontal = 22.dp, vertical = 18.dp)) {
@@ -841,11 +811,12 @@ private fun TxtEditorSearchSheet(
                         color = AppColors.TextPrimary
                     )
                     Spacer(Modifier.weight(1f))
-                    IconButton(onClick = { isClosing = true }, modifier = Modifier.size(40.dp)) {
+                    MochiBarIconButton(onClick = { isClosing = true }) {
                         ControlIcon(
                             AppIcons.X,
                             contentDescription = stringResource(R.string.reader_close),
-                            tint = AppColors.TextPrimary
+                            tint = AppColors.TextPrimary,
+                            modifier = Modifier.size(20.dp)
                         )
                     }
                 }
@@ -864,7 +835,7 @@ private fun TxtEditorSearchSheet(
                     onSearch = { searchOrNext() },
                     modifier = Modifier.focusRequester(queryFocusRequester),
                     trailing = {
-                        IconButton(
+                        MochiBarIconButton(
                             onClick = searchOrNext,
                             enabled = uiState.searchQuery.isNotBlank() && !uiState.isSearching
                         ) {
@@ -877,7 +848,8 @@ private fun TxtEditorSearchSheet(
                                         R.string.txt_editor_search
                                     }
                                 ),
-                                tint = AppColors.TextPrimary
+                                tint = AppColors.TextPrimary,
+                                modifier = Modifier.size(20.dp)
                             )
                         }
                     }
@@ -924,66 +896,50 @@ private fun TxtEditorSearchSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    OutlinedButton(
+                    TxtEditorActionButton(
+                        text = stringResource(R.string.txt_editor_previous_match),
                         onClick = onPrevious,
+                        primary = false,
+                        icon = AppIcons.CaretUp,
                         enabled = uiState.totalMatches > 0 && !uiState.isSearching,
-                        modifier = Modifier.weight(1f),
-                        shape = AppRoundedCornerShape(22.dp),
-                        border = BorderStroke(1.dp, AppColors.Divider)
-                    ) {
-                        ControlIcon(
-                            AppIcons.CaretUp,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.size(6.dp))
-                        Text(stringResource(R.string.txt_editor_previous_match))
-                    }
-                    Button(
+                        modifier = Modifier.weight(1f)
+                    )
+                    TxtEditorActionButton(
+                        text = stringResource(R.string.txt_editor_next_match),
                         onClick = onNext,
+                        primary = true,
+                        icon = AppIcons.CaretDown,
                         enabled = uiState.totalMatches > 0 && !uiState.isSearching,
-                        modifier = Modifier.weight(1f),
-                        shape = AppRoundedCornerShape(22.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = AppColors.Accent)
-                    ) {
-                        ControlIcon(
-                            AppIcons.CaretDown,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Spacer(Modifier.size(6.dp))
-                        Text(stringResource(R.string.txt_editor_next_match), color = Color.White)
-                    }
+                        modifier = Modifier.weight(1f)
+                    )
                 }
                 if (uiState.isSearching) {
-                    LinearProgressIndicator(
-                        progress = { uiState.searchProgress.coerceIn(0f, 1f) },
-                        modifier = Modifier.fillMaxWidth(),
-                        color = AppColors.Accent
-                    )
+                    Box(
+                        Modifier.fillMaxWidth().height(2.dp).clip(CircleShape).background(AppColors.BgGray)
+                    ) {
+                        Box(
+                            Modifier.fillMaxWidth(uiState.searchProgress.coerceIn(0f, 1f))
+                                .height(2.dp).clip(CircleShape).background(AppColors.Accent)
+                        )
+                    }
                 }
                 if (mode == TxtEditorSheetMode.REPLACE) {
                     Spacer(Modifier.height(12.dp))
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        OutlinedButton(
+                        TxtEditorActionButton(
+                            text = stringResource(R.string.txt_editor_replace_current),
                             onClick = onReplaceCurrent,
+                            primary = false,
                             enabled = uiState.currentMatch != null && !uiState.isSearching,
-                            modifier = Modifier.weight(1f),
-                            shape = AppRoundedCornerShape(22.dp),
-                            border = BorderStroke(1.dp, AppColors.Divider)
-                        ) {
-                            Text(stringResource(R.string.txt_editor_replace_current))
-                        }
-                        Button(
+                            modifier = Modifier.weight(1f)
+                        )
+                        TxtEditorActionButton(
+                            text = stringResource(R.string.txt_editor_replace_all),
                             onClick = onReplaceAll,
+                            primary = true,
                             enabled = uiState.totalMatches > 0 && !uiState.isSearching,
-                            modifier = Modifier.weight(1f),
-                            shape = AppRoundedCornerShape(22.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = AppColors.Accent)
-                        ) {
-                            Text(stringResource(R.string.txt_editor_replace_all), color = Color.White)
-                        }
+                            modifier = Modifier.weight(1f)
+                        )
                     }
                 }
             }
@@ -1000,23 +956,50 @@ private fun TxtEditorInput(
     modifier: Modifier = Modifier,
     trailing: @Composable (() -> Unit)? = null
 ) {
-    TextField(
+    MochiTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = modifier.fillMaxWidth(),
-        placeholder = { Text(placeholder, fontSize = AppType.BodySmall) },
+        placeholder = placeholder,
         singleLine = true,
-        trailingIcon = trailing,
+        clearButton = false,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = onSearch),
-        shape = AppRoundedCornerShape(24.dp),
-        colors = TextFieldDefaults.colors(
-            focusedContainerColor = AppColors.BgGray,
-            unfocusedContainerColor = AppColors.BgGray,
-            focusedIndicatorColor = Color.Transparent,
-            unfocusedIndicatorColor = Color.Transparent
-        )
+        trailing = trailing
     )
+}
+
+@Composable
+private fun TxtEditorActionButton(
+    text: String,
+    onClick: () -> Unit,
+    primary: Boolean,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    icon: ImageVector? = null
+) {
+    val style = if (primary) MochiButtonStyle.Filled else MochiButtonStyle.Tonal
+    val base = MochiButtonDefaults.colors(style)
+    val contentColor = if (primary) Color.White else AppColors.TextPrimary
+    val colors = if (primary) {
+        base.copy(container = AppColors.Accent, content = contentColor)
+    } else {
+        base.copy(container = AppColors.BgGray, content = contentColor)
+    }
+    MochiButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        style = style,
+        colors = colors,
+        minHeight = 44.dp
+    ) {
+        if (icon != null) {
+            ControlIcon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = contentColor)
+            Spacer(Modifier.size(6.dp))
+        }
+        Text(text, color = contentColor, fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 @Composable

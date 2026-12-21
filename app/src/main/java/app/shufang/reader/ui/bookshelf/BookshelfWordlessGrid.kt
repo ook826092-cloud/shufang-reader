@@ -546,12 +546,14 @@ private fun WordlessBookGridCell(
                 Spacer(Modifier.width(4.dp))
             }
             if (!isEditing) {
+                val moreInteraction = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .requiredSize(44.dp)
+                        .shelfPress(moreInteraction, label = "wordlessGridMore")
                         .clip(CircleShape)
                         .combinedClickable(
-                            interactionSource = remember { MutableInteractionSource() },
+                            interactionSource = moreInteraction,
                             indication = null,
                             role = Role.Button,
                             onClickLabel = moreDescription,

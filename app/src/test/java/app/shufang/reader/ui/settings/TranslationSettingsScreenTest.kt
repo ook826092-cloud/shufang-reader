@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
+import app.shufang.reader.R
 import app.shufang.reader.domain.model.MenuAnimationStyle
 import app.shufang.reader.translation.*
 import app.shufang.reader.ui.theme.*
@@ -18,6 +19,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -26,6 +28,7 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TranslationSettingsScreenTest {
     @get:Rule val compose = createComposeRule()
+    private fun text(id: Int) = RuntimeEnvironment.getApplication().getString(id)
     private lateinit var view: View
     private val modelCatalog = mutableStateOf<TranslationModelCatalog>(TranslationModelCatalog.Idle)
 
@@ -93,19 +96,19 @@ class TranslationSettingsScreenTest {
 
     @Test fun modelFieldAllowsBothTypingAndSelectingFetchedModels() {
         mount()
-        compose.onNodeWithContentDescription("Choose model").assertDoesNotExist()
-        compose.onNodeWithContentDescription("Fetch model names").performClick()
-        compose.onNodeWithContentDescription("Choose model").assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.translation_choose_model)).assertDoesNotExist()
+        compose.onNodeWithContentDescription(text(R.string.translation_fetch_models)).performClick()
+        compose.onNodeWithContentDescription(text(R.string.translation_choose_model)).assertIsDisplayed()
         save("model-field-fetched")
-        compose.onNodeWithContentDescription("Choose model").performClick()
+        compose.onNodeWithContentDescription(text(R.string.translation_choose_model)).performClick()
         compose.onNodeWithText("model-b").assertIsDisplayed()
         save("model-menu-lumi")
         compose.onNodeWithText("model-b").performClick()
         compose.onNodeWithTag("translation-model").assertTextEquals("model-b")
         compose.onNodeWithTag("translation-model").performTextReplacement("manual-model")
         compose.onNodeWithTag("translation-model").assertTextEquals("manual-model")
-        compose.onNodeWithContentDescription("Choose model").assertIsDisplayed()
+        compose.onNodeWithContentDescription(text(R.string.translation_choose_model)).assertIsDisplayed()
         compose.onNodeWithTag("translation-base-url").performTextReplacement("https://another.example/v1")
-        compose.onNodeWithContentDescription("Choose model").assertDoesNotExist()
+        compose.onNodeWithContentDescription(text(R.string.translation_choose_model)).assertDoesNotExist()
     }
 }

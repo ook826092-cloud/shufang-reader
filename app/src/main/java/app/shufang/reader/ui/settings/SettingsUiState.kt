@@ -119,9 +119,6 @@ data class SettingsUiState(
         app.shufang.reader.tts.TtsProviderSelection.SystemDefault,
     val installedTtsEngines: List<app.shufang.reader.tts.InstalledTtsEngine> = emptyList(),
 
-    // 语言
-    val appLanguage: String = "system",    // "system" / "zh-CN" / "zh-TW" / "zh-HK" / "zh-MO" / "ko" / "ja" / "en"
-
     // 阅读目标
     val dailyGoal: Int = 30,               // 分钟
 

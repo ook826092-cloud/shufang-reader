@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="selection_menu_drag">Long press and drag to reposition %1$s</string>
-    <string name="selection_menu_txt_only">TXT only</string>
-    <string name="selection_menu_move_up">Move %1$s earlier</string>
-    <string name="selection_menu_move_down">Move %1$s later</string>
-</resources>

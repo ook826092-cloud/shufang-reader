@@ -20,6 +20,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import app.shufang.reader.R
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.MotionPreference
@@ -31,6 +32,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
@@ -129,7 +131,8 @@ class CollapsingPageScaffoldTest {
         val manage = compose.onNodeWithTag("manage").getUnclippedBoundsInRoot()
         assertTrue("Toolbar controls need an 8dp gap", manage.left - search.right >= 8.dp)
         val root = compose.onRoot().getUnclippedBoundsInRoot()
-        val back = compose.onNodeWithContentDescription("Back").getUnclippedBoundsInRoot()
+        val backDescription = RuntimeEnvironment.getApplication().getString(R.string.reader_control_back)
+        val back = compose.onNodeWithContentDescription(backDescription).getUnclippedBoundsInRoot()
         assertEquals("Outer buttons need equal screen margins", (back.left - root.left).value,
             (root.right - manage.right).value, .1f)
     }

@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="dictionary_imported_info">이 기기에서 가져옴 · %1$s</string>
-    <string name="dictionary_imported_source">기기의 파일 · %1$s</string>
-</resources>

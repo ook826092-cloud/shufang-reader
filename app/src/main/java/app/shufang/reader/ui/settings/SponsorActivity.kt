@@ -1,10 +1,8 @@
 package app.shufang.reader.ui.settings
-import app.shufang.reader.ui.icons.AppIcons
 
 import app.shufang.reader.ui.components.shufangCardSurface
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -43,8 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -243,7 +239,6 @@ private fun DeveloperCard(contributor: Contributor, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .shadow(6.dp, AppRoundedCornerShape(AppRadius.md), ambientColor = Color(0x04000000), spotColor = Color(0x04000000))
             .clip(AppRoundedCornerShape(AppRadius.md))
             .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
             .clickable(onClick = onClick)

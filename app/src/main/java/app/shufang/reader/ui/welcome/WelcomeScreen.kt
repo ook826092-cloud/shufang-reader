@@ -22,9 +22,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -58,10 +56,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLayoutResult
@@ -76,7 +71,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
 import app.shufang.reader.ui.animation.AppEasing
-import app.shufang.reader.ui.bookshelf.shelfPress
 import app.shufang.reader.ui.components.ConfigurableBackHandler
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.settings.BundledDocumentView
@@ -84,7 +78,6 @@ import app.shufang.reader.ui.settings.BundledPolicy
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalMotionEnabled
-import app.shufang.reader.util.LocaleHelper
 import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.ui.brand.ShufangDawnBackground
 import app.shufang.reader.ui.brand.ShufangDawnButton
@@ -102,7 +95,6 @@ import ui.feice.mochi.basic.MochiSheetHeader
 import ui.feice.mochi.basic.MochiSwitch
 import ui.feice.mochi.basic.MochiSwitchDefaults
 import ui.feice.mochi.basic.rememberMochiSheetState
-import java.util.Locale
 
 // 设计规范颜色 - 浅色模式
 private val AccentColor: Color @Composable get() = AppColors.Accent
@@ -110,76 +102,42 @@ private val AccentColor: Color @Composable get() = AppColors.Accent
 private val LightTextSecondary: Color @Composable get() = AppColors.TextSecondary
 private val LightBgGray: Color @Composable get() = AppColors.BgGray
 private val LightBackground: Color @Composable get() = AppColors.WindowBg
-private val LightCardBg: Color @Composable get() = AppColors.CardBg
 
 private val DarkTextSecondary: Color @Composable get() = AppColors.TextSecondary
 private val DarkBgGray: Color @Composable get() = AppColors.BgGray
 private val DarkBackground: Color @Composable get() = AppColors.WindowBg
-private val DarkCardBg: Color @Composable get() = AppColors.CardBg
 private val WelcomeContentMaxWidth = 560.dp
 
 internal enum class WelcomePage {
-    LANGUAGE_SETUP,
+    DISPLAY_SETUP,
     INTRODUCTION,
     FEATURES
 }
 
 internal fun welcomePages(
-    shouldShowLanguageSetup: Boolean,
+    shouldShowDisplaySetup: Boolean,
     isNewInstallation: Boolean,
     isEInkMode: Boolean,
     hasThemeOptions: Boolean = true
 ): List<WelcomePage> = buildList {
-    if (shouldShowLanguageSetup) add(WelcomePage.LANGUAGE_SETUP)
+    if (shouldShowDisplaySetup) add(WelcomePage.DISPLAY_SETUP)
     add(WelcomePage.INTRODUCTION)
     // Only fresh installs outside e-ink mode choose an appearance; updates go straight on.
     if (isNewInstallation && !isEInkMode && hasThemeOptions) add(WelcomePage.FEATURES)
     // M2：上门游的上游致谢/赞助尾页已删除，新装用户看完 4 屏故事后直接进入主页。
 }
 
-private data class WelcomeLanguageOption(
-    val languageTag: String,
-    val label: String
-)
-
-private val welcomeLanguageOptions = listOf(
-    WelcomeLanguageOption("zh-CN", "简体中文（中国大陆）"),
-    WelcomeLanguageOption("zh-TW", "繁體中文（中國台灣）"),
-    WelcomeLanguageOption("zh-HK", "繁體中文（中國香港）"),
-    WelcomeLanguageOption("zh-MO", "繁體中文（中國澳門）"),
-    WelcomeLanguageOption("ko", "한국어"),
-    WelcomeLanguageOption("ja", "日本語"),
-    WelcomeLanguageOption("en", "English")
-)
-
-private fun defaultWelcomeLanguage(savedLanguage: String): String {
-    if (welcomeLanguageOptions.any { it.languageTag == savedLanguage }) return savedLanguage
-
-    return when (Locale.getDefault().language) {
-        "zh" -> when (Locale.getDefault().country.uppercase(Locale.ROOT)) {
-            "TW" -> "zh-TW"
-            "HK" -> "zh-HK"
-            "MO" -> "zh-MO"
-            else -> "zh-CN"
-        }
-        "ko" -> "ko"
-        "ja" -> "ja"
-        else -> "en"
-    }
-}
-
 @Composable
 fun WelcomeScreen(
     isNewInstallation: Boolean,
-    shouldShowLanguageSetup: Boolean,
-    initialLanguage: String,
+    shouldShowDisplaySetup: Boolean,
     initialEInkMode: Boolean,
     isEInkMode: Boolean,
     isDark: Boolean,
     isLiquidGlass: Boolean,
     onFinished: () -> Unit,
     onOpenSponsor: () -> Unit,
-    onLanguageSetupComplete: (language: String, eInkEnabled: Boolean) -> Unit,
+    onDisplaySetupComplete: (eInkEnabled: Boolean) -> Unit,
     startOnIntroduction: Boolean = false,
     startOnFeatures: Boolean = false,
     // Retained as a no-op for debug preview callers after the SUPPORT page was removed.
@@ -190,8 +148,8 @@ fun WelcomeScreen(
 ) {
     val motionEnabled = LocalMotionEnabled.current
     val hasThemeOptions = appThemeOptions.isNotEmpty()
-    val pages = remember(shouldShowLanguageSetup, isNewInstallation, isEInkMode, hasThemeOptions) {
-        welcomePages(shouldShowLanguageSetup, isNewInstallation, isEInkMode, hasThemeOptions)
+    val pages = remember(shouldShowDisplaySetup, isNewInstallation, isEInkMode, hasThemeOptions) {
+        welcomePages(shouldShowDisplaySetup, isNewInstallation, isEInkMode, hasThemeOptions)
     }
     var currentPage by rememberSaveable {
         mutableStateOf(
@@ -202,7 +160,7 @@ fun WelcomeScreen(
             }
         )
     }
-    // A recreated Activity can restore the language page after setup has been saved.
+    // A recreated Activity can restore the display-setup page after setup has been saved.
     // Only pass a page that is still available to the animation, even on the first frame.
     val visiblePage = currentPage.takeIf { it in pages } ?: pages.first()
     val pageIndex = pages.indexOf(visiblePage)
@@ -266,11 +224,11 @@ fun WelcomeScreen(
         if (page !in pages) return@AnimatedContent
         CompositionLocalProvider(LocalWelcomeAnimatedScope provides if (sharedMotion) this else null) {
         when (page) {
-            WelcomePage.LANGUAGE_SETUP -> LanguageAndEInkPage(
-                initialLanguage = initialLanguage,
+            WelcomePage.DISPLAY_SETUP -> DisplayAndEInkPage(
                 initialEInkMode = initialEInkMode,
                 isDark = isDark,
-                onNext = onLanguageSetupComplete
+                onNext = onDisplaySetupComplete,
+                modifier = Modifier.fillMaxSize()
             )
 
             WelcomePage.INTRODUCTION -> WelcomeIntroductionPage(
@@ -339,30 +297,22 @@ private fun WelcomeActionButton(
 }
 
 @Composable
-private fun LanguageAndEInkPage(
-    initialLanguage: String,
+private fun DisplayAndEInkPage(
     initialEInkMode: Boolean,
     isDark: Boolean,
-    onNext: (language: String, eInkEnabled: Boolean) -> Unit
+    onNext: (eInkEnabled: Boolean) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    var selectedLanguage by rememberSaveable {
-        mutableStateOf(defaultWelcomeLanguage(initialLanguage))
-    }
     var eInkEnabled by rememberSaveable { mutableStateOf(initialEInkMode) }
     var isApplying by rememberSaveable { mutableStateOf(false) }
-    val context = LocalContext.current
-    val selectedLanguageContext = remember(context, selectedLanguage) {
-        LocaleHelper.wrapContext(context, selectedLanguage)
-    }
-    val languageTitle = selectedLanguageContext.getString(R.string.welcome_language_title)
-    val languageSubtitle = selectedLanguageContext.getString(R.string.welcome_language_subtitle)
-    val eInkTitle = selectedLanguageContext.getString(R.string.label_e_ink_mode)
-    val eInkDescription = selectedLanguageContext.getString(R.string.e_ink_mode_description)
-    val nextLabel = selectedLanguageContext.getString(R.string.welcome_next)
+    val title = stringResource(R.string.welcome_display_title)
+    val subtitle = stringResource(R.string.welcome_display_subtitle)
+    val eInkTitle = stringResource(R.string.label_e_ink_mode)
+    val eInkDescription = stringResource(R.string.e_ink_mode_description)
+    val nextLabel = stringResource(R.string.welcome_next)
     val textPrimary = if (isDark) Color.White else Color.Black
     val textSecondary = if (isDark) DarkTextSecondary else LightTextSecondary
     val panelColor = if (isDark) DarkBgGray else LightBgGray
-    val selectedRowColor = if (isDark) DarkCardBg else LightCardBg
     val switchColors = MochiSwitchDefaults.colors(
         checkedTrack = AccentColor,
         uncheckedTrack = if (isDark) Color(0xFF505055) else Color(0xFFD5D5DA),
@@ -370,8 +320,7 @@ private fun LanguageAndEInkPage(
     )
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
+        modifier = modifier
             .background(if (isDark) DarkBackground else LightBackground)
             .navigationBarsPadding()
     ) {
@@ -383,7 +332,7 @@ private fun LanguageAndEInkPage(
         ) {
             Column(modifier = Modifier.padding(horizontal = 40.dp)) {
                 Text(
-                    text = languageTitle,
+                    text = title,
                     fontSize = AppType.Display,
                     lineHeight = 39.sp,
                     fontWeight = FontWeight.Bold,
@@ -391,7 +340,7 @@ private fun LanguageAndEInkPage(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = languageSubtitle,
+                    text = subtitle,
                     fontSize = AppType.Headline,
                     lineHeight = 24.sp,
                     fontWeight = FontWeight.Medium,
@@ -400,29 +349,12 @@ private fun LanguageAndEInkPage(
 
                 Spacer(modifier = Modifier.height(24.dp))
 
-                Column(
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(AppRoundedCornerShape(28.dp))
                         .background(panelColor)
-                        .padding(12.dp)
-                ) {
-                    welcomeLanguageOptions.forEach { option ->
-                        val selected = option.languageTag == selectedLanguage
-                        WelcomeLanguageRow(
-                            label = option.label,
-                            selected = selected,
-                            rowBackground = if (selected) selectedRowColor else Color.Transparent,
-                            labelColor = if (selected) AccentColor else textPrimary,
-                            onClick = { selectedLanguage = option.languageTag }
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(54.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
+                        .padding(16.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
@@ -457,7 +389,7 @@ private fun LanguageAndEInkPage(
             onClick = {
                 if (!isApplying) {
                     isApplying = true
-                    onNext(selectedLanguage, eInkEnabled)
+                    onNext(eInkEnabled)
                 }
             },
             primary = true,
@@ -655,41 +587,6 @@ private fun PolicyBottomSheet(
                 .weight(1f)
                 .navigationBarsPadding()
                 .padding(horizontal = 16.dp)
-        )
-    }
-}
-
-@Composable
-private fun WelcomeLanguageRow(
-    label: String,
-    selected: Boolean,
-    rowBackground: Color,
-    labelColor: Color,
-    onClick: () -> Unit
-) {
-    val interaction = remember { MutableInteractionSource() }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(48.dp)
-            .clip(AppRoundedCornerShape(14.dp))
-            .background(rowBackground)
-            .shelfPress(interaction, pressedScale = 0.97f, label = "welcomeLanguageRow")
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.RadioButton,
-                onClick = onClick
-            )
-            .semantics { this.selected = selected },
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Text(
-            text = label,
-            modifier = Modifier.padding(horizontal = 16.dp),
-            fontSize = AppType.Headline,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            color = labelColor
         )
     }
 }

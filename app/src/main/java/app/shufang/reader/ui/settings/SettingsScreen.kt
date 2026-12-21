@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.shufang.reader.R
 import app.shufang.reader.edition.editionSettingsSearchEntries
+import app.shufang.reader.ui.animation.shufangPressable
 import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.ui.components.DisclosureChevron
 import app.shufang.reader.ui.components.ShufangTextField
@@ -193,13 +194,6 @@ fun SettingsScreen(
                 ) { openCategory("display") }
                 SettingsDivider(inset = SettingsDividerInset.Tile)
                 CategoryItem(
-                    icon = AppIcons.Tile.Language,
-                    label = stringResource(R.string.category_language),
-                    tileColor = SettingsTileColors.Gray,
-                    value = app.shufang.reader.util.LocaleHelper.LANGUAGE_DISPLAY_NAMES[uiState.appLanguage]
-                ) { openCategory("language") }
-                SettingsDivider(inset = SettingsDividerInset.Tile)
-                CategoryItem(
                     icon = AppIcons.Tile.Privacy,
                     label = stringResource(R.string.category_privacy),
                     tileColor = SettingsTileColors.Indigo
@@ -326,14 +320,16 @@ private fun ProfileCard(
                 .padding(horizontal = SettingsRowHorizontalPadding, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val avatarInteraction = remember { MutableInteractionSource() }
             Box(
                 modifier = Modifier
                     .size(56.dp)
+                    .shufangPressable(avatarInteraction, pressedScale = 0.94f)
                     .clip(CircleShape)
                     .background(AppColors.BgGray)
                     .border(0.5.dp, AppColors.Divider, CircleShape)
                     .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = avatarInteraction,
                         indication = null,
                         role = Role.Button,
                         onClick = { onSelectAvatar() }

@@ -2,6 +2,7 @@
 package app.shufang.reader.shufang.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.shufang.design.ShufangPalette
+import app.shufang.reader.ui.animation.shufangPressable
 import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.ui.components.LocalMainNavigationInsets
 import kotlinx.collections.immutable.toImmutableList
@@ -233,7 +235,7 @@ fun ShufangDockAccessory(
             fontSize = 13.5.sp,
             lineHeight = 17.sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = (-0.1).sp,
+            letterSpacing = 0.sp,
             color = content
         )
     }
@@ -244,7 +246,8 @@ fun ShufangDockAccessory(
             lineHeight = 14.sp,
             fontWeight = FontWeight.Normal,
             letterSpacing = 0.05.sp,
-            color = content.copy(alpha = 0.60f)
+            // 玻璃附件条上保持 ≥4.5:1 可读性，不再用 60% 低对比小字。
+            color = content.copy(alpha = 0.80f)
         )
     }
     val playLabel = if (isPlaying) {
@@ -254,10 +257,16 @@ fun ShufangDockAccessory(
     }
     val openLabel = androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.dock_open_book, title)
 
+    val rowInteraction = remember { MutableInteractionSource() }
+    val playInteraction = remember { MutableInteractionSource() }
+
     Row(
         modifier = modifier
             .fillMaxSize()
+            .shufangPressable(rowInteraction)
             .clickable(
+                interactionSource = rowInteraction,
+                indication = null,
                 onClickLabel = openLabel,
                 role = Role.Button,
                 onClick = onClick
@@ -292,8 +301,11 @@ fun ShufangDockAccessory(
         Box(
             modifier = Modifier
                 .size(44.dp)
+                .shufangPressable(playInteraction)
                 .clip(MochiCapsule)
                 .clickable(
+                    interactionSource = playInteraction,
+                    indication = null,
                     onClickLabel = playLabel,
                     role = Role.Button,
                     onClick = onPlayToggle

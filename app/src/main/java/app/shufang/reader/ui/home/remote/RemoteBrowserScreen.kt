@@ -1,3 +1,4 @@
+@file:Suppress("UnusedParameter")
 package app.shufang.reader.ui.home.remote
 
 import androidx.compose.runtime.getValue
@@ -49,7 +50,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -60,7 +60,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.draw.shadow
 import app.shufang.reader.R
 import app.shufang.reader.data.remote.RemoteBookFiles
 import app.shufang.reader.data.remote.RemoteBookItem
@@ -701,21 +700,9 @@ internal fun RemotePrimaryButton(
         enabled = enabled,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 58.dp)
-            .then(
-                if (floating && enabled && LocalAppTheme.current != "liquid_glass") {
-                    Modifier.shadow(
-                        elevation = 28.dp, shape = shape, clip = false,
-                        ambientColor = Color.Black.copy(alpha = 0.10f),
-                        spotColor = Color.Black.copy(alpha = 0.08f)
-                    )
-                } else {
-                    Modifier
-                }
-            ),
+            .heightIn(min = 58.dp),
         shape = shape,
         tintedColor = if (enabled) AppColors.Accent else AppColors.BgGray,
-        prominentShadow = enabled,
         contentColor = if (enabled) AppColors.OnAccent else AppColors.TextSecondary
     ) {
         leading?.let {

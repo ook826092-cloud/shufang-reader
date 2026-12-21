@@ -25,7 +25,6 @@ import app.shufang.reader.ui.theme.MotionPreference
 import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
 import app.shufang.reader.ui.theme.effectiveAppTheme
 import app.shufang.reader.util.LaunchThemeController
-import app.shufang.reader.util.LocaleHelper
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -40,7 +39,7 @@ import javax.inject.Inject
 class WelcomeActivity : ComponentActivity() {
 
     companion object {
-        const val EXTRA_DEBUG_PREVIEW_LANGUAGE_SETUP = "debug_preview_language_setup"
+        const val EXTRA_DEBUG_PREVIEW_DISPLAY_SETUP = "debug_preview_display_setup"
         const val EXTRA_DEBUG_PREVIEW_POLICY_DOCUMENT = "debug_preview_policy_document"
         const val EXTRA_DEBUG_PREVIEW_SUPPORT_WELCOME = "debug_preview_support_welcome"
     }
@@ -56,8 +55,8 @@ class WelcomeActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
 
-        val isDebugLanguagePreview = BuildConfig.DEBUG && intent.getBooleanExtra(
-            EXTRA_DEBUG_PREVIEW_LANGUAGE_SETUP,
+        val isDebugDisplayPreview = BuildConfig.DEBUG && intent.getBooleanExtra(
+            EXTRA_DEBUG_PREVIEW_DISPLAY_SETUP,
             false
         )
         val isDebugPolicyPreview = BuildConfig.DEBUG && intent.getBooleanExtra(
@@ -68,15 +67,22 @@ class WelcomeActivity : ComponentActivity() {
             EXTRA_DEBUG_PREVIEW_SUPPORT_WELCOME,
             false
         )
-        val isDebugWelcomePreview = isDebugLanguagePreview || isDebugPolicyPreview || isDebugSupportPreview
+        val isDebugWelcomePreview = isDebugDisplayPreview || isDebugPolicyPreview || isDebugSupportPreview
         val installState = readWelcomeInstallState()
         val welcomeLaunch = resolveWelcomeLaunchSnapshot(this, dataStoreManager, installState)
         val launchTheme = LaunchThemeController.themeSnapshot(this)
         val completedInstallTime = welcomeLaunch.completedInstallTime
         val splashEnabled = welcomeLaunch.splashEnabled
-        val hasCompletedLanguageSetup = welcomeLaunch.hasCompletedLanguageSetup
-        val initialLanguage = LocaleHelper.getLanguage(this)
-        StartupTrace.event("welcome_activity_decision", mapOf("debugPreview" to isDebugWelcomePreview, "willShow" to (isDebugWelcomePreview || installState.shouldShowWelcome(completedInstallTime)), "languageSetup" to (isDebugLanguagePreview || !hasCompletedLanguageSetup)))
+        // 持久化字段沿用上游命名 hasCompletedLanguageSetup，现表示首次启动「显示模式」引导已完成。
+        val hasCompletedDisplaySetup = welcomeLaunch.hasCompletedLanguageSetup
+        StartupTrace.event(
+            "welcome_activity_decision",
+            mapOf(
+                "debugPreview" to isDebugWelcomePreview,
+                "willShow" to (isDebugWelcomePreview || installState.shouldShowWelcome(completedInstallTime)),
+                "displaySetup" to (isDebugDisplayPreview || !hasCompletedDisplaySetup)
+            )
+        )
         if (!isDebugWelcomePreview) {
             LaunchThemeController.deferSplashEnabled(this, splashEnabled)
         }
@@ -156,8 +162,7 @@ class WelcomeActivity : ComponentActivity() {
                         ) {
                             WelcomeScreen(
                                 isNewInstallation = !installState.isUpdate,
-                                shouldShowLanguageSetup = isDebugLanguagePreview || !hasCompletedLanguageSetup,
-                                initialLanguage = initialLanguage,
+                                shouldShowDisplaySetup = isDebugDisplayPreview || !hasCompletedDisplaySetup,
                                 initialEInkMode = eInkModeEnabled,
                                 isEInkMode = eInkModeEnabled,
                                 isDark = isDark,
@@ -179,11 +184,10 @@ class WelcomeActivity : ComponentActivity() {
                                 onOpenSponsor = {
                                     startActivity(Intent(this@WelcomeActivity, SponsorActivity::class.java))
                                 },
-                                onLanguageSetupComplete = { language, eInkEnabled ->
+                                onDisplaySetupComplete = { eInkEnabled ->
                                     if (isDebugWelcomePreview) {
                                         startMainActivity(splashEnabled)
                                     } else {
-                                        LocaleHelper.saveLanguage(this@WelcomeActivity, language)
                                         lifecycleScope.launch {
                                             dataStoreManager.saveEInkModeEnabled(eInkEnabled)
                                             dataStoreManager.saveWelcomeLanguageSetupCompleted()

@@ -194,7 +194,6 @@ import kotlin.math.roundToInt
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
@@ -241,7 +240,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.positionInWindow
@@ -5328,8 +5326,8 @@ private fun ReaderScreenContent(
                 progress = footnoteProgress.value,
                 rootWindowPosition = readerRootWindowPosition.value,
                 rootSize = readerRootSize.value,
-                isLiquidGlass = isLiquidGlass,
-                glassBackdrop = activeReaderGlassBackdrop,
+                isLiquidGlass = false,
+                glassBackdrop = null,
                 backgroundColor = menuBgColor,
                 contentColor = menuContentColor,
                 fontSizeSp = uiState.fontSize,
@@ -5547,12 +5545,6 @@ private fun ReaderScreenContent(
                     })
                     add(LiquidGlassMenuItem(stringResource(R.string.reader_search), AppIcons.MagnifyingGlass) {
                         viewModel.hideMenu(); showSearch = true
-                    })
-                    add(LiquidGlassMenuItem(stringResource(R.string.reader_theme), AppIcons.TextAa) {
-                        viewModel.hideMenu(); requestCloseTheme = false; showThemeSheet = true
-                    })
-                    add(LiquidGlassMenuItem(stringResource(R.string.tts_listen), AppIcons.Headphones) {
-                        viewModel.hideMenu(); requestTtsStart()
                     })
                     if (supportsHighlightRules) add(LiquidGlassMenuItem(stringResource(R.string.highlight_rules_title), AppIcons.Code, dividerBefore = true) {
                         viewModel.hideMenu(); rulesSheetTab = ReaderRuleTab.HIGHLIGHT
@@ -5800,6 +5792,10 @@ private fun ReaderScreenContent(
                             viewModel.hideMenu()
                             requestCloseTheme = false
                             showThemeSheet = true
+                        },
+                        onTtsClick = {
+                            viewModel.hideMenu()
+                            requestTtsStart()
                         },
                         onCatalogProgressDragStart = {
                             catalogDragReturnLocation = captureReaderLocation()
@@ -8021,6 +8017,7 @@ internal fun FloatingReaderMenu(
     onSearchClick: () -> Unit,
     onThemeClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onTtsClick: () -> Unit = {},
     rightPageIndex: Int? = null,
     rightChapterIndex: Int? = null,
     currentChapterIndex: Int? = null,
@@ -8111,6 +8108,8 @@ internal fun FloatingReaderMenu(
     }
     val moreLabel = stringResource(R.string.more_options)
     val tocLabel = stringResource(R.string.reader_toc)
+    val themeLabel = stringResource(R.string.reader_theme)
+    val ttsLabel = stringResource(R.string.tts_listen)
     val progressFraction = (catalogProgressPercent / 100f).coerceIn(0f, 1f)
     val container = readerChromeFill(
         paper = capsuleBgColor,
@@ -8181,7 +8180,35 @@ internal fun FloatingReaderMenu(
                     )
                 }
             }
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(ReaderChromeTokens.SmallGap))
+            // M3 入口纠偏：Aa 排版与听书从 `…` 溢出菜单提到 44dp 1 击直达（与 PDF 顶栏耳机入口一致）。
+            ReaderChromeCapsule(
+                modifier = Modifier.size(ReaderChromeTokens.TouchTarget),
+                container = container,
+                contentColor = capsuleContentColor,
+                enabled = visible,
+                contentDescription = themeLabel,
+                contentAlignment = Alignment.Center,
+                onClick = onThemeClick
+            ) {
+                Text(
+                    text = "Aa",
+                    color = capsuleContentColor,
+                    fontSize = AppType.Subhead,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+            Spacer(Modifier.width(ReaderChromeTokens.SmallGap))
+            ReaderChromeCircleButton(
+                icon = AppIcons.Headphones,
+                contentDescription = ttsLabel,
+                onClick = onTtsClick,
+                container = container,
+                contentColor = capsuleContentColor,
+                enabled = visible,
+                modifier = Modifier
+            )
+            Spacer(Modifier.width(ReaderChromeTokens.SmallGap))
             ReaderChromeCircleButton(
                 icon = AppIcons.DotsThreeVertical,
                 contentDescription = moreLabel,
@@ -13392,45 +13419,21 @@ internal fun ReaderFootnoteBubbleOverlay(
                 }
         ) {
             val sizeModifier = Modifier.onSizeChanged { bubbleSize = it }
-            if (isLiquidGlass) {
-                LiquidGlassSurface(
-                    shape = bubbleShape,
-                    fallbackColor = backgroundColor,
-                    modifier = sizeModifier
-                        .widthIn(min = 200.dp, max = maxWidthDp)
-                        .heightIn(max = maxHeightDp),
-                    backdrop = glassBackdrop,
-                    contentScrimColor = backgroundColor.copy(alpha = 0.52f)
-                ) {
-                    FootnoteBubbleText(
-                        footnote = footnote,
-                        contentColor = contentColor,
-                        fontSizeSp = fontSizeSp
-                    )
-                }
-            } else {
-                Surface(
-                    shape = bubbleShape,
-                    color = backgroundColor,
-                    tonalElevation = 0.dp,
-                    border = BorderStroke(1.dp, contentColor.copy(alpha = 0.16f)),
-                    modifier = sizeModifier
-                        .shadow(
-                            elevation = 20.dp,
-                            shape = bubbleShape,
-                            clip = false,
-                            ambientColor = Color.Black.copy(alpha = 0.14f),
-                            spotColor = Color.Black.copy(alpha = 0.20f)
-                        )
-                        .widthIn(min = 200.dp, max = maxWidthDp)
-                        .heightIn(max = maxHeightDp)
-                ) {
-                    FootnoteBubbleText(
-                        footnote = footnote,
-                        contentColor = contentColor,
-                        fontSizeSp = fontSizeSp
-                    )
-                }
+            // M2.3：脚注气泡改纯白 / OLED 卡片 + 0.5dp 发丝线，零阴影（去掉 20dp 脏阴影与 1dp 描边）。
+            ReaderChromeCapsule(
+                container = readerChromeFill(paper = backgroundColor),
+                contentColor = contentColor,
+                shape = bubbleShape,
+                contentAlignment = Alignment.CenterStart,
+                modifier = sizeModifier
+                    .widthIn(min = 200.dp, max = maxWidthDp)
+                    .heightIn(max = maxHeightDp)
+            ) {
+                FootnoteBubbleText(
+                    footnote = footnote,
+                    contentColor = contentColor,
+                    fontSizeSp = fontSizeSp
+                )
             }
         }
     }

@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="app_update_download_channel">選擇下載管道</string>
-    <string name="app_update_download_recommended">推薦</string>
-    <string name="app_update_download_beta_footer">預覽版只在 GitHub 發佈</string>
-</resources>
