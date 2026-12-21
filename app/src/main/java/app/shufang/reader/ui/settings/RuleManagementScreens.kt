@@ -511,7 +511,7 @@ internal fun TxtTocRulesManagementDetail(viewModel: SettingsViewModel) {
         viewModel.importTxtTocRules(bytes.toString(Charsets.UTF_8)) { result ->
             val message = result.fold(
                 { imported ->
-                    context.getString(R.string.txt_toc_import_result, imported.lumiRules.size,
+                    context.getString(R.string.txt_toc_import_result, imported.shufangRules.size,
                         imported.thirdPartyRules.size, imported.skipped, imported.scriptIgnored)
                 },
                 { error -> error.message ?: context.getString(R.string.txt_toc_import_unknown_format) }

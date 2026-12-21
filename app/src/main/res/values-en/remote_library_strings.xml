@@ -35,9 +35,6 @@
     <string name="remote_library_loading">Loading…</string>
     <string name="remote_library_load_more">Load more</string>
     <string name="remote_library_empty_folder">No books to import here</string>
-    <string name="remote_library_level_summary">Folders: %1$d · Books: %2$d</string>
-    <string name="remote_library_select">Select</string>
-    <string name="remote_library_selected_count">%1$d selected</string>
     <string name="remote_library_download_selected">Download (%1$d)</string>
     <string name="remote_library_queued">Queued</string>
     <string name="remote_library_downloading">Downloading %1$d%%</string>

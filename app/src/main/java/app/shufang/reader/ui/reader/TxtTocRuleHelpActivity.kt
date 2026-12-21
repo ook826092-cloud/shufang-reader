@@ -85,7 +85,7 @@ class TxtTocRuleHelpActivity : ComponentActivity() {
                 darkTheme = isDark,
                 dynamicColor = resolvedTheme == "material3",
                 appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
-                lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY,
+                shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY,
                 appAccentColor = appAccentColor.ifBlank { DEFAULT_APP_ACCENT_HEX },
                 liquidGlassTransparency = liquidGlassTransparency,
                 liquidGlassHdrHighlightEnabled = liquidGlassHdrHighlightEnabled,

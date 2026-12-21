@@ -21,10 +21,10 @@ class WebdavUrlTest {
     @Test
     fun `nested sync path creates one segment per level`() {
         assertEquals(
-            "https://dav.example.com/dav/Lumi/Books/manifest.json",
+            "https://dav.example.com/dav/Shufang/Books/manifest.json",
             WebdavUrl.append(
                 "https://dav.example.com/dav/",
-                "/Lumi/Books/",
+                "/Shufang/Books/",
                 "manifest.json"
             )
         )

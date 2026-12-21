@@ -9,7 +9,7 @@ Java_app_shufang_reader_util_kindle_KindleNative_reconstruct(
     if (!s) return 5;
     const char *o = (*env)->GetStringUTFChars(env, output, NULL);
     if (!o) { (*env)->ReleaseStringUTFChars(env, source, s); return 5; }
-    int result = lumi_kindle_reconstruct(s, o);
+    int result = shufang_kindle_reconstruct(s, o);
     (*env)->ReleaseStringUTFChars(env, output, o);
     (*env)->ReleaseStringUTFChars(env, source, s);
     return result;

@@ -64,7 +64,7 @@ fun LiquidGlassIconButton(
             interactionSource = press,
             onClick = onClick,
             enabled = enabled,
-            modifier = modifier.lumiPress(press).size(size),
+            modifier = modifier.shufangPress(press).size(size),
             colors = IconButtonDefaults.iconButtonColors(
                 containerColor = normalContainerColor,
                 contentColor = ink,

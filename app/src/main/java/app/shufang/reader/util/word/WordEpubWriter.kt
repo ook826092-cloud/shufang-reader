@@ -70,7 +70,7 @@ internal object WordEpubWriter {
         val ids = document.select("[id]").map { it.id() }.toHashSet()
         headings.forEachIndexed { index, heading ->
             if (heading.id().isBlank()) {
-                val id = generateSequence(index + 1) { it + 1 }.map { "lumi-heading-$it" }.first(ids::add)
+                val id = generateSequence(index + 1) { it + 1 }.map { "shufang-heading-$it" }.first(ids::add)
                 heading.attr("id", id)
             }
         }
@@ -80,7 +80,7 @@ internal object WordEpubWriter {
             val body = document.body()
             val preceding = body.allElements.drop(1).takeWhile { it !== firstHeading }
             if (preceding.any { it.normalName() == "img" || it.ownText().isNotBlank() }) {
-                val id = generateSequence("lumi-word-start") { "$it-" }.first(ids::add)
+                val id = generateSequence("shufang-word-start") { "$it-" }.first(ids::add)
                 body.prependElement("div").attr("id", id)
                 "<li><a href=\"$BODY#$id\">${xml(metadata.title.orEmpty().ifBlank { "Word" })}</a></li>"
             } else ""

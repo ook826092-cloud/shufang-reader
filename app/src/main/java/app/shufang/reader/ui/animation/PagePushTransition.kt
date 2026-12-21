@@ -63,7 +63,7 @@ object PagePushTransitions : Application.ActivityLifecycleCallbacks {
 
     override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
         if (activity !is androidx.activity.ComponentActivity) return
-        val attrs = activity.theme.obtainStyledAttributes(intArrayOf(R.attr.lumiPagePush))
+        val attrs = activity.theme.obtainStyledAttributes(intArrayOf(R.attr.shufangPagePush))
         val page = try { attrs.getBoolean(0, false) } finally { attrs.recycle() }
         val windowAttrs = activity.theme.obtainStyledAttributes(intArrayOf(android.R.attr.windowIsTranslucent))
         val translucent = try { windowAttrs.getBoolean(0, false) } finally { windowAttrs.recycle() }
@@ -140,7 +140,7 @@ object PagePushTransitions : Application.ActivityLifecycleCallbacks {
     }
 
     internal fun suppress(activity: Activity) {
-        activity.window.setWindowAnimations(R.style.Animation_Lumi_Push_None)
+        activity.window.setWindowAnimations(R.style.Animation_Shufang_Push_None)
         activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_OPEN, 0, 0)
         activity.overrideActivityTransition(Activity.OVERRIDE_TRANSITION_CLOSE, 0, 0)
     }

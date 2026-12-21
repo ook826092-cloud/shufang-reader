@@ -30,7 +30,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import app.shufang.reader.MainActivity
 import app.shufang.reader.R
 import app.shufang.reader.privacy.HiddenLibraryBiometrics
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.privacy.HiddenLibraryGate
 import app.shufang.reader.ui.privacy.HiddenLibraryLockViewModel
 import app.shufang.reader.ui.privacy.PasscodeGatePurpose

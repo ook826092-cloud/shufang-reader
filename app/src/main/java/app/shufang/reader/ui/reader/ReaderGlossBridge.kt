@@ -15,7 +15,7 @@ import java.util.Locale
  * Only one reader is open at a time, so a process-wide holder is sufficient.
  */
 internal object ReaderGlossBridge {
-    const val CLEAR_SCRIPT = "window.LumiReader&&window.LumiReader.setGlosses&&window.LumiReader.setGlosses(null,null);"
+    const val CLEAR_SCRIPT = "window.ShufangReader&&window.ShufangReader.setGlosses&&window.ShufangReader.setGlosses(null,null);"
 
     private val mutableScript = MutableStateFlow(CLEAR_SCRIPT)
     val script: StateFlow<String> = mutableScript.asStateFlow()
@@ -46,6 +46,6 @@ internal object ReaderGlossBridge {
             .put("fontPx", (style.textSizePx / density).toDouble())
             .put("gapPx", (style.gapPx / density).toDouble())
             .put("color", color)
-        return "window.LumiReader&&window.LumiReader.setGlosses&&window.LumiReader.setGlosses($forms,$css);"
+        return "window.ShufangReader&&window.ShufangReader.setGlosses&&window.ShufangReader.setGlosses($forms,$css);"
     }
 }

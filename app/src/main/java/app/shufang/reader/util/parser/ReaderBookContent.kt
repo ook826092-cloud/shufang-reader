@@ -86,13 +86,13 @@ internal fun bookAlignment(value: String?) = when (value) {
 internal class ReaderBlockHandler(private val styles: List<ReaderBlockStyle>) : Html.TagHandler {
     private val starts = IntArray(styles.size) { -1 }
     override fun handleTag(opening: Boolean, tag: String, output: Editable, xmlReader: XMLReader) {
-        if (!opening || tag.length < 6 || !tag.startsWith("lumi")) return
-        val id = tag.substring(5).toIntOrNull()?.takeIf { it in styles.indices } ?: return
-        if (tag[4] == 's') {
+        if (!opening || tag.length < 9 || !tag.startsWith("shufang")) return
+        val id = tag.substring(8).toIntOrNull()?.takeIf { it in styles.indices } ?: return
+        if (tag[7] == 's') {
             starts[id] = output.length
             return
         }
-        if (tag[4] != 'e') return
+        if (tag[7] != 'e') return
         val start = starts[id]
         if (start !in 0 until output.length) return
         val style = styles[id]
@@ -113,7 +113,7 @@ internal class ReaderBlockHandler(private val styles: List<ReaderBlockStyle>) : 
     }
 }
 
-internal const val READER_ART_PREFIX = "lumi-reflow-art-"
+internal const val READER_ART_PREFIX = "shufang-reflow-art-"
 
 internal fun List<ReaderImageSpec>.occurrence(source: String?): ReaderImageSpec? =
     if (source?.startsWith(READER_ART_PREFIX) == true)

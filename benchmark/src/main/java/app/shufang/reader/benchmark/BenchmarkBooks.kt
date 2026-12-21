@@ -16,10 +16,10 @@ internal object BenchmarkBooks {
 
     data class Fixture(val asset: String, val title: String, val mimeType: String)
 
-    val txtSmall = Fixture("lumi_txt_1mb.txt", "lumi_txt_1mb", "text/plain")
-    val txtLarge = Fixture("lumi_txt_15mb.txt", "lumi_txt_15mb", "text/plain")
-    val epubRegular = Fixture("lumi_epub_regular.epub", "Lumi EPUB 24", "application/epub+zip")
-    val epubLarge = Fixture("lumi_epub_500.epub", "Lumi EPUB 500", "application/epub+zip")
+    val txtSmall = Fixture("shufang_txt_1mb.txt", "shufang_txt_1mb", "text/plain")
+    val txtLarge = Fixture("shufang_txt_15mb.txt", "shufang_txt_15mb", "text/plain")
+    val epubRegular = Fixture("shufang_epub_regular.epub", "Shufang EPUB 24", "application/epub+zip")
+    val epubLarge = Fixture("shufang_epub_500.epub", "Shufang EPUB 500", "application/epub+zip")
 
     val all = listOf(txtSmall, txtLarge, epubRegular, epubLarge)
 
@@ -47,7 +47,7 @@ internal object BenchmarkBooks {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, fixture.asset)
             put(MediaStore.MediaColumns.MIME_TYPE, fixture.mimeType)
-            put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/LumiBenchmark")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/ShufangBenchmark")
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val uri = requireNotNull(resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values))
@@ -157,7 +157,7 @@ internal object BenchmarkBooks {
         check(
             device.hasObject(By.res(READER_CONTENT_READY_TAG)) ||
                 device.hasObject(By.res(READER_CONTENT_LOADING_TAG))
-        ) { "Refusing to navigate back outside the Lumi reader" }
+        ) { "Refusing to navigate back outside the Shufang reader" }
         device.pressBack()
         dismissBlockingDialogs(device)
         showLibrary(device)
@@ -259,7 +259,7 @@ internal object BenchmarkBooks {
             if (device.hasObject(By.res(BOOKSHELF_SCREEN_TAG))) return
         }
 
-        error("Bookshelf screen did not appear through the tagged Lumi navigation item")
+        error("Bookshelf screen did not appear through the tagged Shufang navigation item")
     }
 
     private fun dismissBlockingDialogs(device: UiDevice) {
@@ -295,11 +295,11 @@ internal object BenchmarkBooks {
         val surface = requireTaggedSurface(
             device,
             tag,
-            "Refusing to swipe without the expected Lumi surface: $tag"
+            "Refusing to swipe without the expected Shufang surface: $tag"
         )
         val bounds = surface.visibleBounds
         check(bounds.width() > MIN_INPUT_SURFACE_PX && bounds.height() > MIN_INPUT_SURFACE_PX) {
-            "Lumi input surface is not safely visible: tag=$tag bounds=$bounds"
+            "Shufang input surface is not safely visible: tag=$tag bounds=$bounds"
         }
         val x = bounds.centerX()
         val upperY = bounds.top + bounds.height() / 4
@@ -320,21 +320,21 @@ internal object BenchmarkBooks {
 
     fun requireAppForeground(device: UiDevice) {
         check(device.currentPackageName == PACKAGE_NAME) {
-            "Refusing to send input outside Lumi; foreground=${device.currentPackageName}"
+            "Refusing to send input outside Shufang; foreground=${device.currentPackageName}"
         }
     }
 
     private fun requireBookshelfForeground(device: UiDevice) {
         requireAppForeground(device)
         check(device.hasObject(By.res(BOOKSHELF_SCREEN_TAG))) {
-            "Refusing to scroll outside the Lumi bookshelf"
+            "Refusing to scroll outside the Shufang bookshelf"
         }
     }
 
     private fun requireHomeForeground(device: UiDevice) {
         requireAppForeground(device)
         check(device.hasObject(By.res(HOME_SCREEN_TAG))) {
-            "Refusing to scroll outside the Lumi home screen"
+            "Refusing to scroll outside the Shufang home screen"
         }
     }
 
@@ -354,7 +354,7 @@ internal object BenchmarkBooks {
             Thread.sleep(100)
         }
         check(device.currentPackageName == PACKAGE_NAME && hasKnownAppSurface(device)) {
-            "Lumi did not reach a known foreground surface; foreground=${device.currentPackageName}"
+            "Shufang did not reach a known foreground surface; foreground=${device.currentPackageName}"
         }
         requireAppForeground(device)
     }

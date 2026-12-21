@@ -27,7 +27,7 @@ import app.shufang.reader.ui.reader.TtsPlayerPanel
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.MotionPreference
-import app.shufang.reader.ui.theme.LumiBackgroundScene
+import app.shufang.reader.ui.theme.ShufangBackgroundScene
 import app.shufang.reader.domain.model.MenuAnimationStyle
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -43,7 +43,7 @@ class MenuMotionPreviewActivity : ComponentActivity() {
                 liquidGlassSamplingQuality = app.shufang.reader.domain.model.LiquidGlassSamplingQuality
                     .fromStoredValue(intent.getStringExtra("samplingQuality")),
                 appTheme = intent.getStringExtra("theme") ?: "liquid_glass",
-                lumiBackgroundScene = if (intent.getStringExtra("theme") == "lumi_chan") LumiBackgroundScene.BOOKSHELF else null,
+                shufangBackgroundScene = if (intent.getStringExtra("theme") == "lumi_chan") ShufangBackgroundScene.BOOKSHELF else null,
                 dynamicColor = intent.getStringExtra("theme") == "material3",
                 darkTheme = intent.getBooleanExtra("dark", false),
                 eInkMode = intent.getBooleanExtra("eink", false),

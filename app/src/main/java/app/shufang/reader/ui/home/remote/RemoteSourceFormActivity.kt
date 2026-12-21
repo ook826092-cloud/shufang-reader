@@ -27,7 +27,7 @@ import app.shufang.reader.ui.animation.finishWithPush
 
 /**
  * Add / edit a remote library. A separate Activity so opening it plays the OEM system
- * transition, like every other settings-style page in Lumi.
+ * transition, like every other settings-style page in Shufang.
  */
 @AndroidEntryPoint
 class RemoteSourceFormActivity : ComponentActivity() {

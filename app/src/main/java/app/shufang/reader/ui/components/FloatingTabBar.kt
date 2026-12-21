@@ -25,7 +25,7 @@ import app.shufang.reader.ui.icons.IconPair
  * Portions of the liquid-glass tab implementation are adapted and modified
  * from AndroidLiquidGlass' LiquidBottomTabs sample.
  * Copyright 2025 Kyant. Licensed under Apache-2.0.
- * Lumi changes include layout, colors, sizing, navigation integration,
+ * Shufang changes include layout, colors, sizing, navigation integration,
  * click motion, drag settling, backdrop composition, finger-tracking
  * highlight, whole-bar press scaling, and accessibility.
  * Source: https://github.com/Kyant0/AndroidLiquidGlass
@@ -335,7 +335,7 @@ fun FloatingTabBar(
     }
     val currentOnTabSelected by rememberUpdatedState(onTabSelected)
     val animationScope = rememberCoroutineScope()
-    // Compensate the light glass' neutral overlay so the sampled result matches Lumi pink.
+    // Compensate the light glass' neutral overlay so the sampled result matches Shufang pink.
     val horizontalPadding = floatingTabBarStartPadding()
     val endPadding = if (reserveImportButtonSpace) floatingTabBarImportReserve() else horizontalPadding
     val glassBrush = if (isLiquidGlass && isDark) {

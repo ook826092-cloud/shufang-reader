@@ -95,7 +95,7 @@ private const val EPUB_WARM_RETRY_LIMIT = 60
 
 internal class EpubContentWebView(context: android.content.Context) : WebView(context) {
     private val readerSelectionHandles = WebViewSelectionHandles(this) { start, x, y ->
-        evaluateJavascript("window.LumiReader&&window.LumiReader.moveSelectionHandle($start,$x,$y)", null)
+        evaluateJavascript("window.ShufangReader&&window.ShufangReader.moveSelectionHandle($start,$x,$y)", null)
     }
 
     internal fun updateReaderSelectionHandles(payload: JSONObject) {
@@ -904,7 +904,7 @@ internal fun EpubWebViewReaderContent(
         val speed = if (continuousScroll && autoScrollRunning) (32f * autoScrollSpeed).coerceAtLeast(1f) else 0f
         repeat(12) {
             val view = host.activeWebView
-            view.evaluateJavascript("window.LumiReader&&window.LumiReader.setAutoScrollSpeed($speed);", null)
+            view.evaluateJavascript("window.ShufangReader&&window.ShufangReader.setAutoScrollSpeed($speed);", null)
             kotlinx.coroutines.delay(100)
         }
     }
@@ -1335,7 +1335,7 @@ internal fun EpubWebViewReaderContent(
                         applyHighlights(view, notesForChapter(target.chapterIndex),
                             fontsForHighlights(), latestAnnotationStyle.value)
                         view.evaluateJavascript(
-                            "window.LumiReader&&window.LumiReader.preparePage(" +
+                            "window.ShufangReader&&window.ShufangReader.preparePage(" +
                                 target.pageIndex.coerceAtLeast(0) + "," +
                                 request.generation + "," + (latestPageTransition.value == "curl") + ");",
                             null
@@ -1710,7 +1710,7 @@ internal fun EpubWebViewReaderContent(
                             EpubPageTarget(inFlight.request.sourceChapterIndex, inFlight.request.sourcePageIndex.coerceAtLeast(0))
                         )
                         inFlight.view.evaluateJavascript(
-                            "window.LumiReader&&window.LumiReader.goToPage(" +
+                            "window.ShufangReader&&window.ShufangReader.goToPage(" +
                                 inFlight.request.sourcePageIndex.coerceAtLeast(0) + ");",
                             null
                         )
@@ -1728,7 +1728,7 @@ internal fun EpubWebViewReaderContent(
                     )
                     navigationInFlight = null
                     pageTurnHost.activeWebView.evaluateJavascript(
-                        "window.LumiReader&&window.LumiReader.cancelChapterTurn();", null)
+                        "window.ShufangReader&&window.ShufangReader.cancelChapterTurn();", null)
                     clearNavigationPreparation(inFlight)
                     restoreAdjacentPreloads()
                     latestNavigationResult.value(
@@ -1758,7 +1758,7 @@ internal fun EpubWebViewReaderContent(
                     navigationInFlight = null
                     pageTurnHost.cancelPendingInput("nav_failed")
                     pageTurnHost.activeWebView.evaluateJavascript(
-                        "window.LumiReader&&window.LumiReader.cancelChapterTurn();", null)
+                        "window.ShufangReader&&window.ShufangReader.cancelChapterTurn();", null)
                     clearNavigationPreparation(inFlight)
                     restoreAdjacentPreloads()
                     latestNavigationResult.value(
@@ -1804,7 +1804,7 @@ internal fun EpubWebViewReaderContent(
                                     inFlight.commitPending = false
                                     inFlight.destinationApplied = false
                                     if (navigationInFlight === inFlight) inFlight.view.evaluateJavascript(
-                                        "window.LumiReader&&window.LumiReader.reportLayoutStatus();", null)
+                                        "window.ShufangReader&&window.ShufangReader.reportLayoutStatus();", null)
                                     return
                                 }
                                 if (completedRequestId != requestId ||
@@ -1816,7 +1816,7 @@ internal fun EpubWebViewReaderContent(
                                         inFlight.commitPending = false
                                         inFlight.destinationApplied = false
                                         if (navigationInFlight === inFlight) inFlight.view.evaluateJavascript(
-                                            "window.LumiReader&&window.LumiReader.reportLayoutStatus();", null)
+                                            "window.ShufangReader&&window.ShufangReader.reportLayoutStatus();", null)
                                         return@runAfterNextDraw
                                     }
                                     if (navigationInFlight !== inFlight ||
@@ -1885,7 +1885,7 @@ internal fun EpubWebViewReaderContent(
                                         pageTurnHost.endLayoutPreview()
                                         if (outgoingView !== activeView && latestContinuousScroll.value) {
                                             outgoingView.evaluateJavascript(
-                                                "window.LumiReader&&window.LumiReader.finishChapterTurn();", null)
+                                                "window.ShufangReader&&window.ShufangReader.finishChapterTurn();", null)
                                         }
                                         activeView.documentLifecycle.markPresented()
                                         loadedChapter.value = inFlight.request.targetChapterIndex
@@ -2012,7 +2012,7 @@ internal fun EpubWebViewReaderContent(
                         EpubNavigationStage.CONFIGURING
                     )
                     inFlight.view.evaluateJavascript(
-                        "(function(){var reader=window.LumiReader;" +
+                        "(function(){var reader=window.ShufangReader;" +
                             "if(!reader||!reader.currentPosition)" +
                             "return JSON.stringify({result:'not_ready'});try{" + command +
                             "return JSON.stringify({result:'ok',payload:reader.currentPosition()});}" +
@@ -2715,7 +2715,7 @@ internal fun EpubWebViewReaderContent(
                             val targetChapter = messageChapterIndex + direction
                             if (targetChapter !in 0 until session.chapterCount) {
                                 view.evaluateJavascript(
-                                    "window.LumiReader&&window.LumiReader.cancelChapterTurn();",
+                                    "window.ShufangReader&&window.ShufangReader.cancelChapterTurn();",
                                     null
                                 )
                                 if (direction > 0 && targetChapter >= session.chapterCount) latestBookEnd.value()
@@ -2854,7 +2854,7 @@ internal fun EpubWebViewReaderContent(
                     } else {
                         WebViewCompat.addWebMessageListener(
                             view,
-                            "lumiNative",
+                            "shufangNative",
                             setOf(EPUB_ALLOWED_ORIGIN),
                             object : WebViewCompat.WebMessageListener {
                                 override fun onPostMessage(
@@ -3518,7 +3518,7 @@ internal fun EpubWebViewReaderContent(
                     )
                     if (promotedPreparedPage == null) {
                         activeView.evaluateJavascript(
-                            "window.LumiReader&&window.LumiReader.goToPage(" +
+                            "window.ShufangReader&&window.ShufangReader.goToPage(" +
                                 target.pageIndex + ");",
                             null
                         )
@@ -3877,12 +3877,12 @@ internal fun EpubWebViewReaderContent(
         host.allWebViews().forEach { view ->
             val selection = dictionarySelection.takeIf { view === host.activeWebView }
             val script = if (selection == null) {
-                "window.LumiReader&&window.LumiReader.setDictionarySelection(null,null,null);"
+                "window.ShufangReader&&window.ShufangReader.setDictionarySelection(null,null,null);"
             } else {
                 val start = runCatching { JSONObject(selection.startLocatorJson) }.getOrNull()
                 val end = runCatching { JSONObject(selection.endLocatorJson) }.getOrNull()
                 if (start == null || end == null) return@forEach
-                "window.LumiReader&&window.LumiReader.setDictionarySelection(" +
+                "window.ShufangReader&&window.ShufangReader.setDictionarySelection(" +
                     "${start},${end},${JSONObject.quote(selection.exact)});"
             }
             view.evaluateJavascript(script, null)
@@ -3902,7 +3902,7 @@ internal fun EpubWebViewReaderContent(
     LaunchedEffect(ttsFollowEnabled, pageTurnHostState.value) {
         pageTurnHostState.value?.allWebViews()?.forEach { view ->
             view.evaluateJavascript(
-                "window.LumiReader&&window.LumiReader.setTtsFollowEnabled($ttsFollowEnabled);", null)
+                "window.ShufangReader&&window.ShufangReader.setTtsFollowEnabled($ttsFollowEnabled);", null)
         }
     }
 
@@ -3944,7 +3944,7 @@ internal fun EpubWebViewReaderContent(
         repeat(6) {
             val visible = suspendCancellableCoroutine<Boolean?> { continuation ->
                 view.evaluateJavascript(
-                    "window.LumiReader&&window.LumiReader.isTtsRangeVisible(${sentence.startOffset},${sentence.endOffset});"
+                    "window.ShufangReader&&window.ShufangReader.isTtsRangeVisible(${sentence.startOffset},${sentence.endOffset});"
                 ) { result ->
                     if (continuation.isActive) continuation.resume(when (result) {
                         "true" -> true
@@ -3983,12 +3983,12 @@ internal fun EpubWebViewReaderContent(
         dispatchedSearchToken.value = request.token
         host.allWebViews().forEach { candidate ->
             candidate.evaluateJavascript(
-                "window.LumiReader&&window.LumiReader.clearSearchHighlight();",
+                "window.ShufangReader&&window.ShufangReader.clearSearchHighlight();",
                 null
             )
         }
         view.evaluateJavascript(
-            "window.LumiReader&&window.LumiReader.findText(" +
+            "window.ShufangReader&&window.ShufangReader.findText(" +
                 request.locator.toJson().toString() + "," + request.token + ");",
             null
         )
@@ -4011,7 +4011,7 @@ internal fun EpubWebViewReaderContent(
             if (readyChapter.value != chapter) return@stop null
             kotlinx.coroutines.withTimeoutOrNull(500L) {
                 suspendCancellableCoroutine { continuation ->
-                    view.evaluateJavascript("window.LumiReader && window.LumiReader.stopAutoScroll();") { result ->
+                    view.evaluateJavascript("window.ShufangReader && window.ShufangReader.stopAutoScroll();") { result ->
                         if (continuation.isActive) {
                             val position = if (host.activeWebView === view &&
                                 view.url.orEmpty().substringBefore('#') == url) {
@@ -4303,7 +4303,7 @@ internal fun configureReader(
         fontType == "serif" && readerFontUrl == null -> "serif"
         fontType == "sans_serif" -> "sans-serif"
         fontType == "monospace" -> "monospace"
-        readerFontUrl != null -> "Lumi Reader Override"
+        readerFontUrl != null -> "Shufang Reader Override"
         // A selected bundled/imported font that failed to load must not leave
         // the document's (possibly monospaced) family in control.
         fontType == "fangsong" || fontType == "kaiti" || fontType.startsWith("custom") ->
@@ -4431,14 +4431,14 @@ internal fun configureReader(
         ?.takeIf { it.optString("href") == chapterPath }
     var hasNavigationCommand = false
     val script = buildString {
-        append("(function(){if(document.querySelector('parsererror'))return 'document_error';if(!window.LumiReader)return 'missing';try{")
+        append("(function(){if(document.querySelector('parsererror'))return 'document_error';if(!window.ShufangReader)return 'missing';try{")
         if (shouldConfigure) {
-            append("window.LumiReader.configure(")
+            append("window.ShufangReader.configure(")
             append(config.toString())
             append(");")
         }
         if (notes != null) {
-            append("window.LumiReader.setHighlights(")
+            append("window.ShufangReader.setHighlights(")
             append(highlightsJson(notes, ruleFonts).toString())
             append(",")
             append(annotationGeometryJson(annotationStyle).toString())
@@ -4450,13 +4450,13 @@ internal fun configureReader(
             ?.let { "locator:${it.token}" } ?: "initialRestore"
         if (locator != null && lifecycle.issueCommand(locatorCommand)) {
             hasNavigationCommand = true
-            append("window.LumiReader.restore(")
+            append("window.ShufangReader.restore(")
             append(locator.toString())
             append(");")
         }
         if (!initialFragment.isNullOrBlank() && lifecycle.issueCommand("fragment:$initialFragment")) {
             hasNavigationCommand = true
-            append("window.LumiReader.goToFragment(")
+            append("window.ShufangReader.goToFragment(")
             append(JSONObject.quote(initialFragment))
             append(");")
         }
@@ -4464,7 +4464,7 @@ internal fun configureReader(
             lifecycle.issueCommand("page:$preparePageRequest:${pageRequest.token}")) {
             hasNavigationCommand = true
             if (preparePageRequest) {
-                append("window.LumiReader.preparePage(")
+                append("window.ShufangReader.preparePage(")
                 append(pageRequest.pageIndex.coerceAtLeast(0))
                 append(',')
                 append(pageRequest.token)
@@ -4472,16 +4472,16 @@ internal fun configureReader(
                 append(usePreloadVisualFence)
                 append(");")
             } else if (pageRequest.chapterFraction != null) {
-                append("window.LumiReader.goToProgression(")
+                append("window.ShufangReader.goToProgression(")
                 append(pageRequest.chapterFraction.coerceIn(0f, 1f))
                 append(");")
             } else {
-                append("window.LumiReader.goToPage(")
+                append("window.ShufangReader.goToPage(")
                 append(pageRequest.pageIndex.coerceAtLeast(0))
                 append(");")
             }
         }
-        append("window.LumiReader.reportLayoutStatus();return 'ok';}catch(e){return 'execution_error';}})();")
+        append("window.ShufangReader.reportLayoutStatus();return 'ok';}catch(e){return 'execution_error';}})();")
     }
     view.evaluateConfiguration(
         script,
@@ -4510,7 +4510,7 @@ private fun WebView.turnEpubPage(action: ReaderEdgeTapAction) {
         ReaderEdgeTapAction.PREVIOUS_PAGE -> "previous"
         ReaderEdgeTapAction.NEXT_PAGE -> "next"
     }
-    evaluateJavascript("window.LumiReader&&window.LumiReader.$command();", null)
+    evaluateJavascript("window.ShufangReader&&window.ShufangReader.$command();", null)
 }
 
 private fun EpubContentWebView.showMissingLinkTarget() {
@@ -4535,7 +4535,7 @@ internal suspend fun requestPageText(
         view.post {
             if (!continuation.isActive) return@post
             view.evaluateJavascript(
-                "window.LumiReader?JSON.stringify(window.LumiReader.pageText(" +
+                "window.ShufangReader?JSON.stringify(window.ShufangReader.pageText(" +
                     requestedPage.coerceAtLeast(0) + ")):null"
             ) { encoded ->
                 if (!continuation.isActive) return@evaluateJavascript
@@ -4573,7 +4573,7 @@ internal fun applyHighlights(
     ruleFonts: Map<String, EpubRuleFont>,
     annotationStyle: ReaderAnnotationStyle
 ) {
-    val script = "window.LumiReader&&window.LumiReader.setHighlights(" +
+    val script = "window.ShufangReader&&window.ShufangReader.setHighlights(" +
         "${highlightsJson(notes, ruleFonts)},${annotationGeometryJson(annotationStyle)});"
     if (view is EpubContentWebView) view.evaluateVisualUpdate("highlights", script)
     else view.evaluateJavascript(script, null)
@@ -4587,11 +4587,11 @@ internal fun applyTtsHighlight(
     follow: Boolean = false
 ) {
     val command = if (sentence != null && sentence.chapterIndex == viewChapter) {
-        "window.LumiReader&&window.LumiReader.setTtsHighlight(" +
+        "window.ShufangReader&&window.ShufangReader.setTtsHighlight(" +
             "${sentence.startOffset},${sentence.endOffset}," +
             JSONObject.quote(appearance.color.toCssColor()) + ",$follow,${appearance.style.lineBand},${JSONObject.quote(appearance.shade.toCssColor())});"
     } else {
-        "window.LumiReader&&window.LumiReader.setTtsHighlight(null,null,null);"
+        "window.ShufangReader&&window.ShufangReader.setTtsHighlight(null,null,null);"
     }
     if (view is EpubContentWebView) view.evaluateVisualUpdate("tts", command)
     else view.evaluateJavascript(command, null)
@@ -4624,14 +4624,14 @@ internal fun highlightsJson(
                 put("italic", style.italic)
                 val font = ruleFonts[style.fontType]
                 val fontFamily = when {
-                    style.fontType == "serif" -> if (font != null) "LumiRuleSerif" else "serif"
+                    style.fontType == "serif" -> if (font != null) "ShufangRuleSerif" else "serif"
                     style.fontType == "sans_serif" -> "sans-serif"
                     style.fontType == "monospace" -> "monospace"
                     font == null -> null
-                    style.fontType == "fangsong" -> "LumiRuleFangSong"
-                    style.fontType == "kaiti" -> "LumiRuleKaiTi"
+                    style.fontType == "fangsong" -> "ShufangRuleFangSong"
+                    style.fontType == "kaiti" -> "ShufangRuleKaiTi"
                     style.fontType.startsWith("custom:") ->
-                        "LumiRule_${style.fontType.removePrefix("custom:")}"
+                        "ShufangRule_${style.fontType.removePrefix("custom:")}"
                     else -> null
                 }
                 fontFamily?.let { put("fontFamily", it) }

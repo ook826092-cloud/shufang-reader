@@ -26,7 +26,7 @@ async function verifyAlignment() {
   };
   const fixtures = [...document.querySelectorAll('[data-alignment-fixture]')];
   const baseline = fixtures.map(element => getComputedStyle(element).textAlign);
-  const configure = (flow, options) => window.LumiReader.configure({ flow, ...options });
+  const configure = (flow, options) => window.ShufangReader.configure({ flow, ...options });
   const original = label => fixtures.forEach((element, index) => {
     equal(getComputedStyle(element).textAlign, baseline[index], label + ' / ' + element.id);
   });
@@ -60,7 +60,7 @@ async function verifyAlignment() {
       configure(flow, { textAlignment: 'natural' });
       original(flow + ' default');
       spacingRestored(flow + ' default spacing');
-      equal(document.getElementById('lumi-reader-overrides'), null, flow + ' no default override');
+      equal(document.getElementById('shufang-reader-overrides'), null, flow + ' no default override');
       configure(flow, { textAlignment: 'natural', ...typography });
       original(flow + ' custom typography');
       typographyIntact(flow);
@@ -77,7 +77,7 @@ async function verifyAlignment() {
         configure(flow, { textAlignment: 'natural' });
         original(flow + ' remove override from ' + textAlignment);
         spacingRestored(flow + ' restore publisher spacing');
-        equal(document.getElementById('lumi-reader-overrides'), null, flow + ' override removed');
+        equal(document.getElementById('shufang-reader-overrides'), null, flow + ' override removed');
       }
       for (const textAlignment of [undefined, 'invalid']) {
         configure(flow, { textAlignment: 'left' });
@@ -126,13 +126,13 @@ async function verifyAlignment() {
       equal(clamped.textIndent, (parseFloat(clamped.fontSize) * 4) + 'px', flow + ' clamp indent');
       configure(flow, {});
       spacingRestored(flow + ' reset spacing');
-      equal(document.getElementById('lumi-reader-overrides'), null, flow + ' spacing override removed');
+      equal(document.getElementById('shufang-reader-overrides'), null, flow + ' spacing override removed');
     }
     for (const element of fixtures) element.remove();
     const copy = document.getElementById('bottom-alignment-copy');
     copy.hidden = false;
     const originalText = copy.textContent;
-    const reader = window.LumiReader;
+    const reader = window.ShufangReader;
     const viewport = { width: 420, height: 605 };
     const margins = { top: 22, bottom: 43, left: 24, right: 24 };
     const applyBottomAlignment = (enabled, flow = 'paginated', insets = margins) => {
@@ -168,7 +168,7 @@ async function verifyAlignment() {
     equal(reader.currentPosition().pageCount, count, 'Alignment preserves the page count');
     equal(JSON.stringify(pageContents(count)), JSON.stringify(baseText), 'Alignment preserves page breaks');
     const alignedPage = pageGeometry(0);
-    const target = viewport.height - parseFloat(document.body.style.getPropertyValue('--lumi-inset-bottom'));
+    const target = viewport.height - parseFloat(document.body.style.getPropertyValue('--shufang-inset-bottom'));
     equal(Math.abs(alignedPage.bottom - target) < 1, true, 'Last line reaches the bottom inset');
     equal(alignedPage.bottom - firstPage.bottom > 4, true, 'Extra space moves the last line down');
     equal(alignedPage.top, firstPage.top, 'First line stays at its original position');
@@ -177,10 +177,10 @@ async function verifyAlignment() {
     equal(Math.abs(pageGeometry(0).bottom - (target - 6)) < 1, true, 'Alignment follows live bottom margin');
     applyBottomAlignment(false);
     equal(pageGeometry(0).bottom, firstPage.bottom, 'Disabling restores publisher spacing');
-    equal(copy.querySelector('[data-lumi-page-bottom-spacing]'), null, 'Disabling removes the inline shifts');
+    equal(copy.querySelector('[data-shufang-page-bottom-spacing]'), null, 'Disabling removes the inline shifts');
     applyBottomAlignment(true);
     applyBottomAlignment(true, 'scrolled');
-    equal(copy.querySelector('[data-lumi-page-bottom-spacing]'), null, 'Scrolling uses publisher spacing');
+    equal(copy.querySelector('[data-shufang-page-bottom-spacing]'), null, 'Scrolling uses publisher spacing');
     applyBottomAlignment(true);
     equal(Math.abs(pageGeometry(0).bottom - target) < 1, true, 'Returning to page turns restores alignment');
     equal(copy.textContent, originalText, 'Toggles preserve all publisher text');
@@ -207,7 +207,7 @@ async function verifyAlignment() {
     applyBottomAlignment(false);
     copy.insertBefore(copy.firstElementChild, tail);
     applyBottomAlignment(true);
-    equal(copy.querySelector('[data-lumi-page-bottom-spacing]'), null, 'Do not move text through an illustration');
+    equal(copy.querySelector('[data-shufang-page-bottom-spacing]'), null, 'Do not move text through an illustration');
     applyBottomAlignment(false, 'scrolled');
     const divider = document.createElement('div');
     const image = copy.querySelector('img');
@@ -228,7 +228,7 @@ async function verifyAlignment() {
   }
 }
 
-const directory = mkdtempSync(join(tmpdir(), 'lumi-epub-alignment-'));
+const directory = mkdtempSync(join(tmpdir(), 'shufang-epub-alignment-'));
 try {
   writeFileSync(join(directory, 'publisher.css'),
     '.chapter-title, .centered { text-align: center; } .signature { text-align: right; }');
@@ -237,7 +237,7 @@ try {
     <link rel="stylesheet" href="publisher.css">
     <style>body { text-align: justify; } .left-copy { text-align: left; }
       #body-paragraph { line-height: 1.4; letter-spacing: 0.5px; margin-block: 7px 9px; text-indent: 0.75em; }</style>
-    <style>${readerCss}</style></head><body data-lumi-layout="reflowable">
+    <style>${readerCss}</style></head><body data-shufang-layout="reflowable">
     <h1 id="class-heading" class="chapter-title" data-alignment-fixture>居中的章标题</h1>
     <h2 id="inline-heading" style="text-align:center" data-alignment-fixture>内联居中标题</h2>
     <p id="paragraph-heading" class="chapter-title" data-alignment-fixture>段落形式的标题</p>
@@ -283,6 +283,6 @@ try {
   // Only remove the uniquely created test directory directly inside temp.
   const absolute = resolve(directory);
   assert.equal(dirname(absolute), resolve(tmpdir()));
-  assert.ok(basename(absolute).startsWith('lumi-epub-alignment-'));
+  assert.ok(basename(absolute).startsWith('shufang-epub-alignment-'));
   rmSync(absolute, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

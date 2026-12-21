@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="tts_listening_resume_title">Go to listening position?</string>
-    <string name="tts_listening_resume_message">Your reading position has been restored. You last listened to “%1$s”. Go to your listening position?</string>
     <string name="tts_listening_resume_jump">Go to listening position</string>
     <string name="tts_listening_resume_keep">Keep reading position</string>
     <string name="tts_listening_resume_furthest">Go to the furthest position</string>

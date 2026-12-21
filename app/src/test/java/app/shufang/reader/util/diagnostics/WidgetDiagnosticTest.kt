@@ -33,7 +33,7 @@ class WidgetDiagnosticTest {
         try {
             assertEquals(DiagnosticIssueType.WIDGET, DiagnosticIssueType.fromId("widget"))
             assertTrue(DiagnosticIssueType.WIDGET.categories.containsAll(setOf("app", "widget", "reader")))
-            val intent = Intent().setData(Uri.parse("lumibooks://widget/desktop-reading/17/read/private-book"))
+            val intent = Intent().setData(Uri.parse("shufang://widget/desktop-reading/17/read/private-book"))
                 .putExtra(MainActivity.EXTRA_OPEN_BOOK_ID, "private-book")
                 .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, 17)
                 .putExtra(MainActivity.EXTRA_RELOAD_READING_POSITION, true)

@@ -190,7 +190,7 @@ private fun SelectionMenuActionCard(
             .testTag("selection-menu-${action.storageKey}")
             .shadow(8.dp, shape, ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
             .clip(shape)
-            .lumiCardSurface(shape = shape)
+            .shufangCardSurface(shape = shape)
             .heightIn(min = 60.dp)
             .padding(start = AppSpace.md, end = AppSpace.xs),
         verticalAlignment = Alignment.CenterVertically

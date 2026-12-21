@@ -50,7 +50,7 @@ class FullScreenTtsScreenTest {
     private val initialText = listeningText(chapter, TtsPageContent(TtsPageLocation(0, 0), chapter.text, null, null), null)
     private val state = mutableStateOf(ListeningScreenState(
         title = "工程数学、复变函数、积分变换与场论", author = "许孟",
-        cover = System.getenv("LUMI_TTS_REFERENCE_COVER"), text = initialText))
+        cover = System.getenv("SHUFANG_TTS_REFERENCE_COVER"), text = initialText))
     private var exits = 0
     private var plays = 0
     private var seeks = 0

@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.flowOf
 internal object ReadingInsightsFixtures {
     val today:LocalDate=LocalDate.now()
     val books=listOf(
-        Book(id="alpha",title="山间的一日 · A Day in the Mountains",author="Lumi",filePath="",coverPath=null,
+        Book(id="alpha",title="山间的一日 · A Day in the Mountains",author="Shufang",filePath="",coverPath=null,
             format=BookFormat.EPUB,lastReadTime=1,readingProgress=.42f,createdAt=0),
         Book(id="beta",title="A quiet reading journey",author="Reader",filePath="",coverPath=null,
             format=BookFormat.EPUB,lastReadTime=1,readingProgress=.7f,createdAt=0))

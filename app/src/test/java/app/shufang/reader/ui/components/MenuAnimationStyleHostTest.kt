@@ -419,7 +419,7 @@ class MenuAnimationStyleHostTest {
         compose.runOnIdle { assertNull(host.displayedMenu) }
     }
 
-    @Test fun lumiSubmenuUsesOrdinaryMotionExceptForWholeStackReturn() =
+    @Test fun shufangSubmenuUsesOrdinaryMotionExceptForWholeStackReturn() =
         assertOrdinarySubmenuMotion("lumi")
 
     @Test fun material3SubmenuUsesOrdinaryMotionExceptForWholeStackReturn() =

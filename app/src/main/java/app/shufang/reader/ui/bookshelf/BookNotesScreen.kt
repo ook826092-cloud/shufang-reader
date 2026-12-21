@@ -8,7 +8,7 @@ import app.shufang.reader.ui.icons.AppIcons
 
 import app.shufang.reader.ui.components.LocalCollapsingPageTopInset
 import app.shufang.reader.ui.components.CollapsingPageScaffold
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -439,8 +439,8 @@ internal fun SegmentedTabBar(
         return
     }
 
-    // Shared Lumi track (Role.Tab semantics, unclipped pill shadow) for non-glass themes.
-    app.shufang.reader.ui.components.LumiSegmentedTrack(
+    // Shared Shufang track (Role.Tab semantics, unclipped pill shadow) for non-glass themes.
+    app.shufang.reader.ui.components.ShufangSegmentedTrack(
         labels = tabs,
         selectedIndex = selectedTab,
         onSelect = onTabSelected,
@@ -593,7 +593,7 @@ internal fun HighlightNoteItem(
                     } else Modifier
                 )
                 .clip(shape)
-                .lumiCardSurface(shape = shape)
+                .shufangCardSurface(shape = shape)
                 .border(1.dp, AppColors.TextSecondary.copy(alpha = 0.24f), shape)
                 .padding(16.dp)
         ) {
@@ -687,7 +687,7 @@ internal fun BookmarkItem(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .lumiCardSurface(shape = shape)
+                .shufangCardSurface(shape = shape)
                 .border(1.dp, AppColors.TextSecondary.copy(alpha = 0.24f), shape)
                 .padding(16.dp)
         ) {

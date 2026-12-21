@@ -82,7 +82,7 @@ New-Item -ItemType Directory -Force -Path $classes | Out-Null
 $source = Join-Path $PSScriptRoot 'reader-dex-verifier/ReaderDexVerifier.java'
 Invoke-Checked (Join-Path $Jdk 'bin/javac.exe') @('--release', '8', '-d', $classes, $source)
 Invoke-Checked (Join-Path $buildTools.FullName 'd8.bat') @('--min-api', '26', '--output', $outputPath, (Join-Path $classes 'ReaderDexVerifier.class'))
-$remoteBase = '/data/local/tmp/lumi-reader-dex-' + [guid]::NewGuid().ToString('N')
+$remoteBase = '/data/local/tmp/shufang-reader-dex-' + [guid]::NewGuid().ToString('N')
 $remoteApk = $remoteBase + '.apk'
 $remoteProbe = $remoteBase + '.dex'
 try {

@@ -7,7 +7,7 @@ import java.util.Locale
 
 class TtsLocaleResolverTest {
     @Test
-    fun `system default lets Lumi manage locale`() {
+    fun `system default lets Shufang manage locale`() {
         assertEquals(true, TtsLocaleResolver.shouldManageLocale(null))
     }
 

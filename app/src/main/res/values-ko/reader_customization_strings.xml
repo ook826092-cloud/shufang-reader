@@ -42,13 +42,11 @@
     <string name="reader_control_more">더보기</string>
     <string name="reader_control_menu">메뉴 열기</string>
     <string name="reader_control_none">없음</string>
-    <string name="reader_control_slider_system">시스템</string>
     <string name="reader_customization_title">사용자 지정</string>
     <string name="reader_customization_summary">상단 바, 하단 바, 탭 영역</string>
     <string name="reader_custom_top_title">상단 바</string>
     <string name="reader_custom_bottom_title">하단 바</string>
     <string name="reader_custom_taps_title">탭 영역</string>
-    <string name="reader_custom_hint">모듈을 탭하여 설정</string>
     <string name="reader_custom_edit_hint">탭하여 교체, 길게 눌러 이동, 모서리를 끌어 크기 조정</string>
     <string name="reader_custom_kind_text">텍스트</string>
     <string name="reader_custom_kind_raster">PDF·만화</string>
@@ -63,15 +61,11 @@
     <string name="reader_custom_group_display">표시</string>
     <string name="reader_custom_group_txt">TXT</string>
     <string name="reader_custom_group_raster">PDF·만화</string>
-    <string name="reader_custom_remove">제거</string>
-    <string name="reader_custom_resize">크기 조정</string>
     <string name="reader_custom_close">닫기</string>
     <string name="reader_custom_taps_hint">가운데는 항상 메뉴를 엽니다</string>
     <string name="reader_custom_preview_title">Shufang</string>
     <string name="reader_custom_preview_chapter">Shufang에 오신 것을 환영합니다</string>
     <string name="reader_custom_group_recommended">추천</string>
-    <string name="reader_custom_idle_hint">편집을 눌러 추가, 삭제, 순서 및 크기 변경</string>
-    <string name="reader_custom_exit">나가기</string>
     <string name="reader_control_back">뒤로</string>
     <string name="reader_control_title">제목</string>
 </resources>

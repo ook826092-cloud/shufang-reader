@@ -63,7 +63,7 @@ class EpubLinkClickInstrumentedTest {
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
                     WebViewCompat.addWebMessageListener(
                         this,
-                        "lumiNative",
+                        "shufangNative",
                         setOf("https://" + EpubRenderSession.ASSET_DOMAIN),
                         object : WebViewCompat.WebMessageListener {
                             override fun onPostMessage(
@@ -101,7 +101,7 @@ class EpubLinkClickInstrumentedTest {
         firstLinkReady = CountDownLatch(1)
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
-                "window.LumiReader.configure({flow:'paginated',theme:'day',nativePaging:true," +
+                "window.ShufangReader.configure({flow:'paginated',theme:'day',nativePaging:true," +
                     "insets:{top:0,right:0,bottom:0,left:0}});" +
                     "(function(){var a=document.getElementById('cross');" +
                     "a.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));})()"
@@ -177,7 +177,7 @@ class EpubLinkClickInstrumentedTest {
 
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
-                "window.LumiReader.configure({flow:'paginated',theme:'day',nativePaging:true," +
+                "window.ShufangReader.configure({flow:'paginated',theme:'day',nativePaging:true," +
                     "insets:{top:0,right:0,bottom:0,left:0}});" +
                     "(function(){var a=document.querySelector('a[href]');" +
                     "a.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));})()"
@@ -188,8 +188,8 @@ class EpubLinkClickInstrumentedTest {
             val pollReady = CountDownLatch(1)
             instrumentation.runOnMainSync {
                 webView.evaluateJavascript(
-                    "JSON.stringify({popover:!!document.getElementById('lumi-footnote-popover')," +
-                        "content:(document.getElementById('lumi-footnote-content')||{}).textContent||''})"
+                    "JSON.stringify({popover:!!document.getElementById('shufang-footnote-popover')," +
+                        "content:(document.getElementById('shufang-footnote-content')||{}).textContent||''})"
                 ) { encoded ->
                     val decoded = runCatching { JSONArray("[$encoded]").optString(0) }.getOrNull()
                     footnoteState = decoded?.let { runCatching { JSONObject(it) }.getOrNull() }
@@ -260,7 +260,7 @@ class EpubLinkClickInstrumentedTest {
 
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
-                "window.LumiReader.configure({flow:'paginated',theme:'day',nativePaging:true," +
+                "window.ShufangReader.configure({flow:'paginated',theme:'day',nativePaging:true," +
                     "insets:{top:0,right:0,bottom:0,left:0}});"
             ) {}
         }
@@ -268,16 +268,16 @@ class EpubLinkClickInstrumentedTest {
             "(function(){var asides=document.querySelectorAll('aside');var refs=[];" +
                 "var all=document.querySelectorAll('a[href]');" +
                 "for(var i=0;i<all.length;i++){if(all[i].getAttribute('epub:type')==='noteref')refs.push(all[i]);}" +
-                "return JSON.stringify({hidden:document.querySelectorAll('[data-lumi-footnote-body=\"true\"]').length," +
+                "return JSON.stringify({hidden:document.querySelectorAll('[data-shufang-footnote-body=\"true\"]').length," +
                 "bodies:asides.length,thirdId:asides.length>2?asides[2].id:''," +
                 "thirdHref:refs.length>2?refs[2].getAttribute('href'):''," +
                 "thirdDisplay:asides.length>2?getComputedStyle(asides[2]).display:''});})()"
         }
         assertEquals("注释正文必须全部移出正文流", 3, flowState?.optInt("hidden") ?: -1)
-        assertEquals("缺 id 的注释正文应补上合成 id", "lumi-footnote-auto-3", flowState?.optString("thirdId"))
+        assertEquals("缺 id 的注释正文应补上合成 id", "shufang-footnote-auto-3", flowState?.optString("thirdId"))
         assertTrue(
             "第 3 个引用应改写到配对的注释正文",
-            flowState?.optString("thirdHref")?.endsWith("#lumi-footnote-auto-3") == true
+            flowState?.optString("thirdHref")?.endsWith("#shufang-footnote-auto-3") == true
         )
         assertEquals("注释正文不应再占排版空间", "none", flowState?.optString("thirdDisplay"))
 
@@ -288,9 +288,9 @@ class EpubLinkClickInstrumentedTest {
             ) {}
         }
         val popoverState = pollJson(instrumentation, webView) {
-            "(function(){var p=document.getElementById('lumi-footnote-popover');" +
+            "(function(){var p=document.getElementById('shufang-footnote-popover');" +
                 "return JSON.stringify({popover:!!p," +
-                "content:(document.getElementById('lumi-footnote-content')||{}).textContent||''});})()"
+                "content:(document.getElementById('shufang-footnote-content')||{}).textContent||''});})()"
         }
         assertTrue("改写的引用也要能弹出气泡", popoverState?.optBoolean("popover") == true)
         assertTrue(
@@ -360,7 +360,7 @@ class EpubLinkClickInstrumentedTest {
                 if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
                     WebViewCompat.addWebMessageListener(
                         this,
-                        "lumiNative",
+                        "shufangNative",
                         setOf("https://" + EpubRenderSession.ASSET_DOMAIN),
                         object : WebViewCompat.WebMessageListener {
                             override fun onPostMessage(
@@ -389,7 +389,7 @@ class EpubLinkClickInstrumentedTest {
 
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
-                "window.LumiReader.configure({flow:'paginated',theme:'day',nativePaging:true," +
+                "window.ShufangReader.configure({flow:'paginated',theme:'day',nativePaging:true," +
                     "insets:{top:0,right:0,bottom:0,left:0}});" +
                     "(function(){var a=document.querySelector('a[href]');" +
                     "a.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,view:window}));})()"
@@ -400,8 +400,8 @@ class EpubLinkClickInstrumentedTest {
             val pollReady = CountDownLatch(1)
             instrumentation.runOnMainSync {
                 webView.evaluateJavascript(
-                    "JSON.stringify({popover:!!document.getElementById('lumi-footnote-popover')," +
-                        "content:(document.getElementById('lumi-footnote-content')||{}).textContent||''})"
+                    "JSON.stringify({popover:!!document.getElementById('shufang-footnote-popover')," +
+                        "content:(document.getElementById('shufang-footnote-content')||{}).textContent||''})"
                 ) { encoded ->
                     val decoded = runCatching { JSONArray("[$encoded]").optString(0) }.getOrNull()
                     footnoteState = decoded?.let { runCatching { JSONObject(it) }.getOrNull() }
@@ -473,10 +473,10 @@ class EpubLinkClickInstrumentedTest {
 
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
-                "window.LumiReader.configure({flow:'paginated',theme:'day',nativePaging:true," +
+                "window.ShufangReader.configure({flow:'paginated',theme:'day',nativePaging:true," +
                     "insets:{top:0,right:0,bottom:0,left:0}});" +
-                    "JSON.stringify({found:window.LumiReader.goToFragment('note-1')," +
-                    "missing:window.LumiReader.goToFragment('does-not-exist')})"
+                    "JSON.stringify({found:window.ShufangReader.goToFragment('note-1')," +
+                    "missing:window.ShufangReader.goToFragment('does-not-exist')})"
             ) { encoded ->
                 val decoded = runCatching { JSONArray("[$encoded]").optString(0) }.getOrNull()
                 result = decoded?.let { runCatching { JSONObject(it) }.getOrNull() }

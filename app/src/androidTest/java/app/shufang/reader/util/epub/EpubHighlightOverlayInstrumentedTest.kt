@@ -80,33 +80,33 @@ class EpubHighlightOverlayInstrumentedTest {
 
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
-                "window.LumiReader.configure({flow:'paginated',theme:'day',insets:{top:0,right:0,bottom:0,left:0}});" +
-                    "window.LumiReader.setHighlights([{exact:'repeated highlight text across several wrapped lines'," +
+                "window.ShufangReader.configure({flow:'paginated',theme:'day',insets:{top:0,right:0,bottom:0,left:0}});" +
+                    "window.ShufangReader.setHighlights([{exact:'repeated highlight text across several wrapped lines'," +
                     "color:'#ffff5f64',start:{version:2,exact:'repeated highlight text across several wrapped lines'," +
                     "prefix:'before ',suffix:' after',progression:0.2}}," +
                     "{exact:'highlight text across several wrapped lines',color:'#123456ff',type:'underline'," +
                     "start:{version:2,exact:'highlight text across several wrapped lines'," +
                     "prefix:'before repeated ',suffix:' after',progression:0.2}}]);" +
-                    "window.LumiReader.setTtsHighlight(7,7+'repeated highlight text across several wrapped lines'.length,'#ff9e8066');" +
-                    "window.LumiReader.findText({version:2,exact:'repeated highlight text across several wrapped lines'," +
+                    "window.ShufangReader.setTtsHighlight(7,7+'repeated highlight text across several wrapped lines'.length,'#ff9e8066');" +
+                    "window.ShufangReader.findText({version:2,exact:'repeated highlight text across several wrapped lines'," +
                     "prefix:'before ',suffix:' after',progression:0.2},101);" +
-                    "window.LumiReader.findText({version:2,exact:'another line for pagination'," +
+                    "window.ShufangReader.findText({version:2,exact:'another line for pagination'," +
                     "prefix:'',suffix:'',progression:0.8},102);"
             ) {
                 webView.postDelayed({
                     webView.evaluateJavascript(
-                        "window.LumiReader.configure({flow:'paginated',theme:'sepia',insets:{top:0,right:0,bottom:0,left:0}});" +
+                        "window.ShufangReader.configure({flow:'paginated',theme:'sepia',insets:{top:0,right:0,bottom:0,left:0}});" +
                             "(function(){var p=document.querySelector('p'),r=document.createRange();" +
                             "if(p&&p.firstChild)r.selectNodeContents(p.firstChild);" +
-                            "var blocks=Array.from(document.querySelectorAll('.lumi-highlight-block'))," +
+                            "var blocks=Array.from(document.querySelectorAll('.shufang-highlight-block'))," +
                             "search=blocks.filter(function(e){return e.style.backgroundColor.indexOf('255, 193, 7')>=0})," +
-                            "tts=blocks.filter(function(e){return e.classList.contains('lumi-tts-highlight-block')})," +
-                            "underlines=Array.from(document.querySelectorAll('.lumi-underline-block'))," +
+                            "tts=blocks.filter(function(e){return e.classList.contains('shufang-tts-highlight-block')})," +
+                            "underlines=Array.from(document.querySelectorAll('.shufang-underline-block'))," +
                             "underlineFallbacks=blocks.filter(function(e){return e.style.backgroundColor.indexOf('18, 52, 86')>=0})," +
-                            "target=document.querySelectorAll('p')[1],layer=document.getElementById('lumi-highlight-layer')," +
-                            "underlineLayer=document.getElementById('lumi-underline-layer')," +
+                            "target=document.querySelectorAll('p')[1],layer=document.getElementById('shufang-highlight-layer')," +
+                            "underlineLayer=document.getElementById('shufang-underline-layer')," +
                             "targetRect=target?target.getBoundingClientRect():null,layerRect=layer?layer.getBoundingClientRect():null;" +
-                            "return JSON.stringify({count:document.querySelectorAll('.lumi-highlight-block').length," +
+                            "return JSON.stringify({count:document.querySelectorAll('.shufang-highlight-block').length," +
                             "ttsCount:tts.length,ttsColor:tts.length?tts[0].style.backgroundColor:''," +
                             "searchCount:search.length,searchTop:search.length?parseFloat(search[0].style.top):-1," +
                             "searchAnimation:search.length?getComputedStyle(search[0]).animationName:''," +
@@ -117,13 +117,13 @@ class EpubHighlightOverlayInstrumentedTest {
                             "highlightLayerZ:layer?parseInt(getComputedStyle(layer).zIndex,10):0," +
                             "underlineLayerZ:underlineLayer?parseInt(getComputedStyle(underlineLayer).zIndex,10):0," +
                             "targetTop:targetRect&&layerRect?targetRect.top-layerRect.top:-1," +
-                            "radius:document.querySelector('.lumi-highlight-block')?" +
-                            "getComputedStyle(document.querySelector('.lumi-highlight-block')).borderTopLeftRadius:''," +
-                            "gaps:(function(){var b=Array.from(document.querySelectorAll('.lumi-highlight-block'))" +
+                            "radius:document.querySelector('.shufang-highlight-block')?" +
+                            "getComputedStyle(document.querySelector('.shufang-highlight-block')).borderTopLeftRadius:''," +
+                            "gaps:(function(){var b=Array.from(document.querySelectorAll('.shufang-highlight-block'))" +
                             ".map(function(e){return {t:parseFloat(e.style.top),b:parseFloat(e.style.top)+" +
                             "parseFloat(e.style.height)}}).sort(function(a,b){return a.t-b.t}),g=[];" +
                             "for(var i=1;i<b.length;i++)g.push(b[i].t-b[i-1].b);return g})()," +
-                            "layer:!!document.getElementById('lumi-highlight-layer'),body:document.body.innerText," +
+                            "layer:!!document.getElementById('shufang-highlight-layer'),body:document.body.innerText," +
                             "width:window.innerWidth,height:window.innerHeight,rangeRects:r.getClientRects().length," +
                             "bodyVisibility:getComputedStyle(document.body).visibility," +
                             "paragraphWidth:p?p.getBoundingClientRect().width:-1});})()"
@@ -134,8 +134,8 @@ class EpubHighlightOverlayInstrumentedTest {
                         resultReady.countDown()
                         webView.postDelayed({
                             webView.evaluateJavascript(
-                                "JSON.stringify({searchCount:document.querySelectorAll('.lumi-search-highlight-block').length," +
-                                    "persistentCount:document.querySelectorAll('.lumi-highlight-block:not(.lumi-search-highlight-block)').length})"
+                                "JSON.stringify({searchCount:document.querySelectorAll('.shufang-search-highlight-block').length," +
+                                    "persistentCount:document.querySelectorAll('.shufang-highlight-block:not(.shufang-search-highlight-block)').length})"
                             ) { expiredEncoded ->
                                 val expiredDecoded = runCatching {
                                     JSONArray("[$expiredEncoded]").optString(0)
@@ -145,8 +145,8 @@ class EpubHighlightOverlayInstrumentedTest {
                                 }
                                 expiredResultReady.countDown()
                                 webView.evaluateJavascript(
-                                    "window.LumiReader.setTtsHighlight(null,null,null);" +
-                                        "JSON.stringify({ttsCount:document.querySelectorAll('.lumi-tts-highlight-block').length})"
+                                    "window.ShufangReader.setTtsHighlight(null,null,null);" +
+                                        "JSON.stringify({ttsCount:document.querySelectorAll('.shufang-tts-highlight-block').length})"
                                 ) { clearedEncoded ->
                                     val clearedDecoded = runCatching {
                                         JSONArray("[$clearedEncoded]").optString(0)
@@ -172,7 +172,7 @@ class EpubHighlightOverlayInstrumentedTest {
         assertTrue("the second locator search must replace the first temporary highlight: result=$result", result?.optInt("searchCount", 0) ?: 0 > 0)
         assertTrue("TTS range must render a dedicated cross-element overlay: result=$result", result?.optInt("ttsCount", 0) ?: 0 > 0)
         assertTrue("TTS overlay must retain the requested CSS color: result=$result", result?.optString("ttsColor", "").orEmpty().isNotBlank())
-        assertEquals("lumi-search-highlight-pulse", result?.optString("searchAnimation"))
+        assertEquals("shufang-search-highlight-pulse", result?.optString("searchAnimation"))
         assertTrue(
             "a cross-element underline must render as line SVGs: result=$result",
             result?.optInt("underlineCount", 0) ?: 0 > 0

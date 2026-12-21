@@ -20,7 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.ui.animation.AppEasing
-import app.shufang.reader.ui.animation.LumiMotion
+import app.shufang.reader.ui.animation.ShufangMotion
 import app.shufang.reader.ui.animation.VisualMotion.tween
 import app.shufang.reader.ui.reader.readerPanelSectionSurface
 import app.shufang.reader.ui.theme.AppColors
@@ -68,7 +68,7 @@ internal fun ReaderControlCapsule(
     val animatedContainer by animateColorAsState(
         targetValue = containerColor,
         animationSpec = if (motionEnabled) {
-            tween(LumiMotion.MenuEnterMillis, easing = AppEasing.Smooth)
+            tween(ShufangMotion.MenuEnterMillis, easing = AppEasing.Smooth)
         } else {
             snap()
         },
@@ -77,7 +77,7 @@ internal fun ReaderControlCapsule(
     val animatedContent by animateColorAsState(
         targetValue = contentColor,
         animationSpec = if (motionEnabled) {
-            tween(LumiMotion.MenuEnterMillis, easing = AppEasing.Smooth)
+            tween(ShufangMotion.MenuEnterMillis, easing = AppEasing.Smooth)
         } else {
             snap()
         },

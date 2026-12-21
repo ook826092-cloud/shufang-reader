@@ -19,7 +19,7 @@ async function verifyThemes() {
   let checks = 0;
   const assert = (condition, label) => { if (!condition) throw Error(label); checks++; };
   const wait = () => new Promise(resolve => setTimeout(resolve, 40));
-  const reader = window.LumiReader;
+  const reader = window.ShufangReader;
   const cfg = { flow: 'paginated', theme: 'day', preservePublisherBackground: false };
   const publisherColors = {
     colored: 'rgb(204, 34, 34)', blue: 'rgb(18, 52, 86)', green: 'rgb(0, 128, 0)',
@@ -104,7 +104,7 @@ async function verifyThemes() {
       autoTextColor:'#e8e8ea', textColor:'#ffffff', coverBackgroundColor:'#000000',
       backgroundImage:true, backgroundUrl:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>'});
     await wait(); await wait();
-    assert(!document.documentElement.classList.contains('lumi-night'), 'publisher suite ignores night tint');
+    assert(!document.documentElement.classList.contains('shufang-night'), 'publisher suite ignores night tint');
     assert(getComputedStyle(document.getElementById('copy')).color === 'rgb(0, 0, 0)', 'publisher suite restores text');
     assert(getComputedStyle(document.getElementById('colored')).color === 'rgb(204, 34, 34)', 'publisher suite restores colored text');
     assert(document.getElementById('important-black').style.getPropertyValue('color') === 'rgb(34, 34, 34)', 'restore inline black color');
@@ -122,9 +122,9 @@ async function verifyThemes() {
       (window.__rootPaper ? 'rgb(253, 252, 251)' : ''), 'restore root inline color or absence');
     assert(document.documentElement.style.getPropertyPriority('background-color') ===
       (window.__rootPaper ? 'important' : ''), 'restore root priority or absence');
-    assert(!document.getElementById('lumi-cover-background'), 'publisher suite ignores cover override');
-    assert(!document.getElementById('lumi-reader-background') ||
-      getComputedStyle(document.getElementById('lumi-reader-background')).display === 'none', 'publisher suite ignores custom image');
+    assert(!document.getElementById('shufang-cover-background'), 'publisher suite ignores cover override');
+    assert(!document.getElementById('shufang-reader-background') ||
+      getComputedStyle(document.getElementById('shufang-reader-background')).display === 'none', 'publisher suite ignores custom image');
     // Match the native configuration identity used when a suite is switched.
     // The old stable geometry must not announce the new paint as already drawn.
     for (let cycle = 0; cycle < 6; cycle++) {
@@ -176,7 +176,7 @@ async function verifyThemes() {
       const original = reader.currentPosition();
       reader.configure({...cfg, flow, publisherPaintOnly:true, theme:'publisher_night'});
       await wait(); await wait();
-      const shade = document.getElementById('lumi-publisher-night-shade');
+      const shade = document.getElementById('shufang-publisher-night-shade');
       assert(shade && getComputedStyle(shade).backgroundColor === 'rgba(0, 0, 0, 0.45)', flow + ' original night dims');
       assert(getComputedStyle(shade).pointerEvents === 'none', flow + ' shade permits interaction');
       assert(shade.parentElement === document.documentElement, flow + ' shade stays outside page clones');
@@ -187,10 +187,10 @@ async function verifyThemes() {
       assert(reader.currentPosition().pageIndex === original.pageIndex, flow + ' shade keeps page');
       reader.configure({...cfg, flow, publisherPaintOnly:true, theme:'day'});
       await wait(); await wait();
-      assert(!document.getElementById('lumi-publisher-night-shade'), flow + ' day removes shade');
+      assert(!document.getElementById('shufang-publisher-night-shade'), flow + ' day removes shade');
       reader.configure({...cfg, flow, publisherPaintOnly:true, theme:'publisher_night'});
       reader.configure({...cfg, flow, theme:'night'});
-      assert(!document.getElementById('lumi-publisher-night-shade'), flow + ' another suite removes shade');
+      assert(!document.getElementById('shufang-publisher-night-shade'), flow + ' another suite removes shade');
     }
     reader.configure({...cfg, fontFamily:'monospace'});
     assert(reader.currentPosition().layoutRevision > before.layoutRevision, 'font change still repaginates');
@@ -204,7 +204,7 @@ async function verifyBackgrounds() {
   let checks = 0;
   const assert = (condition, label) => { if (!condition) throw Error(label); checks++; };
   const wait = () => new Promise(resolve => setTimeout(resolve, 40));
-  const reader = window.LumiReader;
+  const reader = window.ShufangReader;
   try {
     reader.configure({theme:'day', preservePublisherBackground:true});
     for (let i=0;i<120 && !window.__messages.some(m=>m.type==='layoutStable');i++) await wait();
@@ -213,10 +213,10 @@ async function verifyBackgrounds() {
       for (const theme of ['night', 'sepia_dark', 'green_dark', 'custom:white']) {
         reader.configure({theme, flow, preservePublisherBackground:true, backgroundColor:'#383838', autoTextColor:'#e8e8ea'});
         await wait(); await wait();
-        const layer = document.getElementById('lumi-publisher-background');
+        const layer = document.getElementById('shufang-publisher-background');
         const visibleLayer = layer && getComputedStyle(layer).display !== 'none';
         const paper = visibleLayer ? layer : document.querySelector(window.__backgroundTarget);
-        assert(visibleLayer || document.body.dataset.lumiLayout === 'pre_paginated', theme + ' / ' + flow + ' publisher layer visible');
+        assert(visibleLayer || document.body.dataset.shufangLayout === 'pre_paginated', theme + ' / ' + flow + ' publisher layer visible');
         assert(getComputedStyle(paper).backgroundImage.includes('gradient'), theme + ' / ' + flow + ' background retained');
         assert(getComputedStyle(paper).backgroundImage.includes('data:image/svg+xml'), theme + ' / ' + flow + ' background image retained');
         assert(getComputedStyle(document.getElementById('copy')).color === (theme === 'publisher_night'
@@ -229,7 +229,7 @@ async function verifyBackgrounds() {
       }
       reader.configure({theme:'publisher_night', flow, publisherPaintOnly:true});
       await wait(); await wait();
-      const shade = document.getElementById('lumi-publisher-night-shade');
+      const shade = document.getElementById('shufang-publisher-night-shade');
       assert(!!shade, flow + ' original night shade exists');
       const rect = shade.getBoundingClientRect();
       assert(rect.width >= document.documentElement.clientWidth && rect.height >= innerHeight && rect.top === 0,
@@ -238,21 +238,21 @@ async function verifyBackgrounds() {
         window.scrollTo(0, 200);
         await wait();
         assert(shade.getBoundingClientRect().top === 0, 'shade stays fixed during scroll');
-        const layer = document.getElementById('lumi-publisher-background');
+        const layer = document.getElementById('shufang-publisher-background');
         if (layer && getComputedStyle(layer).display !== 'none') {
           assert(layer.getBoundingClientRect().top === 0, 'publisher background stays fixed');
         }
       }
     }
     reader.configure({theme:'day', publisherPaintOnly:true});
-    assert(!document.getElementById('lumi-publisher-night-shade'), 'return to day removes shade');
+    assert(!document.getElementById('shufang-publisher-night-shade'), 'return to day removes shade');
     document.getElementById('alignment-result').textContent = JSON.stringify({passed:true,checks});
   } catch(error) {
     document.getElementById('alignment-result').textContent = JSON.stringify({passed:false,checks,error:error.message});
   }
 }
 
-const directory = mkdtempSync(join(tmpdir(), 'lumi-epub-alignment-'));
+const directory = mkdtempSync(join(tmpdir(), 'shufang-epub-alignment-'));
 try {
   writeFileSync(join(directory, 'publisher.css'),
     '#blue { color: #123456 !important; } #gray { color: #333; } #green { color: green; }');
@@ -260,7 +260,7 @@ try {
   const fixture = join(directory, rootPaper ? 'root-paper.html' : 'transparent-paper.html');
   writeFileSync(fixture, `<!doctype html><html ${rootPaper ? 'style="background-color:#fdfcfb!important"' : ''}><head><meta charset="utf-8">
     <link rel="stylesheet" href="publisher.css">
-    <style>${readerCss}</style></head><body data-lumi-layout="reflowable" data-lumi-cover="true">
+    <style>${readerCss}</style></head><body data-shufang-layout="reflowable" data-shufang-cover="true">
     <section id="paper" style="width:100%;min-height:100vh;background-color:#faf0dc!important;background-image:linear-gradient(white,#eee)!important">
     <p id="copy" style="color:#000000">Publisher <span id="colored" style="color:#cc2222">colored</span> text</p>
     <p id="gray">Dark gray body text</p><p id="important-black" style="color:#222!important">Inline black body text</p>
@@ -277,7 +277,7 @@ try {
     ${Array.from({length:30}, (_,i)=>`<p>${i} ${'Long publisher text for a paginated chapter. '.repeat(20)}</p>`).join('')}
     <svg id="picture" width="40" height="40"><rect width="40" height="40" fill="red"/><text id="svg-text" style="color:blue">SVG text</text></svg></section>
     <pre id="alignment-result"></pre>
-    <script>window.__rootPaper=${rootPaper};window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),16);window.__messages=[];window.lumiNative={postMessage:m=>__messages.push(JSON.parse(m))};</script>
+    <script>window.__rootPaper=${rootPaper};window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),16);window.__messages=[];window.shufangNative={postMessage:m=>__messages.push(JSON.parse(m))};</script>
     <script>${readerScript}</script><script>(${verifyThemes.toString()})()</script>
     </body></html>`);
   const result = spawnSync(process.env.EPUB_PROBE_BROWSER ||
@@ -301,10 +301,10 @@ try {
       <style>${readerCss}</style><style>${target}{background-color:#fff;
         background-image:linear-gradient(#ffffff88,#aaaaaa88),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='80'%3E%3Crect width='60' height='80' fill='%2399ccee'/%3E%3C/svg%3E");
         background-size:cover}body{color:#000}</style>
-      </head><body data-lumi-layout="${layout}"><p id="copy">Original black text</p>
+      </head><body data-shufang-layout="${layout}"><p id="copy">Original black text</p>
       ${Array.from({length:25},()=>`<p>${'Publisher text. '.repeat(70)}</p>`).join('')}
       <pre id="alignment-result"></pre>
-      <script>window.__backgroundTarget='${target}';window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),16);window.__messages=[];window.lumiNative={postMessage:m=>__messages.push(JSON.parse(m))};</script>
+      <script>window.__backgroundTarget='${target}';window.requestAnimationFrame=f=>setTimeout(()=>f(performance.now()),16);window.__messages=[];window.shufangNative={postMessage:m=>__messages.push(JSON.parse(m))};</script>
       <script>${readerScript}</script><script>(${verifyBackgrounds.toString()})()</script></body></html>`);
     const result = spawnSync(process.env.EPUB_PROBE_BROWSER ||
       'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', [
@@ -325,6 +325,6 @@ try {
   // Only remove the uniquely created test directory directly inside temp.
   const absolute = resolve(directory);
   assert.equal(dirname(absolute), resolve(tmpdir()));
-  assert.ok(basename(absolute).startsWith('lumi-epub-alignment-'));
+  assert.ok(basename(absolute).startsWith('shufang-epub-alignment-'));
   rmSync(absolute, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

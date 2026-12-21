@@ -143,7 +143,7 @@ internal fun LumiMorphText(
 }
 
 @Composable
-internal fun Modifier.lumiPress(source: InteractionSource): Modifier {
+internal fun Modifier.shufangPress(source: InteractionSource): Modifier {
     if (!LocalMotionEnabled.current || LocalEInkMode.current) return this
     val pressed by source.collectIsPressedAsState()
     val scale by androidx.compose.animation.core.animateFloatAsState(if (pressed) .965f else 1f,

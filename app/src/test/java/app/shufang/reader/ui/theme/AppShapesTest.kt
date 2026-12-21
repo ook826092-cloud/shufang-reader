@@ -50,7 +50,7 @@ class AppShapesTest {
         Canvas(it).drawPath(outline.toAppPath().asAndroidPath(), Paint().apply { color = android.graphics.Color.WHITE })
     }
 
-    @Test fun materialThemeKeepsOriginalCornersAndLumiChangesOnlyTheCurve() {
+    @Test fun materialThemeKeepsOriginalCornersAndShufangChangesOnlyTheCurve() {
         val original = RoundedCornerShape(24.dp)
         val material = AppShapes.rounded(24.dp, AppShapes.usesContinuousCorners("material3"))
         assertEquals(original, material)

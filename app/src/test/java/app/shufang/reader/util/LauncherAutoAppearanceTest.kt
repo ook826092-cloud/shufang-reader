@@ -36,11 +36,11 @@ class LauncherAutoAppearanceTest {
                     .setPackage(context.packageName)
                 val launcher = context.packageManager.queryIntentActivities(intent, 0).single()
                 assertEquals(
-                    if (splash) LauncherComponentNames.LUMI_2_AUTO_SPLASH
-                    else LauncherComponentNames.LUMI_2_AUTO_DIRECT,
+                    if (splash) LauncherComponentNames.SHUFANG_2_AUTO_SPLASH
+                    else LauncherComponentNames.SHUFANG_2_AUTO_DIRECT,
                     launcher.activityInfo.name
                 )
-                assertEquals(R.mipmap.ic_launcher_lumi2_auto_adaptive, launcher.activityInfo.icon)
+                assertEquals(R.mipmap.ic_launcher_shufang2_auto_adaptive, launcher.activityInfo.icon)
 
                 // Verify the manifest icon resolves to the adaptive icon for the current theme.
                 val layers = mutableMapOf<String, Int>()
@@ -56,12 +56,12 @@ class LauncherAutoAppearanceTest {
                     }
                 }
                 assertEquals(
-                    if (dark) R.drawable.ic_lumi2_background_dark
-                    else R.drawable.ic_lumi2_background_light,
+                    if (dark) R.drawable.ic_shufang2_background_dark
+                    else R.drawable.ic_shufang2_background_light,
                     layers["background"]
                 )
-                assertEquals(R.drawable.ic_lumi2_foreground, layers["foreground"])
-                assertEquals(R.drawable.ic_lumi2_monochrome, layers["monochrome"])
+                assertEquals(R.drawable.ic_shufang2_foreground, layers["foreground"])
+                assertEquals(R.drawable.ic_shufang2_monochrome, layers["monochrome"])
             }
         }
     }

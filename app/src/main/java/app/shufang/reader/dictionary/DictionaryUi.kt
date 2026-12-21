@@ -28,7 +28,7 @@ import app.shufang.reader.ui.components.LiquidGlassAlertDialog
 import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.components.LiquidGlassTextButton
 import app.shufang.reader.ui.components.LiquidGlassSwitch
-import app.shufang.reader.ui.components.LumiCardWithControlBackdrop
+import app.shufang.reader.ui.components.ShufangCardWithControlBackdrop
 import app.shufang.reader.ui.settings.DetailActivity
 import app.shufang.reader.ui.settings.FeedbackActivity
 import app.shufang.reader.ui.theme.*
@@ -198,7 +198,7 @@ internal fun DictionaryManagementButton(
 @Composable
 private fun DictionarySectionCard(content: @Composable ColumnScope.() -> Unit) {
     val shape = AppRoundedCornerShape(AppRadius.md)
-    LumiCardWithControlBackdrop(Modifier.fillMaxWidth().clip(shape), shape) { contentModifier ->
+    ShufangCardWithControlBackdrop(Modifier.fillMaxWidth().clip(shape), shape) { contentModifier ->
         Column(
             modifier = contentModifier.fillMaxWidth().padding(AppSpace.md),
             verticalArrangement = Arrangement.spacedBy(AppSpace.sm),

@@ -20,8 +20,8 @@ class ReaderThemeSuiteCodecTest {
         assertEquals(8f, normalized.bookLayoutDarkSettings?.fontSize)
         val saved = ReaderThemeSuiteCodec.encode(listOf(normalized))
         assertEquals(normalized, ReaderThemeSuiteCodec.decode(saved).first { it.id == suite.id })
-        val bundle = LumiThemeBundleCodec.encode(listOf(normalized))
-        assertEquals(normalized, LumiThemeBundleCodec.decode(bundle).single())
+        val bundle = ShufangThemeBundleCodec.encode(listOf(normalized))
+        assertEquals(normalized, ShufangThemeBundleCodec.decode(bundle).single())
     }
 
     @Test
@@ -30,13 +30,13 @@ class ReaderThemeSuiteCodecTest {
         val suite = ReaderThemeSuite(id = "large-font", customName = "Large font", settings = settings,
             lightSettings = settings.copy(fontSize = 32.3f), darkSettings = settings)
         assertEquals(suite, ReaderThemeSuiteCodec.decode(ReaderThemeSuiteCodec.encodeExact(listOf(suite))).single())
-        assertEquals(suite, LumiThemeBundleCodec.decode(LumiThemeBundleCodec.encode(listOf(suite))).single())
+        assertEquals(suite, ShufangThemeBundleCodec.decode(ShufangThemeBundleCodec.encode(listOf(suite))).single())
         val clamped = ReaderThemeSuites.normalized(ReaderThemeSuites.defaults() +
             suite.copy(settings = settings.copy(fontSize = 40f)))
             .first { it.id == suite.id }
         assertEquals(33f, clamped.settings.fontSize)
         org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-            LumiThemeBundleCodec.decode("""[{"id":"bad-font","settings":{"background":"day","fontSize":33.1}}]""")
+            ShufangThemeBundleCodec.decode("""[{"id":"bad-font","settings":{"background":"day","fontSize":33.1}}]""")
         }
     }
 
@@ -50,7 +50,7 @@ class ReaderThemeSuiteCodecTest {
             bookLayoutSettings = settings.copy(cornerMargins = ReaderCornerMargins(leftDp = 120f))
         )
         assertEquals(suite, ReaderThemeSuiteCodec.decode(ReaderThemeSuiteCodec.encodeExact(listOf(suite))).single())
-        assertEquals(suite, LumiThemeBundleCodec.decode(LumiThemeBundleCodec.encode(listOf(suite))).single())
+        assertEquals(suite, ShufangThemeBundleCodec.decode(ShufangThemeBundleCodec.encode(listOf(suite))).single())
         val legacy = ReaderThemeSuiteCodec.decode("""[{"id":"day","settings":{"background":"day"}}]""").single()
         assertEquals(ReaderCornerMargins(), legacy.settings.cornerMargins)
         assertEquals(38f, legacy.settings.cornerMargins.resolvedLeftDp(legacy.settings.marginLeft))
@@ -58,7 +58,7 @@ class ReaderThemeSuiteCodecTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun portableBundleRejectsInvalidCornerMargin() {
-        LumiThemeBundleCodec.decode("""[{"id":"bad","settings":{"background":"day","cornerMargins":{"leftDp":161}}}]""")
+        ShufangThemeBundleCodec.decode("""[{"id":"bad","settings":{"background":"day","cornerMargins":{"leftDp":161}}}]""")
     }
 
     @Test
@@ -77,7 +77,7 @@ class ReaderThemeSuiteCodecTest {
             .first { it.id == suite.id }
 
         assertEquals(suite, restored)
-        assertEquals(suite, LumiThemeBundleCodec.decode(LumiThemeBundleCodec.encode(listOf(suite))).single())
+        assertEquals(suite, ShufangThemeBundleCodec.decode(ShufangThemeBundleCodec.encode(listOf(suite))).single())
     }
 
     @Test
@@ -96,12 +96,12 @@ class ReaderThemeSuiteCodecTest {
             assertEquals(2.5f, it.lineHeight)
             assertEquals(10f, it.letterSpacing)
         }
-        assertEquals(normalized, LumiThemeBundleCodec.decode(
-            LumiThemeBundleCodec.encode(listOf(normalized))).single())
+        assertEquals(normalized, ShufangThemeBundleCodec.decode(
+            ShufangThemeBundleCodec.encode(listOf(normalized))).single())
         listOf("lineHeight" to 0.49, "lineHeight" to 2.51,
             "letterSpacing" to -5.01, "letterSpacing" to 10.01).forEach { (key, value) ->
             org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
-                LumiThemeBundleCodec.decode("""[{"id":"bad","settings":{"background":"day","$key":$value}}]""")
+                ShufangThemeBundleCodec.decode("""[{"id":"bad","settings":{"background":"day","$key":$value}}]""")
             }
         }
     }
@@ -133,7 +133,7 @@ class ReaderThemeSuiteCodecTest {
 
         val restored = ReaderThemeSuiteCodec.decode(ReaderThemeSuiteCodec.encodeExact(listOf(suite))).single()
         assertEquals(suite, restored)
-        assertEquals(suite, LumiThemeBundleCodec.decode(LumiThemeBundleCodec.encode(listOf(suite))).single())
+        assertEquals(suite, ShufangThemeBundleCodec.decode(ShufangThemeBundleCodec.encode(listOf(suite))).single())
 
         val normalized = ReaderThemeSuites.normalized(listOf(suite.copy(
             settings = suite.settings.copy(fontSize = 18.36f, bodyFontWeight = 425.76f),
@@ -146,7 +146,7 @@ class ReaderThemeSuiteCodecTest {
 
     @Test(expected = IllegalArgumentException::class)
     fun portableBundleRejectsMaskAboveEightyPercent() {
-        LumiThemeBundleCodec.decode("""[{"id":"bad-mask","darkMaskOpacity":0.81,"settings":{"background":"day"}}]""")
+        ShufangThemeBundleCodec.decode("""[{"id":"bad-mask","darkMaskOpacity":0.81,"settings":{"background":"day"}}]""")
     }
 
     @Test
@@ -376,7 +376,7 @@ class ReaderThemeSuiteCodecTest {
             )
             for (decoded in listOf(
                 ReaderThemeSuiteCodec.decode(ReaderThemeSuiteCodec.encodeExact(listOf(suite))).single(),
-                LumiThemeBundleCodec.decode(LumiThemeBundleCodec.encode(listOf(suite))).single()
+                ShufangThemeBundleCodec.decode(ShufangThemeBundleCodec.encode(listOf(suite))).single()
             )) {
                 assertEquals(expectedDark, decoded.settingsFor(layout, true))
                 val editedLight = light.copy(paragraphSpacing = 18f)
@@ -406,20 +406,20 @@ class ReaderThemeSuiteCodecTest {
     }
 
     @Test
-    fun lumiBundleRoundTripsLightAndDarkSettings() {
+    fun shufangBundleRoundTripsLightAndDarkSettings() {
         val suite = ReaderThemeSuites.newCustom("focus", "Focus").copy(
             lightSettings = ReaderThemeSettings(textColor = 0xFF111111.toInt(), marginLeft = 20f),
             darkSettings = ReaderThemeSettings(textColor = 0xFFEEEEEE.toInt(), marginLeft = 12f)
         )
-        val decoded = LumiThemeBundleCodec.decode(LumiThemeBundleCodec.encode(listOf(suite))).single()
+        val decoded = ShufangThemeBundleCodec.decode(ShufangThemeBundleCodec.encode(listOf(suite))).single()
         assertEquals(0xFF111111.toInt(), decoded.settingsFor(ReaderLayoutTarget.READER_LAYOUT, false).textColor)
         assertEquals(0xFFEEEEEE.toInt(), decoded.settingsFor(ReaderLayoutTarget.READER_LAYOUT, true).textColor)
         assertEquals(12f, decoded.settingsFor(ReaderLayoutTarget.READER_LAYOUT, true).marginLeft)
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun lumiBundleRejectsUnknownVersion() {
-        LumiThemeBundleCodec.decode("{\"format\":\"lumi-theme-bundle\",\"formatVersion\":99,\"source\":\"LUMI\",\"themes\":[]}")
+    fun shufangBundleRejectsUnknownVersion() {
+        ShufangThemeBundleCodec.decode("{\"format\":\"lumi-theme-bundle\",\"formatVersion\":99,\"source\":\"LUMI\",\"themes\":[]}")
     }
 
     @Test fun publisherLayoutModesRoundTripWithoutChangingReaderModes() {
@@ -430,7 +430,7 @@ class ReaderThemeSuiteCodecTest {
             .withModeSettings(ReaderLayoutTarget.BOOK_LAYOUT, true, dark)
         for (decoded in listOf(
             ReaderThemeSuiteCodec.decode(ReaderThemeSuiteCodec.encode(listOf(edited))).first { it.id == suite.id },
-            LumiThemeBundleCodec.decode(LumiThemeBundleCodec.encode(listOf(edited))).single()
+            ShufangThemeBundleCodec.decode(ShufangThemeBundleCodec.encode(listOf(edited))).single()
         )) {
             assertEquals(light, decoded.settingsFor(ReaderLayoutTarget.BOOK_LAYOUT, false))
             assertEquals(dark, decoded.settingsFor(ReaderLayoutTarget.BOOK_LAYOUT, true))
@@ -456,22 +456,22 @@ class ReaderThemeSuiteCodecTest {
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun lumiBundleRejectsInvalidColorAndDoesNotDecodePartialTheme() {
-        LumiThemeBundleCodec.decode(
+    fun shufangBundleRejectsInvalidColorAndDoesNotDecodePartialTheme() {
+        ShufangThemeBundleCodec.decode(
             """{"format":"lumi-theme-bundle","formatVersion":1,"source":"LUMI","themes":[{"id":"bad","settings":{"background":"day","textColor":"#fff","marginLeft":20}}]}"""
         )
     }
 
     @Test(expected = IllegalArgumentException::class)
-    fun lumiBundleRejectsOutOfRangeMargin() {
-        LumiThemeBundleCodec.decode(
+    fun shufangBundleRejectsOutOfRangeMargin() {
+        ShufangThemeBundleCodec.decode(
             """{"format":"lumi-theme-bundle","formatVersion":1,"source":"LUMI","themes":[{"id":"bad","settings":{"background":"day","marginLeft":161}}]}"""
         )
     }
 
     @Test
-    fun lumiBundleAcceptsLegacyArrayAndIgnoresUnknownFields() {
-        val decoded = LumiThemeBundleCodec.decode(
+    fun shufangBundleAcceptsLegacyArrayAndIgnoresUnknownFields() {
+        val decoded = ShufangThemeBundleCodec.decode(
             """[{"id":"legacy","name":"Legacy","settings":{"background":"day","fontSize":18,"futureField":true}}]"""
         )
         assertEquals("legacy", decoded.single().id)

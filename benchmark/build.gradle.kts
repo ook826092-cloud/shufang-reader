@@ -97,7 +97,7 @@ fun writeEpubFixture(file: File, chapterCount: Int, title: String) {
         val spine = (1..chapterCount).joinToString("") { index -> "<itemref idref=\"c$index\"/>" }
         zip.writeEntry(
             "OEBPS/content.opf",
-            """<?xml version="1.0" encoding="UTF-8"?><package version="3.0" xmlns="http://www.idpf.org/2007/opf" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">lumi-$chapterCount</dc:identifier><dc:title>$title</dc:title><dc:creator>Lumi Benchmark</dc:creator><dc:language>zh-CN</dc:language></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>$manifest</manifest><spine>$spine</spine></package>"""
+            """<?xml version="1.0" encoding="UTF-8"?><package version="3.0" xmlns="http://www.idpf.org/2007/opf" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="id">shufang-$chapterCount</dc:identifier><dc:title>$title</dc:title><dc:creator>Shufang Benchmark</dc:creator><dc:language>zh-CN</dc:language></metadata><manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>$manifest</manifest><spine>$spine</spine></package>"""
         )
         val nav = (1..chapterCount).joinToString("") { index ->
             "<li><a href=\"chapter$index.xhtml\">第${index}章</a></li>"
@@ -122,10 +122,10 @@ val generateBenchmarkFixtures by tasks.registering {
     outputs.dir(generatedFixtures)
     doLast {
         val output = generatedFixtures.get().asFile.apply { mkdirs() }
-        writeTxtFixture(File(output, "lumi_txt_1mb.txt"), 1 * 1024 * 1024, "Lumi TXT 1MB")
-        writeTxtFixture(File(output, "lumi_txt_15mb.txt"), 15 * 1024 * 1024, "Lumi TXT 15MB")
-        writeEpubFixture(File(output, "lumi_epub_regular.epub"), 24, "Lumi EPUB 24")
-        writeEpubFixture(File(output, "lumi_epub_500.epub"), 500, "Lumi EPUB 500")
+        writeTxtFixture(File(output, "shufang_txt_1mb.txt"), 1 * 1024 * 1024, "Shufang TXT 1MB")
+        writeTxtFixture(File(output, "shufang_txt_15mb.txt"), 15 * 1024 * 1024, "Shufang TXT 15MB")
+        writeEpubFixture(File(output, "shufang_epub_regular.epub"), 24, "Shufang EPUB 24")
+        writeEpubFixture(File(output, "shufang_epub_500.epub"), 500, "Shufang EPUB 500")
     }
 }
 

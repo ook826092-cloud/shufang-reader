@@ -142,50 +142,6 @@ internal fun RemoteSortButton(
     }
 }
 
-/** Round layout toggle (list → 2 columns → 3 columns), same control as the folder books page. */
-@Composable
-internal fun RemoteLayoutButton(layoutMode: Int, onClick: () -> Unit) {
-    LiquidGlassSurface(
-        controlEdge = true,
-        shape = CircleShape,
-        fallbackColor = AppColors.BgGray,
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.58f),
-        onClick = onClick,
-        effectPadding = 1.dp,
-        modifier = Modifier.size(44.dp)
-    ) {
-        ControlIcon(
-            imageVector = if (layoutMode == 1) AppIcons.List else AppIcons.SquaresFour,
-            contentDescription = stringResource(R.string.import_layout_mode),
-            tint = AppColors.TextPrimary,
-            modifier = Modifier.size(20.dp)
-        )
-    }
-}
-
-/** Accent capsule for select-all / done, matching the folder books header. */
-@Composable
-internal fun RemoteAccentPill(text: String, onClick: () -> Unit) {
-    LiquidGlassButton(
-        onClick = onClick,
-        modifier = Modifier.heightIn(min = 44.dp),
-        shape = AppRoundedCornerShape(AppRadius.capsule),
-        tintedColor = AppColors.Accent,
-        prominentShadow = false,
-        contentColor = AppColors.OnAccent
-    ) {
-        Text(
-            text = text,
-            color = AppColors.OnAccent,
-            fontSize = AppType.BodySmall,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            softWrap = false,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
-
 internal fun sortRemoteBooks(
     books: List<app.shufang.reader.data.remote.RemoteBookItem>,
     mode: RemoteSortMode,

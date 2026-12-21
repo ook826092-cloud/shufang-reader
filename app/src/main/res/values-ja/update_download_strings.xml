@@ -2,8 +2,5 @@
 <resources>
     <string name="app_update_download_channel">ダウンロード先を選択</string>
     <string name="app_update_download_recommended">おすすめ</string>
-    <string name="app_update_download_baidu">百度網盤</string>
-    <string name="app_update_download_lanzou">藍奏雲</string>
-    <string name="app_update_download_code">コード %1$s</string>
     <string name="app_update_download_beta_footer">プレビュー版は GitHub でのみ配布されます。</string>
 </resources>

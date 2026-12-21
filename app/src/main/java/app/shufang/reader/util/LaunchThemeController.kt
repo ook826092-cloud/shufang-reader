@@ -16,7 +16,7 @@ import app.shufang.reader.domain.model.LiquidGlassStyle
 import app.shufang.reader.domain.model.LiquidGlassSamplingQuality
 
 data class LaunchThemeSnapshot(
-    val iconStyle: String = AppIconStyle.LUMI_2.storedValue,
+    val iconStyle: String = AppIconStyle.SHUFANG_2.storedValue,
     val easterEggUnlocked: Boolean = false,
     val appTheme: String = "lumi",
     val appAccentColor: String = DEFAULT_APP_ACCENT_HEX,
@@ -115,7 +115,7 @@ object LaunchThemeController {
     fun iconStyleSnapshot(context: Context): String =
         context.getSharedPreferences(STATE_PREFERENCES, Context.MODE_PRIVATE).let { preferences ->
             AppIconStyle.normalize(
-                preferences.getString(APP_ICON_STYLE, AppIconStyle.LUMI_2.storedValue),
+                preferences.getString(APP_ICON_STYLE, AppIconStyle.SHUFANG_2.storedValue),
                 preferences.getBoolean(EASTER_EGG_UNLOCKED, false)
             )
         }
@@ -124,11 +124,11 @@ object LaunchThemeController {
         val preferences = context.getSharedPreferences(STATE_PREFERENCES, Context.MODE_PRIVATE)
         return LaunchThemeSnapshot(
             iconStyle = AppIconStyle.normalize(
-                preferences.getString(APP_ICON_STYLE, AppIconStyle.LUMI_2.storedValue),
+                preferences.getString(APP_ICON_STYLE, AppIconStyle.SHUFANG_2.storedValue),
                 preferences.getBoolean(EASTER_EGG_UNLOCKED, false)
             ),
             easterEggUnlocked = preferences.getBoolean(EASTER_EGG_UNLOCKED, false),
-            appTheme = app.shufang.reader.domain.model.LumiEasterEgg.normalizeTheme(
+            appTheme = app.shufang.reader.domain.model.ShufangEasterEgg.normalizeTheme(
                 preferences.getString(APP_THEME, "lumi"),
                 preferences.getBoolean(EASTER_EGG_UNLOCKED, false)
             ),
@@ -193,7 +193,7 @@ object LaunchThemeController {
             .edit()
             .putString(APP_ICON_STYLE, AppIconStyle.normalize(snapshot.iconStyle, snapshot.easterEggUnlocked))
             .putBoolean(EASTER_EGG_UNLOCKED, snapshot.easterEggUnlocked)
-            .putString(APP_THEME, app.shufang.reader.domain.model.LumiEasterEgg.normalizeTheme(snapshot.appTheme, snapshot.easterEggUnlocked))
+            .putString(APP_THEME, app.shufang.reader.domain.model.ShufangEasterEgg.normalizeTheme(snapshot.appTheme, snapshot.easterEggUnlocked))
             .putString(APP_ACCENT_COLOR, snapshot.appAccentColor)
             .putString(APP_FONT_SIZE, snapshot.appFontSize.storedValue)
             .putString(GLOBAL_FONT_MODE, snapshot.globalFontMode)

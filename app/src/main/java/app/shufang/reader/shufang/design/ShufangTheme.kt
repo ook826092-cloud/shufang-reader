@@ -116,26 +116,6 @@ object ShufangGlassTokens {
 }
 
 /**
- * 书架 Token（docs/DEVELOPMENT_PLAN.md §2.3）：
- * 默认 **2 列无字大书封**，真实封面不挂书名，只留极小进度微字 + 右下 `…`。
- * 虚拟精装书皮层：左侧 1px 淡暗书脊折痕 + 1px 微高光、2%–3% 微纸感柔光、0.5dp 内描边、双层贴地接触影。
- */
-object ShufangBookshelfTokens {
-    const val COLUMNS = 2
-    const val WORDLESS_COVERS = true
-    const val COVER_ASPECT_RATIO = 2f / 3f
-    const val SPINE_CREASE_WIDTH_DP = 1f
-    const val INNER_STROKE_DP = 0.5f
-    const val PAPER_TEXTURE_ALPHA = 0.025f
-
-    val GridSpacing = 16.dp
-    val RowSpacing = 24.dp
-    val CoverCornerRadius = 8.dp
-    val CoverShadowAmbient = Color(0x14000000)
-    val CoverShadowContact = Color(0x24000000)
-}
-
-/**
  * 语义色板：供 `shufang/feature/` 下的页面直接读取，不写散落魔数。
  */
 @Immutable
@@ -218,13 +198,6 @@ object ShufangTheme {
     val textStyles: MochiTextStyles
         @Composable
         get() = MochiTheme.textStyles
-}
-
-/** 解析外观模式对应的深色判定：跟随系统时，深色走 OLED 纯黑。 */
-fun ShufangThemeMode.resolveIsDark(systemInDarkTheme: Boolean): Boolean = when (this) {
-    ShufangThemeMode.FOLLOW_SYSTEM -> systemInDarkTheme
-    ShufangThemeMode.MORNING_WHITE, ShufangThemeMode.COOL_GRAY -> false
-    ShufangThemeMode.OLED_BLACK -> true
 }
 
 /** 解析实际生效的外观模式（FOLLOW_SYSTEM 落到晨白 / OLED 纯黑）。 */

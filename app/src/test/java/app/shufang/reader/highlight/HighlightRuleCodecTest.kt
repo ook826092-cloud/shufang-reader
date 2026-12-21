@@ -16,7 +16,7 @@ import java.util.zip.ZipOutputStream
 
 class HighlightRuleCodecTest {
     @Test
-    fun compatibleJsonPreservesUnknownFieldsAndAddsLumiMetadata() {
+    fun compatibleJsonPreservesUnknownFieldsAndAddsShufangMetadata() {
         val source = """
             [{
               "id":"dialogue",
@@ -74,7 +74,7 @@ class HighlightRuleCodecTest {
     }
 
     @Test
-    fun zipUsesCompatibleEntryAndProminentLumiManifest() {
+    fun zipUsesCompatibleEntryAndProminentShufangManifest() {
         val bytes = HighlightRuleCodec.encodeZip(listOf(rule("one", "a+")), exportedAt = 123L)
         val entries = mutableMapOf<String, String>()
         ZipInputStream(ByteArrayInputStream(bytes)).use { zip ->

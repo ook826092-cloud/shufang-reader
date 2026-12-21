@@ -19,7 +19,7 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.ui.animation.AppEasing
-import app.shufang.reader.ui.animation.LumiMotion
+import app.shufang.reader.ui.animation.ShufangMotion
 import app.shufang.reader.ui.animation.VisualMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -156,7 +156,7 @@ internal class LazyGridReorderState<T : Any>(
             settleJob = scope.launch {
                 Animatable(1f).animateTo(
                     0f,
-                    VisualMotion.tween(LumiMotion.MenuEnterMillis, easing = AppEasing.Smooth)
+                    VisualMotion.tween(ShufangMotion.MenuEnterMillis, easing = AppEasing.Smooth)
                 ) { settleProgress = value }
                 settlingItem = null
             }

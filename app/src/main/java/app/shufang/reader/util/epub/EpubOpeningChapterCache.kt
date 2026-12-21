@@ -31,7 +31,7 @@ internal class EpubOpeningChapterCache(private val context: Context, private val
             trace("disk_miss")
             return null
         }
-        val bytes = data.optString("html").takeIf { it.contains("id=\"lumi-reader-script\"") }
+        val bytes = data.optString("html").takeIf { it.contains("id=\"shufang-reader-script\"") }
             ?.toByteArray(Charsets.UTF_8)?.takeIf { it.size <= MAX_DOCUMENT_BYTES } ?: return null
         val document = Document(bytes, data.optBoolean("mediaOnly"))
         memory.put(key, document)

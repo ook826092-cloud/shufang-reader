@@ -15,7 +15,7 @@ import kotlin.math.sqrt
 
 /**
  * Legacy superellipse retained only for unchanged Material 3 surfaces and custom
- * shape compatibility tests. Lumi surfaces use AppShapes and Kyant Shapes instead.
+ * shape compatibility tests. Shufang surfaces use AppShapes and Kyant Shapes instead.
  */
 class G2ContinuousCornerShape(internal val cornerRadius: Float) : Shape {
     override fun createOutline(

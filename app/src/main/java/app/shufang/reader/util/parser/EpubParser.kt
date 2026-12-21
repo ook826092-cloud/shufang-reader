@@ -59,7 +59,7 @@ class EpubParser(private val context: Context? = null) : BookParser, BookRenderS
     class CoverPageSpan
 
     companion object {
-        private const val ANCHOR_MARKER_PREFIX = "\uE000LUMIBOOKS_ANCHOR:"
+        private const val ANCHOR_MARKER_PREFIX = "\uE000SHUFANG_ANCHOR:"
         private const val ANCHOR_MARKER_SUFFIX = "\uE001"
         private const val NATIVE_HTML_CHUNK_THRESHOLD = 192 * 1024
         private const val NATIVE_HTML_CHUNK_TARGET = 64 * 1024
@@ -229,7 +229,7 @@ class EpubParser(private val context: Context? = null) : BookParser, BookRenderS
             setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE)
         )
 
-        private const val INLINE_IMAGE_PLACEHOLDER_PREFIX = "\u0001lumi-inline-image-"
+        private const val INLINE_IMAGE_PLACEHOLDER_PREFIX = "\u0001shufang-inline-image-"
         private const val INLINE_IMAGE_PLACEHOLDER_SUFFIX = "\u0001"
 
         /**
@@ -2921,7 +2921,7 @@ class EpubParser(private val context: Context? = null) : BookParser, BookRenderS
 
         // 注释引用与正文先配对：导出器常把 href 指错、正文漏 id，配对后 href 才能稳定解析。
         val alignment = alignFootnoteReferences(
-            cleaned, "lumi-footnote-$chapterIndex-", prepared.inlineFootnotes.keys
+            cleaned, "shufang-footnote-$chapterIndex-", prepared.inlineFootnotes.keys
         )
         val noteHrefs = collectFootnoteHrefs(alignment.html)
         val linkedNoteHrefs = noteHrefs - prepared.inlineFootnotes.keys
@@ -3362,7 +3362,7 @@ class EpubParser(private val context: Context? = null) : BookParser, BookRenderS
         private val images: List<ReaderImageSpec>,
         private val chapterPath: String,
         private val textSizePx: Float,
-        /** 章节里的内联矢量图，key = 虚拟 src（`lumi-inline-svg-N`） */
+        /** 章节里的内联矢量图，key = 虚拟 src（`shufang-inline-svg-N`） */
         private val inlineSvgSources: Map<String, ByteArray> = emptyMap(),
         /** 整页只有这一张图（漫画/插画页）：允许放大到正文列宽。 */
         private val allowUpscale: Boolean = false,

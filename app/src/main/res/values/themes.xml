@@ -12,24 +12,24 @@
         <item name="android:colorControlActivated">@color/primary</item>
     </style>
 
-    <attr name="lumiPagePush" format="boolean" />
+    <attr name="shufangPagePush" format="boolean" />
 
     <!-- Explicit marker keeps page transitions away from launcher and overlay activities. -->
-    <style name="Animation.Lumi.Push" parent="@android:style/Animation.Activity">
-        <item name="android:activityOpenEnterAnimation">@anim/lumi_push_open_enter</item>
-        <item name="android:activityOpenExitAnimation">@anim/lumi_push_open_exit</item>
-        <item name="android:activityCloseEnterAnimation">@anim/lumi_push_close_enter</item>
-        <item name="android:activityCloseExitAnimation">@anim/lumi_push_close_exit</item>
+    <style name="Animation.Shufang.Push" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/shufang_push_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/shufang_push_open_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/shufang_push_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/shufang_push_close_exit</item>
     </style>
 
-    <style name="Animation.Lumi.Push.Fast" parent="Animation.Lumi.Push">
-        <item name="android:activityOpenEnterAnimation">@anim/lumi_push_open_enter_fast</item>
-        <item name="android:activityOpenExitAnimation">@anim/lumi_push_open_exit_fast</item>
-        <item name="android:activityCloseEnterAnimation">@anim/lumi_push_close_enter_fast</item>
-        <item name="android:activityCloseExitAnimation">@anim/lumi_push_close_exit_fast</item>
+    <style name="Animation.Shufang.Push.Fast" parent="Animation.Shufang.Push">
+        <item name="android:activityOpenEnterAnimation">@anim/shufang_push_open_enter_fast</item>
+        <item name="android:activityOpenExitAnimation">@anim/shufang_push_open_exit_fast</item>
+        <item name="android:activityCloseEnterAnimation">@anim/shufang_push_close_enter_fast</item>
+        <item name="android:activityCloseExitAnimation">@anim/shufang_push_close_exit_fast</item>
     </style>
 
-    <style name="Animation.Lumi.Push.None" parent="@android:style/Animation.Activity">
+    <style name="Animation.Shufang.Push.None" parent="@android:style/Animation.Activity">
         <item name="android:activityOpenEnterAnimation">@null</item>
         <item name="android:activityOpenExitAnimation">@null</item>
         <item name="android:activityCloseEnterAnimation">@null</item>
@@ -40,7 +40,7 @@
 
     <!-- Retained for the custom transition while navigation uses the system theme. -->
     <style name="Theme.EBookReader.Page.Push" parent="Theme.EBookReader.Page">
-        <item name="lumiPagePush">true</item>
+        <item name="shufangPagePush">true</item>
     </style>
 
     <style name="Theme.EBookReader.Page.NoPreview" parent="Theme.EBookReader.Page">

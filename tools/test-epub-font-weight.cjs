@@ -19,14 +19,14 @@ async function verify(fonts) {
   const check = (ok, message) => { if (!ok) throw Error(message); checks++; };
   try {
     const target = document.getElementById('marked');
-    const configure = (flow, weight, font) => window.LumiReader.configure({
+    const configure = (flow, weight, font) => window.ShufangReader.configure({
       flow, transition: 'none', bodyFontWeight: weight,
-      ...(font && { fontFamily: 'Lumi Reader Override', fontUrl: font.url, fontWeightDescriptor: font.descriptor }),
+      ...(font && { fontFamily: 'Shufang Reader Override', fontUrl: font.url, fontWeightDescriptor: font.descriptor }),
     });
     const ink = async (flow, font, weight) => {
       configure(flow, weight, font);
       await document.fonts.ready;
-      await document.fonts.load(`${weight} 48px "Lumi Reader Override"`, font.text);
+      await document.fonts.load(`${weight} 48px "Shufang Reader Override"`, font.text);
       const style = getComputedStyle(target);
       check(style.fontWeight === String(weight), `${font.name}: requested weight not applied`);
       check(parseFloat(style.webkitTextStrokeWidth) === 0, `${font.name}: variable text got an outline`);
@@ -40,16 +40,16 @@ async function verify(fonts) {
       return sum;
     };
     const ruleInk = async (font, weight) => {
-      const family = 'LumiRule_test font';
-      window.LumiReader.setHighlights([{ exact: font.text, ruleStyle: {
+      const family = 'ShufangRule_test font';
+      window.ShufangReader.setHighlights([{ exact: font.text, ruleStyle: {
         fontFamily: family, fontUrl: font.url, fontWeight: weight, fontWeightDescriptor: font.descriptor
       } }]);
       const faces = await document.fonts.load(`${weight} 48px "${family}"`, font.text);
       check(faces.length === 1, `${font.name}: the rule font was not loaded`);
-      const mark = target.querySelector('[data-lumi-rule-style]');
+      const mark = target.querySelector('[data-shufang-rule-style]');
       check(mark && getComputedStyle(mark).fontWeight === String(weight), `${font.name}: rule weight not applied`);
       check(parseFloat(getComputedStyle(mark).webkitTextStrokeWidth) === 0, `${font.name}: rule font inherited the body outline`);
-      const descriptor = document.getElementById('lumi-rule-fonts').sheet.cssRules[0].style.fontWeight;
+      const descriptor = document.getElementById('shufang-rule-fonts').sheet.cssRules[0].style.fontWeight;
       check(descriptor === font.descriptor, `${font.name}: incorrect rule weight descriptor ${descriptor}`);
       const ctx = document.createElement('canvas').getContext('2d');
       ctx.canvas.width = 900;
@@ -85,7 +85,7 @@ async function verify(fonts) {
       }
       configure(flow, 700, staticFont);
       await ruleInk(staticFont, 700);
-      window.LumiReader.setHighlights([]);
+      window.ShufangReader.setHighlights([]);
       target.textContent = variableFont.text;
       const light = await ink(flow, variableFont, 250);
       const regular = await ink(flow, variableFont, 400);
@@ -96,7 +96,7 @@ async function verify(fonts) {
       const lightRule = await ruleInk(variableFont, 250);
       const heavyRule = await ruleInk(variableFont, 850);
       check(heavyRule !== lightRule, `${flow}: rule lost the variable weight axis`);
-      window.LumiReader.setHighlights([]);
+      window.ShufangReader.setHighlights([]);
 
       const publisher = document.getElementById('publisher');
       const staticChild = document.getElementById('publisher-static');
@@ -118,7 +118,7 @@ async function verify(fonts) {
   }
 }
 
-const directory = mkdtempSync(join(tmpdir(), 'lumi-epub-font-weight-'));
+const directory = mkdtempSync(join(tmpdir(), 'shufang-epub-font-weight-'));
 try {
   const fonts = [
     { name: 'static Kaiti', file: 'lxgw_wenkai.ttf', descriptor: '400', text: '天地玄黄字重测试' },
@@ -131,7 +131,7 @@ try {
       #publisher{font-family:"Publisher VF", serif}
       #publisher-static{font-family:sans-serif;font-weight:700}
     </style></head>
-    <body data-lumi-layout="reflowable"><p id="marked" style="font-size:20px">天地玄黄 Reading</p>
+    <body data-shufang-layout="reflowable"><p id="marked" style="font-size:20px">天地玄黄 Reading</p>
     <p id="publisher">Original <span id="publisher-static">bold</span></p><pre id="result" style="display:none"></pre>
     <script>${script}</script><script>(${verify.toString()})(${JSON.stringify(fonts)})</script></body></html>`);
   const result = spawnSync(process.env.EPUB_PROBE_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', [
@@ -149,6 +149,6 @@ try {
 } finally {
   const absolute = resolve(directory);
   assert.equal(dirname(absolute), resolve(tmpdir()));
-  assert.ok(basename(absolute).startsWith('lumi-epub-font-weight-'));
+  assert.ok(basename(absolute).startsWith('shufang-epub-font-weight-'));
   rmSync(absolute, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

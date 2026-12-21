@@ -15,7 +15,7 @@ class AuthorizedFolderTreeTest {
                 file("a.epub", relativeDirectory = null)
             ),
             folders = listOf(
-                folder("lumi", relativePath = null),
+                folder("Alpha", relativePath = null),
                 folder("Novels", relativePath = "Novels")
             )
         )
@@ -25,7 +25,7 @@ class AuthorizedFolderTreeTest {
         assertEquals(listOf("Novels", "a.epub", "b.epub"), items.map { it.name })
         assertTrue(items.first().isFolder)
         assertFalse(items[1].isFolder)
-        assertEquals(listOf("lumi"), tree.breadcrumb(tree.initialFolderKey).map { it.name })
+        assertEquals(listOf("Alpha"), tree.breadcrumb(tree.initialFolderKey).map { it.name })
     }
 
     @Test
@@ -33,14 +33,14 @@ class AuthorizedFolderTreeTest {
         val tree = buildAuthorizedFolderTree(
             files = listOf(file("a.epub", treeUri = TREE)),
             folders = listOf(
-                folder("lumi", relativePath = null),
+                folder("Alpha", relativePath = null),
                 folder("Others", relativePath = null, treeUri = OTHER_TREE)
             )
         )
 
         assertEquals(VIRTUAL_ROOT_KEY, tree.initialFolderKey)
         assertNull(tree.parentOf(VIRTUAL_ROOT_KEY))
-        assertEquals(listOf("lumi", "Others"), tree.items(VIRTUAL_ROOT_KEY).map { it.name })
+        assertEquals(listOf("Alpha", "Others"), tree.items(VIRTUAL_ROOT_KEY).map { it.name })
         val rootKey = tree.items(VIRTUAL_ROOT_KEY).first().folder!!.key
         assertEquals(VIRTUAL_ROOT_KEY, tree.parentOf(rootKey))
         assertEquals(listOf("a.epub"), tree.items(rootKey).map { it.name })
@@ -54,7 +54,7 @@ class AuthorizedFolderTreeTest {
                 file("root.epub", relativeDirectory = null)
             ),
             folders = listOf(
-                folder("lumi", relativePath = null),
+                folder("Alpha", relativePath = null),
                 folder("分类", relativePath = "分类"),
                 folder("小说", relativePath = "分类/小说"),
                 folder("空目录", relativePath = "空目录")
@@ -73,14 +73,14 @@ class AuthorizedFolderTreeTest {
         assertEquals(listOf("分类", "空目录", "root.epub"), rootItems.map { it.name })
         assertEquals(2, tree.folder(tree.initialFolderKey)!!.bookCount)
         assertNull(tree.parentOf(tree.initialFolderKey))
-        assertEquals(listOf("lumi", "分类", "小说"), tree.breadcrumb(novels.key).map { it.name })
+        assertEquals(listOf("Alpha", "分类", "小说"), tree.breadcrumb(novels.key).map { it.name })
     }
 
     @Test
     fun foldersMissingFromTheScanAreSynthesizedForTheirBooks() {
         val tree = buildAuthorizedFolderTree(
             files = listOf(file("orphan.epub", relativeDirectory = "缺失/深层")),
-            folders = listOf(folder("lumi", relativePath = null))
+            folders = listOf(folder("Alpha", relativePath = null))
         )
 
         val rootItems = tree.items(tree.initialFolderKey)
@@ -97,7 +97,7 @@ class AuthorizedFolderTreeTest {
         val tree = buildAuthorizedFolderTree(
             files = emptyList(),
             folders = listOf(
-                folder("lumi", relativePath = null),
+                folder("Alpha", relativePath = null),
                 folder("分类", relativePath = "分类")
             )
         )
@@ -121,7 +121,7 @@ class AuthorizedFolderTreeTest {
         key = "file:content://provider/document/$name",
         name = name,
         treeUri = treeUri,
-        folderName = "lumi",
+        folderName = "Alpha",
         relativeDirectory = relativeDirectory,
         size = 1024L,
         lastModified = 1L

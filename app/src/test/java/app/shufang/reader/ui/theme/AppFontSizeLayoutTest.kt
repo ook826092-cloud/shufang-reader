@@ -163,7 +163,7 @@ class AppFontSizeLayoutTest {
             AppFontSize.entries.forEach { size ->
                 compose.runOnIdle { appearance = Appearance(size, systemScale) }
                 verifyShortActions()
-                save("lumi-${size.storedValue}-system-$systemScale")
+                save("shufang-${size.storedValue}-system-$systemScale")
             }
         }
     }

@@ -17,7 +17,7 @@ const readerScript = [...source.matchAll(/private const val (READER_SCRIPT_PART_
 async function verify(direction) {
   const result = document.getElementById('result');
   try {
-    const reader = window.LumiReader;
+    const reader = window.ShufangReader;
     const config = {
       flow: 'paginated', progression: direction, transition: 'none', lineHeight: 1.5,
       insets: { top: 15, right: 4, bottom: 15, left: 4 }
@@ -49,7 +49,7 @@ async function verify(direction) {
     const style = { bandPx: 23, fontPx: 15, gapPx: 2 };
     function verifyGlossBounds() {
       const words = anchors();
-      const glosses = [...document.querySelectorAll('#lumi-gloss-layer lumi-gloss')];
+      const glosses = [...document.querySelectorAll('#shufang-gloss-layer shufang-gloss')];
       if (glosses.length === 0) throw Error('Expected some glosses to fit');
       let nearBoundary = false;
       for (const gloss of glosses) {
@@ -74,7 +74,7 @@ async function verify(direction) {
     reader.setGlosses({ anchor: 'A newly looked-up explanation '.repeat(4) }, style);
     checked += verifyGlossBounds();
     reader.setGlosses(null, null);
-    if (document.getElementById('lumi-gloss-layer')) throw Error('Gloss layer remained after clearing');
+    if (document.getElementById('shufang-gloss-layer')) throw Error('Gloss layer remained after clearing');
     result.textContent = JSON.stringify({ passed: true, glosses: checked });
   } catch (error) {
     result.textContent = JSON.stringify({ passed: false, error: error.message });
@@ -84,19 +84,19 @@ async function verify(direction) {
 async function verifyMatching() {
   const result = document.getElementById('result');
   try {
-    const reader = window.LumiReader;
+    const reader = window.ShufangReader;
     reader.configure({ flow: 'paginated', lineHeight: 1.5, glossBandPx: 23 });
     await new Promise(resolve => setTimeout(resolve, 300));
     const forms = { first: 'first gloss', second: 'second gloss', fourth: 'fourth gloss',
       sunlight: 'sunlight gloss', i: '我自己', know: 'know gloss' };
-    const glosses = () => [...document.querySelectorAll('#lumi-gloss-layer lumi-gloss')]
+    const glosses = () => [...document.querySelectorAll('#shufang-gloss-layer shufang-gloss')]
       .map(element => element.textContent);
     const style = { bandPx: 23, fontPx: 15, gapPx: 2 };
     reader.setGlosses(forms, style);
     for (const word of ['first', 'second', 'fourth', 'sunlight', 'know']) {
       if (!glosses().includes(forms[word])) throw Error('Missing gloss for ' + word);
     }
-    const narrow = [...document.querySelectorAll('#lumi-gloss-layer lumi-gloss')]
+    const narrow = [...document.querySelectorAll('#shufang-gloss-layer shufang-gloss')]
       .find(element => element.textContent === '我');
     if (!narrow) throw Error('Missing gloss for the narrow word I');
     if (narrow.getBoundingClientRect().right > document.getElementById('next-word').getBoundingClientRect().left) {
@@ -111,7 +111,7 @@ async function verifyMatching() {
   }
 }
 
-const dir = mkdtempSync(join(tmpdir(), 'lumi-epub-glosses-'));
+const dir = mkdtempSync(join(tmpdir(), 'shufang-epub-glosses-'));
 try {
   const lines = '<span class="anchor">anchor</span> <br>'.repeat(80);
   const browser = process.env.EPUB_PROBE_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
@@ -125,7 +125,7 @@ try {
     writeFileSync(file, `<!doctype html><meta charset="utf-8"><style>${css}
       body { direction: ${direction}; }
       p { margin: 0; font: 20px sans-serif; text-align: ${name === 'matching' ? 'left' : 'right'}; }</style>
-      <body data-lumi-layout="reflowable">${html}<pre hidden id="result"></pre>
+      <body data-shufang-layout="reflowable">${html}<pre hidden id="result"></pre>
       <script>${readerScript}</script><script>${script}</script></body>`);
     const result = spawnSync(browser, [
       '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',

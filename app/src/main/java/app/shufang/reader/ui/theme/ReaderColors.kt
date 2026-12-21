@@ -72,7 +72,3 @@ data class ReaderColors(
 
 /** 当前阅读页颜色（默认浅色，后续可通过 CompositionLocal 切换） */
 val LocalReaderColors = androidx.compose.runtime.compositionLocalOf { ReaderColors.Light }
-
-/** 便捷访问 */
-val currentReaderColors: ReaderColors
-    @Composable get() = LocalReaderColors.current

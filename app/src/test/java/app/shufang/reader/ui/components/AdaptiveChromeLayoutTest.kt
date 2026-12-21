@@ -18,7 +18,7 @@ import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.LiquidGlassCapability
 import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
-import app.shufang.reader.ui.theme.LocalLumiBackgroundBackdrop
+import app.shufang.reader.ui.theme.LocalShufangBackgroundBackdrop
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,7 +39,7 @@ class AdaptiveChromeLayoutTest {
             CompositionLocalProvider(
                 LocalAppTheme provides appTheme,
                 LocalLiquidGlassCapability provides LiquidGlassCapability(true, false),
-                LocalLumiBackgroundBackdrop provides null,
+                LocalShufangBackgroundBackdrop provides null,
                 content = content
             )
         }

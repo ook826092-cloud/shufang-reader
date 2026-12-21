@@ -18,10 +18,10 @@ import org.robolectric.annotation.Config
 @Config(sdk = [35], application = Application::class)
 class EpubDuokanLocalCorpusTest {
     @Test fun localBooksUseTheRealSessionAndKeepSourceCoordinates() {
-        val inputs = System.getenv("LUMI_DUOKAN_TEST_BOOKS").orEmpty()
+        val inputs = System.getenv("SHUFANG_DUOKAN_TEST_BOOKS").orEmpty()
             .split(File.pathSeparator).filter(String::isNotBlank)
-        assumeTrue("Set LUMI_DUOKAN_TEST_BOOKS to a local EPUB corpus", inputs.isNotEmpty())
-        val export = System.getenv("LUMI_DUOKAN_EXPORT_DIR")?.let(::File)
+        assumeTrue("Set SHUFANG_DUOKAN_TEST_BOOKS to a local EPUB corpus", inputs.isNotEmpty())
+        val export = System.getenv("SHUFANG_DUOKAN_EXPORT_DIR")?.let(::File)
         inputs.forEachIndexed { bookIndex, path ->
             EpubRenderSession.open(path).use { session ->
                 ZipFile(path).use { zip ->
@@ -76,20 +76,20 @@ class EpubDuokanLocalCorpusTest {
                             EpubResource("chapter.xhtml", "application/xhtml+xml", bytes)))
                         if (index == avatarChapter) {
                             assertTrue(document.select("img.photo").isNotEmpty())
-                            assertTrue(document.select("img.photo").all { it.attr("data-lumi-inline-media") == "true" })
+                            assertTrue(document.select("img.photo").all { it.attr("data-shufang-inline-media") == "true" })
                         }
                         if (index == floatChapter) {
-                            assertTrue(document.select(".DKimg-right[data-lumi-floated-media=true]").isNotEmpty())
-                            assertTrue(document.select(".DKimg-right img[data-lumi-bleed]").isEmpty())
+                            assertTrue(document.select(".DKimg-right[data-shufang-floated-media=true]").isNotEmpty())
+                            assertTrue(document.select(".DKimg-right img[data-shufang-bleed]").isEmpty())
                         }
                         document.select("a.duokan-footnote[epub:type=noteref] img[width=100%]:not(.duokan-footnote)").forEach { image ->
-                            assertEquals("true", image.attr("data-lumi-footnote-illustration"))
-                            assertFalse(image.hasAttr("data-lumi-footnote-marker"))
-                            assertFalse(image.hasAttr("data-lumi-inline-media"))
+                            assertEquals("true", image.attr("data-shufang-footnote-illustration"))
+                            assertFalse(image.hasAttr("data-shufang-footnote-marker"))
+                            assertFalse(image.hasAttr("data-shufang-inline-media"))
                         }
                         transformedNotes += document.select("a.duokan-footnote[href]").size
                         val hint = session.pagePresentation(index).duokanPage
-                        if (hint != null) assertEquals(hint.property, document.body().attr("data-lumi-duokan-page"))
+                        if (hint != null) assertEquals(hint.property, document.body().attr("data-shufang-duokan-page"))
                         if (directory != null) {
                             val href = session.chapterHref(index).substringBefore('#')
                             document.select("img[src]").forEach imageLoop@ { image ->

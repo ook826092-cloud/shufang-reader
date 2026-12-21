@@ -533,7 +533,7 @@ class EpubRenderSession private constructor(
         // Generated Markdown is a single, already sanitized document. Comic annotation would
         // parse and serialize its entire DOM again and introduce locator-changing whitespace.
         if (chapter.startAnchor == null && raw.bytes.take(4096).toByteArray().toString(Charsets.UTF_8)
-                .contains("<body data-lumi-markdown=\"true\">")) return raw
+                .contains("<body data-shufang-markdown=\"true\">")) return raw
         val sliced = sliceEpubLogicalChapter(
             EpubComicIndexer.annotate(epubPackage, chapter.path, chapterIndex, raw.bytes), chapter.startAnchor, chapter.endAnchor
         )
@@ -566,7 +566,7 @@ class EpubRenderSession private constructor(
         val result = document.applyReplacementRules(replacementProgram)
         replacementCache.put(chapterIndex, result)
         if (!result.offsets.changed) return source
-        document.body().attr("data-lumi-replacement", "")
+        document.body().attr("data-shufang-replacement", "")
         return source.copy(bytes = document.outerHtml().toByteArray(Charsets.UTF_8))
     }
 
@@ -741,7 +741,7 @@ class EpubRenderSession private constructor(
     }
 
     private fun ByteArray.containsReaderScript(): Boolean =
-        String(this, Charsets.UTF_8).contains("id=\"lumi-reader-script\"")
+        String(this, Charsets.UTF_8).contains("id=\"shufang-reader-script\"")
 
     @Synchronized
     override fun close() {

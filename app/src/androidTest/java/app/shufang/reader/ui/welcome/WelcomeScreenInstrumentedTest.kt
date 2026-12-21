@@ -28,7 +28,7 @@ class WelcomeScreenInstrumentedTest {
         showWelcome(isNewInstallation = false, startOnIntroduction = true)
 
         composeRule.onNodeWithText(context.getString(R.string.welcome_update_title)).assertIsDisplayed()
-        composeRule.onNodeWithContentDescription("Shufang ${app.shufang.reader.ui.brand.LumiCodename.CURRENT}").assertIsDisplayed()
+        composeRule.onNodeWithContentDescription("Shufang ${app.shufang.reader.ui.brand.ShufangCodename.CURRENT}").assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.welcome_start_using)).assertIsDisplayed()
         composeRule.onNodeWithText(context.getString(R.string.welcome_title)).assertDoesNotExist()
         composeRule.onNodeWithText(context.getString(R.string.welcome_exit)).assertDoesNotExist()

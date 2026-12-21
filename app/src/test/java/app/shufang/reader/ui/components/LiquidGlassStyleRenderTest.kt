@@ -69,15 +69,15 @@ class LiquidGlassStyleRenderTest {
                         LocalAppTheme provides "liquid_glass",
                         LocalLiquidGlassCapability provides LiquidGlassCapability(true, false),
                         LocalLiquidGlassBackdrop provides backdrop.takeIf { hasBackdrop.value },
-                        LocalLumiBackgroundBackdrop provides null
+                        LocalShufangBackgroundBackdrop provides null
                     ) {
                         val color = if (dark.value) Color(0xFF202023) else Color(0xFFF0EFF4)
                         val buttonShape = if (continuous) AppRoundedCornerShape(50) else CircleShape
                         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             LiquidGlassSurface(buttonShape, color, Modifier.size(150.dp, 48.dp).testTag("button"),
                                 interactive = false, controlEdge = true, onClick = {}) {}
-                            CompositionLocalProvider(LocalLumiBackgroundBackdrop provides backdrop) {
-                                Box(Modifier.size(150.dp, 48.dp).testTag("input").lumiCardSurface(color, CircleShape, controlEdge = true))
+                            CompositionLocalProvider(LocalShufangBackgroundBackdrop provides backdrop) {
+                                Box(Modifier.size(150.dp, 48.dp).testTag("input").shufangCardSurface(color, CircleShape, controlEdge = true))
                             }
                             val shape = AppRoundedCornerShape(20.dp)
                             LiquidMenuSurface(
@@ -124,7 +124,7 @@ class LiquidGlassStyleRenderTest {
                     LocalAppTheme provides "liquid_glass",
                     LocalLiquidGlassCapability provides LiquidGlassCapability(true, false),
                     LocalLiquidGlassBackdrop provides null,
-                    LocalLumiBackgroundBackdrop provides null
+                    LocalShufangBackgroundBackdrop provides null
                 ) {
                     Box(Modifier.size(230.dp, 128.dp).testTag("fixture"), contentAlignment = Alignment.Center) {
                         LiquidGlassSurface(CircleShape, Color.LightGray, Modifier.size(150.dp, 48.dp).testTag("button"),

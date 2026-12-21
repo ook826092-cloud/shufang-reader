@@ -20,7 +20,7 @@ async function verify(flow, fixed, night) {
   let checks = 0;
   const check = (condition, message) => { if (!condition) throw Error(message); checks++; };
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
-  const reader = window.LumiReader;
+  const reader = window.ShufangReader;
   const config = { flow, transition: 'none', theme: night ? 'night' : 'day',
     publisherPaintOnly: !night, fontFamily: 'serif', lineHeight: 1.8,
     insets: { top: 20, right: 20, bottom: 20, left: 20 }, configurationGeneration: 1 };
@@ -33,7 +33,7 @@ async function verify(flow, fixed, night) {
       window.dispatchEvent(new Event('scroll'));
       await delay(150);
       const before = reader.currentPosition();
-      const messageStart = __lumiMessages.length;
+      const messageStart = __shufangMessages.length;
       window.scrollBy(0, 7);
       window.dispatchEvent(new Event('scroll'));
       await delay(150);
@@ -41,7 +41,7 @@ async function verify(flow, fixed, night) {
       const current = reader.currentPosition();
       check(current.pageIndex === before.pageIndex,
         'Small scroll remains on the same page: ' + before.pageIndex + ' → ' + current.pageIndex);
-      const committed = __lumiMessages.slice(messageStart).filter(m => m.type === 'page').at(-1);
+      const committed = __shufangMessages.slice(messageStart).filter(m => m.type === 'page').at(-1);
       check(committed && committed.payload.locator.scrollFraction === current.locator.scrollFraction &&
         Number.isFinite(committed.payload.locator.scrollAnchorOffset), 'Same-page movement publishes its new position');
       let saved = JSON.parse(JSON.stringify(committed.payload.locator));
@@ -56,9 +56,9 @@ async function verify(flow, fixed, night) {
       const load = new Promise(resolve => frame.addEventListener('load', resolve, { once: true }));
       const bridge = document.scripts[1].textContent;
       frame.srcdoc = '<!doctype html><html><head>' + document.head.innerHTML +
-        '</head><body data-lumi-layout="reflowable">' + document.getElementById('reading').outerHTML +
-        '<script>' + bridge + '</' + 'script><script>window.LumiReader.configure(' +
-        JSON.stringify(config) + ');window.LumiReader.restore(' + JSON.stringify(saved) + ');</' + 'script>';
+        '</head><body data-shufang-layout="reflowable">' + document.getElementById('reading').outerHTML +
+        '<script>' + bridge + '</' + 'script><script>window.ShufangReader.configure(' +
+        JSON.stringify(config) + ');window.ShufangReader.restore(' + JSON.stringify(saved) + ');</' + 'script>';
       document.documentElement.append(frame);
       await load;
       for (let i = 0; i < 20 && frame.contentWindow.scrollY === 0; i++) await delay(25);
@@ -74,10 +74,10 @@ async function verify(flow, fixed, night) {
     }
     if (!fixed) reader.goToPage(Math.floor(reader.currentPosition().pageCount / 2));
     const originalText = document.getElementById('reading').textContent;
-    const override = document.getElementById('lumi-reader-overrides');
+    const override = document.getElementById('shufang-reader-overrides');
     const nightColor = getComputedStyle(document.getElementById('copy-0')).color;
     const initialInsets = ['top', 'right', 'bottom', 'left'].map(side =>
-      fixed ? 0 : parseFloat(document.body.style.getPropertyValue('--lumi-inset-' + side)) - config.insets[side]);
+      fixed ? 0 : parseFloat(document.body.style.getPropertyValue('--shufang-inset-' + side)) - config.insets[side]);
     // Count operations rather than assert flaky timing thresholds. A live inset
     // change must not rebuild typography or scan footnote reference structure.
     const mutations = new MutationObserver(() => {});
@@ -92,16 +92,16 @@ async function verify(flow, fixed, night) {
       const anchor = reader.currentLocator();
       config.configurationGeneration++;
       config.insets = { top: 20 + i * 2, right: 20 + i * 3, bottom: 20 + i, left: 20 + i * 4 };
-      const beforeMessages = __lumiMessages.length;
+      const beforeMessages = __shufangMessages.length;
       reader.configure(config);
       const current = reader.currentPosition();
       check(current.configurationGeneration === config.configurationGeneration, 'Newest settings applied synchronously');
-      check(__lumiMessages.slice(beforeMessages).filter(m => m.type === 'ready').length === 1,
+      check(__shufangMessages.slice(beforeMessages).filter(m => m.type === 'ready').length === 1,
         'Only one completed layout notification per preview');
       if (!fixed) check(reader.pageText(current.pageIndex).text.includes(anchor.exact), 'Reading anchor remains on screen');
       check(document.body.style.visibility === 'visible', 'Page stays visible during the drag');
       if (!fixed) ['top', 'right', 'bottom', 'left'].forEach((side, index) => {
-        check(parseFloat(document.body.style.getPropertyValue('--lumi-inset-' + side)) ===
+        check(parseFloat(document.body.style.getPropertyValue('--shufang-inset-' + side)) ===
           initialInsets[index] + config.insets[side], side + ' margin follows every preview');
       });
     }
@@ -112,7 +112,7 @@ async function verify(flow, fixed, night) {
     // Typography updates reflow the live document and retain its reading anchor.
     reader.configure({ ...config, configurationGeneration: 20, lineHeight: 2 });
     check(getComputedStyle(document.getElementById('copy-0')).lineHeight === '36px', 'Typography changes still apply');
-    check(__lumiMessages.some(m => m.type === 'ready' && m.payload.configurationGeneration === 20),
+    check(__shufangMessages.some(m => m.type === 'ready' && m.payload.configurationGeneration === 20),
       'Final configuration reports completed geometry');
     if (!fixed) {
       const anchor = reader.currentPosition().locator;
@@ -142,15 +142,15 @@ async function verify(flow, fixed, night) {
       config.configurationGeneration = 21;
       reader.configure(config);
       reader.next();
-      check(document.getElementById('lumi-page-stage')?.dataset.active === 'true', 'Old page animation started');
+      check(document.getElementById('shufang-page-stage')?.dataset.active === 'true', 'Old page animation started');
       document.getElementById('reading').style.fontSize = '24px';
-      const beforeReflow = __lumiMessages.length;
+      const beforeReflow = __shufangMessages.length;
       reader.configure({ ...config, textZoom: 133, configurationGeneration: 22 });
-      check(document.getElementById('lumi-page-stage').dataset.active !== 'true',
+      check(document.getElementById('shufang-page-stage').dataset.active !== 'true',
         'Font resize releases the previous page animation');
       await delay(450);
       const resized = reader.currentPosition();
-      const stable = __lumiMessages.slice(beforeReflow).find(m => m.type === 'layoutStable' &&
+      const stable = __shufangMessages.slice(beforeReflow).find(m => m.type === 'layoutStable' &&
         m.payload.configurationGeneration === 22);
       check(stable?.payload.pageIndex === resized.pageIndex, 'Stable layout reports the restored page');
       reader.next();
@@ -190,9 +190,9 @@ async function verify(flow, fixed, night) {
       } finally {
         window.requestAnimationFrame = browserFrame;
       }
-      check(__lumiMessages.some(m => m.type === 'layoutStable' && m.payload.configurationGeneration === 23),
+      check(__shufangMessages.some(m => m.type === 'layoutStable' && m.payload.configurationGeneration === 23),
         'Publisher graphic motion cannot block layout readiness');
-      check(__lumiMessages.some(m => m.type === 'pagePrepared' && m.payload.requestToken === 23 &&
+      check(__shufangMessages.some(m => m.type === 'pagePrepared' && m.payload.requestToken === 23 &&
         m.payload.pageIndex === target), 'Neighbour preparation completes during publisher graphic motion');
     }
     document.getElementById('result').textContent = JSON.stringify({ passed: true, checks });
@@ -201,7 +201,7 @@ async function verify(flow, fixed, night) {
   }
 }
 
-const directory = mkdtempSync(join(tmpdir(), 'lumi-epub-live-margins-'));
+const directory = mkdtempSync(join(tmpdir(), 'shufang-epub-live-margins-'));
 try {
   for (const [flow, fixed, night] of [['paginated', false, false], ['scrolled', false, false],
     ['paginated', false, true], ['paginated', true, false]]) {
@@ -211,9 +211,9 @@ try {
     writeFileSync(fixture, `<!doctype html><html><head><meta charset="utf-8">
       ${fixed ? '<meta name="viewport" content="width=480,height=700">' : ''}
       <style>${css}</style><style>body{font-size:18px}p{margin:8px 0}</style></head>
-      <body data-lumi-layout="${fixed ? 'pre_paginated' : 'reflowable'}"><div id="reading">${paragraphs}</div>
+      <body data-shufang-layout="${fixed ? 'pre_paginated' : 'reflowable'}"><div id="reading">${paragraphs}</div>
       <pre id="result" style="display:none"></pre><script>
-      window.__lumiMessages=[];window.lumiNative={postMessage:m=>__lumiMessages.push(JSON.parse(m))};</script>
+      window.__shufangMessages=[];window.shufangNative={postMessage:m=>__shufangMessages.push(JSON.parse(m))};</script>
       <script>${script}</script><script>(${verify.toString()})(${JSON.stringify(flow)},${fixed},${night})</script></body></html>`);
     const result = spawnSync(process.env.EPUB_PROBE_BROWSER ||
       'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', [
@@ -232,6 +232,6 @@ try {
 } finally {
   const absolute = resolve(directory);
   assert.equal(dirname(absolute), resolve(tmpdir()));
-  assert.ok(basename(absolute).startsWith('lumi-epub-live-margins-'));
+  assert.ok(basename(absolute).startsWith('shufang-epub-live-margins-'));
   rmSync(absolute, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

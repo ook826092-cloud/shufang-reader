@@ -37,7 +37,7 @@ const scenarios = [
 async function measure(scenario) {
   const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
   if (scenario.reader) {
-    window.LumiReader.configure({ flow: scenario.flow, nativePaging: true, transition: 'none',
+    window.ShufangReader.configure({ flow: scenario.flow, nativePaging: true, transition: 'none',
       fontFamily: scenario.fontFamily, insets: { top: 0, right: 0, bottom: 0, left: 0 } });
   }
   await Promise.all([...document.images].map(image => image.decode().catch(() => {})));
@@ -70,9 +70,9 @@ async function measure(scenario) {
     floatWrapper: style('float-wrapper'),
     publisherFeatures: style('publisher-features'),
     bodyFont: style('custom-indent').fontFamily, kai: style('kai'), hei: style('hei'),
-    fontWidths: { dkKai: metric('"DK-KAITI"'), missing: metric('"DefinitelyMissingLumiFont"'),
+    fontWidths: { dkKai: metric('"DK-KAITI"'), missing: metric('"DefinitelyMissingShufangFont"'),
       bundledKai: metric('"ProbeBundledKai"') },
-    notes: [], position: scenario.reader ? window.LumiReader.currentPosition() : null };
+    notes: [], position: scenario.reader ? window.ShufangReader.currentPosition() : null };
   if (scenario.reader) {
     for (const id of ['bare-note', 'linked-note', 'noteref_1']) {
       // Scroll/bring the actual marker into view, then dispatch its ordinary click.
@@ -84,7 +84,7 @@ async function measure(scenario) {
       el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true,
         clientX: rect.left + rect.width / 2, clientY: rect.top + rect.height / 2 }));
       await delay(180);
-      const popover = document.getElementById('lumi-footnote-popover');
+      const popover = document.getElementById('shufang-footnote-popover');
       data.notes.push({ id, opened: !!popover, text: popover?.textContent || '',
         events: window.messages.map(message => message.type) });
       if (popover) { document.body.dispatchEvent(new MouseEvent('click', { bubbles: true })); await delay(350); }
@@ -93,10 +93,10 @@ async function measure(scenario) {
     // Keep probe-result empty during these measurements: it is a body text node too.
     // Vary only the public configuration identity to avoid the locator's frame cache.
     const freshTextLength = generation => {
-      window.LumiReader.configure({ flow: scenario.flow, nativePaging: true, transition: 'none',
+      window.ShufangReader.configure({ flow: scenario.flow, nativePaging: true, transition: 'none',
         fontFamily: scenario.fontFamily, configurationGeneration: generation,
         insets: { top: 0, right: 0, bottom: 0, left: 0 } });
-      return window.LumiReader.currentLocator().textLength;
+      return window.ShufangReader.currentLocator().textLength;
     };
     const before = freshTextLength(101);
     const hidden = document.createElement('aside');
@@ -132,13 +132,13 @@ for (const scenario of scenarios) {
     #kai{font-family:DK-KAITI}#hei{font-family:DK-HEITI}
     img.duokan-footnote{width:.8em;height:.8em}
     </style>${scenario.reader ? `<style>${css}\n${floatedCss}</style>` : ''}</head>
-    <body data-lumi-layout="reflowable">
+    <body data-shufang-layout="reflowable">
     <p id="custom-indent">专有缩进测试</p><p id="standard-indent">标准缩进测试</p>
     <p>行内公式之前<img id="formula" src="${image}">行内公式之后</p>
     <p>类选择器公式之前<img id="class-formula" class="formula" src="${image}">公式之后</p>
     <p>内联样式公式之前<img id="inline-style-formula" style="height:1em;width:1em;display:inline;vertical-align:middle" src="${image}">公式之后</p>
     <p class="name"><img id="chat-avatar" class="photo" src="${image}">角色名</p>
-    <div id="float-wrapper" data-lumi-media-wrapper="true" data-lumi-floated-media="true"><img src="${image}"></div>
+    <div id="float-wrapper" data-shufang-media-wrapper="true" data-shufang-floated-media="true"><img src="${image}"></div>
     <p>环绕文字。${'这是独立编写的图文混排样本。'.repeat(14)}</p><div style="clear:both"></div>
     <p id="publisher-features">出版社禁用连字测试</p>
     <p id="kai">楷体角色</p><p id="hei">黑体角色</p>
@@ -150,7 +150,7 @@ for (const scenario of scenarios) {
       <a href="#noteref_1"><div><p>与样书同形的多看注释正文</p></div></a>
     </li></ol></aside>
     <pre id="probe-result" style="display:none"></pre>
-    <script>window.messages=[];window.lumiNative={postMessage:value=>window.messages.push(JSON.parse(value))};</script>
+    <script>window.messages=[];window.shufangNative={postMessage:value=>window.messages.push(JSON.parse(value))};</script>
     ${scenario.reader ? `<script>${script}</script>` : ''}
     <script>(${measure.toString()})(${JSON.stringify(scenario)}).catch(error=>document.getElementById('probe-result').textContent=JSON.stringify({error:error.stack}))</script>
     </body></html>`;

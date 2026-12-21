@@ -83,7 +83,7 @@ class EBookReaderApp : Application(), Application.ActivityLifecycleCallbacks, Co
 
     override fun onCreate() {
         super.onCreate()
-        tracePerformance("Lumi.start.dictionary") { dictionaryRepository.start() }
+        tracePerformance("Shufang.start.dictionary") { dictionaryRepository.start() }
         installDiagnosticExceptionHandler()
         // 双日志诊断中心：链式挂在既有诊断异常处理器外层（记录后无条件转发，不吞上游处理器）。
         ShufangLogCenter.getOrInit(applicationContext, BuildConfig.VERSION_NAME)
@@ -98,7 +98,7 @@ class EBookReaderApp : Application(), Application.ActivityLifecycleCallbacks, Co
             "debuggable" to ((applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0)
         ))
         registerActivityLifecycleCallbacks(this)
-        tracePerformance("Lumi.start.webdav_scheduler") { webdavAutoSyncScheduler.start() }
+        tracePerformance("Shufang.start.webdav_scheduler") { webdavAutoSyncScheduler.start() }
         applicationScope.launch(Dispatchers.IO) {
             val folder = java.io.File(filesDir, NotePhotos.DIR)
             // Keep a grace period for in-flight saves, restores and concurrent readers.

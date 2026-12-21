@@ -60,7 +60,7 @@ class TranslationSettingsScreenTest {
         }
     }
 
-    @Test fun providerUsesLumiMenuAndUpdatesEndpoint() {
+    @Test fun providerUsesShufangMenuAndUpdatesEndpoint() {
         mount()
         compose.onNodeWithText("MiMo").performClick()
         compose.onNodeWithText("DeepSeek").assertIsDisplayed()

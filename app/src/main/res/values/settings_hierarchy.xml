@@ -5,7 +5,6 @@
     <string name="settings_section_reader_layout">排版与翻页</string>
     <string name="settings_section_reader_selection">选区与批注</string>
     <string name="settings_section_listening">听书</string>
-    <string name="settings_section_reader_toc">目录规则</string>
     <string name="settings_section_listening_behavior">听书行为</string>
     <string name="settings_section_app_appearance">应用外观</string>
     <string name="settings_section_app_fonts">应用字体</string>

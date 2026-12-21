@@ -30,7 +30,7 @@ object AppEasing {
 
 /** Shared timing vocabulary for app chrome. Gesture-driven code may opt into
  * the under-damped spec, while programmatic state changes stay calm. */
-object LumiMotion {
+object ShufangMotion {
     const val PressMillis = 120
     const val MenuEnterMillis = 255
     const val MenuExitMillis = 205

@@ -88,7 +88,7 @@ import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.ui.animation.AppEasing
-import app.shufang.reader.ui.animation.LumiMotion
+import app.shufang.reader.ui.animation.ShufangMotion
 import java.util.Locale
 
 @Composable
@@ -105,14 +105,14 @@ internal fun TtsPlayerOverlay(
             eInkMode -> EnterTransition.None
             !motionEnabled -> fadeIn(tween(120))
             else -> slideInVertically(
-                tween(LumiMotion.MenuEnterMillis, delayMillis = LumiMotion.MenuExitMillis, easing = AppEasing.Smooth)
-            ) { it / 2 } + fadeIn(tween(LumiMotion.MenuEnterMillis, delayMillis = LumiMotion.MenuExitMillis))
+                tween(ShufangMotion.MenuEnterMillis, delayMillis = ShufangMotion.MenuExitMillis, easing = AppEasing.Smooth)
+            ) { it / 2 } + fadeIn(tween(ShufangMotion.MenuEnterMillis, delayMillis = ShufangMotion.MenuExitMillis))
         },
         exit = when {
             eInkMode -> ExitTransition.None
             !motionEnabled -> fadeOut(tween(100))
-            else -> slideOutVertically(tween(LumiMotion.MenuExitMillis, easing = AppEasing.Accelerate)) { it / 2 } +
-                fadeOut(tween(LumiMotion.MenuExitMillis))
+            else -> slideOutVertically(tween(ShufangMotion.MenuExitMillis, easing = AppEasing.Accelerate)) { it / 2 } +
+                fadeOut(tween(ShufangMotion.MenuExitMillis))
         },
         modifier = modifier
     ) { content() }

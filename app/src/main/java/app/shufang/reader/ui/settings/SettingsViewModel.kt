@@ -246,7 +246,7 @@ class SettingsViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(
         SettingsUiState(
             nickname = context.getString(R.string.default_nickname),
-            lumiEasterEggUnlocked = app.shufang.reader.util.LaunchThemeController.themeSnapshot(context).easterEggUnlocked
+            shufangEasterEggUnlocked = app.shufang.reader.util.LaunchThemeController.themeSnapshot(context).easterEggUnlocked
         )
     )
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
@@ -336,8 +336,8 @@ class SettingsViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            dataStoreManager.lumiEasterEggUnlocked.collectLatest { unlocked ->
-                _uiState.value = _uiState.value.copy(lumiEasterEggUnlocked = unlocked)
+            dataStoreManager.shufangEasterEggUnlocked.collectLatest { unlocked ->
+                _uiState.value = _uiState.value.copy(shufangEasterEggUnlocked = unlocked)
             }
         }
         viewModelScope.launch {
@@ -675,8 +675,8 @@ class SettingsViewModel @Inject constructor(
     // ─── 显示与外观 ───
 
     fun saveAppIconStyle(style: String) {
-        if (!app.shufang.reader.domain.model.LumiEasterEgg.canSelect(style, _uiState.value.lumiEasterEggUnlocked)) return
-        val normalized = AppIconStyle.normalize(style, _uiState.value.lumiEasterEggUnlocked)
+        if (!app.shufang.reader.domain.model.ShufangEasterEgg.canSelect(style, _uiState.value.shufangEasterEggUnlocked)) return
+        val normalized = AppIconStyle.normalize(style, _uiState.value.shufangEasterEggUnlocked)
         if (_uiState.value.appIconStyle == normalized) return
         _uiState.value = _uiState.value.copy(appIconStyle = normalized)
         viewModelScope.launch {
@@ -694,7 +694,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun saveAppTheme(theme: String) {
-        if (theme == "lumi_chan" && !_uiState.value.lumiEasterEggUnlocked) {
+        if (theme == "lumi_chan" && !_uiState.value.shufangEasterEggUnlocked) {
             Toast.makeText(context, "诶？这是什么Σ(°△°|||)︴", Toast.LENGTH_SHORT).show()
             return
         }
@@ -873,10 +873,10 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { dataStoreManager.saveMenuAnimationStyle(normalized) }
     }
 
-    fun unlockLumiEasterEgg(onComplete: (Boolean) -> Unit) {
+    fun unlockShufangEasterEgg(onComplete: (Boolean) -> Unit) {
         viewModelScope.launch {
-            val succeeded = runCatching { dataStoreManager.unlockLumiEasterEgg() }.isSuccess
-            if (succeeded) _uiState.update { it.copy(lumiEasterEggUnlocked = true) }
+            val succeeded = runCatching { dataStoreManager.unlockShufangEasterEgg() }.isSuccess
+            if (succeeded) _uiState.update { it.copy(shufangEasterEggUnlocked = true) }
             onComplete(succeeded)
         }
     }

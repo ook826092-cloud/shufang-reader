@@ -34,7 +34,7 @@ class WebdavBookFileNameTest {
             server.enqueue(MockResponse().setBody(content.toString(Charsets.UTF_8)))
             val root = server.url("/dav").toString()
             val uploaded = WebdavClient().uploadStream(
-                WebdavUrl.append(root, "Lumi Books", "books", fileName), content.size.toLong(),
+                WebdavUrl.append(root, "Shufang Books", "books", fileName), content.size.toLong(),
                 { content.inputStream() }, "user", "password"
             )
             val manifest = SyncManifest(books = mapOf(
@@ -42,7 +42,7 @@ class WebdavBookFileNameTest {
             ))
             val received = SyncManifest.fromJson(manifest.toJson()).books.getValue(wireId)
             val body = WebdavClient().download(
-                WebdavUrl.append(root, "Lumi Books", "books", received.fileName), "user", "password"
+                WebdavUrl.append(root, "Shufang Books", "books", received.fileName), "user", "password"
             )
             assertArrayEquals(content, body)
             val put = server.takeRequest()

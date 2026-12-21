@@ -116,11 +116,8 @@ internal data class BookCoverAnchor(
     val bounds: Rect,
     val cornerRadiusDp: Float,
     val titleStyle: BookCoverTitleStyle?,
-    val showReadingProgress: Boolean = true,
-    val presentation: BookReaderPresentation = BookReaderPresentation.Window
+    val showReadingProgress: Boolean = true
 )
-
-internal enum class BookReaderPresentation { Window, CoverFlow }
 
 internal enum class BookCoverTitleColor {
     Primary,
@@ -326,9 +323,7 @@ internal class BookReaderTransitionState internal constructor(
     private val shellAlphaAnim = Animatable(1f)
     private val readerExitAlphaAnim = Animatable(1f)
     private val libraryProgressAnim = Animatable(0f)
-    private val coverFlowProgressAnim = Animatable(0f)
     private val readerRevealAnim = Animatable(0f)
-    val coverFlowProgressSnapshot: State<Float> = coverFlowProgressAnim.asState()
     val readerRevealSnapshot: State<Float> = readerRevealAnim.asState()
 
     /** The page this book was closed on; the window grows into it instead of blank paper. */
@@ -340,8 +335,6 @@ internal class BookReaderTransitionState internal constructor(
     var preparesReaderInMotion by mutableStateOf(false)
         private set
     private var pagePresented = false
-    var presentation by mutableStateOf(BookReaderPresentation.Window)
-        private set
     private val coverAnchors = mutableMapOf<Any, BookCoverAnchor>()
     private var motionJob: Job? = null
     private var revealJob: Job? = null
@@ -366,8 +359,7 @@ internal class BookReaderTransitionState internal constructor(
     }
     val cornerRadiusSnapshot: State<Float> = derivedStateOf { cornerRadiiSnapshot.value.topLeft }
     private val openingProgress: Float
-        get() = if (presentation == BookReaderPresentation.CoverFlow) coverFlowProgressAnim.value
-            else windowProgressAnim.value
+        get() = windowProgressAnim.value
 
     val retainsOpeningCover: Boolean
         get() = preparesReaderInMotion && openingSnapshot == null &&
@@ -386,13 +378,7 @@ internal class BookReaderTransitionState internal constructor(
         get() = phaseState.value
 
     fun windowBounds(source: Rect, target: Rect, controlOffsetPx: Float): Rect {
-        val isCoverFlow = presentation == BookReaderPresentation.CoverFlow
-        val progress = if (isCoverFlow) coverFlowProgressAnim.value else windowProgressAnim.value
-        val window = if (isCoverFlow) {
-            CoverFlowReaderMotion.windowBounds(source, target, progress)
-        } else {
-            BookReaderMotion.windowBounds(source, target, positionSnapshot.value, sizeSnapshot.value, controlOffsetPx)
-        }
+        val window = BookReaderMotion.windowBounds(source, target, positionSnapshot.value, sizeSnapshot.value, controlOffsetPx)
         return readerWindowPixelBounds(window)
     }
 
@@ -402,13 +388,6 @@ internal class BookReaderTransitionState internal constructor(
     val readerLayerAlpha: Float
         get() = if (phase == BookReaderTransitionPhase.Closing && transitionPage != null) {
             0f
-        } else if (presentation == BookReaderPresentation.CoverFlow) {
-            CoverFlowReaderMotion.readerAlpha(coverFlowProgressAnim.value) *
-                when (phase) {
-                    BookReaderTransitionPhase.Ready, BookReaderTransitionPhase.Reader -> 1f
-                    BookReaderTransitionPhase.Closing -> readerExitAlphaAnim.value
-                    else -> 0f
-                }
         } else when (phase) {
             BookReaderTransitionPhase.Opening, BookReaderTransitionPhase.ReaderLoading -> 0f
             // Keep paper opaque beneath the shell; fading both layers exposes the shelf.
@@ -422,8 +401,6 @@ internal class BookReaderTransitionState internal constructor(
         get() = if (phase == BookReaderTransitionPhase.Closing) {
             if (transitionPage != null) 1f
             else maxOf(shellAlphaAnim.value, 1f - readerExitAlphaAnim.value)
-        } else if (presentation == BookReaderPresentation.CoverFlow) {
-            1f - readerRevealAnim.value
         } else shellAlphaAnim.value
 
     fun coverLayerAlpha(dissolve: Float): Float = 1f - dissolve
@@ -486,24 +463,13 @@ internal class BookReaderTransitionState internal constructor(
     val usesHeroTransition: Boolean
         get() = activeBookId != null && phase != BookReaderTransitionPhase.Library
 
-    private var coverFlowReturnReady = false
-
-    fun updateCoverFlowReturnSource(bookId: String, bounds: Rect) {
-        if (presentation != BookReaderPresentation.CoverFlow || activeBookId != bookId ||
-            phase != BookReaderTransitionPhase.Closing || closeSourceLocked ||
-            bounds.width <= 0f || bounds.height <= 0f) return
-        sourceBounds = bounds
-        coverFlowReturnReady = true
-    }
-
     fun registerCoverAnchor(
         anchorKey: Any,
         bookId: String,
         bounds: Rect,
         cornerRadiusDp: Float,
         titleStyle: BookCoverTitleStyle?,
-        showReadingProgress: Boolean = true,
-        presentation: BookReaderPresentation = BookReaderPresentation.Window
+        showReadingProgress: Boolean = true
     ) {
         if (bounds.width <= 0f || bounds.height <= 0f) return
         val anchor = BookCoverAnchor(
@@ -512,8 +478,7 @@ internal class BookReaderTransitionState internal constructor(
             bounds = bounds,
             cornerRadiusDp = cornerRadiusDp.coerceAtLeast(0f),
             titleStyle = titleStyle,
-            showReadingProgress = showReadingProgress,
-            presentation = presentation
+            showReadingProgress = showReadingProgress
         )
         if (coverAnchors[anchorKey] != anchor) {
             coverAnchors[anchorKey] = anchor
@@ -527,7 +492,6 @@ internal class BookReaderTransitionState internal constructor(
 
     fun sourceCoverAlpha(bookId: String, anchorKey: Any): Float {
         if (activeBookId != bookId) return 1f
-        if (presentation == BookReaderPresentation.CoverFlow && phase != BookReaderTransitionPhase.Library) return 0f
         return when (phaseState.value) {
             BookReaderTransitionPhase.Opening ->
                 if (activeAnchorKey == anchorKey) 0f else 1f
@@ -543,24 +507,12 @@ internal class BookReaderTransitionState internal constructor(
         downloadState: BookDownloadState?,
         sourceBounds: Rect?,
         sourceCornerRadiusDp: Float,
-        sourcePresentation: BookReaderPresentation? = null,
         initialPaperColorArgb: Int? = null,
         openingSnapshot: ImageBitmap? = null,
         holdCoverForReader: Boolean = false
     ): Boolean {
         val bookId = book.id
-        val anchor = selectCoverAnchor(bookId, sourceBounds, sourcePresentation)
-            ?: if (sourcePresentation == BookReaderPresentation.CoverFlow &&
-                sourceBounds != null && sourceBounds.width > 0f && sourceBounds.height > 0f) {
-                BookCoverAnchor(
-                    key = "cover-flow-launch-$bookId",
-                    bookId = bookId,
-                    bounds = sourceBounds,
-                    cornerRadiusDp = 2f,
-                    titleStyle = null,
-                    presentation = sourcePresentation
-                )
-            } else return false
+        val anchor = selectCoverAnchor(bookId, sourceBounds) ?: return false
         val startRadius = if (sourceCornerRadiusDp > 0f) {
             sourceCornerRadiusDp
         } else {
@@ -582,9 +534,7 @@ internal class BookReaderTransitionState internal constructor(
         coverTitle = book.title
         coverTitleStyle = anchor.titleStyle
         coverShowsReadingProgress = anchor.showReadingProgress
-        this.sourceBounds = if (sourcePresentation == BookReaderPresentation.CoverFlow && sourceBounds != null) {
-            sourceBounds
-        } else anchor.bounds
+        this.sourceBounds = anchor.bounds
         this.sourceCornerRadiusDp = startRadius
         activeAnchorKey = anchor.key
         readerReady = false
@@ -592,7 +542,6 @@ internal class BookReaderTransitionState internal constructor(
         pagePresented = false
         closingSnapshot = null
         preparesReaderInMotion = holdCoverForReader
-        presentation = sourcePresentation ?: anchor.presentation
         this.openingSnapshot = openingSnapshot
         setPhase(BookReaderTransitionPhase.Opening)
 
@@ -600,24 +549,8 @@ internal class BookReaderTransitionState internal constructor(
         shellAlphaAnim.snapTo(1f)
         readerExitAlphaAnim.snapTo(1f)
         libraryProgressAnim.snapTo(0f)
-        coverFlowProgressAnim.snapTo(0f)
         readerRevealAnim.snapTo(0f)
 
-        if (presentation == BookReaderPresentation.CoverFlow) {
-            setPhase(BookReaderTransitionPhase.ReaderLoading)
-            motionJob = scope.launch {
-                coverFlowProgressAnim.animateTo(
-                    targetValue = 1f,
-                    animationSpec = VisualMotion.tween(620, easing = FastOutSlowInEasing)
-                )
-                windowMotionComplete = true
-                if (readerReady && phase == BookReaderTransitionPhase.ReaderLoading) revealReader()
-                if (phase == BookReaderTransitionPhase.Ready && readerRevealAnim.value >= 0.999f) {
-                    setPhase(BookReaderTransitionPhase.Reader)
-                }
-            }
-            return true
-        }
 
         motionJob = scope.launch {
             coroutineScope {
@@ -689,7 +622,6 @@ internal class BookReaderTransitionState internal constructor(
         sourceCornerRadiusDp = targetRadius
         closeAnchorKey = anchorKey
         closeSourceLocked = false
-        coverFlowReturnReady = false
         closeNavigationIssued = false
         closeGeometryStarted = false
         closingSnapshot = snapshot ?: openingSnapshot.takeUnless { phase == BookReaderTransitionPhase.Reader }
@@ -700,32 +632,6 @@ internal class BookReaderTransitionState internal constructor(
         motionJob = scope.launch {
             val exitAlpha = if (transitionPage == null) visibleReaderAlpha else 0f
             readerExitAlphaAnim.snapTo(exitAlpha)
-            if (presentation == BookReaderPresentation.CoverFlow) {
-                if (exitAlpha > 0f) {
-                    readerExitAlphaAnim.animateTo(
-                        targetValue = 0f,
-                        animationSpec = VisualMotion.tween(BookReaderMotion.CONTENT_EXIT_MS)
-                    )
-                }
-                // The focused cover can move while the reader body fades. Wait for
-                // its latest measured bounds, then lock it before the return path.
-                if (!coverFlowReturnReady) {
-                    for (frame in 0 until 18) {
-                        withFrameNanos { }
-                        if (phase != BookReaderTransitionPhase.Closing || activeBookId != bookId) {
-                            return@launch
-                        }
-                        if (coverFlowReturnReady) break
-                    }
-                }
-                closeSourceLocked = true
-                coverFlowProgressAnim.animateTo(
-                    0f,
-                    VisualMotion.tween(380, easing = FastOutSlowInEasing)
-                )
-                clearToLibrary()
-                return@launch
-            }
             if (exitAlpha > 0f) {
                 readerExitAlphaAnim.animateTo(
                     targetValue = 0f,
@@ -744,9 +650,7 @@ internal class BookReaderTransitionState internal constructor(
     /** Called after the reader route has been popped and the destination cover can register. */
     fun completeCloseAfterNavigation() {
         val bookId = activeBookId ?: return
-        if (presentation != BookReaderPresentation.Window ||
-            phase != BookReaderTransitionPhase.Closing || closeGeometryStarted
-        ) return
+        if (phase != BookReaderTransitionPhase.Closing || closeGeometryStarted) return
         closeGeometryStarted = true
         closeNavigationIssued = false
         motionJob?.cancel()
@@ -768,8 +672,7 @@ internal class BookReaderTransitionState internal constructor(
         clearToLibrary()
     }
 
-    private fun canRevealReader(): Boolean = windowMotionComplete ||
-        (presentation == BookReaderPresentation.CoverFlow && !preparesReaderInMotion && openingSnapshot == null)
+    private fun canRevealReader(): Boolean = windowMotionComplete
 
     private fun revealReader() {
         if (phase != BookReaderTransitionPhase.ReaderLoading || !canRevealReader()) return
@@ -781,17 +684,6 @@ internal class BookReaderTransitionState internal constructor(
                 withFrameNanos { }
                 BookReaderMotion.PAGE_HANDOFF_MS
             } else BookReaderMotion.CONTENT_REVEAL_MS
-            if (presentation == BookReaderPresentation.CoverFlow) {
-                readerRevealAnim.animateTo(
-                    1f,
-                    VisualMotion.tween(duration, easing = FastOutSlowInEasing)
-                )
-                if (phaseState.value == BookReaderTransitionPhase.Ready && coverFlowProgressAnim.value >= 0.999f) {
-                    setPhase(BookReaderTransitionPhase.Reader)
-                    openingSnapshot = null
-                }
-                return@launch
-            }
             coroutineScope {
                 launch {
                     readerRevealAnim.animateTo(
@@ -887,8 +779,8 @@ internal class BookReaderTransitionState internal constructor(
         closeGeometryStarted = false
     }
 
-    private fun selectCoverAnchor(bookId: String, sourceBounds: Rect?, presentation: BookReaderPresentation?): BookCoverAnchor? {
-        val candidates = coverAnchors.values.filter { it.bookId == bookId && (presentation == null || it.presentation == presentation) }
+    private fun selectCoverAnchor(bookId: String, sourceBounds: Rect?): BookCoverAnchor? {
+        val candidates = coverAnchors.values.filter { it.bookId == bookId }
         if (candidates.isEmpty()) return null
         if (sourceBounds == null) return candidates.last()
         return candidates.minByOrNull { anchor ->
@@ -899,7 +791,7 @@ internal class BookReaderTransitionState internal constructor(
     private fun refreshCloseSource(bookId: String) {
         // CF bounds are supplied after focus restoration. A graphics-layer movement does not
         // necessarily run onGloballyPositioned, so its previously registered rectangle is stale.
-        if (presentation == BookReaderPresentation.CoverFlow || closeSourceLocked) return
+        if (closeSourceLocked) return
         if (
             phaseState.value != BookReaderTransitionPhase.Closing ||
             activeBookId != bookId
@@ -914,9 +806,7 @@ internal class BookReaderTransitionState internal constructor(
     }
 
     private fun returnAnchor(bookId: String, allowFallback: Boolean = true): BookCoverAnchor? {
-        val candidates = coverAnchors.values.filter {
-            it.bookId == bookId && it.presentation == presentation
-        }
+        val candidates = coverAnchors.values.filter { it.bookId == bookId }
         return candidates.firstOrNull { it.key == activeAnchorKey }
             ?: candidates.takeIf { allowFallback }?.minByOrNull { anchor ->
                 sourceBounds?.let { rectDistance(anchor.bounds, it) } ?: 0f
@@ -967,8 +857,7 @@ internal fun Modifier.bookCoverTransitionAnchor(
     cornerRadiusDp: Float,
     anchorId: Any? = null,
     titleStyle: BookCoverTitleStyle? = null,
-    showReadingProgress: Boolean = app.shufang.reader.ui.theme.LocalCoverReadingProgressEnabled.current,
-    presentation: BookReaderPresentation = BookReaderPresentation.Window
+    showReadingProgress: Boolean = app.shufang.reader.ui.theme.LocalCoverReadingProgressEnabled.current
 ): Modifier {
     val anchors = LocalBookReaderAnchorScope.current ?: return this
     val librarySpace = LocalLibraryCoordinateSpace.current
@@ -986,7 +875,7 @@ internal fun Modifier.bookCoverTransitionAnchor(
             // needs its complete rectangle, including a partially visible edge.
             val bounds = root.localBoundingBoxOf(coordinates, clipBounds = false)
             val rootSize = root.size
-            val scale = if (state.presentation == BookReaderPresentation.Window && state.usesHeroTransition)
+            val scale = if (state.usesHeroTransition)
                 BookReaderMotion.lerp(1f, BookReaderMotion.LIBRARY_SCALE, state.libraryProgressSnapshot.value)
             else 1f
             val centerX = rootSize.width / 2f
@@ -1008,8 +897,7 @@ internal fun Modifier.bookCoverTransitionAnchor(
                 bounds = stableBounds,
                 cornerRadiusDp = cornerRadiusDp,
                 titleStyle = titleStyle,
-                showReadingProgress = showReadingProgress,
-                presentation = presentation
+                showReadingProgress = showReadingProgress
             )
         }
         .then(
@@ -1038,23 +926,10 @@ internal fun Modifier.bookReaderLibraryLayer(
     }
     return graphicsLayer {
         val active = transition.phase != BookReaderTransitionPhase.Library
-        val isCoverFlow = transition.presentation == BookReaderPresentation.CoverFlow
-        val progress = if (!active) 0f else if (isCoverFlow)
-            transition.coverFlowProgressSnapshot.value.coerceIn(0f, 1f)
-        else transition.libraryProgressSnapshot.value.coerceIn(0f, 1f)
-        val transitionAlpha = when {
-            else -> BookReaderMotion.lerp(1f,
-                if (isCoverFlow) 0.65f else BookReaderMotion.LIBRARY_DIM_ALPHA, progress)
-        }
-        // Restore the shelf as the reader fades, before reversing the cover-flow motion.
-        // Otherwise both layers are transparent for one beat and the window background flashes.
-        alpha = if (isCoverFlow && transition.phase == BookReaderTransitionPhase.Closing) {
-            maxOf(transitionAlpha, 1f - transition.readerExitAlphaSnapshot.value)
-        } else transitionAlpha
-        val scale = when {
-            isCoverFlow -> 1f
-            else -> BookReaderMotion.lerp(1f, BookReaderMotion.LIBRARY_SCALE, progress)
-        }
+        val progress = if (!active) 0f else transition.libraryProgressSnapshot.value.coerceIn(0f, 1f)
+        val transitionAlpha = BookReaderMotion.lerp(1f, BookReaderMotion.LIBRARY_DIM_ALPHA, progress)
+        alpha = transitionAlpha
+        val scale = BookReaderMotion.lerp(1f, BookReaderMotion.LIBRARY_SCALE, progress)
         scaleX = scale
         scaleY = scale
         // Half-dp steps reuse effects in both directions instead of allocating one per frame.
@@ -1113,20 +988,13 @@ internal fun Modifier.bookReaderWindowClip(
             // Navigation may retain AnimatedVisibility for a frame after Ready. Keep
             // its outside layer occluded when the window becomes the full reader.
             if (outside && phase == BookReaderTransitionPhase.Reader) return@onDrawWithContent
-            val isCoverFlow = transition.presentation == BookReaderPresentation.CoverFlow
             val active = source != null &&
                 phase != BookReaderTransitionPhase.Library && phase != BookReaderTransitionPhase.Reader
             if (active) {
                 val bounds = transition.windowBounds(
                     source, Rect(Offset.Zero, size), BookReaderMotion.CONTROL_POINT_OFFSET_DP.dp.toPx()
                 )
-                val radii = if (isCoverFlow) {
-                    BookReaderMotion.cornerRadii(
-                        transition.sourceCornerRadiusDp,
-                        transition.screenCornerRadiiDp,
-                        transition.coverFlowProgressSnapshot.value
-                    )
-                } else transition.cornerRadiiSnapshot.value
+                val radii = transition.cornerRadiiSnapshot.value
                 fun cornerRadius(value: Float) =
                     value.dp.toPx().coerceIn(0f, bounds.minDimension / 2f)
                 path.reset()
@@ -1238,10 +1106,6 @@ internal fun BookHeroWindowOverlay(
     transition: BookReaderTransitionState,
     modifier: Modifier = Modifier
 ) {
-    if (transition.presentation == BookReaderPresentation.CoverFlow) {
-        CoverFlowReaderOverlay(transition, modifier)
-        return
-    }
     val phase = transition.phase
     if (
         phase != BookReaderTransitionPhase.Opening &&

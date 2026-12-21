@@ -47,7 +47,7 @@ internal fun GroupedCard(
         .clip(shape)
         .background(AppColors.CardBg, shape)
         .border(0.5.dp, AppColors.Divider, shape)
-    LumiCardWithControlBackdrop(frame, shape) { contentModifier ->
+    ShufangCardWithControlBackdrop(frame, shape) { contentModifier ->
         Column(contentModifier.fillMaxWidth(), content = content)
     }
 }
@@ -149,10 +149,10 @@ internal fun DisclosureChevron(modifier: Modifier = Modifier) {
 
 /** The [GroupedCard] surface as a modifier (soft shadow, outline, clip, card colour) for custom cards. */
 @Composable
-internal fun Modifier.lumiGroupedSurface(radius: Dp = AppRadius.lg): Modifier {
+internal fun Modifier.shufangGroupedSurface(radius: Dp = AppRadius.lg): Modifier {
     val shape = AppRoundedCornerShape(radius)
     return this
         .shadow(8.dp, shape, ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
         .clip(shape)
-        .lumiCardSurface(shape = shape)
+        .shufangCardSurface(shape = shape)
 }

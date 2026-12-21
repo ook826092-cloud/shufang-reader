@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.ui.animation.AppEasing
 import app.shufang.reader.ui.animation.VisualMotion
-import app.shufang.reader.ui.animation.lumiPressable
+import app.shufang.reader.ui.animation.shufangPressable
 import app.shufang.reader.ui.components.*
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.LocalAppUiIconStyle
@@ -228,7 +228,7 @@ internal val InsightsCardRadius = 22.dp
             else Modifier.shadow(elevation, shape, clip = false, ambientColor = shadowColor, spotColor = shadowColor))
         .then(if (eInk) Modifier.border(1.dp, Color.Black, shape) else Modifier)
         .then(edge ?: Modifier)
-        .clip(shape).lumiCardSurface(shape = shape, showOutline = !eInk && edge == null, featured = featured)
+        .clip(shape).shufangCardSurface(shape = shape, showOutline = !eInk && edge == null, featured = featured)
 }
 
 /** Card header in the Health style: tinted glyph + tinted title, optional trailing action. */
@@ -254,7 +254,7 @@ internal val InsightsCardRadius = 22.dp
 /** Small accent text action with a chevron ("See all ›"). */
 @Composable internal fun InsightsTextAction(text: String, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
-    Row(Modifier.clip(AppRoundedCornerShape(AppRadius.full)).lumiPressable(interaction)
+    Row(Modifier.clip(AppRoundedCornerShape(AppRadius.full)).shufangPressable(interaction)
         .clickable(interaction, indication = null, role = Role.Button, onClick = onClick)
         .padding(horizontal = 6.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(text, color = insightsAccent(), fontSize = AppType.Footnote, fontWeight = FontWeight.Medium)
@@ -381,8 +381,8 @@ internal val InsightsCardRadius = 22.dp
  * Liquid Glass control (sampling the provided sibling backdrop); other themes slide a raised pill.
  */
 @Composable internal fun InsightSegmented(labels: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier, glass: Boolean = true, enabled: Boolean = true, height: Dp = lumiSegmentHeight()) =
-    LumiSegmentedControl(labels, selectedIndex, onSelect, modifier, glass, enabled, height)
+    modifier: Modifier = Modifier, glass: Boolean = true, enabled: Boolean = true, height: Dp = shufangSegmentHeight()) =
+    ShufangSegmentedControl(labels, selectedIndex, onSelect, modifier, glass, enabled, height)
 
 /** Period changes retain the shared date characters. */
 @Composable internal fun InsightsPeriodHeader(label: String, subtitle: String?, canPrevious: Boolean, canNext: Boolean,
@@ -405,27 +405,6 @@ internal val InsightsCardRadius = 22.dp
         LumiMorphText(title, color = AppColors.TextPrimary, fontSize = AppType.Headline, fontWeight = FontWeight.SemiBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (subtitle != null) LumiMorphText(subtitle, color = AppColors.TextSecondary, fontSize = AppType.Caption, maxLines = 1)
-    }
-}
-
-/** Shimmer skeleton shaped like the hero card and metric grid. */
-@Composable internal fun InsightsSkeleton() {
-    val motion = insightsMotion()
-    @Composable fun block(modifier: Modifier) {
-        if (motion) app.shufang.reader.ui.animation.ShimmerBox(modifier)
-        else Box(modifier.clip(AppRoundedCornerShape(8.dp)).background(AppColors.BgGray))
-    }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Column(Modifier.fillMaxWidth().insightsCardSurface().padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            block(Modifier.width(96.dp).height(14.dp))
-            block(Modifier.width(180.dp).height(40.dp))
-            block(Modifier.fillMaxWidth().height(120.dp))
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            repeat(2) { Column(Modifier.weight(1f).insightsCardSurface(18.dp, 6.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                block(Modifier.width(72.dp).height(12.dp)); block(Modifier.width(96.dp).height(26.dp))
-            } }
-        }
     }
 }
 

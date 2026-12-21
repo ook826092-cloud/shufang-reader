@@ -32,7 +32,7 @@ class MarkdownLargeDocumentTest {
             val source = File(temporary.root, "$mb.md")
             source.bufferedWriter().use { writer ->
                 repeat((mb * 1024 * 1024) / sample.toByteArray().size + 1) { writer.write(sample) }
-                writer.write("\nLUMI-NATIVE-END-$mb")
+                writer.write("\nSHUFANG-NATIVE-END-$mb")
             }
             val parser = MarkdownParser()
             try {
@@ -40,7 +40,7 @@ class MarkdownLargeDocumentTest {
                 val content = parser.parse(source.path)
                 val cold = (System.nanoTime() - start) / 1_000_000
                 assertEquals(1, content.chapters.size)
-                assertTrue(parser.searchText.contains("LUMI-NATIVE-END-$mb"))
+                assertTrue(parser.searchText.contains("SHUFANG-NATIVE-END-$mb"))
                 assertTrue(parser.document!!.blocks.all { it.text.length <= MarkdownNativeParser.MAX_BLOCK_CHARS })
                 val count = parser.document!!.blocks.size
                 val warmStart = System.nanoTime()

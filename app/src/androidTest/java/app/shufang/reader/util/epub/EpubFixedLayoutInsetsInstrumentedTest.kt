@@ -155,7 +155,7 @@ class EpubFixedLayoutInsetsInstrumentedTest {
         var result: JSONObject? = null
         instrumentation.runOnMainSync {
             webView.evaluateJavascript(
-                "window.LumiReader.configure({flow:'paginated',theme:'day'," +
+                "window.ShufangReader.configure({flow:'paginated',theme:'day'," +
                     "insets:{top:$top,right:$right,bottom:$bottom,left:$left}});"
             ) {
                 webView.postDelayed({

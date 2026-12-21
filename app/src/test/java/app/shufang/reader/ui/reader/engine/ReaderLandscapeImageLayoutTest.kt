@@ -39,8 +39,8 @@ class ReaderLandscapeImageLayoutTest {
 
     /** Optional local reproduction; the user's EPUB is never included in the repository. */
     @Test @Config(sdk = [35]) fun localBookImagesStayInsideTheLandscapePages() = runBlocking {
-        val path = System.getenv("LUMI_TEST_EPUB")
-        assumeTrue("Set LUMI_TEST_EPUB for local reproduction", path != null && File(path).isFile)
+        val path = System.getenv("SHUFANG_TEST_EPUB")
+        assumeTrue("Set SHUFANG_TEST_EPUB for local reproduction", path != null && File(path).isFile)
         val context = ApplicationProvider.getApplicationContext<Application>()
         val parser = EpubParser(context)
         try {

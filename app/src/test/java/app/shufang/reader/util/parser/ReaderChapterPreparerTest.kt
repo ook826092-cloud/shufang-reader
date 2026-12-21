@@ -53,7 +53,7 @@ class ReaderChapterPreparerTest {
             resourceExists = { true }
         )
 
-        assertFalse(prepared.html.contains("data-lumi-decoration"))
+        assertFalse(prepared.html.contains("data-shufang-decoration"))
     }
 
     @Test
@@ -70,7 +70,7 @@ class ReaderChapterPreparerTest {
             resourceExists = { it in existingResources }
         )
 
-        assertFalse(prepared.html.contains("data-lumi-decoration"))
+        assertFalse(prepared.html.contains("data-shufang-decoration"))
     }
 
     @Test
@@ -129,9 +129,9 @@ class ReaderChapterPreparerTest {
             resourceExists = { true }
         )
 
-        assertTrue(prepared.html.contains("src=\"lumi-inline-svg-0\""))
+        assertTrue(prepared.html.contains("src=\"shufang-inline-svg-0\""))
         assertEquals(1, prepared.inlineSvgSources.size)
-        assertTrue(String(prepared.inlineSvgSources.getValue("lumi-inline-svg-0")).contains("<svg"))
+        assertTrue(String(prepared.inlineSvgSources.getValue("shufang-inline-svg-0")).contains("<svg"))
     }
 
     @Test

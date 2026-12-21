@@ -86,8 +86,8 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import app.shufang.reader.R
 import app.shufang.reader.data.local.DataStoreManager
-import app.shufang.reader.domain.model.LumiEasterEgg
-import app.shufang.reader.ui.animation.LumiMotion
+import app.shufang.reader.domain.model.ShufangEasterEgg
+import app.shufang.reader.ui.animation.ShufangMotion
 import app.shufang.reader.ui.animation.VisualMotion
 import app.shufang.reader.ui.components.LocalCollapsingPageTopInset
 import app.shufang.reader.ui.components.CollapsingPageScaffold
@@ -110,7 +110,7 @@ import app.shufang.reader.ui.theme.LocalAppThemeVariant
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import app.shufang.reader.ui.theme.LocalMotionEnabled
-import app.shufang.reader.ui.theme.LumiBackgroundScene
+import app.shufang.reader.ui.theme.ShufangBackgroundScene
 import app.shufang.reader.ui.theme.effectiveAppTheme
 import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
 import app.shufang.reader.ui.theme.resolveAppFontFamily
@@ -190,7 +190,7 @@ class BookReviewActivity : ComponentActivity() {
                 darkTheme = isDark,
                 dynamicColor = resolvedTheme == "material3",
                 appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(appTheme),
-                lumiBackgroundScene = LumiBackgroundScene.HOME,
+                shufangBackgroundScene = ShufangBackgroundScene.HOME,
                 themePageGroup = app.shufang.reader.ui.theme.AppPageGroup.LIBRARY,
                 appAccentColor = accent,
                 liquidGlassTransparency = transparency,
@@ -200,7 +200,7 @@ class BookReviewActivity : ComponentActivity() {
                 globalFontMode = font
             ) {
                 ConfigurableActivityBack(predictiveBackEnabled = predictiveBack, onBack = { finishWithPush() })
-                // The theme already hosts the Lumi artwork, so this page only adds its own surface.
+                // The theme already hosts the Shufang artwork, so this page only adds its own surface.
                 Surface(modifier = Modifier.fillMaxSize(), color = AppColors.PageBg) {
                     LiquidGlassDialogHost(modifier = Modifier.fillMaxSize()) {
                         BookReviewScreen(
@@ -237,9 +237,9 @@ private fun BookReviewScreen(
     val context = LocalContext.current
     val focusManager = LocalFocusManager.current
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val hasLumiArtwork = LocalAppThemeVariant.current == LumiEasterEgg.THEME
-    // The Lumi artwork already provides glass with a backdrop; other glass themes sample this page.
-    val ownsBackdrop = isLiquidGlass && !hasLumiArtwork
+    val hasShufangArtwork = LocalAppThemeVariant.current == ShufangEasterEgg.THEME
+    // The Shufang artwork already provides glass with a backdrop; other glass themes sample this page.
+    val ownsBackdrop = isLiquidGlass && !hasShufangArtwork
     val pageBackdrop = rememberLayerBackdrop()
     val (actionColor, onActionColor) = reviewActionColors()
     // Unsaved-changes guard: back (button or gesture) asks before throwing edits away.
@@ -347,11 +347,11 @@ private fun BookReviewHero(
     val context = LocalContext.current
     val isDark = LocalIsDarkTheme.current
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val hasLumiArtwork = LocalAppThemeVariant.current == LumiEasterEgg.THEME
-    val headingColor = if (hasLumiArtwork && !isDark) Color(0xFF17353B) else AppColors.TextPrimary
-    val headingSubtle = if (hasLumiArtwork && !isDark) Color(0xFF536F76) else AppColors.TextSecondary
-    // The Lumi artwork has its own palette and e-ink stays monochrome, so neither gets a cover wash.
-    val showWash = !hasLumiArtwork && !LocalEInkMode.current
+    val hasShufangArtwork = LocalAppThemeVariant.current == ShufangEasterEgg.THEME
+    val headingColor = if (hasShufangArtwork && !isDark) Color(0xFF17353B) else AppColors.TextPrimary
+    val headingSubtle = if (hasShufangArtwork && !isDark) Color(0xFF536F76) else AppColors.TextSecondary
+    // The Shufang artwork has its own palette and e-ink stays monochrome, so neither gets a cover wash.
+    val showWash = !hasShufangArtwork && !LocalEInkMode.current
     val swatches by produceState<CoverSwatches?>(null, coverPath, showWash) {
         value = if (showWash) loadCoverSwatches(context.applicationContext, coverPath) else null
     }
@@ -535,7 +535,7 @@ private fun RowScope.ReviewStarSlot(fill: Float, popEnabled: Boolean) {
     LaunchedEffect(lit) {
         if (lit && popEnabled) {
             scale.snapTo(0.72f)
-            scale.animateTo(1f, LumiMotion.GestureSpring)
+            scale.animateTo(1f, ShufangMotion.GestureSpring)
         } else {
             scale.snapTo(1f)
         }
@@ -566,7 +566,7 @@ private fun ReviewHeroWash(swatches: CoverSwatches?, shape: Shape, modifier: Mod
     // Fade in once the palette resolves, so the card never flashes the fallback color first.
     val alpha by animateFloatAsState(
         targetValue = if (swatches != null) 1f else 0f,
-        animationSpec = VisualMotion.tween(if (motionEnabled) LumiMotion.PageEnterMillis else 100),
+        animationSpec = VisualMotion.tween(if (motionEnabled) ShufangMotion.PageEnterMillis else 100),
         label = "reviewHeroWash"
     )
     Box(

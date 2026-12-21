@@ -2,7 +2,7 @@ package app.shufang.reader.ui.settings
 
 import app.shufang.reader.ui.icons.ControlIcon
 
-import app.shufang.reader.ui.components.lumiGroupedSurface
+import app.shufang.reader.ui.components.shufangGroupedSurface
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,7 +45,7 @@ import app.shufang.reader.ui.components.LiquidGlassMenuItem
 import app.shufang.reader.ui.components.LiquidGlassMenuSpec
 import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
 import app.shufang.reader.ui.components.liquidGlassMenuAnchor
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
@@ -152,7 +152,7 @@ private fun TranslationSectionCard(content: @Composable ColumnScope.() -> Unit) 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .lumiGroupedSurface()
+            .shufangGroupedSurface()
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
         content = content
@@ -181,7 +181,7 @@ private fun TranslationChoice(label: String, value: String, choices: List<String
         Text(label, color = AppColors.TextSecondary, fontSize = AppType.BodySmall)
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
             .liquidGlassMenuAnchor(sourceId, cornerRadius = AppRadius.lg)
-            .clip(shape).lumiCardSurface(color = AppColors.BgGray, shape = shape, controlEdge = true)
+            .clip(shape).shufangCardSurface(color = AppColors.BgGray, shape = shape, controlEdge = true)
             .onGloballyPositioned { bounds = it.boundsInRoot() }
             .clickable(enabled = enabled && host != null, role = Role.Button,
                 interactionSource = remember { MutableInteractionSource() }, indication = null) {
@@ -225,7 +225,7 @@ private fun TranslationEditableField(
     BasicTextField(value, onValueChange, enabled = enabled, singleLine = true,
             modifier = modifier.testTag(tag).semantics { contentDescription = label }
                 .onFocusChanged { focused = it.isFocused }
-                .clip(shape).lumiCardSurface(color = AppColors.BgGray, shape = shape, controlEdge = true)
+                .clip(shape).shufangCardSurface(color = AppColors.BgGray, shape = shape, controlEdge = true)
                 .border(1.dp, if (focused) AppColors.Accent.copy(alpha = 0.45f) else Color.Transparent, shape),
             textStyle = LocalTextStyle.current.copy(color = AppColors.TextPrimary, fontSize = AppType.Body),
             cursorBrush = SolidColor(AppColors.Accent),

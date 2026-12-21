@@ -14,7 +14,7 @@ exe = a.executable.resolve()
 fixtures = Path(__file__).resolve().parents[2] / "third_party/libmobi/tests/samples"
 
 def run(source, expected):
-    with tempfile.TemporaryDirectory(prefix="lumi-native-out-") as out:
+    with tempfile.TemporaryDirectory(prefix="shufang-native-out-") as out:
         result = subprocess.run([str(exe), str(source), out], capture_output=True, text=True, timeout=30)
         assert result.returncode == expected, (source.name, result.returncode, result.stdout, result.stderr)
         if not expected:
@@ -26,7 +26,7 @@ for name, code in [("sample-unicode-huffdic.mobi", 0), ("sample-unicode-uncompre
     run(fixtures / name, code)
 original = (fixtures / "sample-unicode-huffdic.mobi").read_bytes()
 first = struct.unpack_from(">I", original, 78)[0]
-with tempfile.TemporaryDirectory(prefix="lumi-native-input-") as tmp:
+with tempfile.TemporaryDirectory(prefix="shufang-native-input-") as tmp:
     target = Path(tmp) / "broken.mobi"
     for size in (0, 1, 77, 78, first + 15):
         target.write_bytes(original[:size]); run(target, 2)

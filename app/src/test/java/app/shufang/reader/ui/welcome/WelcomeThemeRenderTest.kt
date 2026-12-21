@@ -120,8 +120,8 @@ class WelcomeThemeRenderTest {
         compose.onNodeWithText(context.getString(R.string.welcome_title)).assertExists()
     }
 
-    @Test fun lumiLight() = verify("lumi")
-    @Test fun lumiDark() = verify("lumi", dark = true)
+    @Test fun shufangLight() = verify("lumi")
+    @Test fun shufangDark() = verify("lumi", dark = true)
     @Test fun materialLight() = verify("material3")
     @Test fun materialDark() = verify("material3", dark = true)
     @Test fun glassLight() = verify("liquid_glass")

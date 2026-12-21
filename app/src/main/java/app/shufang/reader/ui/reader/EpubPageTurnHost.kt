@@ -860,12 +860,12 @@ internal class EpubPageTurnHost(
         resumeReaderViewport = null
         if (!hasWindowFocus) {
             allWebViews().filterNot { it.released }.forEach {
-                it.evaluateJavascript("window.LumiReader&&window.LumiReader.setViewportFrozen(true);", null)
+                it.evaluateJavascript("window.ShufangReader&&window.ShufangReader.setViewportFrozen(true);", null)
             }
         } else {
             val resume = Runnable {
                 if (!released && hasWindowFocus()) allWebViews().filterNot { it.released }.forEach {
-                    it.evaluateJavascript("window.LumiReader&&window.LumiReader.setViewportFrozen(false);", null)
+                    it.evaluateJavascript("window.ShufangReader&&window.ShufangReader.setViewportFrozen(false);", null)
                 }
                 resumeReaderViewport = null
             }
@@ -2303,7 +2303,7 @@ internal class EpubPageTurnHost(
         waitingForPreparedActivePage = false
         EpubTurnTrace.log("reflow_direct_turn", "from" to currentTarget.traceLabel(), "to" to target.traceLabel())
         view.evaluateJavascript(
-            "(function(){if(!window.LumiReader)return false;window.LumiReader.goToPage($page);return true;})();"
+            "(function(){if(!window.ShufangReader)return false;window.ShufangReader.goToPage($page);return true;})();"
         ) { result ->
             if (result == "true" || released || activeWebView !== view ||
                 !lifecycle.isCurrent(generation, revision) || curlPageGeneration != pageGeneration ||
@@ -3095,7 +3095,7 @@ internal class EpubPageTurnHost(
                 }
             }
             view.evaluateJavascript(
-                "!!(window.LumiReader&&(window.LumiReader.goToPage(${target.pageIndex}),true));"
+                "!!(window.ShufangReader&&(window.ShufangReader.goToPage(${target.pageIndex}),true));"
             ) { result ->
                 if (result != "true") releaseFailedFallback()
             }

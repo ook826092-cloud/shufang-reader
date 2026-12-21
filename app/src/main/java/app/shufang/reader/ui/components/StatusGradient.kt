@@ -45,7 +45,7 @@ fun StatusGradientOverlay(
     }
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     // The shared surface composites artwork behind this scrolling content when needed.
-    val activeBackdrop = backdrop ?: app.shufang.reader.ui.theme.LocalLumiBackgroundBackdrop.current
+    val activeBackdrop = backdrop ?: app.shufang.reader.ui.theme.LocalShufangBackgroundBackdrop.current
     if (isLiquidGlass) {
         val reduced = LocalReduceTransparency.current
         ProgressiveSurface(
@@ -80,21 +80,3 @@ fun StatusGradientOverlay(
     )
 }
 
-@Composable
-fun NavigationGradientOverlay() {
-    val bgColor = AppColors.WindowBg
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(40.dp)
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(
-                        bgColor.copy(alpha = 0f),
-                        bgColor.copy(alpha = 0.8f),
-                        bgColor
-                    )
-                )
-            )
-    )
-}

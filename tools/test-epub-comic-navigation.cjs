@@ -14,40 +14,40 @@ async function verify() {
   const near = (a, b) => { if (Math.abs(a - b) > 1) throw Error(`Expected ${b}, got ${a}`); };
   try {
     await Promise.all([...document.images].map(image => image.decode()));
-    window.LumiReader.configure({ flow: 'scrolled' });
-    for (let i = 0; i < 100 && !document.documentElement.classList.contains('lumi-scrolled'); i++) {
+    window.ShufangReader.configure({ flow: 'scrolled' });
+    for (let i = 0; i < 100 && !document.documentElement.classList.contains('shufang-scrolled'); i++) {
       await new Promise(resolve => setTimeout(resolve, 20));
     }
     const second = document.getElementById('second');
-    const position = JSON.parse(second.getAttribute('data-lumi-comic-image'));
+    const position = JSON.parse(second.getAttribute('data-shufang-comic-image'));
     position.scroll = 0.35;
     const expected = window.scrollY + second.getBoundingClientRect().top + second.getBoundingClientRect().height * position.scroll;
-    window.LumiReader.restore({ version: 1, comicImage: position });
+    window.ShufangReader.restore({ version: 1, comicImage: position });
     near(window.scrollY, expected);
-    const current = window.LumiReader.currentPosition().locator;
+    const current = window.ShufangReader.currentPosition().locator;
     if (current.comicImage.occurrence !== 1) throw Error('Repeated image mapped to first occurrence');
     near(current.comicImage.scroll * 1000, 350);
-    window.LumiReader.restore({ version: 1, comicImage: { ...position, occurrence: 0, scroll: 0 } });
+    window.ShufangReader.restore({ version: 1, comicImage: { ...position, occurrence: 0, scroll: 0 } });
     near(document.getElementById('first').getBoundingClientRect().top, 0);
     window.scrollTo(0, 0);
-    const text = window.LumiReader.currentPosition().locator;
+    const text = window.ShufangReader.currentPosition().locator;
     if (!text.exact || !text.exact.includes('Preserved text')) throw Error('Image locator replaced the text anchor');
     document.getElementById('result').textContent = JSON.stringify({ passed: true });
   } catch (error) { document.getElementById('result').textContent = JSON.stringify({ passed: false, error: error.message }); }
 }
 
-const directory = mkdtempSync(join(tmpdir(), 'lumi-epub-comic-navigation-'));
+const directory = mkdtempSync(join(tmpdir(), 'shufang-epub-comic-navigation-'));
 try {
   const svg = encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1500"><rect width="480" height="1500" fill="red"/></svg>');
   const markup = ['first', 'second', 'third'].map((id, occurrence) => {
     const position = JSON.stringify({ type: 'lumi_epub_comic_position', version: 1,
       document: 'page.xhtml', image: 'repeat.jpg', occurrence, chapter: 0, scroll: 0 });
-    return `<img id="${id}" src="data:image/svg+xml,${svg}" data-lumi-comic-image='${position}'>`;
+    return `<img id="${id}" src="data:image/svg+xml,${svg}" data-shufang-comic-image='${position}'>`;
   }).join('');
   const file = join(directory, 'navigation.html');
   writeFileSync(file, `<!doctype html><html><head><style>${css}</style>
     <style>img{width:100%;height:auto;max-height:none!important}</style></head>
-    <body data-lumi-layout="reflowable"><p>Preserved text before the images.</p>${markup}
+    <body data-shufang-layout="reflowable"><p>Preserved text before the images.</p>${markup}
     <pre id="result" style="display:none"></pre><script>${script}</script><script>(${verify.toString()})()</script></body></html>`);
   const result = spawnSync(process.env.EPUB_PROBE_BROWSER || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', [
     '--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check',
@@ -64,6 +64,6 @@ try {
 } finally {
   const absolute = resolve(directory);
   assert.equal(dirname(absolute), resolve(tmpdir()));
-  assert.ok(basename(absolute).startsWith('lumi-epub-comic-navigation-'));
+  assert.ok(basename(absolute).startsWith('shufang-epub-comic-navigation-'));
   rmSync(absolute, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

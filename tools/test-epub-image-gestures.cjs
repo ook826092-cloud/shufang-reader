@@ -48,7 +48,7 @@ function image({ linked = false, svg = false, footnote = false, cover = false } 
     localName: svg ? 'image' : 'img', src: svg ? undefined : 'https://book/OPS/picture.jpg',
     naturalWidth: 800, naturalHeight: 1200,
     getBoundingClientRect: () => ({ left: 0, top: 0, right: 1000, bottom: 1000 }),
-    getAttribute: name => name === 'data-lumi-cover-media' && cover ? 'true' :
+    getAttribute: name => name === 'data-shufang-cover-media' && cover ? 'true' :
       name === 'href' && svg ? '../images/picture.jpg' : null,
     hasAttribute: () => false,
     closest: selector => {

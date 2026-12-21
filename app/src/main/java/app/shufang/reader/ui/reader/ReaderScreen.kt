@@ -273,12 +273,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.platform.LocalConfiguration
 import app.shufang.reader.ui.animation.AppEasing
-import app.shufang.reader.ui.animation.LumiMotion
+import app.shufang.reader.ui.animation.ShufangMotion
 import app.shufang.reader.ui.animation.cardPressEffect
 import app.shufang.reader.ui.components.ConfigurableBackHandler
 import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
 import app.shufang.reader.ui.components.LiquidGlassSurface
-import app.shufang.reader.ui.components.LumiTextField
+import app.shufang.reader.ui.components.ShufangTextField
 import androidx.compose.ui.text.font.FontFamily
 import app.shufang.reader.ui.components.LocalLiquidGlassContrastEnabled
 import app.shufang.reader.ui.components.LiquidGlassMenuItem
@@ -301,7 +301,7 @@ import app.shufang.reader.ui.components.EditInputDialog
 import app.shufang.reader.ui.excerpt.ExcerptRequest
 import app.shufang.reader.ui.excerpt.ExcerptSheet
 import app.shufang.reader.ui.components.SwipeRevealItem
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.components.LiquidGlassIconButton
 import app.shufang.reader.ui.components.LiquidGlassTextButton
@@ -592,7 +592,7 @@ internal class ContinuousSelectableTextView(context: Context) : RoundedHighlight
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         // LazyColumn can measure this chapter on every scroll. Geometry is
         // invalidated by text/metric changes below and by layout/paint checks.
-        tracePerformance("Lumi.scroll.chapter_measure") { super.onMeasure(widthMeasureSpec, heightMeasureSpec) }
+        tracePerformance("Shufang.scroll.chapter_measure") { super.onMeasure(widthMeasureSpec, heightMeasureSpec) }
     }
 
     override fun onTextChanged(text: CharSequence?, start: Int, before: Int, count: Int) {
@@ -626,7 +626,7 @@ internal class ContinuousSelectableTextView(context: Context) : RoundedHighlight
         if (drawingWindow.update(drawingViewport, width, height)) invalidate()
     }
 
-    override fun onDraw(canvas: android.graphics.Canvas) = tracePerformance("Lumi.scroll.chapter_draw") {
+    override fun onDraw(canvas: android.graphics.Canvas) = tracePerformance("Shufang.scroll.chapter_draw") {
         if (onSelectionViewport == null) {
             super.onDraw(canvas)
             return
@@ -2617,17 +2617,17 @@ private fun ReaderScreenContent(
         bookmarkSettleJob = scope.launch {
             coroutineScope {
                 launch {
-                    settleAnimation.animateTo(0f, LumiMotion.GestureSpring)
+                    settleAnimation.animateTo(0f, ShufangMotion.GestureSpring)
                 }
                 if (exitAlpha != null && exitOffset != null) {
                     launch {
-                        exitAlpha.animateTo(0f, tween(LumiMotion.MenuExitMillis))
+                        exitAlpha.animateTo(0f, tween(ShufangMotion.MenuExitMillis))
                     }
                     launch {
                         exitOffset.animateTo(
                             with(density) { (-64).dp.toPx() },
                             tween(
-                                LumiMotion.MenuExitMillis,
+                                ShufangMotion.MenuExitMillis,
                                 easing = AppEasing.Accelerate
                             )
                         )
@@ -3506,7 +3506,7 @@ private fun ReaderScreenContent(
                     footnoteProgress.snapTo(0f)
                     footnoteProgress.animateTo(
                         1f,
-                        tween(LumiMotion.MenuEnterMillis, easing = AppEasing.Decelerate)
+                        tween(ShufangMotion.MenuEnterMillis, easing = AppEasing.Decelerate)
                     )
                 } else {
                     footnoteProgress.snapTo(1f)
@@ -3515,7 +3515,7 @@ private fun ReaderScreenContent(
                 if (motionEnabled) {
                     footnoteProgress.animateTo(
                         0f,
-                        tween(LumiMotion.MenuExitMillis, easing = AppEasing.Accelerate)
+                        tween(ShufangMotion.MenuExitMillis, easing = AppEasing.Accelerate)
                     )
                 } else {
                     footnoteProgress.snapTo(0f)
@@ -4881,7 +4881,7 @@ private fun ReaderScreenContent(
         onModeChange = viewModel::selectThemeEditMode,
         onExportThemeBundle = { suiteId ->
             pendingExportThemeId = suiteId
-            exportThemeLauncher.launch("lumi-theme.lumi-theme.json")
+            exportThemeLauncher.launch("shufang-theme.json")
         },
         onImportThemeBundle = { importThemeLauncher.launch(arrayOf("application/json", "application/zip", "text/plain", "application/octet-stream")) },
         onBackgroundSelect = { viewModel.selectReaderBackground(it) },
@@ -5539,16 +5539,16 @@ private fun ReaderScreenContent(
                     !motionEnabled -> fadeIn(animationSpec = tween(120))
                     else -> slideInVertically(
                         initialOffsetY = { -it },
-                        animationSpec = tween(LumiMotion.MenuEnterMillis, easing = AppEasing.Smooth)
-                    ) + fadeIn(animationSpec = tween(LumiMotion.MenuEnterMillis))
+                        animationSpec = tween(ShufangMotion.MenuEnterMillis, easing = AppEasing.Smooth)
+                    ) + fadeIn(animationSpec = tween(ShufangMotion.MenuEnterMillis))
                 },
                 exit = when {
                     eInkMode -> ExitTransition.None
                     !motionEnabled -> fadeOut(animationSpec = tween(100))
                     else -> slideOutVertically(
                         targetOffsetY = { -it },
-                        animationSpec = tween(LumiMotion.MenuExitMillis, easing = AppEasing.Accelerate)
-                    ) + fadeOut(animationSpec = tween(LumiMotion.MenuExitMillis))
+                        animationSpec = tween(ShufangMotion.MenuExitMillis, easing = AppEasing.Accelerate)
+                    ) + fadeOut(animationSpec = tween(ShufangMotion.MenuExitMillis))
                 },
                 modifier = Modifier.align(Alignment.TopCenter)
             ) {
@@ -5661,11 +5661,11 @@ private fun ReaderScreenContent(
                         )
                     } else if (uiState.isMenuVisible) {
                         menuOffset.snapTo(60f)
-                        menuScope.launch { menuAlpha.animateTo(1f, tween(LumiMotion.MenuEnterMillis)) }
-                        menuScope.launch { menuOffset.animateTo(0f, tween(LumiMotion.MenuEnterMillis, easing = AppEasing.Smooth)) }
+                        menuScope.launch { menuAlpha.animateTo(1f, tween(ShufangMotion.MenuEnterMillis)) }
+                        menuScope.launch { menuOffset.animateTo(0f, tween(ShufangMotion.MenuEnterMillis, easing = AppEasing.Smooth)) }
                     } else {
-                        menuScope.launch { menuAlpha.animateTo(0f, tween(LumiMotion.MenuExitMillis)) }
-                        menuScope.launch { menuOffset.animateTo(60f, tween(LumiMotion.MenuExitMillis, easing = AppEasing.Accelerate)) }
+                        menuScope.launch { menuAlpha.animateTo(0f, tween(ShufangMotion.MenuExitMillis)) }
+                        menuScope.launch { menuOffset.animateTo(60f, tween(ShufangMotion.MenuExitMillis, easing = AppEasing.Accelerate)) }
                     }
                 }
 
@@ -7774,52 +7774,6 @@ internal fun ReaderTopBar(
 }
 
 @Composable
-private fun ReaderMoreMenu(
-    backgroundColor: Color,
-    contentColor: Color,
-    glassContentScrimColor: Color,
-    forceSolid: Boolean,
-    items: List<Triple<ImageVector, String, () -> Unit>>,
-    onSelect: ((() -> Unit)) -> Unit
-) {
-    LiquidGlassSurface(
-        role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
-        controlEdge = true,
-        shape = AppRoundedCornerShape(16.dp),
-        fallbackColor = backgroundColor,
-        contentScrimColor = glassContentScrimColor,
-        forceFallback = forceSolid,
-        modifier = Modifier
-            .widthIn(min = 190.dp, max = 240.dp)
-            .padding(top = 44.dp, end = 8.dp),
-        contentAlignment = Alignment.Center,
-        frostedOverlay = true,
-    ) {
-        Column(modifier = Modifier.padding(vertical = 6.dp)) {
-            items.forEach { (icon, label, action) ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onSelect(action) }
-                        .padding(horizontal = 14.dp, vertical = 11.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(icon, contentDescription = null, tint = contentColor, modifier = Modifier.size(19.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = label,
-                        color = contentColor,
-                        fontSize = AppType.BodySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun ReaderTopBarButton(
     icon: ImageVector,
     contentDescription: String,
@@ -9231,7 +9185,7 @@ internal fun ContinuousScrollReaderContent(
                     }
                     val prepared = loaded?.takeIf { it.isNotEmpty() }?.let { source ->
                         withContext(Dispatchers.Default) {
-                            tracePerformance("Lumi.scroll.chapter_prepare") {
+                            tracePerformance("Shufang.scroll.chapter_prepare") {
                                 val converted = app.shufang.reader.util.ChineseConverter
                                     .convertPreservingSpans(source, chineseMode)
                                 prepareContinuousIllustrations(converted, layoutKey,
@@ -10234,7 +10188,7 @@ internal fun ContinuousScrollReaderContent(
             }
         }
         if (finishPage != null && chapterCount > 0) {
-            item(key = "lumi_book_finish_page") {
+            item(key = "shufang_book_finish_page") {
                 // "Visible" means most of the viewport shows the finish page, not a sliver of it.
                 val visible by remember(listState, chapterCount) {
                     derivedStateOf {
@@ -11292,7 +11246,7 @@ private fun TxtTocRuleExample() {
 /** Same field as the purification editor, so the two rule forms look alike. */
 @Composable
 private fun TocRuleInput(label: String, value: String, code: Boolean = false, onValueChange: (String) -> Unit) {
-    LumiTextField(
+    ShufangTextField(
         value = value,
         onValueChange = onValueChange,
         modifier = Modifier.fillMaxWidth(),
@@ -12293,7 +12247,7 @@ internal fun prepareDictionaryLookup(context: Context, selectedText: String): Di
                 val activityInfo = resolveInfo.activityInfo ?: return@mapNotNull null
                 val packageName = activityInfo.packageName.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                 val activityName = activityInfo.name.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                // Only show entries that can actually be launched from Lumibooks. Some OEMs return
+                // Only show entries that can actually be launched from Shufang. Some OEMs return
                 // disabled/hidden PROCESS_TEXT handlers; launching those caused crash-like failures.
                 if (!activityInfo.enabled || !activityInfo.exported || !activityInfo.applicationInfo.enabled) {
                     return@mapNotNull null
@@ -12442,7 +12396,7 @@ internal fun SelectionMenuOverlay(
     LaunchedEffect(visible, animateMenu) {
         if (!animateMenu) presence.snapTo(if (visible) 1f else 0f)
         else if (visible) presence.animateTo(1f, spring(.78f, 320f))
-        else if (presence.value > 0f) presence.animateTo(0f, tween(LumiMotion.MenuExitMillis, easing = AppEasing.Accelerate))
+        else if (presence.value > 0f) presence.animateTo(0f, tween(ShufangMotion.MenuExitMillis, easing = AppEasing.Accelerate))
         if (!visible) last = null
     }
     val state = (if (visible) state else last.takeIf { animateMenu }) ?: return
@@ -13758,8 +13712,6 @@ private fun NoteInputSheetContent(
 
 // 设计规范颜色
 private val AccentColor: Color @Composable get() = AppColors.Accent
-private val HighlightYellow = Color(0xFFFFEB3B)
-private val HighlightBg = Color(0xFFFFFBF0)
 private val LightTextSecondary: Color @Composable get() = AppColors.TextSecondary
 private val LightBgGray: Color @Composable get() = AppColors.BgGray
 private val LightCardBg: Color @Composable get() = AppColors.CardBg
@@ -14057,7 +14009,7 @@ internal fun HighlightNoteItem(
                     ) else Modifier
                 )
                 .clip(AppRoundedCornerShape(12.dp))
-                .lumiCardSurface(shape = AppRoundedCornerShape(12.dp), showOutline = false)
+                .shufangCardSurface(shape = AppRoundedCornerShape(12.dp), showOutline = false)
                 .border(1.dp, AppColors.TextSecondary.copy(alpha = 0.24f), AppRoundedCornerShape(12.dp))
                 .padding(16.dp)
         ) {
@@ -14117,70 +14069,7 @@ internal fun HighlightNoteItem(
     }
 }
 
-private fun parseNoteColor(colorString: String): Color {
-    return try {
-        Color(android.graphics.Color.parseColor(colorString))
-    } catch (_: IllegalArgumentException) {
-        Color(0xFFEBB700)
-    }
-}
-
 // ── 选择手柄 Composable ──
-
-/**
- * 文本选择手柄（圆形，深红棕色 + 白色边框）。
- * 在 Compose 层渲染，通过 [ReadView.moveSelectionHandle] 驱动选择范围变更。
- */
-@Composable
-private fun SelectionHandle(
-    centerX: Float,
-    centerY: Float,
-    handleColor: Color = Color(0xFF6C231D),
-    onDrag: (newCenterX: Float, newCenterY: Float) -> Unit,
-    onDragEnd: () -> Unit = {}
-) {
-    val density = LocalDensity.current
-    val handleSizeDp = 24.dp
-    val handleRadiusPx = with(density) { handleSizeDp.toPx() / 2f }
-
-    // 🔥 确保 pointerInput 内部捕获最新的值（避免 recompose 后使用旧 lambda）
-    val currentCenterX by rememberUpdatedState(centerX)
-    val currentCenterY by rememberUpdatedState(centerY)
-    val currentOnDrag by rememberUpdatedState(onDrag)
-    val currentOnDragEnd by rememberUpdatedState(onDragEnd)
-
-    Box(
-        Modifier
-            .offset {
-                IntOffset(
-                    (currentCenterX - handleRadiusPx).toInt(),
-                    (currentCenterY - handleRadiusPx).toInt()
-                )
-            }
-            .size(handleSizeDp)
-            .pointerInput(Unit) {
-                detectDragGestures(
-                    onDragEnd = { currentOnDragEnd() },
-                    onDragCancel = { },
-                    onDrag = { change, dragAmount ->
-                        change.consume()
-                        currentOnDrag(
-                            currentCenterX + dragAmount.x,
-                            currentCenterY + dragAmount.y
-                        )
-                    }
-                )
-            }
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val cx = size.width / 2f
-            val cy = size.height / 2f
-            val r = size.minDimension / 2f
-            drawCircle(handleColor, r, Offset(cx, cy))
-            drawCircle(Color.White, r, Offset(cx, cy), style = Stroke(3.dp.toPx()))
-        }
-    }
-}
 
 /**
  * Canvas 引擎（阅读器排版）的注释气泡（同窗口覆盖层，非 Popup 窗口）：

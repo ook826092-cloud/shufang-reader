@@ -8,7 +8,6 @@ import app.shufang.reader.R
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.domain.model.BookFormat
 import app.shufang.reader.ui.bookshelf.*
-import app.shufang.reader.ui.components.LiquidGlassMenuHost
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.MotionPreference
 import org.junit.Assert.assertEquals
@@ -72,22 +71,5 @@ class ArchivedBookMenuTest {
         }
         compose.onNodeWithText(context.getString(R.string.archive_book)).performScrollTo().performClick()
         compose.runOnIdle { org.junit.Assert.assertTrue(archived) }
-    }
-
-    @Test fun coverFlowMoreMenuArchivesTheSelectedBook() {
-        var archived: Book? = null
-        compose.setContent {
-            EBookReaderTheme(motionPreference = MotionPreference.REDUCED) {
-                LiquidGlassMenuHost {
-                    CoverFlowActionBar(book, CoverFlowBookActions(
-                        open = { _, _ -> }, details = {}, favorite = {}, editInfo = {}, customCover = {},
-                        removeCustomCover = {}, tags = {}, notes = {}, move = {}, delete = {}, archive = { archived = it }
-                    ), onOpen = {}, onDismiss = {})
-                }
-            }
-        }
-        compose.onNodeWithContentDescription(context.getString(R.string.coverflow_more)).performClick()
-        compose.onNodeWithText(context.getString(R.string.archive_book)).performScrollTo().performClick()
-        compose.runOnIdle { assertEquals(book, archived) }
     }
 }

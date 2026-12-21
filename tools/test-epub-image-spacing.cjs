@@ -27,11 +27,11 @@ async function verifySpacing() {
   try {
     await Promise.all([...document.images].map(image => image.decode()));
     const media = document.getElementById('page-image');
-    const candidate = document.body.hasAttribute('data-lumi-cover-candidate');
+    const candidate = document.body.hasAttribute('data-shufang-cover-candidate');
     const configure = async flow => {
-      window.LumiReader.configure({ flow, paragraphSpacingDp: 0, insets: { top: 24, bottom: 24, left: 16, right: 16 } });
+      window.ShufangReader.configure({ flow, paragraphSpacingDp: 0, insets: { top: 24, bottom: 24, left: 16, right: 16 } });
       for (let i = 0; i < 100; i++) {
-        if (document.documentElement.classList.contains('lumi-' + flow)) return;
+        if (document.documentElement.classList.contains('shufang-' + flow)) return;
         await delay(20);
       }
       throw Error('Reader did not configure ' + flow);
@@ -45,7 +45,7 @@ async function verifySpacing() {
       const expectedHeight = flow === 'paginated' ? window.innerHeight :
         candidate ? Math.max(window.innerHeight, naturalHeight) : naturalHeight;
       near(document.body.getBoundingClientRect().height, expectedHeight, flow + ' body height');
-      for (const container of document.querySelectorAll('[data-lumi-cover-container]')) {
+      for (const container of document.querySelectorAll('[data-shufang-cover-container]')) {
         near(container.getBoundingClientRect().height, expectedHeight, flow + ' wrapper height');
       }
       if (flow === 'scrolled') {
@@ -60,18 +60,18 @@ async function verifySpacing() {
   }
 }
 
-const directory = mkdtempSync(join(tmpdir(), 'lumi-epub-image-spacing-'));
+const directory = mkdtempSync(join(tmpdir(), 'shufang-epub-image-spacing-'));
 let total = 0;
 try {
   for (const candidate of [false, true]) for (const tall of [false, true]) for (const nested of [false, true]) {
     const height = tall ? 2400 : 200;
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="${height}"><rect width="100%" height="100%" fill="red"/></svg>`;
-    const image = `<img id="page-image" data-lumi-cover-media="true" src="data:image/svg+xml,${encodeURIComponent(svg)}">`;
-    const content = nested ? `<section data-lumi-cover-container="true"><div data-lumi-cover-container="true">${image}</div></section>` : image;
+    const image = `<img id="page-image" data-shufang-cover-media="true" src="data:image/svg+xml,${encodeURIComponent(svg)}">`;
+    const content = nested ? `<section data-shufang-cover-container="true"><div data-shufang-cover-container="true">${image}</div></section>` : image;
     const fixture = join(directory, 'spacing.html');
     writeFileSync(fixture, `<!doctype html><html><head><meta charset="utf-8"><style>${readerCss}</style></head>
-      <body data-lumi-layout="reflowable" data-lumi-media-only="true" data-lumi-cover="true"
-        ${candidate ? 'data-lumi-cover-candidate="true"' : ''}>
+      <body data-shufang-layout="reflowable" data-shufang-media-only="true" data-shufang-cover="true"
+        ${candidate ? 'data-shufang-cover-candidate="true"' : ''}>
       ${content}<pre id="spacing-result" style="display:none"></pre>
       <script>${readerScript}</script><script>(${verifySpacing.toString()})()</script></body></html>`);
     const result = spawnSync(process.env.EPUB_PROBE_BROWSER ||
@@ -92,6 +92,6 @@ try {
 } finally {
   const absolute = resolve(directory);
   assert.equal(dirname(absolute), resolve(tmpdir()));
-  assert.ok(basename(absolute).startsWith('lumi-epub-image-spacing-'));
+  assert.ok(basename(absolute).startsWith('shufang-epub-image-spacing-'));
   rmSync(absolute, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

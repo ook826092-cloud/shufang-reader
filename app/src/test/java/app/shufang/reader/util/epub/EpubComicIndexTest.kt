@@ -93,7 +93,7 @@ class EpubComicIndexTest {
             fixture.second.getValue("OPS/Text/chapter 1.xhtml").toByteArray())
         val sliced = sliceEpubLogicalChapter(annotated, "b", null)
         val image = org.jsoup.Jsoup.parse(sliced).selectFirst("img")!!
-        val position = EpubComicPosition.decode(image.attr("data-lumi-comic-image"))!!
+        val position = EpubComicPosition.decode(image.attr("data-shufang-comic-image"))!!
         assertEquals(1, position.occurrence)
         assertEquals(1, position.chapterIndex)
     }

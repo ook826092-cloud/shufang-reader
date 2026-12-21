@@ -61,7 +61,7 @@ import app.shufang.reader.ui.bookshare.BookShareActivity
 import app.shufang.reader.ui.components.*
 import app.shufang.reader.ui.animation.VisualMotion
 import app.shufang.reader.ui.animation.VisualMotion.tween
-import app.shufang.reader.ui.animation.lumiPressable
+import app.shufang.reader.ui.animation.shufangPressable
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.*
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -103,53 +103,6 @@ import kotlinx.coroutines.flow.*
     Text(text, color = AppColors.TextSecondary, fontSize = AppType.Caption, modifier = modifier)
 }
 
-@Composable internal fun InsightMetric(value: String, label: String, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        LumiMorphText(styledFigure(value, 22.sp, 12.sp), maxLines = 1)
-        InsightLabel(label)
-    }
-}
-
-// ---------------------------------------------------------------------------------------------
-// Period selection
-// ---------------------------------------------------------------------------------------------
-
-/** [edgeBleed]: list padding the overflowing selector may scroll through to reach the screen edge. */
-@Composable internal fun ScopeSelector(scope: StatisticsScope, onSelect: (StatisticsScope) -> Unit, includeAll: Boolean = true,
-    edgeBleed: Dp = 0.dp) {
-    val scopes = StatisticsScope.entries.filter { includeAll || it != StatisticsScope.ALL }
-    val labels = scopes.map { item ->
-        stringResource(when (item) {
-            StatisticsScope.ALL -> R.string.insights_all
-            StatisticsScope.WEEK -> R.string.tab_week
-            StatisticsScope.MONTH -> R.string.tab_month
-            StatisticsScope.YEAR -> R.string.tab_year
-        })
-    }
-    val selectedIndex = scopes.indexOf(scope).coerceAtLeast(0)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val textMeasurer = androidx.compose.ui.text.rememberTextMeasurer()
-        val density = LocalDensity.current
-        val labelWidth = labels.maxOf { label ->
-            with(density) {
-                textMeasurer.measure(label, androidx.compose.ui.text.TextStyle(fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.SemiBold), maxLines = 1, softWrap = false).size.width.toDp()
-            }
-        }
-        // Each segment needs its label plus a small breathing margin; only overflow when it truly can't fit.
-        val needed = (labelWidth + 12.dp) * scopes.size + 4.dp
-        val select: (Int) -> Unit = { onSelect(scopes[it]) }
-        // A scroll container clips its content (and the pill's shadow), so only use one when the
-        // labels genuinely do not fit, e.g. very large fonts.
-        if (needed <= maxWidth) InsightSegmented(labels, selectedIndex, select)
-        else Row(Modifier.horizontalBleed(edgeBleed).horizontalScroll(rememberScrollState())
-            .padding(horizontal = edgeBleed, vertical = 4.dp)) {
-            // Scrolling: give every segment comfortable room so no label is ellipsized.
-            InsightSegmented(labels, selectedIndex, select, Modifier.width((labelWidth + 28.dp) * scopes.size + 4.dp))
-        }
-    }
-}
-
 internal fun periodLabel(period: StatisticsPeriod): String {
     val today = LocalDate.now()
     return if (period.start.year == period.endInclusive.year && period.start.dayOfYear == 1 && period.endInclusive.dayOfYear >= 365)
@@ -175,198 +128,6 @@ internal fun periodLabel(period: StatisticsPeriod): String {
 // ---------------------------------------------------------------------------------------------
 // Hero, metrics and summaries
 // ---------------------------------------------------------------------------------------------
-
-/**
- * Hero card: the period's total time in large type, followed by the change versus the
- * previous period and an optional chart (bars grow in underneath).
- */
-@Composable internal fun InsightsSummary(data: ReadingInsights, comparison: PeriodComparison? = null,
-    allTime: Boolean = false, chart: (@Composable ColumnScope.() -> Unit)? = null) {
-    InsightsCard(stringResource(R.string.insights_overview), icon = AppIcons.Timer, tint = AppColors.Accent) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            InsightLabel(stringResource(R.string.statistics_reading_time))
-            LumiMorphText(styledFigure(insightsDuration(data.activity.totalDuration), 40.sp, 18.sp),
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (comparison != null) ComparisonRow(comparison)
-        else if (allTime && data.daily.isNotEmpty()) InsightLabel(stringResource(R.string.insights_since, shortDate(data.period.start)))
-        chart?.invoke(this)
-    }
-}
-
-@Composable private fun ComparisonRow(comparison: PeriodComparison) {
-    val difference = comparison.currentMs - comparison.previousMs
-    val (text, color, icon) = when {
-        comparison.previousMs == 0L && comparison.currentMs > 0 ->
-            Triple(stringResource(R.string.insights_new_reading), InsightsHue.Green, AppIcons.Lightning)
-        comparison.previousMs == 0L -> Triple("—", AppColors.TextSecondary, null)
-        else -> {
-            val percent = difference * 100.0 / comparison.previousMs
-            Triple(String.format(Locale.getDefault(), "%+.0f%%", percent),
-                if (difference >= 0) InsightsHue.Green else InsightsHue.Red,
-                if (difference >= 0) AppIcons.CaretUp else AppIcons.CaretDown)
-        }
-    }
-    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        InsightsPill(text, color, icon = icon)
-        Text(stringResource(R.string.insights_vs_previous, periodLabel(comparison.previous)) +
-            if (comparison.previousMs > 0) " · " + stringResource(if (difference >= 0) R.string.insights_more_time else R.string.insights_less_time,
-                insightsDuration(abs(difference))) else "",
-            color = AppColors.TextSecondary, fontSize = AppType.Caption)
-    }
-}
-
-/** 2×2 (4×1 on wide layouts) tile grid: books, active days, daily average, streak. */
-@Composable internal fun InsightsMetrics(data: ReadingInsights, showCurrentStreak: Boolean) {
-    val books = data.books.size
-    val days = data.readingDays
-    val average = data.dailyAverage
-    val streak = if (showCurrentStreak) data.currentStreak else data.longestStreak
-    val tiles = listOf<@Composable (Modifier) -> Unit>(
-        { MetricTile(AppIcons.Books, InsightsHue.Orange, stringResource(R.string.insights_books),
-            stringResource(R.string.insights_books_value, books), it) },
-        { MetricTile(AppIcons.CheckCircle, InsightsHue.Green, stringResource(R.string.statistics_active_days),
-            stringResource(R.string.insights_days_value, days), it) },
-        { MetricTile(AppIcons.Timer, InsightsHue.Blue, stringResource(R.string.insights_daily_average), insightsDuration(average), it) },
-        { MetricTile(AppIcons.Lightning, InsightsHue.Pink,
-            stringResource(if (showCurrentStreak) R.string.statistics_streak_current else R.string.statistics_streak_longest),
-            stringResource(R.string.insights_days_value, streak), it) }
-    )
-    MetricGrid(tiles)
-}
-
-@Composable internal fun ActivityBreakdown(data: ReadingInsights) {
-    InsightsCard(stringResource(R.string.insights_habits), icon = AppIcons.Headphones, tint = InsightsHue.Indigo) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            ReadListenRing(data.activity.readingDuration, data.activity.listeningDuration)
-            Spacer(Modifier.width(20.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                LegendValue(insightsAccent(), stringResource(R.string.insights_reading), insightsDuration(data.activity.readingDuration))
-                LegendValue(listenColor(), stringResource(R.string.insights_listening), insightsDuration(data.activity.listeningDuration))
-            }
-        }
-        InsightsDivider(0.dp)
-        val weekday = data.averageForWeekend(false)
-        val weekend = data.averageForWeekend(true)
-        val max = maxOf(weekday, weekend, 1L).toFloat()
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ComparisonBar(stringResource(R.string.insights_weekday), weekday, weekday / max, InsightsHue.Teal, "weekday")
-            ComparisonBar(stringResource(R.string.insights_weekend), weekend, weekend / max, InsightsHue.Orange, "weekend")
-        }
-    }
-}
-
-@Composable private fun LegendValue(color: Color, label: String, value: String) {
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(color))
-            Spacer(Modifier.width(6.dp))
-            Text(label, color = AppColors.TextSecondary, fontSize = AppType.Footnote)
-        }
-        Text(styledFigure(value, 20.sp, 12.sp), maxLines = 1, modifier = Modifier.padding(start = 14.dp))
-    }
-}
-
-@Composable private fun ComparisonBar(label: String, value: Long, fraction: Float, color: Color, key: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(label, color = AppColors.TextSecondary, fontSize = AppType.Footnote, modifier = Modifier.weight(1f))
-            LumiMorphText(styledFigure(insightsDuration(value), 15.sp, 11.sp), maxLines = 1)
-        }
-        InsightsProgress(fraction, hue(color), height = 8.dp, key = key)
-    }
-}
-
-@Composable internal fun ReadingHighlights(data: ReadingInsights, showCurrent: Boolean = false) {
-    InsightsCard(stringResource(R.string.insights_highlights), icon = AppIcons.Lightning, tint = InsightsHue.Orange) {
-        Column {
-            if (showCurrent) {
-                InsightsIconRow(AppIcons.Lightning, InsightsHue.Pink, stringResource(R.string.statistics_streak_current),
-                    stringResource(R.string.insights_days_value, data.currentStreak))
-                InsightsDivider()
-            }
-            InsightsIconRow(AppIcons.Pulse, InsightsHue.Purple, stringResource(R.string.statistics_streak_longest),
-                stringResource(R.string.insights_days_value, data.longestStreak))
-            data.bestDay?.let {
-                InsightsDivider()
-                InsightsIconRow(AppIcons.Sun, InsightsHue.Orange, stringResource(R.string.insights_best_day_label),
-                    insightsDuration(it.value.totalDuration), subtitle = dayTitle(it.key))
-            }
-            InsightsDivider()
-            InsightsIconRow(AppIcons.CheckCircle, InsightsHue.Green, stringResource(R.string.insights_goal_days_label),
-                stringResource(R.string.insights_days_value, data.goalDays),
-                subtitle = if (data.goalMinutes > 0) stringResource(R.string.statistics_streak_goal_hint, data.goalMinutes)
-                    else stringResource(R.string.statistics_streak_any_hint))
-        }
-    }
-}
-
-@Composable internal fun AnnotationInsights(summary: AnnotationPeriodSummary, onOpen: (() -> Unit)? = null) {
-    InsightsCard(stringResource(R.string.statistics_annotations_title), icon = AppIcons.PencilSimple, tint = InsightsHue.Yellow,
-        action = onOpen?.let { open -> { InsightsTextAction(stringResource(R.string.statistics_annotations_view_all), open) } }) {
-        val values = listOf(
-            Triple(summary.highlights, R.string.tab_highlights, InsightsHue.Yellow),
-            Triple(summary.underlines, R.string.tab_underline, InsightsHue.Blue),
-            Triple(summary.notes, R.string.tab_notes, InsightsHue.Green),
-            Triple(summary.bookmarks, R.string.tab_bookmarks, InsightsHue.Red))
-        Row(Modifier.fillMaxWidth()) {
-            values.forEach { (count, label, color) ->
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    LumiMorphText(styledFigure(count.toString(), 24.sp), maxLines = 1)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(6.dp).clip(CircleShape).background(hue(color)))
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(label), color = AppColors.TextSecondary, fontSize = AppType.Caption, maxLines = 1)
-                    }
-                }
-            }
-        }
-        if (summary.topTags.isNotEmpty()) {
-            InsightsDivider(0.dp)
-            InsightLabel(stringResource(R.string.insights_top_tags))
-            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                summary.topTags.forEach { (tag, count) -> InsightsPill("#$tag  $count", AppColors.Accent) }
-            }
-        }
-    }
-}
-
-/** Ranked list of the most-read books in the period. */
-@Composable internal fun TopBooksCard(data: ReadingInsights, limit: Int) {
-    InsightsCard(stringResource(R.string.most_read_books), icon = AppIcons.Books, tint = InsightsHue.Indigo) {
-        if (data.books.isEmpty()) InsightLabel(stringResource(R.string.no_reading_records))
-        data.books.take(limit).forEachIndexed { index, item ->
-            if (index > 0) InsightsDivider(68.dp)
-            InsightsBookRow(item, data.activity.totalDuration, rank = index + 1)
-        }
-    }
-}
-
-@Composable internal fun InsightsBookRow(item: InsightsBook, totalDuration: Long, rank: Int? = null, trailing: (@Composable () -> Unit)? = null) {
-    val context = LocalContext.current
-    val interaction = remember { MutableInteractionSource() }
-    Row(Modifier.fillMaxWidth().lumiPressable(interaction, pressedScale = .98f, pressedAlpha = .9f)
-        .clickable(interaction, indication = null) { BookDetailsActivity.start(context, item.book.id) }.padding(vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        if (rank != null) Text(rank.toString(), color = if (rank == 1) insightsAccent() else AppColors.TextSecondary,
-            fontSize = AppType.Headline, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(22.dp))
-        if (rank != null) Spacer(Modifier.width(6.dp))
-        InsightsBookCover(item.book, Modifier.size(40.dp, 58.dp))
-        Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(item.book.title, color = AppColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                fontSize = AppType.Subhead, fontWeight = FontWeight.Medium)
-            if (totalDuration > 0) {
-                val fraction = item.activity.totalDuration.toFloat() / totalDuration
-                InsightsProgress(fraction, insightsAccent(), height = 4.dp, key = "book-${item.book.id}")
-                Text(insightsDuration(item.activity.totalDuration) + " · " + "${(fraction * 100).toInt()}%",
-                    color = AppColors.TextSecondary, fontSize = AppType.Caption)
-            } else InsightLabel(insightsDuration(item.activity.totalDuration))
-        }
-        trailing?.invoke()
-    }
-}
 
 /** Cover with soft depth; a missing cover becomes a tinted typographic placeholder. */
 @Composable internal fun InsightsBookCover(book: Book, modifier: Modifier = Modifier) {
@@ -440,7 +201,7 @@ internal fun periodLabel(period: StatisticsPeriod): String {
                             alpha = wave; val s = .7f + .3f * wave; scaleX = s; scaleY = s
                         }
                         .then(if (clickable) Modifier.semantics { contentDescription = day.toString() }
-                            .lumiPressable(interaction, pressedScale = .9f).clickable(interaction, indication = null) { onDay(day!!) } else Modifier)
+                            .shufangPressable(interaction, pressedScale = .9f).clickable(interaction, indication = null) { onDay(day!!) } else Modifier)
                     if (annotations == null) MonthDayCell(day, activity.totalDuration > 0, level, day == today, accent, cellModifier)
                     else ArchiveDayCell(day, activity, annotations[day] ?: 0, day == today, level, accent, cellModifier)
                 }
@@ -630,7 +391,7 @@ internal fun ActivityBars(
                                                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(.5f, 1f)
                                                 scaleY = if (motion) InsightsOvershoot.transform(((grow.value - lag) / (1f - .45f)).coerceIn(0f, 1f)) else 1f
                                             }
-                                            .lumiPressable(interaction, pressedScale = .92f)) {
+                                            .shufangPressable(interaction, pressedScale = .92f)) {
                                             // Changing the period updates only the painted height.
                                             val height = (size.height * fraction.value.coerceIn(.015f, 1f)).roundToInt().toFloat()
                                             inset(top = size.height - height, left = 0f, right = 0f, bottom = 0f) {
@@ -763,7 +524,7 @@ internal class ReadingDayViewModel @Inject constructor(private val repository: R
         primary -> AppColors.OnAccent
         else -> AppColors.TextPrimary
     }
-    Row(modifier.heightIn(min = 40.dp).lumiPressable(interaction, pressedScale = .95f).clip(shape)
+    Row(modifier.heightIn(min = 40.dp).shufangPressable(interaction, pressedScale = .95f).clip(shape)
         .then(if (eInk && !primary) Modifier.border(1.dp, Color.Black, shape) else Modifier)
         .background(container).graphicsLayer { alpha = if (enabled) 1f else .45f }
         .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)

@@ -55,8 +55,8 @@ internal data class PreparedChapterHtml(
  * 避免把 ZipFile 耦合进来。
  */
 internal object ReaderChapterPreparer {
-    private const val INLINE_SVG_PREFIX = "lumi-inline-svg-"
-    private const val DECORATION_ATTR = "data-lumi-decoration"
+    private const val INLINE_SVG_PREFIX = "shufang-inline-svg-"
+    private const val DECORATION_ATTR = "data-shufang-decoration"
     private const val MAX_DECORATIONS_PER_CHAPTER = 40
     private val BLOCK_TAGS = setOf(
         "body", "div", "section", "article", "aside", "header", "footer", "figure",
@@ -192,7 +192,7 @@ internal object ReaderChapterPreparer {
     private val RICH = Regex("""<(?:img|svg|style|figure|h[1-6]|hr|ol|ul|table|blockquote|center|font)\b|\s(?:align|style|hidden|data-wr-footnote)\b""", RegexOption.IGNORE_CASE)
     private val BODY = Regex("""(?is)<body\b[^>]*>(.*?)</body>""")
     private val SMALL = Regex("""(?i)(?:[0-3](?:\.\d+)?(?:em|rem)|[1-9]\d?(?:px)?|[1-9]%|1[0-9]%)""")
-    internal const val IMAGE_INDEX = "data-lumi-image-index"
+    internal const val IMAGE_INDEX = "data-shufang-image-index"
 
     /** No visible sentinel text: Html.TagHandler consumes these zero-length boundaries. */
     private fun styleBlocks(body: Element, css: ReaderBookStyles, captions: Set<Element>): List<ReaderBlockStyle> {
@@ -251,8 +251,8 @@ internal object ReaderChapterPreparer {
                 bold, italic, underline, if (tag == "span") relative else null)
             val index = blocks.size
             blocks += style
-            el.prependElement("lumis$index")
-            el.appendElement("lumie$index")
+            el.prependElement("shufangs$index")
+            el.appendElement("shufange$index")
         }
         return blocks
     }
@@ -261,7 +261,7 @@ internal object ReaderChapterPreparer {
         body.select(WEREAD_FOOTNOTE_SELECTOR).forEach { marker ->
             val text = marker.attr(WEREAD_FOOTNOTE_TEXT_ATTR).trim()
             if (text.isEmpty() || marker.closest("a[href]") != null) return@forEach
-            val href = "#lumi-weread-footnote-${size + 1}"
+            val href = "#shufang-weread-footnote-${size + 1}"
             put(href, text)
             marker.tagName("a").attr("href", href).attr("epub:type", "noteref")
                 .removeAttr(WEREAD_FOOTNOTE_TEXT_ATTR)

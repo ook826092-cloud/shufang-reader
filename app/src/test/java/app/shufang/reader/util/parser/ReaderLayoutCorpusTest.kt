@@ -45,8 +45,8 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class ReaderLayoutCorpusTest {
     private fun sample(): EpubParser {
-        val path = System.getenv("LUMI_READER_LAYOUT_SAMPLE").orEmpty()
-        assumeTrue("Set LUMI_READER_LAYOUT_SAMPLE for the local EPUB", path.isNotBlank())
+        val path = System.getenv("SHUFANG_READER_LAYOUT_SAMPLE").orEmpty()
+        assumeTrue("Set SHUFANG_READER_LAYOUT_SAMPLE for the local EPUB", path.isNotBlank())
         return EpubParser(org.robolectric.RuntimeEnvironment.getApplication()).apply {
             firstLineIndentChars = 2f
             paragraphSpacingDp = 2f
@@ -96,7 +96,7 @@ class ReaderLayoutCorpusTest {
         }
 
     private fun capture(layout: Layout, name: String, height: Int, scroll: Boolean = false, start: Int = 0) {
-        val dir = System.getenv("LUMI_READER_ARTIFACT_DIR")?.let { java.io.File(it) } ?: return
+        val dir = System.getenv("SHUFANG_READER_ARTIFACT_DIR")?.let { java.io.File(it) } ?: return
         val text = wrapReaderImages(layout.text) as Spanned
         val geometry = ReaderLineGeometry(layout, text, Layout.JUSTIFICATION_MODE_INTER_CHARACTER)
         val bitmap = Bitmap.createBitmap(layout.width + 48, height + 48, Bitmap.Config.ARGB_8888)

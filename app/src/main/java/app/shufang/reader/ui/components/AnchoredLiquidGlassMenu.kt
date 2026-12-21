@@ -122,7 +122,7 @@ import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.ui.theme.LocalUseMaterial3Theme
 import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
 import app.shufang.reader.ui.theme.LocalLiquidGlassTransparency
-import app.shufang.reader.ui.theme.LocalLumiBackgroundBackdrop
+import app.shufang.reader.ui.theme.LocalShufangBackgroundBackdrop
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.directionalIcon
 import app.shufang.reader.domain.model.MenuAnimationStyle
@@ -641,11 +641,11 @@ fun LiquidGlassMenuHost(
     val closeMix = remember { Animatable(0f) }
     val fade = remember { Animatable(0f) }
     val activeMenu = hostState.activeMenu
-    // Menus need the visible page (covers, text and controls), not only Lumi's artwork.
+    // Menus need the visible page (covers, text and controls), not only Shufang's artwork.
     // Keep this capture private: descendants retain their existing backdrop and cannot
     // sample themselves. The menu overlay is a sibling, outside the recorded content.
     val pageBackdrop = rememberLayerBackdrop()
-    val backgroundBackdrop = backdrop ?: LocalLumiBackgroundBackdrop.current
+    val backgroundBackdrop = backdrop ?: LocalShufangBackgroundBackdrop.current
     val menuBackdrop = if (backgroundBackdrop != null) {
         rememberCombinedBackdrop(backgroundBackdrop, pageBackdrop)
     } else pageBackdrop

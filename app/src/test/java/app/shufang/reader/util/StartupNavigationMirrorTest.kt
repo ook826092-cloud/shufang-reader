@@ -24,7 +24,7 @@ class StartupNavigationMirrorTest {
     }
 
     @Test fun mirrorRoundTripsTheStartScreenAndShelfLayout() {
-        val saved = StartupNavigationSnapshot(DataStoreManager.STARTUP_SCREEN_BOOKSHELF, BookshelfLayout.Spine)
+        val saved = StartupNavigationSnapshot(DataStoreManager.STARTUP_SCREEN_BOOKSHELF, BookshelfLayout.Grid)
         LaunchThemeController.updateStartupNavigationSnapshot(context, saved)
         assertEquals(saved, LaunchThemeController.startupNavigationSnapshot(context))
     }

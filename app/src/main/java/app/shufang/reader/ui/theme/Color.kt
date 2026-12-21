@@ -30,19 +30,8 @@ val ErrorLight = Color(0xFFFF3B30)
 val ErrorDark = Color(0xFFFF453A)
 
 // 阅读主题颜色
-val ReaderDayBackground = Color(0xFFFFFFFF)
-val ReaderDayTextColor = Color(0xFF1C1C1E)
 
-val ReaderNightBackground = Color(0xFF1C1C1E)
-val ReaderNightTextColor = Color(0xFFEBEBF5)
 
-val ReaderSepiaBackground = Color(0xFFF5E6D3)
-val ReaderSepiaTextColor = Color(0xFF3E2723)
 
-val ReaderGreenBackground = Color(0xFFE8F5E9)
-val ReaderGreenTextColor = Color(0xFF1B5E20)
 
 // 图表颜色
-val ChartPrimary = Color(0xFF007AFF)
-val ChartSecondary = Color(0xFF5856D6)
-val ChartTertiary = Color(0xFF34C759)

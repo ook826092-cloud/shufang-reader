@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build reproducible, licensed, filtered Lumi SQLite packages. Never put corpora in APK assets."""
+"""Build reproducible, licensed, filtered Shufang SQLite packages. Never put corpora in APK assets."""
 import argparse
 import collections
 import copy
@@ -107,7 +107,7 @@ def fetch(url, path, lock):
     if not path.exists():
         print('Downloading ' + path.name, flush=True)
         temporary = path.with_suffix(path.suffix + '.part')
-        req = urllib.request.Request(url, headers={'User-Agent': 'LumiDictionaryBuilder/1.0'})
+        req = urllib.request.Request(url, headers={'User-Agent': 'ShufangDictionaryBuilder/1.0'})
         if url.endswith('raw-wiktextract-data.jsonl.gz'):
             # Range requests avoid a single multi-minute connection stalling. Pin the ETag
             # across all pieces so an upstream replacement can never mix snapshots.
@@ -125,7 +125,7 @@ def fetch(url, path, lock):
 
 
 def ranged_download(url, target):
-    with urllib.request.urlopen(urllib.request.Request(url,headers={'Range':'bytes=0-0','User-Agent':'LumiDictionaryBuilder/1.0'}), timeout=30) as response:
+    with urllib.request.urlopen(urllib.request.Request(url,headers={'Range':'bytes=0-0','User-Agent':'ShufangDictionaryBuilder/1.0'}), timeout=30) as response:
         if response.status != 206:
             raise ValueError('Range downloads unavailable')
         total=int(response.headers['Content-Range'].split('/')[-1])
@@ -139,7 +139,7 @@ def ranged_download(url, target):
         if part.exists() and part.stat().st_size==end-start+1: return
         for attempt in range(4):
             try:
-                request=urllib.request.Request(url,headers={'Range':f'bytes={start}-{end}','If-Range':etag,'User-Agent':'LumiDictionaryBuilder/1.0'})
+                request=urllib.request.Request(url,headers={'Range':f'bytes={start}-{end}','If-Range':etag,'User-Agent':'ShufangDictionaryBuilder/1.0'})
                 with urllib.request.urlopen(request,timeout=30) as response:
                     if response.status!=206 or response.headers.get('ETag')!=etag or response.headers.get('Content-Range')!=f'bytes {start}-{end}/{total}':
                         raise ValueError('Upstream snapshot changed')

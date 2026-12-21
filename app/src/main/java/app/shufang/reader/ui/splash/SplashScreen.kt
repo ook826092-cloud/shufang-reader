@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.shufang.reader.R
-import app.shufang.reader.ui.brand.LumiCodename
+import app.shufang.reader.ui.brand.ShufangCodename
 import app.shufang.reader.ui.theme.LocalAppAccentColor
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import app.shufang.reader.ui.theme.LocalMotionPreference
@@ -59,7 +59,7 @@ internal fun SplashScreen(modifier: Modifier = Modifier, breathing: Boolean = fa
     val isDark = LocalIsDarkTheme.current
     val textMeasurer = rememberTextMeasurer()
     val safeBottom = WindowInsets.safeDrawing.getBottom(LocalDensity.current)
-    val codename = LumiCodename.CURRENT
+    val codename = ShufangCodename.CURRENT
     val animateBook = breathing && LocalMotionPreference.current.motionEnabled
 
     Box(
@@ -100,7 +100,7 @@ internal fun SplashScreen(modifier: Modifier = Modifier, breathing: Boolean = fa
                         ),
                         maxLines = 1
                     )
-                    val lumi = textMeasurer.measure(
+                    val smallWord = textMeasurer.measure(
                         text = "SHUFANG",
                         style = TextStyle(
                             fontFamily = SplashTypeface,
@@ -113,14 +113,14 @@ internal fun SplashScreen(modifier: Modifier = Modifier, breathing: Boolean = fa
                     val nameBaseline = (size.height * 0.905f + codenameSize * 0.30f)
                         .coerceAtMost(size.height - safeBottom - 8.dp.toPx() - (name.size.height - name.firstBaseline))
                     val nameOrigin = Offset(nameLeft, nameBaseline - name.firstBaseline)
-                    val lumiOrigin = Offset(
-                        nameLeft + name.size.width - lumi.size.width,
-                        nameBaseline - codenameSize * 0.66f - lumi.firstBaseline
+                    val smallWordOrigin = Offset(
+                        nameLeft + name.size.width - smallWord.size.width,
+                        nameBaseline - codenameSize * 0.66f - smallWord.firstBaseline
                     )
 
                     onDrawBehind {
                         drawText(name, color = accent, topLeft = nameOrigin)
-                        drawText(lumi, color = lerp(accent, background, 0.20f), topLeft = lumiOrigin)
+                        drawText(smallWord, color = lerp(accent, background, 0.20f), topLeft = smallWordOrigin)
                     }
                 }
         )
@@ -137,7 +137,7 @@ private fun SplashBook(
 ) {
     val context = LocalContext.current
     val drawable = remember(context, animate) {
-        val resource = if (animate) R.drawable.splash_book_breathing else R.drawable.ic_lumi2_foreground_shapes
+        val resource = if (animate) R.drawable.splash_book_breathing else R.drawable.ic_shufang2_foreground_shapes
         requireNotNull(context.getDrawable(resource)).mutate()
     }
     val tint = remember(accent, background, isDark) {

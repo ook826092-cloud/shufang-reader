@@ -137,9 +137,9 @@ import app.shufang.reader.ui.components.GroupedCard
 import app.shufang.reader.ui.components.GroupedRowDivider
 import app.shufang.reader.ui.components.GroupedSectionFooter
 import app.shufang.reader.ui.components.GroupedSectionTitle
-import app.shufang.reader.ui.components.LumiActionRow
-import app.shufang.reader.ui.components.LumiRowMinHeight
-import app.shufang.reader.ui.components.LumiSegmentedControl
+import app.shufang.reader.ui.components.ShufangActionRow
+import app.shufang.reader.ui.components.ShufangRowMinHeight
+import app.shufang.reader.ui.components.ShufangSegmentedControl
 import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.components.rememberLazyListReorderState
 import app.shufang.reader.ui.components.reorderableItemMotion
@@ -156,7 +156,7 @@ import app.shufang.reader.ui.reader.readerPresetBackgroundSelections
 import app.shufang.reader.ui.reader.readerPresetBackgroundColor
 import app.shufang.reader.ui.reader.readerPresetTextColor
 import app.shufang.reader.ui.animation.AppEasing
-import app.shufang.reader.ui.animation.LumiMotion
+import app.shufang.reader.ui.animation.ShufangMotion
 import app.shufang.reader.ui.animation.PageTransitions
 import app.shufang.reader.ui.components.ConfigurableActivityBack
 import app.shufang.reader.ui.components.ConfigurableBackHandler
@@ -336,7 +336,7 @@ class ReaderSettingsPreviewActivity : ComponentActivity() {
                         onImportBundle = { importLauncher.launch(arrayOf("application/json", "application/zip", "text/plain", "application/octet-stream")) },
                         onExportBundle = { suiteId ->
                             pendingExportSuiteId = suiteId
-                            exportLauncher.launch("lumi-theme.lumi-theme.json")
+                            exportLauncher.launch("shufang-theme.json")
                         },
                         onPreviewUpdate = viewModel::previewTheme,
                         onUpdate = viewModel::updateTheme,
@@ -584,14 +584,14 @@ internal fun ThemeSuiteListScreen(
             }
             item(key = "bundle_card") {
                 GroupedCard {
-                    LumiActionRow(
+                    ShufangActionRow(
                         title = stringResource(R.string.theme_bundle_import),
                         icon = AppIcons.UploadSimple,
                         onClick = onImportBundle,
                         modifier = Modifier.testTag("theme_bundle_import")
                     )
                     GroupedRowDivider(startInset = 54.dp)
-                    LumiActionRow(
+                    ShufangActionRow(
                         title = stringResource(R.string.theme_bundle_export),
                         icon = AppIcons.DownloadSimple,
                         value = state.suites.firstOrNull { it.id == state.activeSuiteId }?.let { themeName(it) },
@@ -768,7 +768,7 @@ internal fun ThemeSuiteRow(
                     if (displayOffset < -1f) scope.launch { offset.animateTo(0f, spring()) }
                     else onEdit()
                 }
-                .heightIn(min = LumiRowMinHeight)
+                .heightIn(min = ShufangRowMinHeight)
                 .padding(start = AppSpace.md, end = AppSpace.xs, top = 10.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -1089,21 +1089,21 @@ private fun ThemeEditorScreen(
                         targetState == ThemePanel.NONE -> EnterTransition.None togetherWith (
                             slideOutVertically(
                                 animationSpec = tween(
-                                    LumiMotion.SheetExitMillis,
+                                    ShufangMotion.SheetExitMillis,
                                     easing = AppEasing.Accelerate
                                 )
-                            ) { it / 4 } + fadeOut(tween(LumiMotion.MenuExitMillis))
+                            ) { it / 4 } + fadeOut(tween(ShufangMotion.MenuExitMillis))
                         )
                         initialState == ThemePanel.NONE -> (
                             slideInVertically(
                                 animationSpec = tween(
-                                    LumiMotion.SheetEnterMillis,
+                                    ShufangMotion.SheetEnterMillis,
                                     easing = AppEasing.Smooth
                                 )
-                            ) { it / 4 } + fadeIn(tween(LumiMotion.MenuEnterMillis))
+                            ) { it / 4 } + fadeIn(tween(ShufangMotion.MenuEnterMillis))
                         ) togetherWith ExitTransition.None
-                        else -> fadeIn(tween(LumiMotion.MenuEnterMillis)) togetherWith
-                            fadeOut(tween(LumiMotion.MenuExitMillis))
+                        else -> fadeIn(tween(ShufangMotion.MenuEnterMillis)) togetherWith
+                            fadeOut(tween(ShufangMotion.MenuExitMillis))
                     }
                 },
                 label = "themeEditorPanel"
@@ -1762,7 +1762,7 @@ internal fun AnimationSettingsPanel(
     }
     PanelColumn {
         PanelSection(stringResource(R.string.reader_page_animation_mode)) {
-            LumiSegmentedControl(
+            ShufangSegmentedControl(
                 labels = modes.map { it.second },
                 selectedIndex = modes.indexOfFirst { it.first == mode }.coerceAtLeast(0),
                 onSelect = { onModeChange(modes[it].first) },

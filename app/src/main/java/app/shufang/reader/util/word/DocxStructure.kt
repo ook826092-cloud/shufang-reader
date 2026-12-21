@@ -85,12 +85,12 @@ internal object DocxStructure {
         }
         for ((props, level) in outlines) {
             val id = styleIds.getOrPut(level) {
-                generateSequence("LumiDirectOutline$level") { "${it}_" }.first(existingIds::add)
+                generateSequence("ShufangDirectOutline$level") { "${it}_" }.first(existingIds::add)
             }
             val style = props.child(ns, "pStyle") ?: document.createElementNS(ns, "${prefix}pStyle").also {
                 props.insertBefore(it, props.firstChild)
             }
-            val attributePrefix = if (prefix.isEmpty()) "lumiWord:" else prefix
+            val attributePrefix = if (prefix.isEmpty()) "shufangWord:" else prefix
             style.setAttributeNS(ns, "${attributePrefix}val", id)
         }
         if (styleIds.isEmpty()) return ""

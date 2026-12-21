@@ -1,9 +1,9 @@
 {
-  "generatedAt": "2026-12-21T10:10:25",
-  "sample": "/workspace/scratch/shufang-m2-b/tools/md-engine-tests/user_sample.md",
+  "generatedAt": "2026-12-21T12:10:06",
+  "sample": "/workspace/scratch/merged/tools/md-engine-tests/user_sample.md",
   "passed": 62,
   "total": 62,
-  "elapsedSeconds": 23.43,
+  "elapsedSeconds": 38.03,
   "checks": [
     {
       "name": "引擎加载且有 onReady/onToc 桥接",
@@ -228,12 +228,12 @@
     {
       "name": "顶部提示胶囊实时显示当前 H2 小节名",
       "ok": true,
-      "detail": "{'text': '§2 · 16. 数学公式（扩展）·约剩 2 分钟', 'visible': True, 'bg': 'rgba(255, 255, 255, 0.94)', 'backdrop': 'none', 'opacity': '1'}"
+      "detail": "{'text': '§2 · 16. 数学公式（扩展）·约剩 2 分钟', 'visible': True, 'bg': 'rgb(255, 255, 255)', 'backdrop': 'none', 'opacity': '1'}"
     },
     {
-      "name": "顶部提示胶囊 94% 纯白实底且无背景模糊",
+      "name": "顶部提示胶囊 100% 纯白实底且无背景模糊",
       "ok": true,
-      "detail": "{'text': '§2 · 16. 数学公式（扩展）·约剩 2 分钟', 'visible': True, 'bg': 'rgba(255, 255, 255, 0.94)', 'backdrop': 'none', 'opacity': '1'}"
+      "detail": "{'text': '§2 · 16. 数学公式（扩展）·约剩 2 分钟', 'visible': True, 'bg': 'rgb(255, 255, 255)', 'backdrop': 'none', 'opacity': '1'}"
     },
     {
       "name": "空间锚点：右侧 2px 章节刻度轨（H1/H2 刻度）",

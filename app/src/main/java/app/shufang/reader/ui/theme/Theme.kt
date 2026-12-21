@@ -159,7 +159,7 @@ fun EBookReaderTheme(
     appFontSize: AppFontSize = LocalAppFontSize.current,
     motionPreference: MotionPreference = MotionPreference.STANDARD,
     menuAnimationStyle: app.shufang.reader.domain.model.MenuAnimationStyle = LocalMenuAnimationStyle.current,
-    lumiBackgroundScene: LumiBackgroundScene? = null,
+    shufangBackgroundScene: ShufangBackgroundScene? = null,
     themePageGroup: AppPageGroup? = null,
     content: @Composable () -> Unit
 ) {
@@ -191,7 +191,7 @@ fun EBookReaderTheme(
         }
         effectiveDarkTheme -> darkAppColorScheme(darkAccentArgb, lightAccentArgb)
         else -> lightAppColorScheme(lightAccentArgb, darkAccentArgb,
-            if (appTheme == "lumi") LumiLightWindowBackground else LightColorScheme.background)
+            if (appTheme == "lumi") ShufangLightWindowBackground else LightColorScheme.background)
     }
     val effectiveAccentColor = when {
         eInkMode -> Color.Black
@@ -275,13 +275,13 @@ fun EBookReaderTheme(
             shapes = AppShapes.material(AppShapes.usesContinuousCorners(effectiveAppTheme)),
         ) {
             CompositionLocalProvider(LocalAppPageGroup provides (themePageGroup ?: LocalAppPageGroup.current)) {
-                if (lumiBackgroundScene != null) {
+                if (shufangBackgroundScene != null) {
                     app.shufang.reader.edition.EditionProvideAppCustomization {
-                        LumiBackgroundHost(scene = lumiBackgroundScene, modifier = androidx.compose.ui.Modifier.fillMaxSize()) { content() }
+                        ShufangBackgroundHost(scene = shufangBackgroundScene, modifier = androidx.compose.ui.Modifier.fillMaxSize()) { content() }
                     }
                 } else {
-                    CompositionLocalProvider(LocalLumiBackgroundPresent provides false,
-                        LocalLumiBackgroundBackdrop provides null, LocalProgressiveBlurBackgroundBackdrop provides null,
+                    CompositionLocalProvider(LocalShufangBackgroundPresent provides false,
+                        LocalShufangBackgroundBackdrop provides null, LocalProgressiveBlurBackgroundBackdrop provides null,
                         LocalAppSurfaceCustomization provides null, LocalAppSurfaceBackground provides null) {
                         if (themePageGroup == null) content()
                         else app.shufang.reader.edition.EditionProvideAppCustomization(content)

@@ -11,7 +11,7 @@ plugins {
 }
 
 // Opt in without changing release's debuggability, R8 or resource shrinking.
-val releaseStartupTrace = providers.gradleProperty("lumiStartupTrace")
+val releaseStartupTrace = providers.gradleProperty("shufangStartupTrace")
     .map { it.toBooleanStrict() }
     .orElse(false)
 
@@ -28,12 +28,12 @@ val hasReleaseSigning = signingKeystorePath?.let { file(it).isFile } == true &&
     !signingKeyPassword.isNullOrEmpty()
 
 // 合规基线：仅构建 Apache-2.0 公开基线（不使用任何上游闭源/私有模块）。
-val forceOss = providers.gradleProperty("lumi.oss").map { it.toBooleanStrict() }.orElse(false)
+val forceOss = providers.gradleProperty("shufang.oss").map { it.toBooleanStrict() }.orElse(false)
 val premiumEdition = !forceOss.get() && file("src/premium/java").isDirectory
 // KSP/Hilt outputs must not survive a switch to a source set with fewer declarations.
 // Concurrent verification in this checkout needs separate generated resources and classes.
-val buildTag = providers.gradleProperty("lumi.buildTag").orNull
-require(buildTag == null || buildTag.matches(Regex("[A-Za-z0-9_-]+"))) { "Invalid lumi.buildTag" }
+val buildTag = providers.gradleProperty("shufang.buildTag").orNull
+require(buildTag == null || buildTag.matches(Regex("[A-Za-z0-9_-]+"))) { "Invalid shufang.buildTag" }
 layout.buildDirectory.set(layout.projectDirectory.dir(
     "build/${if (premiumEdition) "official" else "oss"}${buildTag?.let { "/$it" }.orEmpty()}"
 ))
@@ -182,7 +182,7 @@ android {
                 it.maxHeapSize = "2g"
                 it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
                 // Optional host JNI build for real Kindle reconstruction tests, never packaged.
-                System.getenv("LUMI_KINDLE_NATIVE_DIR")?.let { nativeDirectory ->
+                System.getenv("SHUFANG_KINDLE_NATIVE_DIR")?.let { nativeDirectory ->
                     it.systemProperty("java.library.path", nativeDirectory)
                 }
             }

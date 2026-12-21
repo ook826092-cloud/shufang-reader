@@ -27,9 +27,6 @@
     <string name="remote_library_loading">読み込み中…</string>
     <string name="remote_library_load_more">さらに読み込む</string>
     <string name="remote_library_empty_folder">ここにはインポートできる書籍がありません</string>
-    <string name="remote_library_level_summary">%1$d個のフォルダ · %2$d冊の書籍</string>
-    <string name="remote_library_select">選択</string>
-    <string name="remote_library_selected_count">%1$d冊選択中</string>
     <string name="remote_library_download_selected">ダウンロード（%1$d）</string>
     <string name="remote_library_queued">待機中</string>
     <string name="remote_library_downloading">ダウンロード中 %1$d%%</string>

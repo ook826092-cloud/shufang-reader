@@ -38,11 +38,11 @@ class AuthorizedBookMatchingTest {
     fun stableDocumentKeyDeduplicatesDifferentTreeUris() {
         val first = authorizedDocumentIdentity(
             "com.android.externalstorage.documents:primary:lumi/book.epub",
-            "content://provider/tree/primary%3Alumi/document/primary%3Alumi%2Fbook.epub"
+            "content://provider/tree/primary%3Ashufang/document/primary%3Ashufang%2Fbook.epub"
         )
         val second = authorizedDocumentIdentity(
             "com.android.externalstorage.documents:primary:lumi/book.epub",
-            "content://provider/tree/primary%3Alumi%2Fsub/document/primary%3Alumi%2Fbook.epub"
+            "content://provider/tree/primary%3Ashufang%2Fsub/document/primary%3Ashufang%2Fbook.epub"
         )
 
         assertEquals(first, second)

@@ -10,16 +10,16 @@ import org.junit.Test
 class UpdateCheckerTest {
     @Test
     fun `prefers the GitHub APK for the configured release`() {
-        val release = "https://github.com/huangder/Lumi_Books/releases/tag/Dream"
-        val apk = "https://github.com/huangder/Lumi_Books/releases/download/Dream/app-universal-release.apk"
+        val release = "https://github.com/ook826092-cloud/shufang-reader/releases/tag/Dream"
+        val apk = "https://github.com/ook826092-cloud/shufang-reader/releases/download/Dream/shufang-reader-release.apk"
         val update = JSONObject().put("download_url", release).put("github_apk_url", apk)
         assertEquals(apk, UpdateChecker.resolveUpdateDownloadUrl(update, ""))
     }
 
     @Test
     fun `preserves old update links when direct download is unavailable or invalid`() {
-        val release = "https://github.com/huangder/Lumi_Books/releases/tag/Dream"
-        val artifact = "/huangder/Lumi_Books/releases/download/Dream/app-universal-release.apk"
+        val release = "https://github.com/ook826092-cloud/shufang-reader/releases/tag/Dream"
+        val artifact = "/ook826092-cloud/shufang-reader/releases/download/Dream/shufang-reader-release.apk"
         val update = JSONObject().put("download_url", release)
         assertEquals(release, UpdateChecker.resolveUpdateDownloadUrl(update, ""))
         assertEquals(release, UpdateChecker.resolveUpdateDownloadUrl(null, release))
@@ -28,7 +28,7 @@ class UpdateCheckerTest {
             "http://github.com$artifact",
             "https://github.com.example.com$artifact",
             "https://elsewhere@github.com$artifact",
-            "https://github.com/${artifact.removePrefix("/").replace("huangder", "another-owner")}",
+            "https://github.com/${artifact.removePrefix("/").replace("ook826092-cloud", "another-owner")}",
             "https://github.com${artifact.replace("/Dream/", "/Other/")}",
             "https://github.com${artifact.replace(".apk", ".zip")}"
         )) {
@@ -164,7 +164,7 @@ class UpdateCheckerTest {
         val full = betaJson()
         val parsed = UpdateChecker.parseBeta(full)!!
         assertEquals(19L, parsed.versionCode)
-        assertEquals("https://github.com/huangder/Lumi_Books/releases/download/Glow-beta1/app-universal-release.apk", parsed.releaseUrl)
+        assertEquals("https://github.com/ook826092-cloud/shufang-reader/releases/download/Glow-beta1/shufang-reader-release.apk", parsed.releaseUrl)
         assertNull(UpdateChecker.parseBeta(null))
         assertNull(UpdateChecker.parseBeta(betaJson().put("enabled", false)))
         assertNull(UpdateChecker.parseBeta(betaJson().apply { remove("latest_version_code") }))
@@ -184,13 +184,13 @@ class UpdateCheckerTest {
     private fun betaJson() = JSONObject()
         .put("latest_version_code", 19)
         .put("latest_version_name", "2.4.0-beta1")
-        .put("download_url", "https://github.com/huangder/Lumi_Books/releases/tag/Glow-beta1")
-        .put("github_apk_url", "https://github.com/huangder/Lumi_Books/releases/download/Glow-beta1/app-universal-release.apk")
+        .put("download_url", "https://github.com/ook826092-cloud/shufang-reader/releases/tag/Glow-beta1")
+        .put("github_apk_url", "https://github.com/ook826092-cloud/shufang-reader/releases/download/Glow-beta1/shufang-reader-release.apk")
 
     private fun channelConfig(stableCode: Long, betaCode: Long) = UpdateChecker.UpdateConfig(
         latestVersion = "2.3.11",
         latestVersionCode = stableCode,
-        releaseUrl = "https://github.com/huangder/Lumi_Books/releases/tag/Filmy",
+        releaseUrl = "https://github.com/ook826092-cloud/shufang-reader/releases/tag/Filmy",
         updateTitle = "",
         updateMessage = "",
         changelog = "",
@@ -208,7 +208,7 @@ class UpdateCheckerTest {
     )
 
     private companion object {
-        const val BETA_RELEASE = "https://github.com/huangder/Lumi_Books/releases/tag/Glow-beta1"
+        const val BETA_RELEASE = "https://github.com/ook826092-cloud/shufang-reader/releases/tag/Glow-beta1"
     }
 
     private fun evaluatePolicies(acceptedTerms: Int, acceptedPrivacy: Int): UpdateChecker.CheckResult {

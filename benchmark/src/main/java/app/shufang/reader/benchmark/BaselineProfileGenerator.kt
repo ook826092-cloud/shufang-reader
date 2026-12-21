@@ -51,7 +51,7 @@ class BaselineProfileGenerator {
                 // The first tap can land while the home entrance animation is still settling.
                 var opened = false
                 for (attempt in 0 until 3) {
-                    val guide = device.wait(Until.findObject(By.textStartsWith("Lumi ")), 10_000) ?: break
+                    val guide = device.wait(Until.findObject(By.textStartsWith("Shufang ")), 10_000) ?: break
                     device.waitForIdle(2_000)
                     val center = guide.visibleCenter
                     device.click(center.x, center.y)

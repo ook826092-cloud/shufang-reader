@@ -46,7 +46,7 @@ internal fun <T : AppWidgetProvider> widgetIds(
 
 internal fun openBookshelfPendingIntent(context: Context, requestCode: Int): PendingIntent {
     val intent = Intent(context, MainActivity::class.java)
-        .setData(Uri.parse("lumibooks://widget/bookshelf/$requestCode"))
+        .setData(Uri.parse("shufang://widget/bookshelf/$requestCode"))
         .putExtra(MainActivity.EXTRA_OPEN_DESTINATION, MainActivity.DESTINATION_BOOKSHELF)
         .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
     return PendingIntent.getActivity(
@@ -65,7 +65,7 @@ internal fun openBookPendingIntent(
     val intent = Intent(context, MainActivity::class.java)
         .setData(
             Uri.Builder()
-                .scheme("lumibooks")
+                .scheme("shufang")
                 .authority("widget")
                 .appendPath("read")
                 .appendPath(bookId)
@@ -92,7 +92,7 @@ internal fun openQuotePendingIntent(
     val intent = Intent(context, BookNotesActivity::class.java)
         .setData(
             Uri.Builder()
-                .scheme("lumibooks")
+                .scheme("shufang")
                 .authority("widget")
                 .appendPath("notes")
                 .appendPath(bookId)

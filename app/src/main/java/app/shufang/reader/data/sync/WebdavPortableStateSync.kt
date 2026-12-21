@@ -497,7 +497,7 @@ class WebdavPortableStateSync @Inject constructor(
     }
 }
 
-/** Rule libraries belong to explicit LUMI backups in v1, not automatic WebDAV state sync. */
+/** Rule libraries belong to explicit Shufang backups in v1, not automatic WebDAV state sync. */
 internal fun stripHighlightRuleLibraryForWebdav(snapshot: PortableSnapshot): PortableSnapshot = snapshot.copy(
     highlightRules = emptyList(),
     bookHighlightRuleStates = emptyList(),

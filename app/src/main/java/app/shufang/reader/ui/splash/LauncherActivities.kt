@@ -15,7 +15,7 @@ abstract class BaseLauncherActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         StartupTrace.activity(this, "launcher_entry", savedInstanceState != null)
-        val destination = tracePerformance("Lumi.start.launcher_route") { createDestinationIntent() }
+        val destination = tracePerformance("Shufang.start.launcher_route") { createDestinationIntent() }
         StartupTrace.event("launcher_destination", StartupTrace.intentFields(destination))
         startActivity(destination)
         finish()

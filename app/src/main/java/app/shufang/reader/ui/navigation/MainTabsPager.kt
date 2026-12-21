@@ -60,7 +60,7 @@ import app.shufang.reader.ui.animation.MAIN_TAB_SETTLE_LIMIT_MS
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.ui.theme.LocalPageVisible
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.LocalLumiBackgroundPresent
+import app.shufang.reader.ui.theme.LocalShufangBackgroundPresent
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -91,7 +91,7 @@ internal fun MainTabsPager(
     val dragInteractions = remember { MutableInteractionSource() }
     val dragging = dragInteractions.collectIsDraggedAsState()
     val motion = remember { MainTabMotion() }
-    val sharedBackground = if (background != null && !LocalLumiBackgroundPresent.current) {
+    val sharedBackground = if (background != null && !LocalShufangBackgroundPresent.current) {
         val backdrop = rememberLayerBackdrop()
         remember(backdrop, state, selection) {
             MainTabBackground(backdrop) {

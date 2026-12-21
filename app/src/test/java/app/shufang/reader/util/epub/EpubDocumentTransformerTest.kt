@@ -32,11 +32,11 @@ class EpubDocumentTransformerTest {
             EpubRenditionLayout.REFLOWABLE).toString(Charsets.UTF_8), "", Parser.xmlParser())
         for (id in listOf("puzzle", "photo")) {
             val image = document.getElementById(id)!!
-            assertEquals("true", image.attr("data-lumi-footnote-illustration"))
-            assertEquals("true", image.parent()!!.attr("data-lumi-footnote-illustration-ref"))
-            assertFalse(image.hasAttr("data-lumi-inline-media"))
+            assertEquals("true", image.attr("data-shufang-footnote-illustration"))
+            assertEquals("true", image.parent()!!.attr("data-shufang-footnote-illustration-ref"))
+            assertFalse(image.hasAttr("data-shufang-inline-media"))
         }
-        assertFalse(document.getElementById("icon")!!.hasAttr("data-lumi-footnote-illustration"))
+        assertFalse(document.getElementById("icon")!!.hasAttr("data-shufang-footnote-illustration"))
     }
 
     @Test fun publisherNoteArtworkKeepsBlockLayoutWhileSmallFootnoteIconsStayInline() {
@@ -49,11 +49,11 @@ class EpubDocumentTransformerTest {
             EpubResource("OPS/ch.xhtml", "application/xhtml+xml", source.toByteArray()),
             EpubRenditionLayout.REFLOWABLE).toString(Charsets.UTF_8), "", Parser.xmlParser())
         val puzzle = document.getElementById("puzzle")!!
-        assertEquals("true", puzzle.attr("data-lumi-footnote-illustration"))
-        assertEquals("true", puzzle.parent()!!.attr("data-lumi-footnote-illustration-ref"))
-        assertEquals("true", puzzle.parent()!!.attr("data-lumi-media-wrapper"))
-        assertFalse(puzzle.hasAttr("data-lumi-inline-media"))
-        assertFalse(document.getElementById("icon")!!.hasAttr("data-lumi-footnote-illustration"))
+        assertEquals("true", puzzle.attr("data-shufang-footnote-illustration"))
+        assertEquals("true", puzzle.parent()!!.attr("data-shufang-footnote-illustration-ref"))
+        assertEquals("true", puzzle.parent()!!.attr("data-shufang-media-wrapper"))
+        assertFalse(puzzle.hasAttr("data-shufang-inline-media"))
+        assertFalse(document.getElementById("icon")!!.hasAttr("data-shufang-footnote-illustration"))
     }
 
     @Test fun inlineAvatarsKeepPublisherSizeAndFloatsDoNotBecomeFullBleed() {
@@ -67,12 +67,12 @@ class EpubDocumentTransformerTest {
         val resource = EpubResource("OPS/ch.xhtml", "application/xhtml+xml", source.toByteArray())
         val output = EpubDocumentTransformer.transform(resource, EpubRenditionLayout.REFLOWABLE)
         val document = Jsoup.parse(output.toString(Charsets.UTF_8), "", Parser.xmlParser())
-        assertEquals("true", document.getElementById("avatar")!!.attr("data-lumi-inline-media"))
-        assertEquals("true", document.getElementById("formula")!!.attr("data-lumi-inline-media"))
-        assertFalse(document.getElementById("note")!!.hasAttr("data-lumi-inline-media"))
-        assertFalse(document.getElementById("art")!!.hasAttr("data-lumi-inline-media"))
-        assertFalse(document.getElementById("art")!!.hasAttr("data-lumi-bleed"))
-        assertEquals("true", document.selectFirst(".DKimg-right")!!.attr("data-lumi-floated-media"))
+        assertEquals("true", document.getElementById("avatar")!!.attr("data-shufang-inline-media"))
+        assertEquals("true", document.getElementById("formula")!!.attr("data-shufang-inline-media"))
+        assertFalse(document.getElementById("note")!!.hasAttr("data-shufang-inline-media"))
+        assertFalse(document.getElementById("art")!!.hasAttr("data-shufang-inline-media"))
+        assertFalse(document.getElementById("art")!!.hasAttr("data-shufang-bleed"))
+        assertEquals("true", document.selectFirst(".DKimg-right")!!.attr("data-shufang-floated-media"))
         assertEquals(EpubDocumentTransformer.extractSearchText(resource),
             EpubDocumentTransformer.extractSearchText(resource.copy(bytes = output)))
         assertEquals(EpubDocumentTransformer.imageTextOffsets(resource),
@@ -86,12 +86,12 @@ class EpubDocumentTransformerTest {
             EpubDocumentTransformer.transform(resource, layout, false, EpubCssIndex.EMPTY, hint)
                 .toString(Charsets.UTF_8), "", Parser.xmlParser())
         val special = transform(EpubRenditionLayout.REFLOWABLE, EpubDuokanPage.SPREAD_LEFT)
-        assertEquals("reflowable", special.body().attr("data-lumi-layout"))
-        assertEquals("duokan-page-fullscreen-spread-left", special.body().attr("data-lumi-duokan-page"))
-        assertEquals("true", special.body().attr("data-lumi-full-window"))
-        assertFalse(transform(EpubRenditionLayout.REFLOWABLE, null).body().hasAttr("data-lumi-full-window"))
+        assertEquals("reflowable", special.body().attr("data-shufang-layout"))
+        assertEquals("duokan-page-fullscreen-spread-left", special.body().attr("data-shufang-duokan-page"))
+        assertEquals("true", special.body().attr("data-shufang-full-window"))
+        assertFalse(transform(EpubRenditionLayout.REFLOWABLE, null).body().hasAttr("data-shufang-full-window"))
         assertFalse(transform(EpubRenditionLayout.PRE_PAGINATED, EpubDuokanPage.FULLSCREEN)
-            .body().hasAttr("data-lumi-full-window"))
+            .body().hasAttr("data-shufang-full-window"))
     }
 
     @Test fun imageOffsetsMatchSearchTextWithoutCountingScriptsOrImageAltText() {
@@ -118,8 +118,8 @@ class EpubDocumentTransformerTest {
         val xml = factory.newDocumentBuilder().parse(output.inputStream())
         val xmlScript = xml.getElementsByTagName("script").item(0).textContent
         val html = Jsoup.parse(output.toString(Charsets.UTF_8), "", Parser.htmlParser())
-        val htmlScript = html.selectFirst("#lumi-reader-script")!!.data()
-        assertTrue(xmlScript.contains("window.LumiReader"))
+        val htmlScript = html.selectFirst("#shufang-reader-script")!!.data()
+        assertTrue(xmlScript.contains("window.ShufangReader"))
         assertEquals(
             xmlScript.trim().removePrefix("//").removeSuffix("//").trim(),
             htmlScript.removePrefix("//<![CDATA[").trim().removeSuffix("//]]>").trim()
@@ -127,7 +127,7 @@ class EpubDocumentTransformerTest {
         assertFalse(xmlScript.contains("&lt;"))
         assertFalse(xmlScript.contains("&amp;"))
         val xmlStyle = xml.getElementsByTagName("style").item(0).textContent
-        val htmlStyle = html.selectFirst("#lumi-reader-style")!!.data()
+        val htmlStyle = html.selectFirst("#shufang-reader-style")!!.data()
         assertEquals(
             xmlStyle.trim().removePrefix("/**/").removeSuffix("/**/").trim(),
             htmlStyle.removePrefix("/*<![CDATA[*/").trim().removeSuffix("/*]]>*/").trim()
@@ -165,13 +165,13 @@ class EpubDocumentTransformerTest {
         ).toString(Charsets.UTF_8)
         val document = Jsoup.parse(output, "", Parser.xmlParser())
 
-        assertEquals("true", document.selectFirst(".DKimg-right")!!.attr("data-lumi-floated-media"))
+        assertEquals("true", document.selectFirst(".DKimg-right")!!.attr("data-shufang-floated-media"))
         assertTrue(output.contains("float: none !important"))
         assertTrue(output.contains("width: 100% !important"))
     }
 
     @Test
-    fun injectsIndependentLumiRuleStylingAndFallbackCleanup() {
+    fun injectsIndependentShufangRuleStylingAndFallbackCleanup() {
         val output = EpubDocumentTransformer.transform(
             EpubResource(
                 "OPS/Text/chapter.xhtml",
@@ -181,8 +181,8 @@ class EpubDocumentTransformerTest {
             EpubRenditionLayout.REFLOWABLE
         ).toString(Charsets.UTF_8)
 
-        assertTrue(output.contains("lumi-rule-highlight-styles"))
-        assertTrue(output.contains("data-lumi-rule-style"))
+        assertTrue(output.contains("shufang-rule-highlight-styles"))
+        assertTrue(output.contains("data-shufang-rule-style"))
         assertTrue(output.contains("clearRuleInlineStyles"))
         assertTrue(output.contains("CSS.highlights.set"))
         // Underline/mark colors are independent from the rule text color.
@@ -208,10 +208,10 @@ class EpubDocumentTransformerTest {
         ).toString(Charsets.UTF_8)
         val document = Jsoup.parse(output, "", Parser.xmlParser())
 
-        assertEquals("true", document.body().attr("data-lumi-cover"))
-        assertEquals("true", document.body().attr("data-lumi-cover-candidate"))
-        assertEquals("true", document.selectFirst("img")!!.attr("data-lumi-cover-media"))
-        assertEquals("true", document.selectFirst("div")!!.attr("data-lumi-cover-container"))
+        assertEquals("true", document.body().attr("data-shufang-cover"))
+        assertEquals("true", document.body().attr("data-shufang-cover-candidate"))
+        assertEquals("true", document.selectFirst("img")!!.attr("data-shufang-cover-media"))
+        assertEquals("true", document.selectFirst("div")!!.attr("data-shufang-cover-container"))
         assertTrue(output.contains("object-fit: contain !important"))
         assertTrue(output.contains("return { top: 0, right: 0, bottom: 0, left: 0 }"))
     }
@@ -246,10 +246,10 @@ class EpubDocumentTransformerTest {
         ).toString(Charsets.UTF_8)
         val document = Jsoup.parse(output, "", Parser.xmlParser())
 
-        assertFalse(document.body().hasAttr("data-lumi-cover"))
-        assertFalse(document.body().hasAttr("data-lumi-cover-candidate"))
-        assertFalse(document.selectFirst("img")!!.hasAttr("data-lumi-cover-media"))
-        assertFalse(document.body().hasAttr("data-lumi-media-only"))
+        assertFalse(document.body().hasAttr("data-shufang-cover"))
+        assertFalse(document.body().hasAttr("data-shufang-cover-candidate"))
+        assertFalse(document.selectFirst("img")!!.hasAttr("data-shufang-cover-media"))
+        assertFalse(document.body().hasAttr("data-shufang-media-only"))
     }
 
     @Test
@@ -265,11 +265,11 @@ class EpubDocumentTransformerTest {
         ).toString(Charsets.UTF_8)
         val document = Jsoup.parse(output, "", Parser.xmlParser())
 
-        assertEquals("true", document.body().attr("data-lumi-media-only"))
-        assertEquals("true", document.body().attr("data-lumi-cover"))
-        assertFalse(document.body().hasAttr("data-lumi-cover-candidate"))
-        assertEquals("true", document.selectFirst("img")!!.attr("data-lumi-cover-media"))
-        assertTrue(document.body().attr("data-lumi-layout") == "reflowable")
+        assertEquals("true", document.body().attr("data-shufang-media-only"))
+        assertEquals("true", document.body().attr("data-shufang-cover"))
+        assertFalse(document.body().hasAttr("data-shufang-cover-candidate"))
+        assertEquals("true", document.selectFirst("img")!!.attr("data-shufang-cover-media"))
+        assertTrue(document.body().attr("data-shufang-layout") == "reflowable")
     }
 
     @Test
@@ -294,9 +294,9 @@ class EpubDocumentTransformerTest {
         )
 
         assertTrue(EpubDocumentTransformer.isMediaOnlyPage(resource))
-        assertEquals("true", document.body().attr("data-lumi-media-only"))
-        assertEquals("true", document.selectFirst("img")!!.attr("data-lumi-cover-media"))
-        assertEquals("true", fixedDocument.body().attr("data-lumi-media-only"))
+        assertEquals("true", document.body().attr("data-shufang-media-only"))
+        assertEquals("true", document.selectFirst("img")!!.attr("data-shufang-cover-media"))
+        assertEquals("true", fixedDocument.body().attr("data-shufang-media-only"))
     }
 
     @Test
@@ -312,9 +312,9 @@ class EpubDocumentTransformerTest {
         ).toString(Charsets.UTF_8)
         val document = Jsoup.parse(output, "", Parser.xmlParser())
 
-        assertEquals("true", document.body().attr("data-lumi-media-only"))
-        assertFalse(document.body().hasAttr("data-lumi-cover"))
-        assertFalse(document.selectFirst("img")!!.hasAttr("data-lumi-cover-media"))
+        assertEquals("true", document.body().attr("data-shufang-media-only"))
+        assertFalse(document.body().hasAttr("data-shufang-cover"))
+        assertFalse(document.selectFirst("img")!!.hasAttr("data-shufang-cover-media"))
     }
 
     @Test
@@ -338,10 +338,10 @@ class EpubDocumentTransformerTest {
         val images = document.select("img")
 
         // 章首那张连顶部页边距一起取消，后面那张只取消左右。
-        assertEquals("horizontal-top", images[0].attr("data-lumi-bleed"))
-        assertEquals("horizontal", images[1].attr("data-lumi-bleed"))
-        assertTrue(output.contains("--lumi-inset-left"))
-        assertTrue(output.contains("width: calc(100% + var(--lumi-inset-left, 0px) + var(--lumi-inset-right, 0px)) !important"))
+        assertEquals("horizontal-top", images[0].attr("data-shufang-bleed"))
+        assertEquals("horizontal", images[1].attr("data-shufang-bleed"))
+        assertTrue(output.contains("--shufang-inset-left"))
+        assertTrue(output.contains("width: calc(100% + var(--shufang-inset-left, 0px) + var(--shufang-inset-right, 0px)) !important"))
     }
 
     @Test
@@ -364,13 +364,13 @@ class EpubDocumentTransformerTest {
         val document = Jsoup.parse(output, "", Parser.xmlParser())
         val images = document.select("img")
 
-        assertEquals("horizontal-top", images[0].attr("data-lumi-bleed"))
-        assertFalse(images[1].hasAttr("data-lumi-bleed"))
-        assertEquals("true", document.selectFirst(".hero")!!.attr("data-lumi-media-wrapper"))
-        assertEquals("true", document.selectFirst(".inline")!!.attr("data-lumi-media-wrapper"))
+        assertEquals("horizontal-top", images[0].attr("data-shufang-bleed"))
+        assertFalse(images[1].hasAttr("data-shufang-bleed"))
+        assertEquals("true", document.selectFirst(".hero")!!.attr("data-shufang-media-wrapper"))
+        assertEquals("true", document.selectFirst(".inline")!!.attr("data-shufang-media-wrapper"))
         assertTrue(output.contains("break-inside: avoid-column !important"))
         assertTrue(output.contains("height: auto !important"))
-        assertTrue(output.contains("max-height: var(--lumi-content-height, 100vh) !important"))
+        assertTrue(output.contains("max-height: var(--shufang-content-height, 100vh) !important"))
     }
 
     @Test
@@ -387,7 +387,7 @@ class EpubDocumentTransformerTest {
         ).toString(Charsets.UTF_8)
         val document = Jsoup.parse(output, "", Parser.xmlParser())
 
-        assertEquals("horizontal-top", document.selectFirst("img")!!.attr("data-lumi-bleed"))
+        assertEquals("horizontal-top", document.selectFirst("img")!!.attr("data-shufang-bleed"))
     }
 
     @Test
@@ -402,7 +402,7 @@ class EpubDocumentTransformerTest {
         ).toString(Charsets.UTF_8)
         val document = Jsoup.parse(output, "", Parser.xmlParser())
 
-        assertFalse(document.selectFirst("img")!!.hasAttr("data-lumi-bleed"))
+        assertFalse(document.selectFirst("img")!!.hasAttr("data-shufang-bleed"))
     }
 
     @Test
@@ -421,7 +421,7 @@ class EpubDocumentTransformerTest {
         ).toString(Charsets.UTF_8)
         val document = Jsoup.parse(output, "", Parser.xmlParser())
 
-        assertFalse(document.selectFirst("img")!!.hasAttr("data-lumi-bleed"))
+        assertFalse(document.selectFirst("img")!!.hasAttr("data-shufang-bleed"))
     }
 
     @Test
@@ -436,9 +436,9 @@ class EpubDocumentTransformerTest {
         ).toString(Charsets.UTF_8)
 
         // 分页时整页图占满一屏，滚动阅读时按满宽 + 自然高度，避免中间大片空白。
-        assertTrue(output.contains("html.lumi-scrolled body[data-lumi-media-only=\"true\"]"))
-        assertTrue(output.contains("html.lumi-paginated.lumi-crop-page-image body[data-lumi-media-only=\"true\"]"))
-        assertTrue(output.contains("html.lumi-scrolled.lumi-crop-page-image body[data-lumi-media-only=\"true\"]"))
+        assertTrue(output.contains("html.shufang-scrolled body[data-shufang-media-only=\"true\"]"))
+        assertTrue(output.contains("html.shufang-paginated.shufang-crop-page-image body[data-shufang-media-only=\"true\"]"))
+        assertTrue(output.contains("html.shufang-scrolled.shufang-crop-page-image body[data-shufang-media-only=\"true\"]"))
         assertTrue(output.contains("state.imagePageCrop = config.imagePageCrop === true"))
     }
 
@@ -502,7 +502,7 @@ class EpubDocumentTransformerTest {
         assertTrue(output.contains("var layoutHeight = Math.max(fullClientHeight, window.innerHeight || 0)"))
         assertTrue(output.contains("var maxScrollY = Math.max(0, scrollHeight - layoutHeight)"))
         assertTrue(output.contains("function applyScrollability(metrics)"))
-        assertTrue(output.contains("html.lumi-scrolled {\n  height: auto !important;\n  min-height: 0 !important;"))
+        assertTrue(output.contains("html.shufang-scrolled {\n  height: auto !important;\n  min-height: 0 !important;"))
         assertTrue(output.contains("body.style.minHeight = '0px'"))
         assertTrue(output.contains("var backgroundHeight = !state.fixed && state.flow === 'scrolled'"))
         assertTrue(output.contains("atTop: metrics.nonScrollable || metrics.scrollY <= metrics.tolerance"))
@@ -520,7 +520,7 @@ class EpubDocumentTransformerTest {
               <div id="intro" style="width:300px;margin:1em auto;border:60px solid transparent;border-image:url('../Images/frame.png') 225 225 stretch">
                 <img src="../Images/intro.jpg"/><p>Introduction</p>
               </div>
-              <div data-lumi-bleed="horizontal"><div id="bleed-child">Banner</div></div>
+              <div data-shufang-bleed="horizontal"><div id="bleed-child">Banner</div></div>
               <div id="fixed" style="position:absolute;width:500px">Overlay</div>
             </body></html>
         """.trimIndent()
@@ -534,13 +534,13 @@ class EpubDocumentTransformerTest {
         assertNotNull(document.selectFirst("#intro"))
         assertTrue(document.selectFirst("#intro")!!.attr("style").contains("border-image"))
         assertNotNull(document.selectFirst("#intro img"))
-        assertTrue(output.contains("data-lumi-overflow-fit"))
+        assertTrue(output.contains("data-shufang-overflow-fit"))
         assertTrue(output.contains("function clearOverflowFits()"))
         assertTrue(output.contains("fitReflowableHorizontalOverflow();"))
         assertTrue(output.contains("element.style.setProperty('box-sizing', 'border-box', 'important')"))
         assertTrue(output.contains("element.style.setProperty('max-width', '100%', 'important')"))
         assertTrue(output.contains("element.style.setProperty('min-width', '0px', 'important')"))
-        assertTrue(output.contains("element.closest('[data-lumi-bleed]')"))
+        assertTrue(output.contains("element.closest('[data-shufang-bleed]')"))
         assertTrue(output.contains("style.position === 'absolute' || style.position === 'fixed'"))
         assertTrue(output.contains("restoreInlineProperty(element.style, name, original.value, original.priority)"))
     }
@@ -552,7 +552,7 @@ class EpubDocumentTransformerTest {
               <blockquote style="margin-left:2em"><p id="separator">${"*".repeat(120)}</p></blockquote>
               <pre id="code">${".".repeat(120)}</pre>
               <table id="table"><tr><td>${".".repeat(120)}</td></tr></table>
-              <div data-lumi-bleed="horizontal"><p>${"*".repeat(120)}</p></div>
+              <div data-shufang-bleed="horizontal"><p>${"*".repeat(120)}</p></div>
               <p style="position:absolute">${"*".repeat(120)}</p>
             </body></html>
         """.trimIndent()
@@ -570,7 +570,7 @@ class EpubDocumentTransformerTest {
         assertTrue(output.contains("textNodeOverflowsReaderBox(node, inset, availableWidth, tolerance)"))
         assertTrue(output.contains("target.style.setProperty('overflow-wrap', 'anywhere', 'important')"))
         assertTrue(output.contains("target.style.setProperty('white-space', 'normal', 'important')"))
-        assertTrue(output.contains("current.hasAttribute('data-lumi-bleed')"))
+        assertTrue(output.contains("current.hasAttribute('data-shufang-bleed')"))
         assertTrue(output.contains("style.position === 'absolute' || style.position === 'fixed'"))
         assertTrue(output.contains("PRE|CODE|KBD|SAMP|TABLE"))
         assertTrue(output.contains("'overflow-wrap', 'white-space'"))
@@ -593,7 +593,7 @@ class EpubDocumentTransformerTest {
         // 保留 flow，供后续根据页面实际结构选择手势。
         assertFalse(output.contains("if (state.fixed) state.flow = 'paginated';"))
         val bodyRule = Regex(
-            """(?m)^body\[data-lumi-layout="pre_paginated"\] \{([^}]*)\}"""
+            """(?m)^body\[data-shufang-layout="pre_paginated"\] \{([^}]*)\}"""
         ).find(output)
         assertNotNull(bodyRule)
         val declarations = bodyRule!!.groupValues[1]
@@ -603,7 +603,7 @@ class EpubDocumentTransformerTest {
         assertTrue(declarations.contains("max-width: none !important"))
         assertTrue(declarations.contains("max-height: none !important"))
         assertTrue(declarations.contains("overflow: hidden !important"))
-        assertTrue(output.contains("classList.toggle('lumi-fixed-layout', state.fixed)"))
+        assertTrue(output.contains("classList.toggle('shufang-fixed-layout', state.fixed)"))
         assertTrue(output.contains("body.style.setProperty('position', 'fixed', 'important')"))
         assertTrue(output.contains("body.style.setProperty('left', fixedLeft + 'px', 'important')"))
         assertTrue(output.contains("body.style.setProperty('top', fixedTop + 'px', 'important')"))
@@ -623,8 +623,8 @@ class EpubDocumentTransformerTest {
         ).toString(Charsets.UTF_8)
         val document = Jsoup.parse(output, "", Parser.xmlParser())
 
-        assertEquals("true", document.body().attr("data-lumi-cover"))
-        assertEquals("true", document.selectFirst("svg")!!.attr("data-lumi-cover-media"))
+        assertEquals("true", document.body().attr("data-shufang-cover"))
+        assertEquals("true", document.selectFirst("svg")!!.attr("data-shufang-cover-media"))
     }
 
     @Test
@@ -662,7 +662,7 @@ class EpubDocumentTransformerTest {
         assertEquals("../Styles/book.css", document.selectFirst("link[rel=stylesheet]")!!.attr("href"))
         assertEquals("float:left", document.selectFirst("p")!!.attr("style"))
         assertNotNull(document.selectFirst("svg[viewBox]"))
-        assertTrue(output.contains("window.LumiReader"))
+        assertTrue(output.contains("window.ShufangReader"))
         assertTrue(output.contains("syncToPage: syncToPage"))
         assertTrue(output.contains("goToProgression: goToProgression"))
         assertTrue(output.contains("currentPosition: function () { return currentPagePayload(); }"))
@@ -677,14 +677,14 @@ class EpubDocumentTransformerTest {
         assertTrue(output.contains("event.preventDefault()"))
         assertTrue(output.contains("{ passive: false }"))
         assertTrue(output.contains("applyReaderOverrides"))
-        assertTrue(output.contains("lumi-reader-overrides"))
+        assertTrue(output.contains("shufang-reader-overrides"))
         assertTrue(output.contains("new Intl.Segmenter"))
         assertTrue(output.contains("appendBionicCjkRun"))
         assertTrue(output.contains("targetLength = fixation ? 2 : 3"))
         assertFalse(output.contains("cjkIndex += 2"))
         assertTrue(output.contains("@font-face"))
         assertTrue(output.contains("config.fontUrl ? String(config.fontUrl) : ''"))
-        assertTrue(output.contains("Lumi Reader Override"))
+        assertTrue(output.contains("Shufang Reader Override"))
         assertTrue(output.contains("config.textColor"))
         assertTrue(output.contains("config.textAlignment"))
         assertTrue(output.contains("config.letterSpacingDp"))
@@ -694,17 +694,17 @@ class EpubDocumentTransformerTest {
         assertTrue(output.contains("adjustReaderPunctuationLines();"))
         assertTrue(output.contains("findText"))
         assertTrue(output.contains("version: 2"))
-        assertTrue(output.contains("lumi-highlight-layer"))
+        assertTrue(output.contains("shufang-highlight-layer"))
         assertTrue(output.contains("rebuildHighlightLayer"))
         assertTrue(output.contains("range.getClientRects()"))
         assertTrue(output.contains("block.style.borderRadius"))
-        assertTrue(output.contains("lumi-search-highlight-block"))
-        assertTrue(output.contains("@keyframes lumi-search-highlight-pulse"))
+        assertTrue(output.contains("shufang-search-highlight-block"))
+        assertTrue(output.contains("@keyframes shufang-search-highlight-pulse"))
         assertTrue(output.contains("searchHighlightTimer = setTimeout"))
         assertTrue(output.contains("clearTimeout(searchHighlightTimer)"))
         assertTrue(output.contains("CSS.highlights"))
         assertTrue(output.contains("::highlight("))
-        assertTrue(output.contains("data-lumi-rule-style"))
+        assertTrue(output.contains("data-shufang-rule-style"))
         assertTrue(output.contains("applyReaderTextConversion(config)"))
         assertTrue(output.contains("config.chineseSource"))
         assertTrue(output.contains("config.punctuationWidth"))
@@ -712,7 +712,7 @@ class EpubDocumentTransformerTest {
         assertTrue(output.contains("quoteRange(target)"))
         assertTrue(output.contains("post('searchResult'"))
         assertTrue(output.contains("clearSearchHighlight"))
-        assertTrue(output.contains("textNode.__lumiOriginalText"))
+        assertTrue(output.contains("textNode.__shufangOriginalText"))
         assertTrue(output.contains("writingMode"))
         assertTrue(output.contains("reverseAxis: state.reverseAxis"))
         assertTrue(output.contains("pageSerial: pageNotifySerial"))
@@ -737,7 +737,7 @@ class EpubDocumentTransformerTest {
         assertTrue(output.contains("var footnoteAnchor = anchor && isFootnoteReference(anchor)"))
         assertTrue(output.contains("var imageTap = !footnoteAnchor && !touchPaging"))
         assertTrue(output.contains("var isTap = !footnoteAnchor && !touchPaging"))
-        assertTrue(output.contains("var isCoverMedia = image.getAttribute('data-lumi-cover-media') === 'true'"))
+        assertTrue(output.contains("var isCoverMedia = image.getAttribute('data-shufang-cover-media') === 'true'"))
         assertTrue(output.contains("(!anchor || coverImageTap)"))
         assertTrue(output.contains("previewImageAt(event.target, touch.clientX, touch.clientY)"))
         assertFalse(output.contains("postImagePreview(tappedImage)"))
@@ -747,7 +747,7 @@ class EpubDocumentTransformerTest {
         assertTrue(output.contains("img[ismap]"))
         assertTrue(output.contains("image.hasAttribute('usemap')"))
         assertTrue(output.contains("!interactiveTarget"))
-        assertTrue(output.contains("--lumi-column-gap"))
+        assertTrue(output.contains("--shufang-column-gap"))
         assertTrue(output.contains("var publisherHorizontalInset = state.fixed ? Math.max(0,"))
         assertTrue(output.contains("right: publisherHorizontalInset + state.insets.right"))
         assertTrue(output.contains("left: publisherHorizontalInset + state.insets.left"))
@@ -759,14 +759,14 @@ class EpubDocumentTransformerTest {
         assertTrue(output.contains("var cropping = state.imagePageCrop && isMediaOnlyPage()"))
         assertTrue(output.contains("var fixedLeft = Math.round(fixedInset.left + (cropping ? offsetX : Math.max(0, offsetX)))"))
         assertFalse(output.contains("Math.max(0, (state.viewportWidth - designWidth * scale) / 2)"))
-        assertTrue(output.contains("html.lumi-scrolled"))
+        assertTrue(output.contains("html.shufang-scrolled"))
         assertTrue(output.contains("overflow-y: auto !important"))
         assertTrue(output.contains("config.transition === 'curl'"))
         assertTrue(output.contains("nativePaging: false"))
         assertTrue(output.contains("state.nativePaging = config.nativePaging === true"))
         assertTrue(output.contains("var shouldTurn = !state.nativePaging"))
         assertTrue(output.contains("preservePublisherBackground"))
-        assertTrue(output.contains("lumi-ignore-publisher-background"))
+        assertTrue(output.contains("shufang-ignore-publisher-background"))
         assertTrue(output.contains("replace(/\\s+/g, '')"))
         assertTrue(output.contains("root.style.setProperty('background-image', 'none', 'important')"))
         assertTrue(output.contains("root.style.setProperty('background-color', 'transparent', 'important')"))
@@ -777,7 +777,7 @@ class EpubDocumentTransformerTest {
         assertTrue(output.contains("var computed = publisherBackgroundComputed(rootStyle, bodyStyle)"))
         assertFalse(output.contains("var computed = bodyHasPaint ?"))
         assertFalse(output.contains("var source = hasPaint(rootStyle) ? rootStyle"))
-        assertTrue(output.contains("lumi-publisher-background"))
+        assertTrue(output.contains("shufang-publisher-background"))
         assertTrue(output.contains("width: state.viewportWidth + 'px'"))
         assertTrue(output.contains("height: backgroundHeight + 'px'"))
         assertTrue(output.contains("layer.style.setProperty('background-size', computed.size, 'important')"))
@@ -805,7 +805,7 @@ class EpubDocumentTransformerTest {
         assertFalse(output.contains("rotateY("))
         assertTrue(output.contains("source.offsetHeight + 'px'"))
         assertTrue(output.contains("pageStageActive || touchPaging"))
-        assertTrue(output.contains("target.closest('#lumi-page-stage')"))
+        assertTrue(output.contains("target.closest('#shufang-page-stage')"))
         assertTrue(output.contains("post('selectionCleared', {})"))
         assertTrue(output.contains("var hasSelection ="))
         assertTrue(output.contains("clearDocumentSelection()"))
@@ -839,14 +839,14 @@ class EpubDocumentTransformerTest {
         assertEquals("noteref", document.selectFirst("#ref-1")!!.attr("epub:type"))
         assertEquals("doc-noteref", document.selectFirst("#ref-1")!!.attr("role"))
         assertEquals("footnote", document.selectFirst("#local-note")!!.attr("epub:type"))
-        assertTrue(output.contains("#lumi-footnote-popover"))
+        assertTrue(output.contains("#shufang-footnote-popover"))
         assertTrue(output.contains("a[id*=\"footnotebookmark_start_\"]"))
         assertTrue(output.contains("min-width: 28px"))
         assertTrue(output.contains("width: 20px !important"))
         assertTrue(output.contains("background: #fff"))
         assertTrue(output.contains("box-shadow: 0 24px 72px"))
-        assertTrue(output.contains("@keyframes lumi-footnote-enter"))
-        assertTrue(output.contains("@keyframes lumi-footnote-exit"))
+        assertTrue(output.contains("@keyframes shufang-footnote-enter"))
+        assertTrue(output.contains("@keyframes shufang-footnote-exit"))
         assertTrue(output.contains("data-state=\"closing\""))
         assertTrue(output.contains("isFootnoteReference"))
         assertTrue(output.contains("hasFootnoteMarkerLabel"))
@@ -863,12 +863,12 @@ class EpubDocumentTransformerTest {
         // 原排版：注释正文由气泡呈现，正文流里不再重复显示；标记不画下划线。
         assertTrue(output.contains("resolveFootnoteBodies()"))
         assertTrue(output.contains("pairSameDocumentFootnoteBodies"))
-        assertTrue(output.contains("lumi-footnote-auto-"))
-        assertTrue(output.contains("""[data-lumi-footnote-body="true"]"""))
+        assertTrue(output.contains("shufang-footnote-auto-"))
+        assertTrue(output.contains("""[data-shufang-footnote-body="true"]"""))
         assertTrue(output.contains("""display: none !important"""))
-        assertTrue(output.contains("""a[data-lumi-footnote-ref="true"]"""))
+        assertTrue(output.contains("""a[data-shufang-footnote-ref="true"]"""))
         assertTrue(output.contains("""text-decoration: none !important"""))
-        assertTrue(output.contains("""node.removeAttribute('data-lumi-footnote-body')"""))
+        assertTrue(output.contains("""node.removeAttribute('data-shufang-footnote-body')"""))
     }
 
     @Test
@@ -884,13 +884,13 @@ class EpubDocumentTransformerTest {
         ).toString(Charsets.UTF_8)
         val document = Jsoup.parse(output, "", Parser.xmlParser())
 
-        assertEquals("pre_paginated", document.body().attr("data-lumi-layout"))
+        assertEquals("pre_paginated", document.body().attr("data-shufang-layout"))
         assertEquals(1, document.select("meta[name=viewport]").size)
         assertEquals("width=1200,height=1600", document.selectFirst("meta[name=viewport]")!!.attr("content"))
         assertFalse(output.contains("img, svg, video, canvas"))
         // 设计画布必须保留 1200x1600，再由脚本等比缩放；先 max-width:100% 会二次缩小。
         assertTrue(output.contains("max-width: none !important"))
-        assertFalse(output.contains("body[data-lumi-layout=\"pre_paginated\"] {\n  width: 100%"))
+        assertFalse(output.contains("body[data-shufang-layout=\"pre_paginated\"] {\n  width: 100%"))
         // 只有实际识别为单媒体页的固定版式章节才跨 spine 翻页；不能把所有固定版式书
         // 都假定为“一章一页”。
         assertTrue(output.contains("if (state.fixed && isMediaOnlyPage()) return;"))
@@ -917,7 +917,7 @@ class EpubDocumentTransformerTest {
         assertTrue(output.contains("state.autoTextColor = config.autoTextColor"))
         assertTrue(output.contains("if (state.readerBackgroundColor) color = state.readerBackgroundColor;"))
         assertTrue(output.contains("applyReaderAutoTextColor(config, readerBackgroundActive)"))
-        assertTrue(output.contains("lumi-reader-auto-text"))
+        assertTrue(output.contains("shufang-reader-auto-text"))
         // Only image/gradient book backgrounds keep the book paper; plain colors lose.
         assertTrue(output.contains("function hasPublisherBackgroundImage(style)"))
         assertTrue(output.contains("function publisherBackgroundSource(rootStyle, bodyStyle)"))

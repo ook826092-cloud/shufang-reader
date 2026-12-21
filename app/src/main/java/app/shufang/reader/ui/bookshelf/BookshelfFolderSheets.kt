@@ -160,7 +160,7 @@ internal fun FolderNameDialog(
                                         .padding(horizontal = 12.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.Top
                                 ) {
-                                    app.shufang.reader.ui.components.LumiRadio(
+                                    app.shufang.reader.ui.components.ShufangRadio(
                                         selected = selectedStorage == uri,
                                         onClick = null,
                                         modifier = Modifier.size(24.dp)

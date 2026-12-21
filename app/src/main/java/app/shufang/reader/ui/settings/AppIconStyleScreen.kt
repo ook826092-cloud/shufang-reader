@@ -43,7 +43,7 @@ import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalMotionEnabled
-import app.shufang.reader.ui.components.LumiSegmentedControl
+import app.shufang.reader.ui.components.ShufangSegmentedControl
 
 @Composable
 fun AppIconStyleDetail(viewModel: SettingsViewModel) {
@@ -51,7 +51,7 @@ fun AppIconStyleDetail(viewModel: SettingsViewModel) {
 
     AppIconStyleOptions(
         selectedStyle = uiState.appIconStyle,
-        easterEggUnlocked = uiState.lumiEasterEggUnlocked,
+        easterEggUnlocked = uiState.shufangEasterEggUnlocked,
         onSelect = viewModel::saveAppIconStyle
     )
 }
@@ -63,7 +63,7 @@ internal fun AppIconStyleOptions(
     onSelect: (String) -> Unit
 ) {
     val selected = AppIconStyle.fromStoredValue(selectedStyle)
-    val lumi2Selected = selected.isLumi2Family
+    val shufang2Selected = selected.isShufang2Family
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -74,12 +74,12 @@ internal fun AppIconStyleOptions(
             verticalAlignment = Alignment.Top
         ) {
             AppIconStyleOption(
-                // Tapping the card keeps the current Lumi 2 appearance; from another style it
+                // Tapping the card keeps the current Shufang 2 appearance; from another style it
                 // starts with the light artwork.
-                style = if (lumi2Selected) selected else AppIconStyle.LUMI_2,
-                label = stringResource(R.string.icon_style_lumi2),
-                imageRes = lumi2PreviewRes(if (lumi2Selected) selected else AppIconStyle.LUMI_2),
-                selected = lumi2Selected,
+                style = if (shufang2Selected) selected else AppIconStyle.SHUFANG_2,
+                label = stringResource(R.string.icon_style_shufang2),
+                imageRes = shufang2PreviewRes(if (shufang2Selected) selected else AppIconStyle.SHUFANG_2),
+                selected = shufang2Selected,
                 onSelect = onSelect,
                 modifier = Modifier.weight(1f)
             )
@@ -93,47 +93,47 @@ internal fun AppIconStyleOptions(
                 modifier = Modifier.weight(1f)
             )
         }
-        if (lumi2Selected) {
-            Lumi2AppearanceSelector(selected = selected, onSelect = onSelect)
+        if (shufang2Selected) {
+            Shufang2AppearanceSelector(selected = selected, onSelect = onSelect)
         }
     }
 }
 
-internal val Lumi2AppearanceStyles = listOf(
-    AppIconStyle.LUMI_2,
-    AppIconStyle.LUMI_2_DARK,
-    AppIconStyle.LUMI_2_AUTO
+internal val Shufang2AppearanceStyles = listOf(
+    AppIconStyle.SHUFANG_2,
+    AppIconStyle.SHUFANG_2_DARK,
+    AppIconStyle.SHUFANG_2_AUTO
 )
 
 @DrawableRes
 @Composable
-private fun lumi2PreviewRes(style: AppIconStyle): Int = when (style) {
-    AppIconStyle.LUMI_2_DARK -> R.mipmap.ic_launcher_lumi2_dark
+private fun shufang2PreviewRes(style: AppIconStyle): Int = when (style) {
+    AppIconStyle.SHUFANG_2_DARK -> R.mipmap.ic_launcher_shufang2_dark
     // The launcher uses bitmap XML to retain a stable resource ID. Compose's painterResource
     // accepts raster/vector assets, so select the corresponding raster for this preview.
-    AppIconStyle.LUMI_2_AUTO -> if (isSystemInDarkTheme()) {
-        R.mipmap.ic_launcher_lumi2_dark
-    } else R.mipmap.ic_launcher_lumi2
-    else -> R.mipmap.ic_launcher_lumi2
+    AppIconStyle.SHUFANG_2_AUTO -> if (isSystemInDarkTheme()) {
+        R.mipmap.ic_launcher_shufang2_dark
+    } else R.mipmap.ic_launcher_shufang2
+    else -> R.mipmap.ic_launcher_shufang2
 }
 
 @Composable
-private fun Lumi2AppearanceSelector(selected: AppIconStyle, onSelect: (String) -> Unit) {
+private fun Shufang2AppearanceSelector(selected: AppIconStyle, onSelect: (String) -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(start = AppSpace.md, end = AppSpace.md, bottom = AppSpace.md)
     ) {
-        LumiSegmentedControl(
+        ShufangSegmentedControl(
             labels = listOf(
                 stringResource(R.string.dark_mode_light),
                 stringResource(R.string.dark_mode_dark),
                 stringResource(R.string.icon_style_appearance_auto)
             ),
-            selectedIndex = Lumi2AppearanceStyles.indexOf(selected).coerceAtLeast(0),
-            onSelect = { index -> onSelect(Lumi2AppearanceStyles[index].storedValue) }
+            selectedIndex = Shufang2AppearanceStyles.indexOf(selected).coerceAtLeast(0),
+            onSelect = { index -> onSelect(Shufang2AppearanceStyles[index].storedValue) }
         )
-        if (selected == AppIconStyle.LUMI_2_AUTO) {
+        if (selected == AppIconStyle.SHUFANG_2_AUTO) {
             Spacer(Modifier.height(AppSpace.sm))
             Text(
                 text = stringResource(R.string.icon_style_appearance_auto_hint),

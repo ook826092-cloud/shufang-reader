@@ -58,9 +58,9 @@ class EpubFootnoteAnchorTest {
         assertTrue(classify("""<a id="jzyy_1_2" href="text00009.html#jz_1_2">""", "<sup>(1)</sup>"))
         assertFalse(classify("""<a id="jz_1_2" href="text00009.html#jzyy_1_2">""", "(1)"))
 
-        val aligned = EpubParser.alignFootnoteReferences(html, "lumi-footnote-0-")
-        assertTrue(aligned.hrefs.contains("#lumi-footnote-0-1"))
-        assertTrue(aligned.textByHref["#lumi-footnote-0-1"].orEmpty().contains("此处第一节文字"))
+        val aligned = EpubParser.alignFootnoteReferences(html, "shufang-footnote-0-")
+        assertTrue(aligned.hrefs.contains("#shufang-footnote-0-1"))
+        assertTrue(aligned.textByHref["#shufang-footnote-0-1"].orEmpty().contains("此处第一节文字"))
         assertTrue(aligned.html.contains("class=\"fnContent-1\""))
         assertFalse(
             EpubParser.stripFootnoteBodies(aligned.html, aligned.hrefs.map { it.substringAfter('#') }.toSet())
@@ -406,10 +406,10 @@ class EpubFootnoteAnchorTest {
             <p>正文三<a epub:type="noteref" href="#footnote-4-50"><img src="c.png" class="epub-footnote"/></a>继续</p>
         """.trimIndent()
 
-        val aligned = EpubParser.alignFootnoteReferences(html, "lumi-footnote-0-")
+        val aligned = EpubParser.alignFootnoteReferences(html, "shufang-footnote-0-")
 
         val syntheticHref = aligned.textByHref.keys.single()
-        assertTrue("合成 id 应带注释语义: $syntheticHref", syntheticHref.startsWith("#lumi-footnote"))
+        assertTrue("合成 id 应带注释语义: $syntheticHref", syntheticHref.startsWith("#shufang-footnote"))
         assertTrue(
             "第 3 条引用应取到自己那段注释: ${aligned.textByHref}",
             aligned.textByHref.getValue(syntheticHref).contains("约翰·斯坦贝克")
@@ -429,7 +429,7 @@ class EpubFootnoteAnchorTest {
     fun `chapter without footnote references is left untouched`() {
         val html = """<p>普通正文<a href="#chapter2">下一章</a></p><aside id="x">不是注释</aside>"""
 
-        val aligned = EpubParser.alignFootnoteReferences(html, "lumi-footnote-0-")
+        val aligned = EpubParser.alignFootnoteReferences(html, "shufang-footnote-0-")
 
         assertEquals(html, aligned.html)
         assertTrue(aligned.hrefs.isEmpty())

@@ -6,7 +6,7 @@ import app.shufang.reader.ui.components.LocalCollapsingPageTopInset
 import app.shufang.reader.ui.components.CollapsingPageScaffold
 
 import androidx.compose.foundation.layout.heightIn
-import app.shufang.reader.ui.components.lumiCardSurface
+import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.components.liquidGlassMenuAnchor
 
 import android.widget.Toast
@@ -776,7 +776,7 @@ private fun FolderBooksFolderRow(
         modifier = Modifier
             .fillMaxWidth()
             .clip(AppRoundedCornerShape(AppRadius.md))
-            .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
+            .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() }
@@ -826,7 +826,7 @@ private fun FolderBooksBookRow(
                 shape = AppRoundedCornerShape(AppRadius.md)
             )
             .clip(AppRoundedCornerShape(AppRadius.md))
-            .lumiCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
+            .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
             .clickable(
                 indication = null,
                 interactionSource = remember { MutableInteractionSource() },
@@ -1017,7 +1017,7 @@ private fun FolderThumb(
 /** Compact radio-style marker: selected rows show a white check inside the accent circle. */
 @Composable
 private fun SelectionIndicator(isSelected: Boolean) {
-    app.shufang.reader.ui.components.LumiCheckbox(checked = isSelected, onCheckedChange = null, size = 20.dp)
+    app.shufang.reader.ui.components.ShufangCheckbox(checked = isSelected, onCheckedChange = null, size = 20.dp)
 }
 
 @Composable

@@ -126,10 +126,10 @@ class AuthorizedFolderSortSearchTest {
         .map { it.name }
 
     private companion object {
-        const val TREE = "content://provider/tree/lumi"
+        const val TREE = "content://provider/tree/shufang"
 
         val FOLDERS = listOf(
-            AuthorizedFolderFolder(treeUri = TREE, name = "lumi", relativePath = null),
+            AuthorizedFolderFolder(treeUri = TREE, name = "shufang", relativePath = null),
             AuthorizedFolderFolder(treeUri = TREE, name = "Novels", relativePath = "Novels"),
             AuthorizedFolderFolder(treeUri = TREE, name = "Comics", relativePath = "Comics")
         )
@@ -152,7 +152,7 @@ class AuthorizedFolderSortSearchTest {
             key = "file:content://provider/document/$name",
             name = name,
             treeUri = TREE,
-            folderName = "lumi",
+            folderName = "shufang",
             relativeDirectory = relativeDirectory,
             size = size,
             lastModified = lastModified

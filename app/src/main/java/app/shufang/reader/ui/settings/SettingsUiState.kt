@@ -81,10 +81,10 @@ data class SettingsUiState(
     val marginVert: Float = 64f,
 
     // 显示与外观
-    val appIconStyle: String = AppIconStyle.LUMI_2.storedValue,
+    val appIconStyle: String = AppIconStyle.SHUFANG_2.storedValue,
     val appUiIconStyle: String = AppUiIconStyle.DEFAULT.storedValue,
     val appTheme: String = "lumi",         // "lumi" / "material3" / "liquid_glass" / "lumi_chan"
-    val lumiEasterEggUnlocked: Boolean = false,
+    val shufangEasterEggUnlocked: Boolean = false,
     val startupScreen: String = DataStoreManager.DEFAULT_STARTUP_SCREEN,
     val appAccentColor: String = DEFAULT_APP_ACCENT_HEX,
     val appFontSize: AppFontSize = AppFontSize.STANDARD,

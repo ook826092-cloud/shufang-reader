@@ -28,7 +28,7 @@ import app.shufang.reader.replacement.ReplacementRule
 import app.shufang.reader.ui.components.AppDialogAction
 import app.shufang.reader.ui.components.AppDialogActionRole
 import app.shufang.reader.ui.components.LiquidGlassAlertDialog
-import app.shufang.reader.ui.components.LumiTextField
+import app.shufang.reader.ui.components.ShufangTextField
 import app.shufang.reader.ui.reader.ReplacementRuleFields
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
@@ -79,7 +79,7 @@ internal fun TxtTocRuleManagementEditor(
         TxtTocEditorField(R.string.txt_toc_rule_chapter_regex, draft.chapterRegex, !saving, code = true) {
             draft = draft.copy(chapterRegex = it)
         }
-        if (rule.dialect == TxtTocDialect.LUMI) {
+        if (rule.dialect == TxtTocDialect.SHUFANG) {
             TxtTocEditorField(R.string.txt_toc_rule_volume_regex, draft.volumeRegex.orEmpty(), !saving, code = true) {
                 draft = draft.copy(volumeRegex = it.takeIf(String::isNotBlank))
             }
@@ -106,7 +106,7 @@ private fun TxtTocEditorField(
     multiline: Boolean = code,
     onChange: (String) -> Unit
 ) {
-    LumiTextField(
+    ShufangTextField(
         value = value,
         onValueChange = onChange,
         modifier = Modifier.fillMaxWidth(),

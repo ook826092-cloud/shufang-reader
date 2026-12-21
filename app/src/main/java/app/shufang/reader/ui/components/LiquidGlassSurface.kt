@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.dp
 import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.shufang.design.ShufangGlassTokens
-import app.shufang.reader.ui.theme.LocalLumiBackgroundBackdrop
+import app.shufang.reader.ui.theme.LocalShufangBackgroundBackdrop
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import app.shufang.reader.ui.theme.LocalLiquidGlassHdrHighlightEnabled
 import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
@@ -132,7 +132,7 @@ fun ProvideLiquidGlassBackdrop(
     content: @Composable () -> Unit
 ) {
     CompositionLocalProvider(
-        LocalLiquidGlassBackdrop provides (backdrop ?: LocalLumiBackgroundBackdrop.current),
+        LocalLiquidGlassBackdrop provides (backdrop ?: LocalShufangBackgroundBackdrop.current),
         content = content
     )
 }
@@ -523,9 +523,9 @@ fun LiquidGlassSurface(
     val hdrHighlightEnabled = LocalLiquidGlassHdrHighlightEnabled.current
     val motionEnabled = LocalMotionEnabled.current
     val inheritedBackdrop = LocalLiquidGlassBackdrop.current
-    val globalBackdrop = LocalLumiBackgroundBackdrop.current
+    val globalBackdrop = LocalShufangBackgroundBackdrop.current
     // A caller-provided or locally provided backdrop belongs to the surface's
-    // actual page. The global Lumi artwork is only the final fallback.
+    // actual page. The global Shufang artwork is only the final fallback.
     val activeBackdrop = resolveGlassBackdrop(backdrop, inheritedBackdrop, globalBackdrop)
     val refractionState = remember { GlassRefractionState() }
     val surfaceBackdrop = if (provideSurfaceBackdrop && isLiquidGlass) rememberLayerBackdrop() else null

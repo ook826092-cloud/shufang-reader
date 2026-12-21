@@ -2,7 +2,7 @@ package app.shufang.reader.util.kindle
 
 @androidx.annotation.Keep
 internal object KindleNative {
-    init { System.loadLibrary("lumi_kindle") }
+    init { System.loadLibrary("shufang_kindle") }
     external fun reconstruct(sourcePath: String, outputDirectory: String): Int
 }
 

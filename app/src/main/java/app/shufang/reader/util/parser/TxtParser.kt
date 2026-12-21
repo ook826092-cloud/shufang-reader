@@ -729,7 +729,7 @@ class TxtParser(private val context: Context? = null) : BookParser {
         return findNativeChapterHeadings(file, encoding)
     }
 
-    /** Native detection: Lumi's own heuristics and built-in rules. */
+    /** Native detection: Shufang's own heuristics and built-in rules. */
     private fun findNativeChapterHeadings(file: File, encoding: EncodingInfo): List<Heading> {
         if (file.length() >= FAST_AUTO_SCAN_MIN_BYTES) {
             findLargeAutoChapterHeadings(file, encoding)?.let {

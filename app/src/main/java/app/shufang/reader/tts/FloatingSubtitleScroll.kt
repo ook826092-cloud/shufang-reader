@@ -1,9 +1,6 @@
 package app.shufang.reader.tts
 
 /** 悬浮字幕超长时的滚动参数：只从句子开头滚到句尾一次，不重复。 */
-internal const val SUBTITLE_SCROLL_START_DELAY_MS = 600L
-internal const val SUBTITLE_SCROLL_MIN_DURATION_MS = 900L
-internal const val SUBTITLE_SCROLL_SPEED_DP_PER_SECOND = 60f
 
 /** 普通语速下的估算朗读速度（字符/秒），只在引擎不提供朗读位置回调时用来推进显示。 */
 internal const val SUBTITLE_CJK_CHARS_PER_SECOND = 4.5f

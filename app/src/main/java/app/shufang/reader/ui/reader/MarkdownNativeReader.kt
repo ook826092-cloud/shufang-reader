@@ -215,17 +215,6 @@ internal fun estimateMarkdownBlockHeight(block: MarkdownBlock, width: Int, fontS
     return (lines * line + paragraphSpacing).coerceAtLeast(line)
 }
 
-internal fun markdownWordRange(text: CharSequence, offset: Int): IntRange? {
-    if (text.isEmpty()) return null
-    val at = offset.coerceIn(0, text.length - 1)
-    if (text[at].isWhitespace() || text[at] == '\uFFFC') return null
-    val breaker = android.icu.text.BreakIterator.getWordInstance()
-    breaker.setText(text.toString())
-    val start = breaker.preceding(at + 1).coerceAtLeast(0)
-    val end = breaker.following(at).takeIf { it >= 0 } ?: text.length
-    return (start until end).takeIf { end > start }
-}
-
 internal class MarkdownNativeSurface(context: Context, private val source: MarkdownBlockSource) : FrameLayout(context) {
     var selectionAccent: Int = android.graphics.Color.BLACK
     var paperColor: Int = android.graphics.Color.WHITE

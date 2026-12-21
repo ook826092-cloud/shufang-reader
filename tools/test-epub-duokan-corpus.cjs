@@ -13,8 +13,8 @@ async function verify(flow) {
   const check = (condition, message) => { if (!condition) throw Error(message); };
   try {
     window.messages = [];
-    window.lumiNative = { postMessage: v => window.messages.push(JSON.parse(v)) };
-    window.LumiReader.configure({ flow, nativePaging: true, transition: 'none',
+    window.shufangNative = { postMessage: v => window.messages.push(JSON.parse(v)) };
+    window.ShufangReader.configure({ flow, nativePaging: true, transition: 'none',
       insets: { top: flow === 'scrolled' ? 0 : 24, right: 24, bottom: flow === 'scrolled' ? 0 : 24, left: 24 },
       scrollViewportInsets: {top: flow === 'scrolled' ? 24 : 0, bottom: flow === 'scrolled' ? 36 : 0} });
     await Promise.race([Promise.all([...document.images].map(i => i.decode().catch(() => {}))), wait(2500)]);
@@ -27,19 +27,19 @@ async function verify(flow) {
       check(Math.abs(avatar.getBoundingClientRect().height - parseFloat(style.fontSize) * 3.5) < 2,
         'avatar publisher height lost');
     }
-    const floats = [...document.querySelectorAll('[data-lumi-floated-media="true"]')];
+    const floats = [...document.querySelectorAll('[data-shufang-floated-media="true"]')];
     const notes = [...document.querySelectorAll('a.duokan-footnote[href]')];
     let openedNotes = 0;
     for (let index = 0; index < notes.length; index++) {
       const anchor = notes[index];
       if (!anchor.id) anchor.id = 'corpus-note-' + index;
-      window.LumiReader.goToFragment('#' + anchor.id);
+      window.ShufangReader.goToFragment('#' + anchor.id);
       await wait(80);
       window.messages.length = 0;
-      const artwork = anchor.querySelector('img[data-lumi-footnote-illustration="true"][width="100%"]');
+      const artwork = anchor.querySelector('img[data-shufang-footnote-illustration="true"][width="100%"]');
       if (artwork) {
-        check(artwork.getAttribute('data-lumi-footnote-illustration') === 'true', 'note artwork not classified');
-        check(!artwork.hasAttribute('data-lumi-footnote-marker'), 'note artwork misclassified as tiny marker');
+        check(artwork.getAttribute('data-shufang-footnote-illustration') === 'true', 'note artwork not classified');
+        check(!artwork.hasAttribute('data-shufang-footnote-marker'), 'note artwork misclassified as tiny marker');
         const imageRect = artwork.getBoundingClientRect();
         check(imageRect.width >= innerWidth * .5, 'full-width note artwork too small');
         check(imageRect.height > 60, 'note artwork has icon height');
@@ -57,7 +57,7 @@ async function verify(flow) {
       point.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true,
         clientX: x, clientY: y }));
       await wait(100);
-      const popover = document.getElementById('lumi-footnote-popover');
+      const popover = document.getElementById('shufang-footnote-popover');
       check(popover && popover.textContent.trim().length > 0, 'missing rich footnote content');
       check(!window.messages.some(m => ['image', 'link', 'tap', 'chapterTurn'].includes(m.type)), 'footnote interaction escaped');
       openedNotes++;
@@ -65,9 +65,9 @@ async function verify(flow) {
       await wait(250);
     }
     const result = { flow, avatars: avatars.length, floats: floats.length,
-      boundedFloats: floats.filter(f => f.getAttribute('data-lumi-bounded-float') === 'true').length,
-      notes: openedNotes, fullWindow: document.body.getAttribute('data-lumi-full-window') === 'true',
-      pageCount: window.LumiReader.currentPosition().pageCount,
+      boundedFloats: floats.filter(f => f.getAttribute('data-shufang-bounded-float') === 'true').length,
+      notes: openedNotes, fullWindow: document.body.getAttribute('data-shufang-full-window') === 'true',
+      pageCount: window.ShufangReader.currentPosition().pageCount,
       missingImages: [...document.images].filter(i => !i.naturalWidth).length };
     const output = document.createElement('pre'); output.id = 'corpus-result';
     output.textContent = JSON.stringify(result); document.documentElement.appendChild(output);
@@ -85,7 +85,7 @@ for (const book of books) {
     const name = path.basename(chapter, '.html') + '-' + flow;
     const file = path.join(root, book, name + '.html');
     const source = fs.readFileSync(chapter, 'utf8')
-      .replace(/(<script\b[^>]*id="lumi-reader-script"[^>]*>)[\s\S]*?(<\/script>)/,
+      .replace(/(<script\b[^>]*id="shufang-reader-script"[^>]*>)[\s\S]*?(<\/script>)/,
         (_,open,close)=>open+'//<![CDATA[\n'+currentScript+'\n//]]>'+close)
       .replace(/<\/body>/i,
       `<script>(${verify.toString()})(${JSON.stringify(flow)})</script></body>`);

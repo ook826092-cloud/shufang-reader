@@ -81,7 +81,7 @@ class TtsForegroundService : Service() {
         playbackWakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:TtsPlayback")
             .apply { setReferenceCounted(false) }
-        mediaSession = MediaSession(this, "LumiTtsPlayback").apply {
+        mediaSession = MediaSession(this, "ShufangTtsPlayback").apply {
             setFlags(
                 MediaSession.FLAG_HANDLES_MEDIA_BUTTONS or
                     MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS
@@ -160,7 +160,7 @@ class TtsForegroundService : Service() {
             logTtsServiceEvent(
                 "media_session_activated",
                 ttsController,
-                mapOf("sessionTag" to "LumiTtsPlayback")
+                mapOf("sessionTag" to "ShufangTtsPlayback")
             )
         }
 
@@ -358,7 +358,7 @@ class TtsForegroundService : Service() {
         val decoded = decodeWidgetCover(book?.coverPath, target)
         decoded?.let { return scaleToFit(it, target) }
         return placeholderBitmap ?: runCatching {
-            BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher_lumi2)
+            BitmapFactory.decodeResource(resources, R.mipmap.ic_launcher_shufang2)
         }.getOrNull()?.also { placeholderBitmap = it }
     }
 

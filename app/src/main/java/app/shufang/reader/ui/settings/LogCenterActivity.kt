@@ -79,7 +79,7 @@ class LogCenterActivity : ComponentActivity() {
                     globalFontMode = fontMode,
                     eInkMode = eInkMode,
                     motionPreference = app.shufang.reader.ui.theme.MotionPreference.fromStoredValue(motion),
-                    lumiBackgroundScene = app.shufang.reader.ui.theme.LumiBackgroundScene.SECONDARY
+                    shufangBackgroundScene = app.shufang.reader.ui.theme.ShufangBackgroundScene.SECONDARY
                 ) {
                     ConfigurableActivityBack(
                         predictiveBackEnabled = predictiveBack,

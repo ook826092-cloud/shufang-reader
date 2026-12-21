@@ -56,7 +56,7 @@ fun LiquidGlassButton(
             interactionSource = press,
             onClick = onClick,
             enabled = enabled,
-            modifier = modifier.lumiPress(press).heightIn(min = minHeight).widthIn(min = minWidth),
+            modifier = modifier.shufangPress(press).heightIn(min = minHeight).widthIn(min = minWidth),
             contentPadding = PaddingValues(horizontal = horizontalPadding, vertical = verticalPadding),
             shape = shape,
             colors = ButtonDefaults.textButtonColors(

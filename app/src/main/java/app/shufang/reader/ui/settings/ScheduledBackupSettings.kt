@@ -1,6 +1,6 @@
 package app.shufang.reader.ui.settings
 
-import app.shufang.reader.ui.components.LumiTimePicker
+import app.shufang.reader.ui.components.ShufangTimePicker
 import android.content.Context
 import androidx.compose.animation.*
 import androidx.compose.foundation.layout.Row
@@ -9,7 +9,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.ui.animation.VisualMotion
-import app.shufang.reader.ui.components.LumiRow
+import app.shufang.reader.ui.components.ShufangRow
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import android.content.Intent
 import android.net.Uri
@@ -39,7 +39,7 @@ import app.shufang.reader.R
 import app.shufang.reader.data.backup.BackupOutcome
 import app.shufang.reader.data.backup.BackupSchedule
 import app.shufang.reader.data.backup.backupLimits
-import app.shufang.reader.ui.components.LumiSegmentedControl
+import app.shufang.reader.ui.components.ShufangSegmentedControl
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppSpace
@@ -85,7 +85,7 @@ internal fun ScheduledBackupSettings(schedule: BackupSchedule) {
         set(Calendar.MINUTE, plan.minutes % 60)
     }
     var showTime by rememberSaveable { mutableStateOf(false) }
-    if (showTime) LumiTimePicker(
+    if (showTime) ShufangTimePicker(
         title = stringResource(R.string.scheduled_backup_time),
         initialMinutes = plan.minutes,
         onDismiss = { showTime = false },
@@ -111,7 +111,7 @@ internal fun ScheduledBackupSettings(schedule: BackupSchedule) {
             icon = AppIcons.Folder
         ) { chooseFolder(false) }
         SettingsDivider()
-        LumiRow(
+        ShufangRow(
             title = stringResource(R.string.scheduled_backup_time),
             icon = AppIcons.Timer,
             showChevron = true,
@@ -125,7 +125,7 @@ internal fun ScheduledBackupSettings(schedule: BackupSchedule) {
         Column(Modifier.fillMaxWidth().padding(AppSpace.md)) {
             Text(stringResource(R.string.scheduled_backup_keep), fontSize = AppType.Body, color = AppColors.TextPrimary)
             Spacer(Modifier.height(AppSpace.sm))
-            LumiSegmentedControl(
+            ShufangSegmentedControl(
                 labels = backupLimits.map { if (it == 0) stringResource(R.string.scheduled_backup_all) else it.toString() },
                 selectedIndex = backupLimits.indexOf(plan.keep),
                 onSelect = { update(keep = backupLimits[it]) }
