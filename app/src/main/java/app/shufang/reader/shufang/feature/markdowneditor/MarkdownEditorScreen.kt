@@ -17,6 +17,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
@@ -61,6 +63,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
@@ -73,18 +76,9 @@ import app.shufang.reader.shufang.feature.markdowneditor.MarkdownToolbarCommand.
 import app.shufang.reader.shufang.feature.markdowneditor.MarkdownToolbarCommand.QUOTE
 import app.shufang.reader.shufang.feature.markdowneditor.MarkdownToolbarCommand.TASK_LIST
 import app.shufang.reader.ui.bookshelf.ShelfCircleButton
-import app.shufang.reader.ui.bookshelf.ShelfHairline
-import app.shufang.reader.ui.bookshelf.ShelfPageHeader
-import app.shufang.reader.ui.bookshelf.ShelfTextButton
 import app.shufang.reader.ui.bookshelf.shelfPress
-import app.shufang.reader.ui.components.AppBottomSheet
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
-import app.shufang.reader.ui.components.AppDialogActions
-import app.shufang.reader.ui.components.AppSheetHeader
 import app.shufang.reader.ui.components.AppToastBus
-import app.shufang.reader.ui.components.appSheetMaxHeight
-import app.shufang.reader.ui.components.appSheetPadding
+import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
@@ -96,10 +90,17 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
-import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetContent
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.rememberMochiSheetState
+import ui.feice.mochi.shape.MochiCapsule
+import ui.feice.mochi.shape.MochiRoundedRectangle
 
 private const val DRAFT_DEBOUNCE_MILLIS = 800L
 
@@ -152,6 +153,18 @@ internal fun MarkdownEditorScreen(
 
     val defaultUntitled = stringResource(R.string.md_editor_untitled)
     val displayTitle = documentTitle.ifBlank { defaultUntitled }
+    // 纸面：浅色纯白 #FFFFFF，深色 OLED 纯黑 #000000（Apple Notes / Bear 质感）。
+    val paper = if (isDark) Color.Black else Color.White
+    val statsText = stringResource(
+        R.string.md_editor_stats,
+        state.characterCount.toString(),
+        state.lineCount.toString()
+    )
+    val statusText = when {
+        state.isDirty && draftPersisted -> stringResource(R.string.md_editor_status_draft)
+        state.isDirty -> stringResource(R.string.md_editor_status_unsaved)
+        else -> stringResource(R.string.md_editor_status_saved)
+    }
 
     fun deleteDraftAsync(key: String) {
         scope.launch { withContext(Dispatchers.IO) { draftStore.delete(key) } }
@@ -372,39 +385,78 @@ internal fun MarkdownEditorScreen(
 
     BackHandler { requestExit() }
 
-    Box(modifier.fillMaxSize().background(AppColors.PageBg)) {
+    Box(modifier.fillMaxSize().background(paper)) {
         Column(Modifier.fillMaxSize()) {
-            ShelfPageHeader(
-                title = displayTitle,
-                onBack = { requestExit() },
-                actions = {
-                    ShelfTextButton(
+            // iOS 备忘录 / Bear 式简洁导航栏：44dp 返回圆钮 + 内联标题 + 同高纯白胶囊「保存」+ 更多圆钮
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(paper)
+                    .statusBarsPadding()
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                ShelfCircleButton(
+                    icon = AppIcons.CaretLeft,
+                    contentDescription = stringResource(R.string.reader_back),
+                    onClick = { requestExit() }
+                )
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    text = displayTitle,
+                    color = AppColors.TextPrimary,
+                    fontSize = 17.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    letterSpacing = 0.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                val isEditing = state.mode == MarkdownEditorMode.EDIT
+                ShelfCircleButton(
+                    icon = if (isEditing) AppIcons.Eye else AppIcons.PencilSimple,
+                    contentDescription = stringResource(
+                        if (isEditing) R.string.md_editor_mode_preview else R.string.md_editor_mode_edit
+                    ),
+                    onClick = { switchMode(if (isEditing) 1 else 0) }
+                )
+                Spacer(Modifier.width(8.dp))
+                val saveInteraction = remember { MutableInteractionSource() }
+                Box(
+                    modifier = Modifier
+                        .height(44.dp)
+                        .shelfPress(saveInteraction, label = "markdownSaveButton")
+                        .clip(MochiCapsule)
+                        .background(paper)
+                        .border(0.5.dp, AppColors.Divider, MochiCapsule)
+                        .combinedClickable(
+                            interactionSource = saveInteraction,
+                            indication = null,
+                            role = Role.Button,
+                            onClick = { requestSave(SaveKind.SAVE) }
+                        )
+                        .padding(horizontal = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
                         text = stringResource(R.string.save),
-                        onClick = { requestSave(SaveKind.SAVE) }
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    ShelfCircleButton(
-                        icon = AppIcons.DotsThreeVertical,
-                        contentDescription = stringResource(R.string.md_editor_menu),
-                        onClick = { showMenu = true }
+                        color = AppColors.Accent,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
-            )
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                MochiSegmentedControl(
-                    selectedIndex = if (state.mode == MarkdownEditorMode.EDIT) 0 else 1,
-                    onSelect = { switchMode(it) },
-                    items = persistentListOf(
-                        stringResource(R.string.md_editor_mode_edit),
-                        stringResource(R.string.md_editor_mode_preview)
-                    ),
-                    modifier = Modifier.fillMaxWidth()
+                Spacer(Modifier.width(8.dp))
+                ShelfCircleButton(
+                    icon = AppIcons.DotsThreeVertical,
+                    contentDescription = stringResource(R.string.md_editor_menu),
+                    onClick = { showMenu = true }
                 )
-                Spacer(Modifier.height(8.dp))
             }
             when {
                 isLoading -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             MochiActivityIndicator(size = 26.dp, color = AppColors.TextSecondary)
                             Spacer(Modifier.height(10.dp))
@@ -444,20 +496,11 @@ internal fun MarkdownEditorScreen(
                     EditorBody(
                         fieldValue = fieldValue,
                         onValueChange = { onEditorValueChange(it) },
-                        statsText = stringResource(
-                            R.string.md_editor_stats,
-                            state.characterCount.toString(),
-                            state.lineCount.toString()
-                        ),
-                        statusText = when {
-                            state.isDirty && draftPersisted -> stringResource(R.string.md_editor_status_draft)
-                            state.isDirty -> stringResource(R.string.md_editor_status_unsaved)
-                            else -> stringResource(R.string.md_editor_status_saved)
-                        },
                         headingLevel = MarkdownEditCommands.currentHeadingLevel(state.text, state.selectionStart),
                         canUndo = state.canUndo,
                         canRedo = state.canRedo,
                         isDark = isDark,
+                        paper = paper,
                         onCommand = { applyCommand(it) },
                         onUndo = { applyUndo() },
                         onRedo = { applyRedo() },
@@ -468,53 +511,64 @@ internal fun MarkdownEditorScreen(
         }
 
         if (showMenu) {
-        AppBottomSheet(onDismissRequest = { showMenu = false }) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = appSheetMaxHeight())
-                    .padding(appSheetPadding())
-            ) {
-                AppSheetHeader(
+            // 真 MochiSheet（顶圆底方 + grabber + 跟手拖动），不再用旧 AppBottomSheet。
+            val menuSheetState = rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))
+            LaunchedEffect(menuSheetState) { menuSheetState.show() }
+            MochiSheet(state = menuSheetState, onDismiss = { showMenu = false }) {
+                MochiSheetHeader(
                     title = stringResource(R.string.md_editor_menu_title),
-                    onClose = { showMenu = false }
+                    navigationIcon = {
+                        MochiBarIconButton(onClick = { showMenu = false }) {
+                            ControlIcon(
+                                imageVector = AppIcons.X,
+                                contentDescription = stringResource(R.string.close),
+                                modifier = Modifier.size(20.dp),
+                                tint = AppColors.TextPrimary
+                            )
+                        }
+                    }
                 )
-                val itemTint = AppColors.BgGray
-                val itemInk = AppColors.TextPrimary
-                AppDialogActions(
-                    listOf(
-                        AppDialogAction(
+                MochiSheetContent {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MochiRoundedRectangle(16.dp))
+                            .background(AppColors.CardBg)
+                    ) {
+                        EditorMenuItem(
                             text = stringResource(R.string.md_editor_menu_new),
-                            role = AppDialogActionRole.Secondary,
-                            tintedColor = itemTint,
-                            contentColor = itemInk,
                             onClick = {
                                 showMenu = false
                                 requestDocumentAction(PendingConfirm.NEW_DOCUMENT)
                             }
-                        ),
-                        AppDialogAction(
+                        )
+                        EditorMenuHairline()
+                        EditorMenuItem(
                             text = stringResource(R.string.md_editor_menu_open),
-                            role = AppDialogActionRole.Secondary,
-                            tintedColor = itemTint,
-                            contentColor = itemInk,
                             onClick = {
                                 showMenu = false
                                 requestDocumentAction(PendingConfirm.OPEN_DOCUMENT)
                             }
-                        ),
-                        AppDialogAction(
+                        )
+                        EditorMenuHairline()
+                        EditorMenuItem(
                             text = stringResource(R.string.md_editor_menu_export),
-                            role = AppDialogActionRole.Secondary,
-                            tintedColor = itemTint,
-                            contentColor = itemInk,
                             onClick = {
                                 showMenu = false
                                 requestSave(SaveKind.EXPORT)
                             }
                         )
-                    )
-                )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(text = statsText, color = AppColors.TextSecondary, fontSize = 12.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text(text = statusText, color = AppColors.TextSecondary, fontSize = 12.sp)
+                    }
+                }
             }
         }
     }
@@ -593,19 +647,17 @@ internal fun MarkdownEditorScreen(
             )
         )
     )
-    }
 }
 
 @Composable
 private fun EditorBody(
     fieldValue: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
-    statsText: String,
-    statusText: String,
     headingLevel: Int,
     canUndo: Boolean,
     canRedo: Boolean,
     isDark: Boolean,
+    paper: Color,
     onCommand: (MarkdownToolbarCommand) -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
@@ -616,10 +668,10 @@ private fun EditorBody(
             if (fieldValue.text.isEmpty()) {
                 Text(
                     text = stringResource(R.string.md_editor_placeholder),
-                    color = AppColors.TextSecondary.copy(alpha = 0.7f),
-                    fontSize = 16.sp,
-                    lineHeight = 26.sp,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp)
+                    color = AppColors.TextSecondary,
+                    fontSize = 17.sp,
+                    lineHeight = 28.sp,
+                    modifier = Modifier.padding(horizontal = 22.dp, vertical = 10.dp)
                 )
             }
             BasicTextField(
@@ -627,91 +679,85 @@ private fun EditorBody(
                 onValueChange = onValueChange,
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 20.dp, vertical = 4.dp),
+                    .padding(horizontal = 22.dp, vertical = 8.dp),
                 textStyle = TextStyle(
                     color = AppColors.TextPrimary,
-                    fontSize = 16.sp,
-                    lineHeight = 26.sp
+                    fontSize = 17.sp,
+                    lineHeight = 28.sp
                 ),
                 cursorBrush = SolidColor(AppColors.Accent),
                 visualTransformation = remember(isDark) { MarkdownHighlightTransformation(isDark) }
             )
         }
-        Row(
+        // Bear / iOS 备忘录式悬浮胶囊工具栏：纯白毛玻璃实底 + 0.5dp 细线，
+        // 键盘弹起时稳贴在键盘正上方；格式按钮横向可滑，撤销 / 重做固定右侧绝不被截断。
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(top = 4.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = statsText,
-                color = AppColors.TextSecondary,
-                fontSize = 12.sp
-            )
-            Spacer(Modifier.weight(1f))
-            Text(
-                text = statusText,
-                color = AppColors.TextSecondary,
-                fontSize = 12.sp
-            )
-        }
-        ShelfHairline(startInset = 0.dp)
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .background(AppColors.PageBg)
                 .navigationBarsPadding()
                 .imePadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .height(50.dp)
+                    .clip(MochiCapsule)
+                    .background(paper.copy(alpha = 0.95f))
+                    .border(0.5.dp, AppColors.Divider, MochiCapsule)
+                    .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                EditorToolButton(
-                    contentDescription = stringResource(R.string.md_editor_toolbar_heading),
-                    label = if (headingLevel in 1..3) "H$headingLevel" else "H1",
-                    active = headingLevel > 0,
-                    onClick = { onCommand(HEADING) }
-                )
-                EditorToolButton(
-                    contentDescription = stringResource(R.string.md_editor_toolbar_bold),
-                    icon = AppIcons.TextB,
-                    onClick = { onCommand(BOLD) }
-                )
-                EditorToolButton(
-                    contentDescription = stringResource(R.string.md_editor_toolbar_italic),
-                    icon = MarkdownEditorIcons.Italic,
-                    onClick = { onCommand(ITALIC) }
-                )
-                EditorToolButton(
-                    contentDescription = stringResource(R.string.md_editor_toolbar_code),
-                    icon = AppIcons.Code,
-                    onClick = { onCommand(INLINE_CODE) }
-                )
-                EditorToolButton(
-                    contentDescription = stringResource(R.string.md_editor_toolbar_quote),
-                    icon = MarkdownEditorIcons.Quote,
-                    onClick = { onCommand(QUOTE) }
-                )
-                EditorToolButton(
-                    contentDescription = stringResource(R.string.md_editor_toolbar_bullet_list),
-                    icon = AppIcons.ListBullets,
-                    onClick = { onCommand(BULLET_LIST) }
-                )
-                EditorToolButton(
-                    contentDescription = stringResource(R.string.md_editor_toolbar_task_list),
-                    icon = MarkdownEditorIcons.TaskList,
-                    onClick = { onCommand(TASK_LIST) }
-                )
-                EditorToolButton(
-                    contentDescription = stringResource(R.string.md_editor_toolbar_link),
-                    icon = AppIcons.Link,
-                    onClick = { onCommand(LINK) }
-                )
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .horizontalScroll(rememberScrollState())
+                        .padding(start = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    EditorToolButton(
+                        contentDescription = stringResource(R.string.md_editor_toolbar_heading),
+                        label = if (headingLevel in 1..3) "H$headingLevel" else "H1",
+                        active = headingLevel > 0,
+                        onClick = { onCommand(HEADING) }
+                    )
+                    EditorToolButton(
+                        contentDescription = stringResource(R.string.md_editor_toolbar_bold),
+                        icon = AppIcons.TextB,
+                        onClick = { onCommand(BOLD) }
+                    )
+                    EditorToolButton(
+                        contentDescription = stringResource(R.string.md_editor_toolbar_italic),
+                        icon = MarkdownEditorIcons.Italic,
+                        onClick = { onCommand(ITALIC) }
+                    )
+                    EditorToolButton(
+                        contentDescription = stringResource(R.string.md_editor_toolbar_code),
+                        icon = AppIcons.Code,
+                        onClick = { onCommand(INLINE_CODE) }
+                    )
+                    EditorToolButton(
+                        contentDescription = stringResource(R.string.md_editor_toolbar_quote),
+                        icon = MarkdownEditorIcons.Quote,
+                        onClick = { onCommand(QUOTE) }
+                    )
+                    EditorToolButton(
+                        contentDescription = stringResource(R.string.md_editor_toolbar_bullet_list),
+                        icon = AppIcons.ListBullets,
+                        onClick = { onCommand(BULLET_LIST) }
+                    )
+                    EditorToolButton(
+                        contentDescription = stringResource(R.string.md_editor_toolbar_task_list),
+                        icon = MarkdownEditorIcons.TaskList,
+                        onClick = { onCommand(TASK_LIST) }
+                    )
+                    EditorToolButton(
+                        contentDescription = stringResource(R.string.md_editor_toolbar_link),
+                        icon = AppIcons.Link,
+                        onClick = { onCommand(LINK) }
+                    )
+                }
                 ToolbarSeparator()
                 EditorToolButton(
                     contentDescription = stringResource(R.string.md_editor_toolbar_undo),
@@ -725,9 +771,44 @@ private fun EditorBody(
                     enabled = canRedo,
                     onClick = onRedo
                 )
+                Spacer(Modifier.width(2.dp))
             }
         }
     }
+}
+
+@Composable
+private fun EditorMenuItem(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 50.dp)
+            .lumiRowClickable(onClick = onClick)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            text = text,
+            color = AppColors.TextPrimary,
+            fontSize = 16.sp,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun EditorMenuHairline() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp)
+            .height(0.5.dp)
+            .background(AppColors.Divider)
+    )
 }
 
 @Composable

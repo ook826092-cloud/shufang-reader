@@ -1735,15 +1735,12 @@
     <string name="log_share_failed">无法分享日志：%1$s</string>
     <string name="log_share_no_app">没有可用于分享的应用</string>
     <string name="log_summary_title">当前日志</string>
-    <string name="log_summary_no_records">暂无记录</string>
-    <string name="log_summary_detail">%1$s · 请求 %2$d · 报错 %3$d · %4$s</string>
-    <string name="log_summary_segments">%1$d 个分片</string>
     <string name="log_empty_requests">暂无请求日志</string>
     <string name="log_empty_errors">暂无报错日志</string>
     <string name="log_empty_disabled">日志记录已关闭</string>
     <string name="log_empty_requests_hint">应用发出网络请求后，这里会按时间倒序列出记录</string>
     <string name="log_empty_errors_hint">未捕获崩溃、协程异常与业务报错会连同完整堆栈出现在这里</string>
-    <string name="log_empty_disabled_hint">打开右上角设置里的「日志总开关」开始记录</string>
+    <string name="log_empty_disabled_hint">打开右上角设置开启记录</string>
     <string name="log_settings_master_title">日志总开关</string>
     <string name="log_settings_master_desc">打开后才开始记录请求与应用报错。关闭时零磁盘写入、极低开销。</string>
     <string name="log_settings_omit_title">省略大载荷</string>
@@ -1771,7 +1768,6 @@
     <string name="ui_tail_log_raw_on_desc">正在显示原始内容，可能包含 token、Cookie 等敏感信息；仅在本机可见，不会自动上传或导出。</string>
     <string name="ui_tail_log_raw_off_desc">关闭时展示已脱敏内容；打开后仅在本机查看 URL、请求头、响应体与报错原文。</string>
     <string name="ui_tail_log_raw_footnote">仅影响当前页面显示，导出默认仍自动脱敏</string>
-    <string name="ui_tail_log_raw_badge">原文 · 仅本地</string>
     <string name="ui_tail_log_url">完整 URL</string>
     <string name="ui_tail_log_protocol">协议</string>
     <string name="ui_tail_log_response_size">响应</string>
@@ -1796,8 +1792,7 @@
     <string name="ui_tail_log_export_unredacted_title">导出未脱敏报告？</string>
     <string name="ui_tail_log_export_unredacted_message">即将导出的 %1$s 报告包含原始敏感字段（Authorization、Cookie、token、邮箱、IP 等），分享后对方将看到明文。请确认仅发送给可信对象。</string>
     <string name="ui_tail_log_export_continue">仍要导出</string>
-    <string name="ui_tail_log_disabled_banner">日志记录已关闭，打开总开关后才开始记录（关闭时零磁盘写入）</string>
-    <string name="ui_tail_log_go_enable">去开启</string>
+    <string name="ui_tail_log_go_enable">开启</string>
     <string name="ui_tail_log_unknown_error">未知异常</string>
     <string name="ui_tail_theme_shufang_cool_white">随身书房 · 冷灰白</string>
     <string name="ui_tail_diagnostic_startup_desc">启动闪屏专项诊断</string>
@@ -1898,4 +1893,8 @@
     <string name="toolbox_ctx_progress">全书进度 %1$d%%</string>
     <string name="toolbox_ctx_empty_excerpt">（无摘录文字）</string>
     <string name="toolbox_ctx_end_notice">以上为 AI 上下文块的全部内容，纯本地生成。</string>
+    <!-- 双日志诊断中心 iOS 18 重塑（2026-12-22） -->
+    <string name="log_status_enabled">日志记录已开启</string>
+    <string name="log_status_settings">设置</string>
+    <string name="log_summary_compact">%1$s · 请求 %2$d · 报错 %3$d</string>
 </resources>

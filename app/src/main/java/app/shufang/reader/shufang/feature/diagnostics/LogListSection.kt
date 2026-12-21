@@ -4,9 +4,6 @@ package app.shufang.reader.shufang.feature.diagnostics
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,30 +11,35 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
+import app.shufang.reader.ui.components.lumiRowClickable
 import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiSegmentedColors
 import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSegmentedDefaults
+import ui.feice.mochi.shape.MochiCapsule
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import java.util.Locale
 
-/** 分段切换：请求日志 / 应用报错。 */
+/** 紧凑 iOS 分段切换：请求日志 / 应用报错（34dp 高度，选中纯白轻浮起）。 */
 @Composable
 internal fun SegmentedTabs(
     selected: LogCenterTab,
@@ -45,110 +47,117 @@ internal fun SegmentedTabs(
     palette: LogCenterPalette,
     modifier: Modifier = Modifier
 ) {
-    @Suppress("UNUSED_VARIABLE") val unusedPalette = palette
     val tabs = LogCenterTab.values()
     MochiSegmentedControl(
         selectedIndex = tabs.indexOf(selected).coerceAtLeast(0),
         onSelect = { index -> tabs.getOrNull(index)?.let(onSelect) },
         items = tabs.map { stringResource(it.labelRes) }.toImmutableList(),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth(),
+        colors = MochiSegmentedColors(
+            track = palette.segmentTrack,
+            thumb = palette.segmentThumb,
+            selectedContent = palette.textPrimary,
+            content = palette.textSecondary,
+            shadow = Color.Black.copy(alpha = 0.07f)
+        ),
+        behavior = MochiSegmentedDefaults.behavior(
+            height = 34.dp,
+            segmentPadding = 2.dp,
+            gel = 0.35f,
+            trail = 0f,
+            pressScale = 0.98f
+        )
     )
 }
 
-/** 当前日志概览卡片。 */
+/**
+ * 顶部状态与摘要合一卡片（iOS 18 分组卡）：
+ * 第一行「当前日志 / 0 B · 请求 0 · 报错 0」；第二行「日志记录已关闭」+ 右侧 Apple 蓝「开启 ›」，
+ * 0.5dp 左缩进细线分隔。整行可点直达日志设置。
+ */
 @Composable
-internal fun SummaryCard(
+internal fun LogStatusCard(
     stats: LogEngineStats,
+    enabled: Boolean,
+    onOpenSettings: () -> Unit,
     palette: LogCenterPalette,
     modifier: Modifier = Modifier
 ) {
-    Row(
+    Column(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(MochiRoundedRectangle(16.dp))
             .background(palette.card)
-            .border(0.5.dp, palette.separator, RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(38.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(palette.bgGray),
-            contentAlignment = Alignment.Center
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 12.dp)
         ) {
-            DocumentIcon(tint = palette.textSecondary)
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.log_summary_title),
                 color = palette.textPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium
             )
-            Spacer(modifier = Modifier.height(2.dp))
-            val lastText = stats.lastEntryAt?.let { formatSummaryTime(it) } ?: stringResource(R.string.log_summary_no_records)
+            Spacer(Modifier.height(3.dp))
             Text(
-                text = stringResource(R.string.log_summary_detail, formatByteSize(stats.totalBytes), stats.requestCount, stats.errorCount, lastText),
+                text = stringResource(
+                    R.string.log_summary_compact,
+                    formatByteSize(stats.totalBytes),
+                    stats.requestCount,
+                    stats.errorCount
+                ),
                 color = palette.textSecondary,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
         }
-        if (stats.segmentCount > 0) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp)
+                .height(0.5.dp)
+                .background(palette.separator)
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 46.dp)
+                .lumiRowClickable(onClick = onOpenSettings)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Text(
-                text = stringResource(R.string.log_summary_segments, stats.segmentCount),
-                color = palette.textSecondary,
-                fontSize = 11.sp
+                text = stringResource(
+                    if (enabled) R.string.log_status_enabled else R.string.log_empty_disabled
+                ),
+                color = if (enabled) palette.textPrimary else palette.textSecondary,
+                fontSize = 14.sp,
+                modifier = Modifier.weight(1f)
             )
+            Text(
+                text = stringResource(
+                    if (enabled) R.string.log_status_settings else R.string.ui_tail_log_go_enable
+                ),
+                color = palette.redirect,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
+            Spacer(Modifier.width(3.dp))
+            ChevronRightIcon(tint = palette.redirect)
         }
-    }
-}
-
-@Composable
-internal fun DisabledBanner(
-    palette: LogCenterPalette,
-    onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(palette.bgGray)
-            .clickable(onClick = onOpenSettings)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = stringResource(R.string.ui_tail_log_disabled_banner),
-            color = palette.textSecondary,
-            fontSize = 12.sp,
-            lineHeight = 17.sp,
-            modifier = Modifier.weight(1f)
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(
-            text = stringResource(R.string.ui_tail_log_go_enable),
-            color = palette.textPrimary,
-            fontSize = 12.sp,
-            fontWeight = FontWeight.SemiBold
-        )
     }
 }
 
 // ─── 请求日志列表 ───
 
-/** M2：列表行之间的 0.5dp 左缩进细线（从文字列起，到右缘）。 */
+/** 0.5dp 左缩进细线（与行内文字起点对齐）。 */
 @Composable
 private fun RowHairline(palette: LogCenterPalette) {
     Box(
         Modifier
             .fillMaxWidth()
-            .padding(start = 12.dp)
+            .padding(start = 16.dp)
             .height(0.5.dp)
             .background(palette.separator)
     )
@@ -173,32 +182,23 @@ internal fun RequestLogList(
         )
         return
     }
-    val listShape = MochiRoundedRectangle(16.dp)
-    Box(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(listShape)
-            .background(palette.card)
+    LazyColumn(
+        modifier = modifier.fillMaxWidth().background(palette.card),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(top = 2.dp, bottom = 12.dp)
-        ) {
-            itemsIndexed(
-                items = requests,
-                key = { index, item -> "req-${item.id}-${item.timestamp}-$index" }
-            ) { index, entry ->
-                val key = entry.id.ifEmpty { "req-${entry.timestamp}" }
-                if (index > 0) RowHairline(palette)
-                RequestLogRow(
-                    entry = entry,
-                    expanded = expandedId == key,
-                    onClick = { onToggleExpand(key) },
-                    showRaw = showRaw,
-                    palette = palette
-                )
-            }
+        itemsIndexed(
+            items = requests,
+            key = { index, item -> "req-${item.id}-${item.timestamp}-$index" }
+        ) { index, entry ->
+            val key = entry.id.ifEmpty { "req-${entry.timestamp}" }
+            if (index > 0) RowHairline(palette)
+            RequestLogRow(
+                entry = entry,
+                expanded = expandedId == key,
+                onClick = { onToggleExpand(key) },
+                showRaw = showRaw,
+                palette = palette
+            )
         }
     }
 }
@@ -213,52 +213,58 @@ private fun RequestLogRow(
 ) {
     val display = if (showRaw) entry.withRawView() else entry
     val statusColor = statusColor(display.statusCode, palette)
+    val displayPath = if (display.path.isBlank() || display.path == "/") {
+        display.host
+    } else {
+        "${display.host}${display.path}"
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .lumiRowClickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(palette.methodBg)
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = display.method.uppercase(Locale.ROOT).take(7),
-                    color = palette.textSecondary,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Spacer(modifier = Modifier.width(7.dp))
             Canvas(modifier = Modifier.size(8.dp)) {
                 drawCircle(color = statusColor)
             }
-            Spacer(modifier = Modifier.width(4.dp))
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = displayPath,
+                color = palette.textPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = display.method.uppercase(Locale.ROOT).take(7),
+                color = palette.textSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Spacer(Modifier.width(6.dp))
             Text(
                 text = display.statusCode?.toString() ?: "ERR",
                 color = statusColor,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(Modifier.width(6.dp))
             Text(
                 text = "${display.durationMs} ms",
                 color = palette.textSecondary,
-                fontSize = 11.sp
+                fontSize = 12.sp
             )
-            Spacer(modifier = Modifier.width(8.dp))
-            val displayPath = if (display.path.isBlank() || display.path == "/") display.host else "${display.host}${display.path}"
+            Spacer(Modifier.weight(1f))
             Text(
-                text = displayPath,
-                color = palette.textPrimary,
-                fontSize = 12.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
+                text = formatTimeOnly(display.timestamp),
+                color = palette.textSecondary,
+                fontSize = 11.sp
             )
         }
         AnimatedVisibility(visible = expanded) {
@@ -290,32 +296,23 @@ internal fun ErrorLogList(
         )
         return
     }
-    val listShape = MochiRoundedRectangle(16.dp)
-    Box(
-        modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(listShape)
-            .background(palette.card)
+    LazyColumn(
+        modifier = modifier.fillMaxWidth().background(palette.card),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp)
     ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(top = 2.dp, bottom = 12.dp)
-        ) {
-            itemsIndexed(
-                items = errors,
-                key = { index, item -> "err-${item.id}-${item.timestamp}-$index" }
-            ) { index, entry ->
-                val key = entry.id.ifEmpty { "err-${entry.timestamp}" }
-                if (index > 0) RowHairline(palette)
-                ErrorLogRow(
-                    entry = entry,
-                    expanded = expandedId == key,
-                    onClick = { onToggleExpand(key) },
-                    showRaw = showRaw,
-                    palette = palette
-                )
-            }
+        itemsIndexed(
+            items = errors,
+            key = { index, item -> "err-${item.id}-${item.timestamp}-$index" }
+        ) { index, entry ->
+            val key = entry.id.ifEmpty { "err-${entry.timestamp}" }
+            if (index > 0) RowHairline(palette)
+            ErrorLogRow(
+                entry = entry,
+                expanded = expandedId == key,
+                onClick = { onToggleExpand(key) },
+                showRaw = showRaw,
+                palette = palette
+            )
         }
     }
 }
@@ -338,45 +335,40 @@ private fun ErrorLogRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .lumiRowClickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Canvas(modifier = Modifier.size(8.dp)) {
                 drawCircle(color = sourceColor)
             }
-            Spacer(modifier = Modifier.width(6.dp))
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(sourceColor.copy(alpha = 0.12f))
-                    .padding(horizontal = 6.dp, vertical = 2.dp)
-            ) {
-                Text(
-                    text = display.source.label,
-                    color = sourceColor,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-            }
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = display.tag,
                 color = palette.textPrimary,
-                fontSize = 12.sp,
+                fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(Modifier.width(8.dp))
             Text(
                 text = formatErrorTime(display.timestamp),
                 color = palette.textSecondary,
                 fontSize = 11.sp
             )
         }
-        Spacer(modifier = Modifier.height(5.dp))
+        Spacer(Modifier.height(4.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text = display.source.label,
+                color = sourceColor,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+        Spacer(Modifier.height(4.dp))
         Text(
             text = display.message.ifBlank { display.exceptionType ?: unknownErrorLabel },
             color = palette.textSecondary,
@@ -400,19 +392,29 @@ internal fun EmptyState(
     palette: LogCenterPalette,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Column(
-            modifier = Modifier.padding(horizontal = 40.dp),
+            modifier = Modifier.padding(start = 40.dp, end = 40.dp, top = 88.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            Box(
+                modifier = Modifier
+                    .size(60.dp)
+                    .clip(MochiCapsule)
+                    .background(palette.card),
+                contentAlignment = Alignment.Center
+            ) {
+                DocumentIcon(tint = palette.textSecondary, iconSize = 24.dp)
+            }
+            Spacer(Modifier.height(18.dp))
             Text(
                 text = title,
                 color = palette.textPrimary,
                 fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = subtitle,
                 color = palette.textSecondary,

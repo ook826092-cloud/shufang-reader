@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
@@ -147,15 +148,20 @@ internal fun SettingsSearchLayout(
         }
     }
 
-    Box(modifier.fillMaxSize()) {
+    Box(modifier.fillMaxSize().background(AppColors.WindowBg)) {
         val showSearch = opened || transition.isRunning || transition.value > 0f
         val insetDock = Modifier.navigationBarsPadding().windowInsetsPadding(bottomInsets)
+        // 给底部悬浮搜索胶囊预留独立高度：列表滚动视口在胶囊上方截止，
+        // 卡片绝不从胶囊下面穿过（修复真机「搜索设置」叠压 OPDS 卡片下沿）。
+        val bottomDockSpace = SearchPillHeight + SearchPillMargin + AppSpace.sm
 
         if (!opened || transition.value < 1f) {
             overviewState.SaveableStateProvider("settings-overview") {
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                        .padding(bottom = bottomDockSpace)
                         .then(if (opened) Modifier.semantics { hideFromAccessibility() } else Modifier)
                         .graphicsLayer { alpha = 1f - transition.value }
                 ) {

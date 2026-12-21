@@ -76,6 +76,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.yield
 import kotlinx.coroutines.sync.withLock
 import java.text.SimpleDateFormat
@@ -353,6 +354,12 @@ class HomeViewModel @Inject constructor(
 
     private companion object {
         const val READING_HISTORY_START_DATE = "1970-01-01"
+
+        /**
+         * 启动门禁 / 首帧维护等待的硬超时：宿主未回调首帧或绘本损坏时也绝不永远挂死，
+         * 到点自动放行（2.5s 与启动屏兜底一致）。
+         */
+        const val READY_WAIT_TIMEOUT_MS = 2_500L
     }
 
     private val _uiState = MutableStateFlow(HomeUiState())
@@ -421,7 +428,8 @@ class HomeViewModel @Inject constructor(
         warmBookshelfCovers: Boolean
     ) {
         onStartupFrameDrawn()
-        initialLibraryValidationReady.first { it }
+        val ready = withTimeoutOrNull(READY_WAIT_TIMEOUT_MS) { initialLibraryValidationReady.first { it } }
+        if (ready == null) initialLibraryValidationReady.value = true
         if (warmBookshelfCovers) {
             // A rendered error has no prepared listing to warm.
             val shelf = preparedBookshelf.value?.listing ?: return
@@ -537,42 +545,46 @@ class HomeViewModel @Inject constructor(
                         folders = _uiState.value.folders,
                         links = _uiState.value.bookFolderLinks
                     )
-                    libraryMaintenanceReady.first { it }
-                    val missingCovers = withContext(Dispatchers.IO) {
-                        tracePerformance("Shufang.library.cover_validation") {
-                            books.filter { book ->
-                                if (!book.format.supportsEpubFeatures || book.isMissing ||
-                                    FileUtils.isCustomCover(book.coverPath)) return@filter false
-                                // The library re-emits on every progress save; a cover file
-                                // that decoded once is not opened again for the same path.
-                                val coverKey = book.id + "|" + book.coverPath
-                                if (coverKey in validatedCovers) return@filter false
-                                val broken = book.coverPath.isNullOrBlank() || !File(book.coverPath).isFile ||
-                                    BitmapFactory.Options().apply { inJustDecodeBounds = true }.let { options ->
-                                        BitmapFactory.decodeFile(book.coverPath, options)
-                                        options.outWidth <= 0 || options.outHeight <= 0
-                                    }
-                                if (!broken) validatedCovers.add(coverKey)
-                                broken
+                    try {
+                        withTimeoutOrNull(READY_WAIT_TIMEOUT_MS) { libraryMaintenanceReady.first { it } }
+                        val missingCovers = withContext(Dispatchers.IO) {
+                            tracePerformance("Shufang.library.cover_validation") {
+                                books.filter { book ->
+                                    if (!book.format.supportsEpubFeatures || book.isMissing ||
+                                        FileUtils.isCustomCover(book.coverPath)) return@filter false
+                                    // The library re-emits on every progress save; a cover file
+                                    // that decoded once is not opened again for the same path.
+                                    val coverKey = book.id + "|" + book.coverPath
+                                    if (coverKey in validatedCovers) return@filter false
+                                    val broken = book.coverPath.isNullOrBlank() || !File(book.coverPath).isFile ||
+                                        BitmapFactory.Options().apply { inJustDecodeBounds = true }.let { options ->
+                                            BitmapFactory.decodeFile(book.coverPath, options)
+                                            options.outWidth <= 0 || options.outHeight <= 0
+                                        }
+                                    if (!broken) validatedCovers.add(coverKey)
+                                    broken
+                                }
+                            }
+                        }.filter { coverRepairAttempted.add(it.id) }
+                        if (missingCovers.isNotEmpty()) {
+                            pendingCoverRepairs.addAll(missingCovers)
+                            if (coverRepairJob?.isActive != true) coverRepairJob = viewModelScope.launch {
+                                while (pendingCoverRepairs.isNotEmpty()) {
+                                    val book = pendingCoverRepairs.removeFirst()
+                                    val path = try {
+                                        extractOriginalCover(application, book)
+                                    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                        throw cancelled
+                                    } catch (_: Exception) {
+                                        null
+                                    } ?: continue
+                                    database.bookDao().updateCoverIfUnchanged(book.id, book.coverPath, path)
+                                }
                             }
                         }
-                    }.filter { coverRepairAttempted.add(it.id) }
-                    initialLibraryValidationReady.value = true
-                    if (missingCovers.isNotEmpty()) {
-                        pendingCoverRepairs.addAll(missingCovers)
-                        if (coverRepairJob?.isActive != true) coverRepairJob = viewModelScope.launch {
-                            while (pendingCoverRepairs.isNotEmpty()) {
-                                val book = pendingCoverRepairs.removeFirst()
-                                val path = try {
-                                    extractOriginalCover(application, book)
-                                } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                                    throw cancelled
-                                } catch (_: Exception) {
-                                    null
-                                } ?: continue
-                                database.bookDao().updateCoverIfUnchanged(book.id, book.coverPath, path)
-                            }
-                        }
+                    } finally {
+                        // 无论超时、取消还是校验异常，都放行首屏交互等待门禁，绝不挂死。
+                        initialLibraryValidationReady.value = true
                     }
                 }
             } catch (cancelled: CancellationException) {
@@ -647,7 +659,7 @@ class HomeViewModel @Inject constructor(
                 if (folders.isEmpty()) return@collect
                 // Give the host a chance to close the gate if the repositories emit immediately.
                 yield()
-                libraryMaintenanceReady.first { it }
+                withTimeoutOrNull(READY_WAIT_TIMEOUT_MS) { libraryMaintenanceReady.first { it } }
                 val previews = withContext(Dispatchers.Default) {
                     FolderPreviewPlanner.selectBookIdsByFolder(books, folders, links)
                 }

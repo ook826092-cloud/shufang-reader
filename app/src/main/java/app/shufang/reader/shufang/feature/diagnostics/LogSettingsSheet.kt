@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import app.shufang.reader.R
+import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.shufang.feature.diagnostics.perf.PerfMonitorController
 import app.shufang.reader.shufang.feature.diagnostics.perf.PerfMonitorSettingsSection
 import app.shufang.reader.shufang.feature.diagnostics.perf.sharePerfReportFile
@@ -51,6 +52,8 @@ private const val PERF_REFRESH_INTERVAL_MS = 1500L
 @Composable
 internal fun MochiLogSettingsSheet(
     settings: LogCenterSettings,
+    showSensitiveRaw: Boolean,
+    onToggleShowSensitiveRaw: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onToggleEnabled: (Boolean) -> Unit,
     onToggleOmitLargePayloads: (Boolean) -> Unit,
@@ -172,6 +175,35 @@ internal fun MochiLogSettingsSheet(
                         palette = palette
                     )
                 }
+                // 敏感原文展示开关与全部说明 100% 收进设置 Sheet，主页面不再铺大块开关 / 橙色药丸。
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(MochiRoundedRectangle(16.dp))
+                        .background(palette.card)
+                ) {
+                    SettingToggleCard(
+                        title = stringResource(R.string.ui_tail_log_raw_toggle_title),
+                        description = if (showSensitiveRaw) {
+                            stringResource(R.string.ui_tail_log_raw_on_desc)
+                        } else {
+                            stringResource(R.string.ui_tail_log_raw_off_desc)
+                        },
+                        checked = showSensitiveRaw,
+                        onCheckedChange = onToggleShowSensitiveRaw,
+                        palette = palette
+                    )
+                    if (showSensitiveRaw) {
+                        SheetHairline(palette)
+                        Text(
+                            text = stringResource(R.string.ui_tail_log_raw_footnote),
+                            color = palette.textSecondary,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+                        )
+                    }
+                }
                 ExportCard(
                     exportRedact = settings.exportRedact,
                     onToggleExportRedact = onToggleExportRedact,
@@ -273,10 +305,10 @@ internal fun ConfirmClearDialog(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(42.dp)
+                        .height(44.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.bgGray)
-                        .clickable(onClick = onDismiss),
+                        .lumiRowClickable(onClick = onDismiss),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -289,10 +321,10 @@ internal fun ConfirmClearDialog(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(42.dp)
+                        .height(44.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.danger)
-                        .clickable(onClick = onConfirm),
+                        .lumiRowClickable(onClick = onConfirm),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(

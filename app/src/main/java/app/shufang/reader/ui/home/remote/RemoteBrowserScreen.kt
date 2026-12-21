@@ -1,4 +1,4 @@
-@file:Suppress("UnusedParameter")
+@file:Suppress("UnusedParameter", "FunctionNaming")
 package app.shufang.reader.ui.home.remote
 
 import androidx.compose.runtime.getValue
@@ -9,6 +9,10 @@ import app.shufang.reader.ui.components.CollapsingPageScaffold
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -20,16 +24,20 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -39,9 +47,8 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -50,6 +57,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -59,6 +67,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
 import app.shufang.reader.data.remote.RemoteBookFiles
@@ -90,6 +99,8 @@ import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import ui.feice.mochi.shape.MochiCapsule
+import kotlin.math.roundToInt
 
 /**
  * Local and remote pickers share the search toolbar, status line and floating action layout.
@@ -192,7 +203,7 @@ internal fun RemoteBrowserScreen(
             bottomBarOverlay = true,
             bottomBar = {
                 Box(
-                    Modifier.fillMaxWidth().navigationBarsPadding()
+                    Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
                         .padding(horizontal = AppSpace.lg, vertical = AppSpace.md)
                 ) {
                     ProvideLiquidGlassBackdrop(backdrop.takeIf { useBackdrop }) {
@@ -631,12 +642,71 @@ private fun RemoteDownloadProgress(state: RemoteDownloadState?) {
     Text(label, color = AppColors.Accent, fontSize = AppType.Caption, maxLines = 1)
     if (state is RemoteDownloadState.Downloading) {
         Spacer(Modifier.height(AppSpace.xs))
-        val progress = state.progress
-        val modifier = Modifier.fillMaxWidth().height(3.dp).clip(CircleShape)
+        RemoteLinearProgress(
+            progress = state.progress?.coerceIn(0f, 1f),
+            color = AppColors.Accent,
+            trackColor = AppColors.BgGray,
+            modifier = Modifier.fillMaxWidth().height(3.dp)
+        )
+    }
+}
+
+/**
+ * 纯 Compose 胶囊下载进度条（替代裸 M3 LinearProgressIndicator）：
+ * 3dp 圆角轨道 + Apple 蓝填充；进度未知时走克制的不定速扫光。
+ */
+private const val REMOTE_PROGRESS_SWEEP_MS = 1_150
+private const val REMOTE_PROGRESS_BAR_FRACTION = 0.32f
+
+@Composable
+private fun RemoteLinearProgress(
+    progress: Float?,
+    color: Color,
+    trackColor: Color,
+    modifier: Modifier = Modifier
+) {
+    val transition = rememberInfiniteTransition(label = "remoteDownloadProgress")
+    val sweep by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(REMOTE_PROGRESS_SWEEP_MS, easing = LinearEasing)
+        ),
+        label = "remoteDownloadSweep"
+    )
+    val semantics = if (progress != null) {
+        Modifier.progressSemantics(progress)
+    } else {
+        Modifier.progressSemantics()
+    }
+    BoxWithConstraints(
+        modifier = modifier
+            .then(semantics)
+            .clip(MochiCapsule)
+            .background(trackColor)
+    ) {
+        val widthPx = constraints.maxWidth.toFloat()
         if (progress != null) {
-            LinearProgressIndicator(progress = { progress }, modifier = modifier, color = AppColors.Accent, trackColor = AppColors.BgGray)
+            if (progress > 0f) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(progress)
+                        .fillMaxHeight()
+                        .clip(MochiCapsule)
+                        .background(color)
+                )
+            }
         } else {
-            LinearProgressIndicator(modifier = modifier, color = AppColors.Accent, trackColor = AppColors.BgGray)
+            val barWidthPx = widthPx * REMOTE_PROGRESS_BAR_FRACTION
+            val leftPx = (widthPx + barWidthPx) * sweep - barWidthPx
+            Box(
+                Modifier
+                    .offset { IntOffset(leftPx.roundToInt(), 0) }
+                    .fillMaxWidth(REMOTE_PROGRESS_BAR_FRACTION)
+                    .fillMaxHeight()
+                    .clip(MochiCapsule)
+                    .background(color)
+            )
         }
     }
 }

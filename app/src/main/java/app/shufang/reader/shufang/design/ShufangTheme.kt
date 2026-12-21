@@ -79,8 +79,13 @@ object ShufangPalette {
     val PillLight: Color = Color(0xFF000000)
     val PillDark: Color = Color(0xFFFFFFFF)
 
-    /** mochi-compose 动态配色种子（仅用于生成未显式覆盖的语义角色） */
-    val MochiKeyColor: Color = Color(0xFF2B6A5A)
+    /**
+     * mochi-compose 动态配色种子（仅用于生成未显式覆盖的语义角色）。
+     * 必须保持中性冷灰：旧种子的青绿色会把未覆盖的 secondaryContainer / tertiary* 染成薄荷绿，
+     * 让 Tonal 胶囊按钮和头像圆钮在真机纯白卡片上泛绿（2026-12-22 小米真机截图实锤）。
+     */
+    @Suppress("MagicNumber")
+    val MochiKeyColor: Color = Color(0xFF8E8E93)
 }
 
 /**
@@ -248,6 +253,13 @@ fun shufangMochiColorScheme(mode: ShufangThemeMode, systemInDarkTheme: Boolean =
             onPrimaryContainer = ShufangPalette.TextPrimaryLight,
             secondary = ShufangPalette.DarkContainerHighest,
             onSecondary = Color.White,
+            // Tonal 按钮 / 圆形图标钮（主页头像、设置目标、统计等）统一冷灰白胶囊，绝不走种子绿。
+            secondaryContainer = ShufangPalette.CoolGray,
+            onSecondaryContainer = ShufangPalette.TextPrimaryLight,
+            tertiary = ShufangPalette.DarkContainerHighest,
+            onTertiary = Color.White,
+            tertiaryContainer = ShufangPalette.CoolGray,
+            onTertiaryContainer = ShufangPalette.TextPrimaryLight,
             background = colors.canvas,
             onBackground = ShufangPalette.TextPrimaryLight,
             surface = colors.card,
@@ -276,6 +288,12 @@ fun shufangMochiColorScheme(mode: ShufangThemeMode, systemInDarkTheme: Boolean =
             onPrimaryContainer = ShufangPalette.TextPrimaryDark,
             secondary = ShufangPalette.DarkContainerHighest,
             onSecondary = ShufangPalette.TextPrimaryDark,
+            secondaryContainer = ShufangPalette.DarkContainerHigh,
+            onSecondaryContainer = ShufangPalette.TextPrimaryDark,
+            tertiary = ShufangPalette.DarkContainerHighest,
+            onTertiary = Color.White,
+            tertiaryContainer = ShufangPalette.DarkContainerHigh,
+            onTertiaryContainer = ShufangPalette.TextPrimaryDark,
             background = ShufangPalette.OledBlack,
             onBackground = ShufangPalette.TextPrimaryDark,
             surface = ShufangPalette.OledBlack,
