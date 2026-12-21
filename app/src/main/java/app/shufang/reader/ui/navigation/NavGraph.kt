@@ -1845,8 +1845,18 @@ fun MainNavGraph(
                                         }
                                         else -> {
                                             if (page == 2) {
+                                                val wbDraw = if (startupDraw != null) {
+                                                    Modifier.drawWithContent {
+                                                        drawContent()
+                                                        startupDraw()
+                                                    }
+                                                } else {
+                                                    Modifier
+                                                }
                                                 WebBookmarksScreen(
-                                                    modifier = Modifier.fillMaxSize()
+                                                    modifier = Modifier
+                                                        .fillMaxSize()
+                                                        .then(wbDraw)
                                                 )
                                             } else {
                                                 StatisticsScreen(

@@ -4,15 +4,19 @@ import app.shufang.reader.ui.animation.AppEasing
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal const val BRANDED_SPLASH_MIN_MS = 300L
+internal const val BRANDED_SPLASH_MAX_WAIT_MS = 2_500L
 internal const val BRANDED_SPLASH_TRANSITION_MS = 300
 internal const val BRANDED_SPLASH_FADE_END_MS = 230
 internal const val BRANDED_SPLASH_CONTENT_START_MS = 32
 
 internal suspend fun awaitBrandedSplashExit(contentReady: Flow<Boolean>) {
     delay(BRANDED_SPLASH_MIN_MS)
-    contentReady.first { it }
+    withTimeoutOrNull(BRANDED_SPLASH_MAX_WAIT_MS) {
+        contentReady.first { it }
+    }
 }
 
 internal data class BrandedSplashFrame(

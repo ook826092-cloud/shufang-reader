@@ -26,7 +26,7 @@ import kotlin.math.roundToInt
 
 /** The release codename shown under "Shufang". A brand word: never translated. */
 object ShufangCodename {
-    const val CURRENT = "Solstice"
+    const val CURRENT = "随身书房"
 }
 
 private val TightLines = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both)
