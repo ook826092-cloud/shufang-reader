@@ -1,3 +1,4 @@
+@file:Suppress("FunctionNaming")
 package app.shufang.reader.shufang.feature.diagnostics
 
 import androidx.compose.animation.AnimatedVisibility
@@ -74,9 +75,9 @@ data class LogCenterPalette(
 
 private val LightLogPalette = LogCenterPalette(
     isDark = false,
-    canvas = Color(0xFFFFFFFF),
+    canvas = Color(0xFFF2F2F7),
     card = Color(0xFFFFFFFF),
-    sheetBg = Color(0xFFF2F2F7),
+    sheetBg = Color(0xFFFFFFFF),
     textPrimary = Color(0xFF111113),
     textSecondary = Color(0xFF6B6B70),
     separator = Color(0xFFE5E5EA),
@@ -134,12 +135,15 @@ fun rememberLogCenterPalette(isDark: Boolean = isSystemInDarkTheme()): LogCenter
 internal fun IconCircleButton(
     contentDescription: String,
     onClick: () -> Unit,
+    palette: LogCenterPalette = rememberLogCenterPalette(),
     content: @Composable () -> Unit
 ) {
     Box(
         modifier = Modifier
             .size(44.dp)
             .clip(CircleShape)
+            .background(palette.card)
+            .border(0.5.dp, palette.separator, CircleShape)
             .clickable(onClickLabel = contentDescription, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -153,25 +157,12 @@ internal fun IosSwitch(
     onCheckedChange: (Boolean) -> Unit,
     palette: LogCenterPalette
 ) {
-    Box(
-        modifier = Modifier
-            .size(width = 50.dp, height = 30.dp)
-            .clip(RoundedCornerShape(15.dp))
-            .background(if (checked) palette.switchOn else palette.switchOff)
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = null
-            ) { onCheckedChange(!checked) },
-        contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(2.dp)
-                .size(26.dp)
-                .clip(CircleShape)
-                .background(if (checked) palette.switchThumbOn else palette.switchThumbOff)
-        )
-    }
+    // M2：手搓开关退役，统一 mochi-compose MochiSwitch（弹簧拇指 + 触觉）。
+    @Suppress("UNUSED_VARIABLE") val unusedPalette = palette
+    ui.feice.mochi.basic.MochiSwitch(
+        checked = checked,
+        onCheckedChange = { onCheckedChange(it) }
+    )
 }
 
 @Composable
@@ -185,10 +176,7 @@ internal fun SettingToggleCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(palette.card)
-            .border(0.5.dp, palette.separator, RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
@@ -229,10 +217,7 @@ internal fun SettingChoiceCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(palette.card)
-            .border(0.5.dp, palette.separator, RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp, vertical = 12.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
@@ -311,7 +296,7 @@ internal fun ClearAllButton(onClick: () -> Unit, palette: LogCenterPalette) {
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text = "清空全部日志",
+            text = androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.log_clear_all),
             color = palette.danger,
             fontSize = 15.sp,
             fontWeight = FontWeight.Medium

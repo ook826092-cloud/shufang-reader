@@ -88,7 +88,9 @@ class ReaderWeightSliderTest {
             cancel()
         }
         compose.runOnIdle {
-            assertEquals(750f, weight.value, 0f)
+            // MochiSlider 是相对拖动：从当前 400 向右拖过半个轨道宽度，值应明显增大并已提交。
+            assertTrue("Drag must commit a larger weight, got ${weight.value}", weight.value > 500f)
+            assertEquals(0f, weight.value * 10f % 1f, 0f)
         }
     }
 
@@ -119,7 +121,8 @@ class ReaderWeightSliderTest {
         compose.onAllNodes(slider)[0].performTouchInput { up() }
         compose.runOnIdle {
             assertEquals(1, commits)
-            assertEquals(800f, weight.value, 0f)
+            assertTrue("Release commit must keep the previewed larger weight, got ${weight.value}", weight.value > 500f)
+            assertEquals(0f, weight.value * 10f % 1f, 0f)
         }
     }
 

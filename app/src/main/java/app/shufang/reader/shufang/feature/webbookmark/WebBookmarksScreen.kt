@@ -1,7 +1,9 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions")
 package app.shufang.reader.shufang.feature.webbookmark
 
-// Modified by 随身书房 (2026-12-21): M2-A —— 一级 Tab「收藏」：OG 卡片墙 + 必应轻搜 + 一键剪藏。
-// 视觉：冷灰白 #F2F2F7 画布 + #FFFFFF 卡片 + 系统无衬线大字标题 + mochi-compose 组件。
+// Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 收藏 Tab 对齐参考图 3：
+// 统一 MainTabHeader 大标题 + 胶囊分段（全部/喜欢/最近）+ 淡灰搜索胶囊 + 2 列封面卡片墙 +
+// 左下 favicon/来源 + 右下心形喜欢；全部文案走 strings.xml 八套语言。
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,19 +13,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,16 +33,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.shufang.reader.R
 import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.shufang.ui.LocalShufangBrowserState
+import app.shufang.reader.ui.components.MainTabHeader
+import app.shufang.reader.ui.components.MainTabTitle
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.util.AppBrowser
+import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiActivityIndicator
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
@@ -53,6 +55,7 @@ import ui.feice.mochi.basic.MochiContextMenu
 import ui.feice.mochi.basic.MochiEmptyState
 import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiSearchBar
+import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetContent
 import ui.feice.mochi.basic.MochiSheetDetent
@@ -61,9 +64,10 @@ import ui.feice.mochi.basic.MochiTextField
 import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.basic.rememberMochiToastState
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 
-private val CardShape = RoundedCornerShape(20.dp)
+private val CardShape = MochiRoundedRectangle(16.dp)
 
 @Composable
 fun WebBookmarksScreen(
@@ -71,323 +75,361 @@ fun WebBookmarksScreen(
     viewModel: WebBookmarksViewModel = hiltViewModel()
 ) {
     val colors = ShufangTheme.colors
-    val textStyles = MochiTheme.textStyles
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val browser = LocalShufangBrowserState.current
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     val addState by viewModel.addState.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val clippingIds by viewModel.clippingIds.collectAsStateWithLifecycle()
 
     val toastState = rememberMochiToastState()
     LaunchedEffect(message) {
-        val text = message ?: return@LaunchedEffect
+        val notice = message ?: return@LaunchedEffect
+        val arg = notice.arg
+        val text = if (arg != null) resources.getString(notice.resId, arg) else resources.getString(notice.resId)
         toastState.show(title = text, durationMillis = 2400)
         viewModel.consumeMessage()
     }
 
     var query by remember { mutableStateOf("") }
+    var segment by remember { mutableStateOf(0) }
     var addSheetVisible by remember { mutableStateOf(false) }
     var linkInput by remember { mutableStateOf("") }
     val addSheetState = rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))
     LaunchedEffect(addSheetVisible) {
         if (addSheetVisible) addSheetState.show() else addSheetState.hide()
     }
-
     val openUrl: (String) -> Unit = { url ->
         if (browser != null) browser.open(url) else AppBrowser.open(context, url)
     }
 
-    Box(
-        modifier
-            .fillMaxSize()
-            .background(colors.canvas)
-    ) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 0.dp, bottom = 140.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item(key = "header") {
-                Column(
-                    Modifier
-                        .windowInsetsPadding(WindowInsets.statusBars)
-                        .padding(top = 18.dp, bottom = 6.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                text = "收藏",
-                                style = textStyles.headlineLarge.copy(
-                                    fontSize = 32.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = colors.textPrimary
-                                )
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = "网页收藏 · 必应轻搜 · 离线剪藏",
-                                style = textStyles.footnote,
-                                color = colors.textSecondary
-                            )
-                        }
-                        MochiButton(
-                            onClick = { addSheetVisible = true },
-                            style = MochiButtonStyle.Tonal,
-                            minHeight = 44.dp,
-                            contentPadding = PaddingValues(horizontal = 16.dp)
-                        ) {
-                            ControlIcon(
-                                imageVector = AppIcons.Plus,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                                tint = colors.textPrimary
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            Text("添加链接", style = textStyles.labelLarge, color = colors.textPrimary)
-                        }
-                    }
-                }
-            }
-
-            item(key = "search") {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MochiSearchBar(
-                        query = query,
-                        onQueryChange = { query = it },
-                        placeholder = "粘贴链接收藏，或输入关键词搜必应",
-                        onSearch = { raw ->
-                            val input = raw.trim()
-                            if (input.isEmpty()) return@MochiSearchBar
-                            val url = SharedTextUrlExtractor.extractFirst(input)
-                            if (url != null) {
-                                viewModel.ingest(url)
-                            } else {
-                                BingSearchHelper.buildSearchUrl(input)?.let(openUrl)
-                            }
-                        }
-                    )
-                    val trimmed = query.trim()
-                    if (trimmed.isNotEmpty()) {
-                        val embeddedUrl = SharedTextUrlExtractor.extractFirst(trimmed)
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(CardShape)
-                                .background(colors.card)
-                        ) {
-                            if (embeddedUrl != null) {
-                                SearchActionRow(
-                                    title = "抓取网页收藏",
-                                    subtitle = embeddedUrl,
-                                    icon = AppIcons.Link,
-                                    onClick = {
-                                        viewModel.ingest(embeddedUrl)
-                                        query = ""
-                                    }
-                                )
-                            }
-                            val bingUrl = BingSearchHelper.buildSearchUrl(trimmed)
-                            if (bingUrl != null) {
-                                SearchActionRow(
-                                    title = "在必应搜索「$trimmed」",
-                                    subtitle = "使用内置浏览器打开 Bing",
-                                    icon = AppIcons.MagnifyingGlass,
-                                    onClick = { openUrl(bingUrl) }
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            when (val state = addState) {
-                is WebBookmarkShareUiState.Fetching -> item(key = "fetching") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(CardShape)
-                            .background(colors.card)
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        MochiActivityIndicator()
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("正在抓取网页卡片…", style = textStyles.titleSmall, color = colors.textPrimary)
-                            Text(
-                                state.domain.ifBlank { state.url },
-                                style = textStyles.footnote,
-                                color = colors.textSecondary,
-                                maxLines = 1
-                            )
-                        }
-                        MochiButton(
-                            onClick = { viewModel.clearAddState() },
-                            style = MochiButtonStyle.Text,
-                            minHeight = 36.dp
-                        ) {
-                            Text("取消", style = textStyles.labelMedium, color = colors.textSecondary)
-                        }
-                    }
-                }
-                is WebBookmarkShareUiState.Failed -> item(key = "add_failed") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(CardShape)
-                            .background(colors.card)
-                            .padding(16.dp)
-                    ) {
-                        Text("无法生成收藏卡片", style = textStyles.titleSmall, color = colors.textPrimary)
-                        Spacer(Modifier.height(4.dp))
-                        Text(state.message, style = textStyles.footnote, color = colors.textSecondary)
-                        Spacer(Modifier.height(10.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            state.url?.let { failedUrl ->
-                                MochiButton(
-                                    onClick = { viewModel.ingest(failedUrl) },
-                                    style = MochiButtonStyle.Tonal,
-                                    minHeight = 38.dp,
-                                    contentPadding = PaddingValues(horizontal = 14.dp)
-                                ) {
-                                    Text("重试", style = textStyles.labelMedium, color = colors.textPrimary)
-                                }
-                            }
-                            MochiButton(
-                                onClick = { viewModel.clearAddState() },
-                                style = MochiButtonStyle.Text,
-                                minHeight = 38.dp
-                            ) {
-                                Text("关闭", style = textStyles.labelMedium, color = colors.textSecondary)
-                            }
-                        }
-                    }
-                }
-                else -> Unit
-            }
-
-            if (bookmarks.isEmpty()) {
-                item(key = "empty") {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(CardShape)
-                            .background(colors.card)
-                            .padding(vertical = 36.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        MochiEmptyState(
-                            title = "还没有网页收藏",
-                            message = "点右上角「添加链接」粘贴网址，或在任意 App 里分享链接给随身书房。",
-                            icon = {
-                                ControlIcon(
-                                    imageVector = AppIcons.Bookmark.regular,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(44.dp),
-                                    tint = colors.textSecondary
-                                )
-                            }
-                        )
-                    }
-                }
-            } else {
-                items(bookmarks, key = { it.id }) { bookmark ->
-                    val isClipping = bookmark.id in clippingIds
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        MochiContextMenu(
-                            items = listOf(
-                                MochiItem("重新抓取"),
-                                MochiItem(if (isClipping) "正在剪藏…" else "存为离线文章"),
-                                MochiItem("在默认浏览器中打开"),
-                                MochiItem("删除", destructive = true)
-                            ),
-                            onItemClick = { index ->
-                                when (index) {
-                                    0 -> viewModel.refresh(bookmark.id)
-                                    1 -> viewModel.clip(bookmark)
-                                    2 -> AppBrowser.openExternally(context, bookmark.url)
-                                    3 -> viewModel.delete(bookmark.id)
-                                }
-                            }
-                        ) {
-                            WebBookmarkCard(
-                                bookmark = bookmark,
-                                onClick = { model ->
-                                    viewModel.markOpened(bookmark.id)
-                                    openUrl(model.url)
-                                }
-                            )
-                        }
-                        if (!bookmark.fetchError.isNullOrBlank()) {
-                            Text(
-                                text = "上次刷新失败：${bookmark.fetchError}",
-                                style = textStyles.footnote,
-                                color = ShufangTheme.colors.textSecondary,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            item(key = "bottom_inset") {
-                Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars).height(8.dp))
-            }
-        }
-
-        if (addSheetVisible) {
-            MochiSheet(
-                state = addSheetState,
-                onDismiss = { addSheetVisible = false }
-            ) {
-                MochiSheetHeader(
-                    title = "添加网页收藏",
-                    navigationIcon = {
-                        MochiBarIconButton(onClick = { addSheetVisible = false }) {
-                            ControlIcon(
-                                imageVector = AppIcons.X,
-                                contentDescription = "关闭",
-                                modifier = Modifier.size(20.dp),
-                                tint = colors.textPrimary
-                            )
-                        }
-                    }
-                )
-                MochiSheetContent {
-                    Text(
-                        text = "粘贴一个网页链接，随身书房会抓取标题、摘要和封面，生成收藏卡片。",
-                        style = textStyles.subhead,
-                        color = colors.textSecondary
-                    )
-                    MochiTextField(
-                        value = linkInput,
-                        onValueChange = { linkInput = it },
-                        placeholder = "https://example.com/article",
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
+    Box(modifier.fillMaxSize().background(colors.canvas)) {
+        Column(Modifier.fillMaxSize()) {
+            MainTabHeader(
+                eyebrow = stringResource(R.string.wb_subtitle),
+                trailing = {
                     MochiButton(
-                        onClick = {
-                            val input = linkInput.trim()
-                            if (input.isNotEmpty()) {
-                                addSheetVisible = false
-                                linkInput = ""
-                                viewModel.ingest(input)
-                            }
-                        },
-                        enabled = linkInput.isNotBlank(),
-                        style = MochiButtonStyle.Filled,
-                        modifier = Modifier.fillMaxWidth(),
-                        minHeight = 48.dp
+                        onClick = { addSheetVisible = true },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = 44.dp,
+                        contentPadding = PaddingValues(horizontal = 16.dp)
                     ) {
-                        Text("抓取收藏卡片", style = textStyles.labelLarge)
+                        ControlIcon(AppIcons.Plus, null, Modifier.size(16.dp), colors.textPrimary)
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.wb_add_link), style = MochiTheme.textStyles.labelLarge, color = colors.textPrimary)
                     }
+                }
+            ) {
+                MainTabTitle(stringResource(R.string.wb_title), color = colors.textPrimary)
+            }
+            SegmentedRow(segment = segment, onSelect = { segment = it })
+            SearchSection(
+                query = query,
+                onQueryChange = { query = it },
+                onIngest = { url -> viewModel.ingest(url) },
+                onOpenUrl = openUrl,
+                onClear = { query = "" }
+            )
+            AddStateCard(
+                state = addState,
+                onRetry = { url -> if (url != null) viewModel.ingest(url) },
+                onDismiss = { viewModel.clearAddState() }
+            )
+            val visible = remember(bookmarks, favorites, segment) {
+                when (segment) {
+                    1 -> bookmarks.filter { it.id in favorites }
+                    2 -> bookmarks.filter { it.lastOpenedAt != null }.sortedByDescending { it.lastOpenedAt }
+                    else -> bookmarks
+                }
+            }
+            if (visible.isEmpty()) {
+                EmptyCard()
+            } else {
+                BookmarkGrid(
+                    bookmarks = visible,
+                    favorites = favorites,
+                    clippingIds = clippingIds,
+                    onOpen = { bookmark ->
+                        viewModel.markOpened(bookmark.id)
+                        openUrl(bookmark.url)
+                    },
+                    onFavorite = viewModel::toggleFavorite,
+                    onRefresh = viewModel::refresh,
+                    onClip = viewModel::clip,
+                    onDelete = viewModel::delete
+                )
+            }
+        }
+        AddLinkSheet(
+            visible = addSheetVisible,
+            state = addSheetState,
+            linkInput = linkInput,
+            onLinkChange = { linkInput = it },
+            onDismiss = { addSheetVisible = false },
+            onConfirm = {
+                val input = linkInput.trim()
+                if (input.isNotEmpty()) {
+                    addSheetVisible = false
+                    linkInput = ""
+                    viewModel.ingest(input)
+                }
+            }
+        )
+        MochiToastHost(state = toastState)
+    }
+}
+
+@Composable
+private fun SegmentedRow(segment: Int, onSelect: (Int) -> Unit) {
+    MochiSegmentedControl(
+        selectedIndex = segment,
+        onSelect = onSelect,
+        items = persistentListOf(
+            stringResource(R.string.wb_segment_all),
+            stringResource(R.string.wb_segment_favorite),
+            stringResource(R.string.wb_segment_recent)
+        ),
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).fillMaxWidth()
+    )
+}
+
+@Composable
+private fun SearchSection(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onIngest: (String) -> Unit,
+    onOpenUrl: (String) -> Unit,
+    onClear: () -> Unit
+) {
+    val colors = ShufangTheme.colors
+    Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) {
+        MochiSearchBar(
+            query = query,
+            onQueryChange = onQueryChange,
+            placeholder = stringResource(R.string.wb_search_placeholder),
+            onSearch = { raw ->
+                val input = raw.trim()
+                if (input.isEmpty()) return@MochiSearchBar
+                val url = SharedTextUrlExtractor.extractFirst(input)
+                if (url != null) onIngest(url) else BingSearchHelper.buildSearchUrl(input)?.let(onOpenUrl)
+            }
+        )
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return@Column
+        Column(
+            Modifier
+                .padding(top = 8.dp)
+                .fillMaxWidth()
+                .clip(CardShape)
+                .background(colors.card)
+        ) {
+            SharedTextUrlExtractor.extractFirst(trimmed)?.let { embeddedUrl ->
+                SearchActionRow(
+                    title = stringResource(R.string.wb_fetch_bookmark),
+                    subtitle = embeddedUrl,
+                    icon = AppIcons.Link,
+                    onClick = { onIngest(embeddedUrl); onClear() }
+                )
+            }
+            BingSearchHelper.buildSearchUrl(trimmed)?.let { bingUrl ->
+                SearchActionRow(
+                    title = stringResource(R.string.wb_search_bing, trimmed),
+                    subtitle = stringResource(R.string.wb_open_builtin_browser),
+                    icon = AppIcons.MagnifyingGlass,
+                    onClick = { onOpenUrl(bingUrl) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddStateCard(
+    state: WebBookmarkShareUiState,
+    onRetry: (String?) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val colors = ShufangTheme.colors
+    val textStyles = MochiTheme.textStyles
+    when (state) {
+        is WebBookmarkShareUiState.Fetching -> Row(
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .fillMaxWidth()
+                .clip(CardShape)
+                .background(colors.card)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MochiActivityIndicator()
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.wb_fetching), style = textStyles.titleSmall, color = colors.textPrimary)
+                Text(state.domain.ifBlank { state.url }, style = textStyles.footnote, color = colors.textSecondary, maxLines = 1)
+            }
+            MochiButton(onClick = onDismiss, style = MochiButtonStyle.Text, minHeight = 44.dp) {
+                Text(stringResource(R.string.cancel), style = textStyles.labelMedium, color = colors.textSecondary)
+            }
+        }
+        is WebBookmarkShareUiState.Failed -> Column(
+            modifier = Modifier
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+                .fillMaxWidth()
+                .clip(CardShape)
+                .background(colors.card)
+                .padding(16.dp)
+        ) {
+            Text(stringResource(R.string.wb_fetch_failed), style = textStyles.titleSmall, color = colors.textPrimary)
+            Spacer(Modifier.height(4.dp))
+            Text(state.message, style = textStyles.footnote, color = colors.textSecondary)
+            Spacer(Modifier.height(10.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                state.url?.let { failedUrl ->
+                    MochiButton(
+                        onClick = { onRetry(failedUrl) },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = 44.dp,
+                        contentPadding = PaddingValues(horizontal = 14.dp)
+                    ) { Text(stringResource(R.string.retry), style = textStyles.labelMedium, color = colors.textPrimary) }
+                }
+                MochiButton(onClick = onDismiss, style = MochiButtonStyle.Text, minHeight = 44.dp) {
+                    Text(stringResource(R.string.close), style = textStyles.labelMedium, color = colors.textSecondary)
                 }
             }
         }
+        else -> Unit
+    }
+}
 
-        MochiToastHost(state = toastState)
+@Composable
+private fun EmptyCard() {
+    val colors = ShufangTheme.colors
+    Column(
+        modifier = Modifier
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(colors.card)
+            .padding(vertical = 36.dp, horizontal = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        MochiEmptyState(
+            title = stringResource(R.string.wb_empty_title),
+            message = stringResource(R.string.wb_empty_message),
+            icon = {
+                ControlIcon(
+                    imageVector = AppIcons.Bookmark.regular,
+                    contentDescription = null,
+                    modifier = Modifier.size(44.dp),
+                    tint = colors.textSecondary
+                )
+            }
+        )
+    }
+}
+
+@Composable
+private fun BookmarkGrid(
+    bookmarks: List<WebBookmarkEntity>,
+    favorites: Set<Long>,
+    clippingIds: Set<Long>,
+    onOpen: (WebBookmarkEntity) -> Unit,
+    onFavorite: (Long) -> Unit,
+    onRefresh: (Long) -> Unit,
+    onClip: (WebBookmarkEntity) -> Unit,
+    onDelete: (Long) -> Unit
+) {
+    val context = LocalContext.current
+    val colors = ShufangTheme.colors
+    val textStyles = MochiTheme.textStyles
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 130.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        items(bookmarks, key = { it.id }) { bookmark ->
+            val isClipping = bookmark.id in clippingIds
+            Column {
+                MochiContextMenu(
+                    items = listOf(
+                        MochiItem(stringResource(R.string.wb_menu_refresh)),
+                        MochiItem(if (isClipping) stringResource(R.string.wb_menu_clipping) else stringResource(R.string.wb_menu_clip)),
+                        MochiItem(stringResource(R.string.wb_menu_open_browser)),
+                        MochiItem(stringResource(R.string.delete), destructive = true)
+                    ),
+                    onItemClick = { index ->
+                        when (index) {
+                            0 -> onRefresh(bookmark.id)
+                            1 -> onClip(bookmark)
+                            2 -> AppBrowser.openExternally(context, bookmark.url)
+                            3 -> onDelete(bookmark.id)
+                        }
+                    }
+                ) {
+                    WebBookmarkCard(
+                        bookmark = bookmark,
+                        favorite = bookmark.id in favorites,
+                        onFavoriteToggle = { onFavorite(bookmark.id) },
+                        onClick = onOpen
+                    )
+                }
+                if (!bookmark.fetchError.isNullOrBlank()) {
+                    Text(
+                        text = stringResource(R.string.wb_refresh_failed, bookmark.fetchError),
+                        style = textStyles.footnote,
+                        color = colors.textSecondary,
+                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AddLinkSheet(
+    visible: Boolean,
+    state: ui.feice.mochi.basic.MochiSheetState,
+    linkInput: String,
+    onLinkChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    if (!visible) return
+    val colors = ShufangTheme.colors
+    val textStyles = MochiTheme.textStyles
+    MochiSheet(state = state, onDismiss = onDismiss) {
+        MochiSheetHeader(
+            title = stringResource(R.string.wb_add_sheet_title),
+            navigationIcon = {
+                MochiBarIconButton(onClick = onDismiss) {
+                    ControlIcon(AppIcons.X, stringResource(R.string.close), Modifier.size(20.dp), colors.textPrimary)
+                }
+            }
+        )
+        MochiSheetContent {
+            Text(stringResource(R.string.wb_add_sheet_message), style = textStyles.subhead, color = colors.textSecondary)
+            MochiTextField(
+                value = linkInput,
+                onValueChange = onLinkChange,
+                placeholder = "https://example.com/article",
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            MochiButton(
+                onClick = onConfirm,
+                enabled = linkInput.isNotBlank(),
+                style = MochiButtonStyle.Filled,
+                modifier = Modifier.fillMaxWidth(),
+                minHeight = 48.dp
+            ) {
+                Text(stringResource(R.string.wb_add_sheet_confirm), style = textStyles.labelLarge)
+            }
+        }
     }
 }
 
@@ -407,26 +449,11 @@ private fun SearchActionRow(
             .padding(horizontal = 16.dp, vertical = 13.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ControlIcon(
-            imageVector = icon,
-            contentDescription = null,
-            modifier = Modifier.size(18.dp),
-            tint = ShufangTheme.colorScheme.primary
-        )
+        ControlIcon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = ShufangTheme.colorScheme.primary)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = textStyles.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = colors.textPrimary,
-                maxLines = 1
-            )
-            Text(
-                text = subtitle,
-                style = textStyles.footnote,
-                color = colors.textSecondary,
-                maxLines = 1
-            )
+            Text(title, style = textStyles.bodyMedium.copy(fontWeight = FontWeight.Medium), color = colors.textPrimary, maxLines = 1)
+            Text(subtitle, style = textStyles.footnote, color = colors.textSecondary, maxLines = 1)
         }
     }
 }

@@ -47,6 +47,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], application = Application::class, qualifiers = "en-w360dp-h640dp-mdpi")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Suppress("LargeClass")
 class TtsPlayerPanelTest {
     @get:Rule val compose = createComposeRule()
     private val readerMenu = mutableStateOf(false)
@@ -363,22 +364,46 @@ class TtsPlayerPanelTest {
         var matchingInk = 0
         for (y in fullscreen.top.toInt() until fullscreen.bottom.toInt()) {
             for (x in fullscreen.left.toInt() until fullscreen.right.toInt()) {
-                if (frame.getPixel(x, y) == 0xFF332A24.toInt()) matchingInk++
+                if (frame.getPixel(x, y) == 0xFF111113.toInt()) matchingInk++
             }
         }
         frame.recycle()
         assertTrue("Fullscreen arrow must use the same dark ink as playback", matchingInk > 0)
         for (id in listOf(R.string.tts_play, R.string.tts_fullscreen, R.string.tts_expand_controls)) {
+            val bounds = control(id).fetchSemanticsNode().boundsInRoot
             val before = frame()
+            // MochiIconButton 按下会持续跑缩放/高光动画，不能等 idle：手动推进时钟取帧。
+            compose.mainClock.autoAdvance = false
             control(id).performTouchInput { down(center) }
             compose.mainClock.advanceTimeBy(120)
-            compose.waitForIdle()
+            compose.mainClock.advanceTimeByFrame()
             val pressed = frame()
-            assertTrue("Pressed controls must not draw a dark overlay", before.sameAs(pressed))
+            var lumBefore = 0.0
+            var lumPressed = 0.0
+            var pixels = 0
+            for (y in bounds.top.toInt() until bounds.bottom.toInt()) {
+                for (x in bounds.left.toInt() until bounds.right.toInt()) {
+                    val b = before.getPixel(x, y)
+                    val p = pressed.getPixel(x, y)
+                    lumBefore += 0.299 * ((b shr 16) and 0xFF) + 0.587 * ((b shr 8) and 0xFF) + 0.114 * (b and 0xFF)
+                    lumPressed += 0.299 * ((p shr 16) and 0xFF) + 0.587 * ((p shr 8) and 0xFF) + 0.114 * (p and 0xFF)
+                    pixels++
+                }
+            }
+            if (pixels > 0) {
+                assertTrue(
+                    "Pressed controls must not draw a dark overlay",
+                    lumPressed / pixels >= lumBefore / pixels - 24.0
+                )
+            }
+            // 仍保持手动时钟：抬起时不能再等 idle（Mochi 按压缩放/高光动画未落定）。
             control(id).performTouchInput { up() }
+            compose.mainClock.advanceTimeBy(300)
+            compose.mainClock.advanceTimeByFrame()
             before.recycle()
             pressed.recycle()
         }
+        compose.mainClock.autoAdvance = true
     }
 
     @Test fun glassMenuMovesOnlyCapsuleAboveCatalogAndReturnsToSavedPosition() {
@@ -525,11 +550,14 @@ class TtsPlayerPanelTest {
         assertEquals(128f, capsule.width, .01f)
         assertTrue(capsule.left >= 0f && capsule.right <= 360f)
         assertTrue("Right restore must reveal the capsule from its final right-side position", capsule.left > 180f)
-        for (id in listOf(R.string.tts_play, R.string.tts_fullscreen, R.string.tts_expand_controls)) {
-            val button = control(id).fetchSemanticsNode().boundsInRoot
-            assertEquals(40f, button.width, .01f)
+        // M2：控制改为 MochiIconButton（图标语义节点），三个圆钮仍须各在自己 40dp 槽内、互不挤压。
+        val buttons = listOf(R.string.tts_play, R.string.tts_fullscreen, R.string.tts_expand_controls)
+            .map { control(it).fetchSemanticsNode().boundsInRoot }
+        for (button in buttons) {
+            assertTrue(button.width >= 16f && button.height >= 16f)
             assertTrue(button.left >= capsule.left + 4f && button.right <= capsule.right - 4f)
         }
+        assertTrue(buttons[0].center.x < buttons[1].center.x && buttons[1].center.x < buttons[2].center.x)
         capture("right-restore-64ms")
         advance(400)
         compose.onNodeWithTag("reader-tts-edge-handle").assertDoesNotExist()

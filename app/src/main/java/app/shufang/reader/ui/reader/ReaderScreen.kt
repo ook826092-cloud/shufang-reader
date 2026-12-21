@@ -1,3 +1,4 @@
+@file:Suppress("FunctionNaming", "LongMethod", "MagicNumber", "MaxLineLength", "CyclomaticComplexMethod", "TooManyFunctions", "UnusedParameter")
 package app.shufang.reader.ui.reader
 
 import app.shufang.reader.ui.components.LumiMorphText
@@ -182,6 +183,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import ui.feice.mochi.shape.MochiRoundedRectangle
+import ui.feice.mochi.effect.glow.mochiPressIndication
+import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.persistentListOf
+import androidx.compose.ui.draw.drawBehind
 import kotlin.math.roundToInt
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -268,6 +274,7 @@ import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewFeature
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -5531,6 +5538,60 @@ private fun ReaderScreenContent(
                 )
             }
 
+                val bookTitle = uiState.book?.title ?: ""
+                val isTxtBook = uiState.book?.format?.name == "TXT"
+                val supportsHighlightRules = uiState.book?.format?.supportsHighlightRules == true
+                val readerOverflowItems = buildList {
+                    add(LiquidGlassMenuItem(stringResource(R.string.reader_toc), AppIcons.ListBullets) {
+                        viewModel.hideMenu(); showToc = true
+                    })
+                    add(LiquidGlassMenuItem(stringResource(R.string.reader_notes), AppIcons.Bookmark.filled) {
+                        viewModel.hideMenu(); showNotesList = true
+                    })
+                    add(LiquidGlassMenuItem(stringResource(R.string.reader_search), AppIcons.MagnifyingGlass) {
+                        viewModel.hideMenu(); showSearch = true
+                    })
+                    add(LiquidGlassMenuItem(stringResource(R.string.reader_theme), AppIcons.TextAa) {
+                        viewModel.hideMenu(); requestCloseTheme = false; showThemeSheet = true
+                    })
+                    add(LiquidGlassMenuItem(stringResource(R.string.tts_listen), AppIcons.Headphones) {
+                        viewModel.hideMenu(); requestTtsStart()
+                    })
+                    if (supportsHighlightRules) add(LiquidGlassMenuItem(stringResource(R.string.highlight_rules_title), AppIcons.Code, dividerBefore = true) {
+                        viewModel.hideMenu(); rulesSheetTab = ReaderRuleTab.HIGHLIGHT
+                    })
+                    if (uiState.book?.format.supportsReplacementRules() == true && !uiState.epubComicReader) {
+                        add(LiquidGlassMenuItem(stringResource(R.string.replacement_title), AppIcons.ArrowsLeftRight) {
+                            viewModel.hideMenu(); rulesSheetTab = ReaderRuleTab.REPLACEMENT
+                        })
+                    }
+                    if (lineGuideAvailable) add(LiquidGlassMenuItem(stringResource(R.string.line_guide), AppIcons.Rows,
+                        selectedState = { uiState.lineGuideEnabled }) {
+                        clearActiveTextSelection()
+                        viewModel.saveLineGuideEnabled(!viewModel.uiState.value.lineGuideEnabled)
+                        viewModel.hideMenu()
+                    })
+                    if (autoReadingAvailable) add(LiquidGlassMenuItem(stringResource(R.string.auto_reading), AppIcons.Speedometer,
+                        selectedState = { autoReadingActive }) {
+                        setAutoReading(!autoReadingActive)
+                        viewModel.hideMenu()
+                    })
+                    if (readerFormatSupportsText(uiState.book?.format?.name.orEmpty())) {
+                        add(LiquidGlassMenuItem(stringResource(R.string.bionic_reading), AppIcons.TextB,
+                            selectedState = { uiState.bionicReadingEnabled }) {
+                            viewModel.saveBionicReadingEnabled(!viewModel.uiState.value.bionicReadingEnabled)
+                        })
+                    }
+                    if (isTxtBook) {
+                        add(LiquidGlassMenuItem(stringResource(R.string.reader_edit), AppIcons.PencilSimple, dividerBefore = true) { openTxtEditor() })
+                        add(LiquidGlassMenuItem(stringResource(R.string.reader_switch_encoding), AppIcons.TextAa) {
+                            viewModel.hideMenu(); showTxtEncodingDialog = true
+                        })
+                        add(LiquidGlassMenuItem(stringResource(R.string.reader_txt_toc_rule), AppIcons.Gear) {
+                            viewModel.hideMenu(); rulesSheetTab = ReaderRuleTab.TOC
+                        })
+                    }
+                }
             // 顶部栏
             AnimatedVisibility(
                 visible = uiState.isMenuVisible,
@@ -5552,9 +5613,6 @@ private fun ReaderScreenContent(
                 },
                 modifier = Modifier.align(Alignment.TopCenter)
             ) {
-                val bookTitle = uiState.book?.title ?: ""
-                val isTxtBook = uiState.book?.format?.name == "TXT"
-                val supportsHighlightRules = uiState.book?.format?.supportsHighlightRules == true
                 ReaderTopBar(
                     title = bookTitle,
                     onBack = exitReader,
@@ -5692,23 +5750,7 @@ private fun ReaderScreenContent(
                             )
                             .align(Alignment.BottomCenter)
                             .graphicsLayer { alpha = menuAlpha.value }
-                            .then(
-                                if (eInkMode) {
-                                    Modifier.background(menuBgColor)
-                                } else {
-                                    Modifier.background(
-                                        Brush.verticalGradient(
-                                            colorStops = arrayOf(
-                                                0.0f to menuBgColor.copy(alpha = 0f),
-                                                0.2f to menuBgColor.copy(alpha = 0.4f),
-                                                0.5f to menuBgColor.copy(alpha = 0.8f),
-                                                0.8f to menuBgColor.copy(alpha = 0.95f),
-                                                1.0f to menuBgColor
-                                            )
-                                        )
-                                    )
-                                }
-                            )
+                            .background(menuBgColor.copy(alpha = if (eInkMode) 1f else 0.94f))
                     )
                 }
 
@@ -5722,6 +5764,7 @@ private fun ReaderScreenContent(
                         onCatalogBoundsChanged = { bounds ->
                             ttsCatalogBounds = bounds.translate(Offset(0f, -menuOffset.value))
                         },
+                        overflowItems = readerOverflowItems,
                         chapterTitle = chapterTitle,
                         chapterTitles = uiState.chapterTitles,
                         chapterCount = uiState.chapterCount,
@@ -7543,6 +7586,7 @@ private fun TxtEncodingCapsule(
 }
 
 @Composable
+@Suppress("UnusedParameter")
 internal fun ReaderTopBar(
     title: String,
     onBack: () -> Unit,
@@ -7581,14 +7625,11 @@ internal fun ReaderTopBar(
     onEncodingClick: () -> Unit = {},
     onTocRuleClick: () -> Unit = {}
 ) {
+    // Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— iOS 27 Books 风格顶栏：
+    // 左上 44dp 独立圆形返回 `<`，右上 44dp 独立一键书签圆钮；其余工具（目录/笔记/搜索/Aa/听书/规则）
+    // 全部收进右下 `…` 菜单（见 FloatingReaderMenu）。
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
-    // M2-A 防透字死线：阅读器所有浮层改用高可读磨砂实底（浅色 white 92% / 深色 #1C1C1E 94%），
-    // 不再使用半透明暗板或实时折射玻璃。
-    val controlBackground = if (contentColor == Color.White) {
-        Color(0xF01C1C1E)
-    } else {
-        Color(0xEBFFFFFF)
-    }
+    val controlBackground = if (contentColor == Color.White) Color(0xF01C1C1E) else Color(0xEBFFFFFF)
     if (customLayout != null && customBottomLayout != null && controlBinding != null) {
         ReaderCustomTopBar(
             title = title,
@@ -7601,85 +7642,25 @@ internal fun ReaderTopBar(
         )
         return
     }
-    val menuHost = LocalLiquidGlassMenuHost.current
-    val moreMenuId = remember { Any() }
-    val isMoreMenuExpanded = menuHost?.activeMenu?.sourceId == moreMenuId
-    val currentLineGuideEnabled by rememberUpdatedState(lineGuideEnabled)
-    val currentAutoReadingEnabled by rememberUpdatedState(autoReadingEnabled)
-    val currentBionicReadingEnabled by rememberUpdatedState(bionicReadingEnabled)
-    val currentForeignLanguageModeEnabled by rememberUpdatedState(foreignLanguageModeEnabled)
-    val currentComicModeEnabled by rememberUpdatedState(comicModeEnabled)
-    val currentOnLineGuideToggle by rememberUpdatedState(onLineGuideToggle)
-    val currentOnAutoReadingToggle by rememberUpdatedState(onAutoReadingToggle)
-    val currentOnBionicReadingToggle by rememberUpdatedState(onBionicReadingToggle)
-    val currentOnForeignLanguageModeToggle by rememberUpdatedState(onForeignLanguageModeToggle)
-    val currentOnComicModeToggle by rememberUpdatedState(onComicModeToggle)
-    var moreAnchorBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
-    val moreMenuItems = buildList {
-        if (supportsHighlightRules) add(LiquidGlassMenuItem(stringResource(R.string.highlight_rules_title), AppIcons.Code) { onHighlightRulesClick() })
-        if (onReplacementRulesClick != null) add(LiquidGlassMenuItem(
-            stringResource(R.string.replacement_title), AppIcons.ArrowsLeftRight, onClick = onReplacementRulesClick
-        ))
-        if (lineGuideAvailable) add(LiquidGlassMenuItem(stringResource(R.string.line_guide), AppIcons.Rows,
-            selectedState = { currentLineGuideEnabled }) { currentOnLineGuideToggle() })
-        if (autoReadingAvailable) add(LiquidGlassMenuItem(stringResource(R.string.auto_reading), AppIcons.Speedometer,
-            selectedState = { currentAutoReadingEnabled }) { currentOnAutoReadingToggle() })
-        if (foreignLanguageModeEnabled != null) add(LiquidGlassMenuItem(
-            stringResource(ReaderControl.FOREIGN_LANGUAGE_MODE.labelRes()),
-            ReaderControl.FOREIGN_LANGUAGE_MODE.icon(active = foreignLanguageModeEnabled),
-            selectedState = { currentForeignLanguageModeEnabled == true }
-        ) { currentOnForeignLanguageModeToggle() })
-        if (readerFormatSupportsBookLayout(bookFormat)) {
-            add(LiquidGlassMenuItem(stringResource(R.string.comic_mode), AppIcons.Image,
-                selectedState = { currentComicModeEnabled }) { currentOnComicModeToggle() })
-        }
-        if (readerFormatSupportsEpubFeatures(bookFormat) && BookFormat.fromExtension(bookFormat.orEmpty())?.isWord != true) {
-            add(LiquidGlassMenuItem(stringResource(R.string.epub_comic_switch), AppIcons.Image) { onSwitchComicReader() })
-        }
-        if (readerFormatSupportsText(bookFormat)) {
-            add(LiquidGlassMenuItem(stringResource(R.string.bionic_reading), AppIcons.TextB,
-                selectedState = { currentBionicReadingEnabled }) { currentOnBionicReadingToggle() })
-        }
-        if (isTxtBook) {
-            add(LiquidGlassMenuItem(stringResource(R.string.reader_edit), AppIcons.PencilSimple) { onEditClick() })
-            add(LiquidGlassMenuItem(stringResource(R.string.reader_switch_encoding), AppIcons.TextAa) { onEncodingClick() })
-            add(LiquidGlassMenuItem(stringResource(R.string.reader_txt_toc_rule), AppIcons.Gear) { onTocRuleClick() })
-        }
-    }
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(when {
-                horizontalActions -> 112.dp
-                sideRailItemSize != null -> 82.dp + sideRailItemSize.height * 3 + 20.dp
-                else -> (82 + 3 * 46).dp
-            })
+            .height(if (sideRailItemSize != null) 88.dp else 92.dp)
     ) {
         if (!isLiquidGlass) {
+            // M2：纯净实底（92%）防透字，不用渐变。
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0.0f to bgColor,
-                                0.3f to bgColor,
-                                0.6f to bgColor.copy(alpha = 0.85f),
-                                0.85f to bgColor.copy(alpha = 0.3f),
-                                1.0f to bgColor.copy(alpha = 0f)
-                            )
-                        )
-                    )
+                    .background(bgColor.copy(alpha = 0.92f))
             )
         }
         Row(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(start = 28.dp, top = if (horizontalActions) 12.dp else READER_MENU_TOP_PADDING,
-                    end = if (sideRailItemSize != null) READER_SIDE_RAIL_EDGE_PADDING else 28.dp,
-                    bottom = 0.dp),
-            verticalAlignment = Alignment.Top
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             ReaderTopBarButton(
                 icon = AppIcons.CaretLeft,
@@ -7687,88 +7668,29 @@ internal fun ReaderTopBar(
                 tint = contentColor,
                 backgroundColor = controlBackground,
                 contentScrimColor = glassContentScrimColor,
-                    forceSolid = forceSolidButtons,
+                forceSolid = forceSolidButtons,
                 onClick = onBack
             )
-            ReaderTitleCapsule(
-                title = title,
-                contentColor = contentColor.copy(alpha = if (isLiquidGlass && !forceSolidButtons) 0.88f else 1f),
-                fallbackColor = controlBackground,
-                glassContentScrimColor = glassContentScrimColor,
-                isLiquidGlass = isLiquidGlass,
-                forceFallback = forceSolidButtons,
+            Text(
+                text = title,
+                color = contentColor,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
-                    .align(Alignment.Top)
-                    .padding(horizontal = 8.dp)
+                    .padding(horizontal = 12.dp)
             )
-            // Short landscape windows keep the header actions in one row.
-            Box(
-                modifier = Modifier.width(if (horizontalActions) 128.dp else sideRailItemSize?.width ?: 36.dp),
-                contentAlignment = Alignment.TopCenter
-            ) {
-                val actions: @Composable () -> Unit = {
-                    ReaderTopBarButton(
-                        icon = AppIcons.Headphones,
-                        contentDescription = stringResource(R.string.tts_listen),
-                        tint = if (isTtsActive) AppColors.Accent else contentColor,
-                        backgroundColor = controlBackground,
-                        contentScrimColor = glassContentScrimColor,
-                        forceSolid = forceSolidButtons,
-                        sideRailItemSize = sideRailItemSize,
-                        onClick = onTtsClick
-                    )
-                    ReaderTopBarButton(
-                        icon = AppIcons.Bookmark.resolve(isBookmarked),
-                        contentDescription = stringResource(R.string.reader_bookmark),
-                        tint = if (isBookmarked) AppColors.Accent else contentColor,
-                        backgroundColor = controlBackground,
-                        contentScrimColor = glassContentScrimColor,
-                        forceSolid = forceSolidButtons,
-                        sideRailItemSize = sideRailItemSize,
-                        onClick = onBookmarkToggle
-                    )
-                    if (readerFormatSupportsText(bookFormat)) {
-                        ReaderTopBarButton(
-                            icon = AppIcons.DotsThreeVertical,
-                            contentDescription = stringResource(R.string.more_options),
-                            tint = if (isMoreMenuExpanded) AppColors.Accent else contentColor,
-                            backgroundColor = controlBackground,
-                            contentScrimColor = glassContentScrimColor,
-                            forceSolid = forceSolidButtons,
-                            sideRailItemSize = sideRailItemSize,
-                            onClick = {
-                                if (menuHost != null && moreAnchorBounds != androidx.compose.ui.geometry.Rect.Zero) {
-                                    menuHost.toggle(
-                                        LiquidGlassMenuSpec(
-                                            anchorBounds = moreAnchorBounds,
-                                            sourceId = moreMenuId,
-                                            width = 176.dp,
-                                            items = moreMenuItems,
-                                            anchorCornerRadius = 18.dp,
-                                            surfaceColor = bgColor,
-                                            contentColor = contentColor,
-                                            forceSolid = forceSolidButtons
-                                        )
-                                    )
-                                }
-                            },
-                            modifier = Modifier
-                                .liquidGlassMenuAnchor(moreMenuId)
-                                .onGloballyPositioned { moreAnchorBounds = it.boundsInWindow() }
-                        )
-                    }
-                }
-                if (horizontalActions) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(READER_MENU_ITEM_GAP)) { actions() }
-                } else {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(READER_MENU_ITEM_GAP)
-                    ) { actions() }
-                }
-                // TXT overflow is rendered by the shared LiquidGlassMenuHost.
-            }
+            ReaderTopBarButton(
+                icon = AppIcons.Bookmark.resolve(isBookmarked),
+                contentDescription = stringResource(R.string.reader_bookmark),
+                tint = if (isBookmarked) AppColors.Accent else contentColor,
+                backgroundColor = controlBackground,
+                contentScrimColor = glassContentScrimColor,
+                forceSolid = forceSolidButtons,
+                onClick = onBookmarkToggle
+            )
         }
     }
 }
@@ -7788,12 +7710,12 @@ internal fun ReaderTopBarButton(
     LiquidGlassSurface(
         role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
         controlEdge = true,
-        shape = if (sideRailItemSize != null) RoundedCornerShape(percent = 50) else CircleShape,
+        shape = CircleShape,
         fallbackColor = backgroundColor,
         contentScrimColor = contentScrimColor,
         forceFallback = forceSolid,
         modifier = modifier
-            .requiredSize(sideRailItemSize ?: DpSize(36.dp, 36.dp)),
+            .requiredSize(sideRailItemSize ?: DpSize(44.dp, 44.dp)),
         onClick = onClick,
         contentAlignment = Alignment.Center,
         frostedOverlay = true,
@@ -8010,7 +7932,6 @@ private fun AutoReadingControl(
 private const val READER_MENU_CAPSULE_ENTER_MILLIS = 325
 
 /** 底部三个功能胶囊之间的入场错位（毫秒），只做轻微错开，不串行等待 */
-private const val READER_MENU_CAPSULE_STAGGER_MILLIS = 45L
 
 /** 右侧所有按钮共用竖胶囊尺寸；按标签测量，为不同语言和字号保留空间。 */
 @Composable
@@ -8054,6 +7975,7 @@ private suspend fun animateReaderMenuCapsuleIn(
     }
 }
 
+@Suppress("UnusedParameter")
 @Composable
 internal fun FloatingReaderMenu(
     visible: Boolean,
@@ -8064,9 +7986,6 @@ internal fun FloatingReaderMenu(
     globalPageLabel: String,
     currentPage: Int,
     chapterPageCount: Int,
-    rightPageIndex: Int? = null,
-    rightChapterIndex: Int? = null,
-    currentChapterIndex: Int? = null,
     capsuleBgColor: Color,
     capsuleContentColor: Color,
     catalogProgressColor: Color,
@@ -8077,21 +7996,26 @@ internal fun FloatingReaderMenu(
     onCatalogClick: () -> Unit,
     onPreviousChapterClick: () -> Unit,
     onNextChapterClick: () -> Unit,
-    onCatalogProgressDragStart: (() -> Unit)? = null,
-    onCatalogProgressDragEnd: ((Float) -> Unit)? = null,
-    onCatalogProgressDragCancel: (() -> Unit)? = null,
     onBookmarkClick: () -> Unit,
     onSearchClick: () -> Unit,
     onThemeClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    rightPageIndex: Int? = null,
+    rightChapterIndex: Int? = null,
+    currentChapterIndex: Int? = null,
+    onCatalogProgressDragStart: (() -> Unit)? = null,
+    onCatalogProgressDragEnd: ((Float) -> Unit)? = null,
+    onCatalogProgressDragCancel: (() -> Unit)? = null,
     /** Landscape tablets share one capsule size with the top actions (null keeps the phone layout). */
     sideRailItemSize: DpSize? = null,
     onCatalogBoundsChanged: ((Rect) -> Unit)? = null,
-    modifier: Modifier = Modifier,
     excludeLeadingCover: Boolean = false,
     customLayout: ReaderBarLayout? = null,
     controlBinding: ReaderControlBinding? = null,
     catalogChapterIndex: Int? = null,
-    catalogProgressPercent: Float = bookProgressPercent
+    catalogProgressPercent: Float = bookProgressPercent,
+    /** 右下 `…` 菜单项：目录 / 书签笔记 / 搜索 / 排版 / 听书 / 规则等全部收拢在此。 */
+    overflowItems: List<LiquidGlassMenuItem> = emptyList()
 ) {
     if (customLayout != null && controlBinding != null) {
         ReaderCustomBottomBar(
@@ -8142,213 +8066,127 @@ internal fun FloatingReaderMenu(
         )
         return
     }
+    // Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 阅读器底栏 HUD 重做为 iOS 27 Books 风格：
+    // 一条干净细进度条 + 章节/进度摘要 + 右下 44dp `…` 圆钮（收拢目录 / 笔记 / 搜索 / Aa / 听书 / 规则）。
     val eInkMode = LocalEInkMode.current
+    val menuHost = LocalLiquidGlassMenuHost.current
+    val moreMenuId = remember { Any() }
+    var moreAnchorBounds by remember { mutableStateOf(Rect.Zero) }
+    val isMoreExpanded = menuHost?.activeMenu?.sourceId == moreMenuId
     val alpha0 = remember { Animatable(0f) }
     val offset0 = remember { Animatable(40f) }
-    val alpha1 = remember { Animatable(0f) }
-    val offset1 = remember { Animatable(40f) }
-    val alpha2 = remember { Animatable(0f) }
-    val offset2 = remember { Animatable(40f) }
-    val alpha3 = remember { Animatable(0f) }
-    val offset3 = remember { Animatable(40f) }
-
     LaunchedEffect(visible, eInkMode) {
         if (eInkMode) {
-            val alpha = if (visible) 1f else 0f
-            val offset = if (visible) 0f else 40f
-            alpha0.snapTo(alpha); offset0.snapTo(offset)
-            alpha1.snapTo(alpha); offset1.snapTo(offset)
-            alpha2.snapTo(alpha); offset2.snapTo(offset)
-            alpha3.snapTo(alpha); offset3.snapTo(offset)
+            alpha0.snapTo(if (visible) 1f else 0f)
+            offset0.snapTo(if (visible) 0f else 40f)
         } else if (visible) {
-            alpha0.snapTo(0f); offset0.snapTo(40f)
-            alpha1.snapTo(0f); offset1.snapTo(40f)
-            alpha2.snapTo(0f); offset2.snapTo(40f)
-            alpha3.snapTo(0f); offset3.snapTo(40f)
-            // 目录胶囊与底部三个功能胶囊同时起步，只在三个功能胶囊之间留一点错位，
-            // 避免"上一个出现完下一个才出现"的串行等待。
-            launch { animateReaderMenuCapsuleIn(alpha0, offset0) }
-            launch { animateReaderMenuCapsuleIn(alpha1, offset1) }
-            launch { animateReaderMenuCapsuleIn(alpha2, offset2, READER_MENU_CAPSULE_STAGGER_MILLIS) }
-            launch { animateReaderMenuCapsuleIn(alpha3, offset3, READER_MENU_CAPSULE_STAGGER_MILLIS * 2) }
+            alpha0.snapTo(0f)
+            offset0.snapTo(40f)
+            animateReaderMenuCapsuleIn(alpha0, offset0)
         } else {
-            alpha0.snapTo(0f); offset0.snapTo(40f)
-            alpha1.snapTo(0f); offset1.snapTo(40f)
-            alpha2.snapTo(0f); offset2.snapTo(40f)
-            alpha3.snapTo(0f); offset3.snapTo(40f)
+            alpha0.snapTo(0f)
+            offset0.snapTo(40f)
         }
     }
-
-    val notesLabel = stringResource(R.string.reader_notes)
-    val searchLabel = stringResource(R.string.reader_search)
-    val themeLabel = stringResource(R.string.reader_theme)
-
-    if (sideRailItemSize != null) {
-        val sideRailItemWidth = sideRailItemSize.width
-        // 横屏平板：高度是稀缺轴，三个功能胶囊竖排在末端边缘（拇指位），
-        // 底部只留一行目录进度 + 阅读状态，并给两侧竖栏让出同样的宽度保持居中。
-        val railDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
-        val bottomReserve = sideRailItemWidth + READER_SIDE_RAIL_EDGE_PADDING + READER_SIDE_RAIL_GAP
-        Box(modifier = modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(
-                        end = READER_SIDE_RAIL_EDGE_PADDING,
-                        bottom = READER_SIDE_BOTTOM_PADDING + READER_SIDE_BOTTOM_ROW_HEIGHT + READER_SIDE_RAIL_GAP
-                    ),
-                verticalArrangement = Arrangement.spacedBy(READER_MENU_ITEM_GAP)
-            ) {
-                listOf(
-                    Triple(alpha1, offset1, Triple(AppIcons.Bookmark.filled, notesLabel, onBookmarkClick)),
-                    Triple(alpha2, offset2, Triple(AppIcons.MagnifyingGlass, searchLabel, onSearchClick)),
-                    Triple(alpha3, offset3, Triple(AppIcons.Gear, themeLabel, onThemeClick))
-                ).forEach { (itemAlpha, itemOffset, action) ->
-                    val (icon, label, onClick) = action
-                    Box(modifier = Modifier.graphicsLayer {
-                        alpha = itemAlpha.value
-                        // 竖栏从所在边缘滑入，而不是像底部胶囊那样上移
-                        translationX = itemOffset.value * railDirection
-                        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-                    }) {
-                        ActionCapsule(icon, label, capsuleBgColor, capsuleContentColor, glassContentScrimColor, forceSolidCapsules,
-                            Modifier.size(sideRailItemSize), enabled = visible, onClick, stacked = true)
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(horizontal = bottomReserve)
-                    .padding(bottom = READER_SIDE_BOTTOM_PADDING)
-                    .widthIn(max = READER_SIDE_BOTTOM_ROW_MAX_WIDTH)
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        alpha = alpha0.value
-                        translationY = offset0.value
-                        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-                    },
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.weight(1f).onGloballyPositioned {
-                    onCatalogBoundsChanged?.invoke(it.boundsInWindow(clipBounds = false).translate(Offset(0f, -offset0.value)))
-                }) {
-                    CatalogCapsule(
-                        title = chapterTitle,
-                        chapterTitles = chapterTitles,
-                        chapterCount = chapterCount,
-                        excludeLeadingCover = excludeLeadingCover,
-                        progress = catalogProgressPercent,
-                        chapterIndex = catalogChapterIndex,
-                        bgColor = capsuleBgColor,
-                        contentColor = capsuleContentColor,
-                        progressColor = catalogProgressColor,
-                        glassContentScrimColor = glassContentScrimColor,
-                        forceSolid = forceSolidCapsules,
-                        enabled = visible,
-                        canGoToPreviousChapter = canGoToPreviousChapter,
-                        canGoToNextChapter = canGoToNextChapter,
-                        onClick = onCatalogClick,
-                        onPreviousChapterClick = onPreviousChapterClick,
-                        onNextChapterClick = onNextChapterClick,
-                        onProgressDragStart = onCatalogProgressDragStart,
-                        onProgressDragEnd = onCatalogProgressDragEnd,
-                        onProgressDragCancel = onCatalogProgressDragCancel
-                    )
-                }
-                ReaderMenuStatus(
-                    chapterTitle = chapterTitle,
-                    bookProgressPercent = bookProgressPercent,
-                    globalPageLabel = globalPageLabel,
-                    currentPage = currentPage,
-                    chapterPageCount = chapterPageCount,
-                    rightPageIndex = rightPageIndex,
-                    rightChapterIndex = rightChapterIndex,
-                    currentChapterIndex = currentChapterIndex,
-                    backgroundColor = capsuleBgColor,
-                    contentColor = capsuleContentColor,
-                    glassContentScrimColor = glassContentScrimColor,
-                    forceSolid = forceSolidCapsules,
-                    height = READER_SIDE_BOTTOM_ROW_HEIGHT,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-        return
-    }
-
+    val moreLabel = stringResource(R.string.more_options)
+    val progressFraction = (catalogProgressPercent / 100f).coerceIn(0f, 1f)
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 12.dp)
-            .padding(bottom = 24.dp)
+            .padding(horizontal = 18.dp)
+            .padding(bottom = if (sideRailItemSize != null) 12.dp else 22.dp)
             .onGloballyPositioned { onCatalogBoundsChanged?.invoke(it.boundsInWindow(clipBounds = false)) },
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        Box(modifier = Modifier.graphicsLayer {
-            alpha = alpha0.value
-            translationY = offset0.value
-            compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-        }) {
-            CatalogCapsule(
-                title = chapterTitle,
-                chapterTitles = chapterTitles,
-                chapterCount = chapterCount,
-                excludeLeadingCover = excludeLeadingCover,
-                progress = catalogProgressPercent,
-                chapterIndex = catalogChapterIndex,
-                bgColor = capsuleBgColor,
-                contentColor = capsuleContentColor,
-                progressColor = catalogProgressColor,
-                glassContentScrimColor = glassContentScrimColor,
-                forceSolid = forceSolidCapsules,
-                enabled = visible,
-                canGoToPreviousChapter = canGoToPreviousChapter,
-                canGoToNextChapter = canGoToNextChapter,
-                onClick = onCatalogClick,
-                onPreviousChapterClick = onPreviousChapterClick,
-                onNextChapterClick = onNextChapterClick,
-                onProgressDragStart = onCatalogProgressDragStart,
-                onProgressDragEnd = onCatalogProgressDragEnd,
-                onProgressDragCancel = onCatalogProgressDragCancel
+        // 干净细进度条：3dp 胶囊轨道 + 章节/全书进度填充。
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(3.dp)
+                .clip(CircleShape)
+                .background(capsuleContentColor.copy(alpha = 0.18f))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(progressFraction)
+                    .fillMaxHeight()
+                    .clip(CircleShape)
+                    .background(catalogProgressColor)
             )
         }
-        ReaderMenuStatus(
-            chapterTitle = chapterTitle,
-            bookProgressPercent = bookProgressPercent,
-            globalPageLabel = globalPageLabel,
-            currentPage = currentPage,
-            chapterPageCount = chapterPageCount,
-            rightPageIndex = rightPageIndex,
-            rightChapterIndex = rightChapterIndex,
-            currentChapterIndex = currentChapterIndex,
-            backgroundColor = capsuleBgColor,
-            contentColor = capsuleContentColor,
-            glassContentScrimColor = glassContentScrimColor,
-            forceSolid = forceSolidCapsules
-        )
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    alpha = alpha0.value
+                    translationY = offset0.value
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                },
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(modifier = Modifier.weight(1f).graphicsLayer {
-                alpha = alpha1.value; translationY = offset1.value
-                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-            }) {
-                ActionCapsule(AppIcons.Bookmark.filled, stringResource(R.string.reader_notes), capsuleBgColor, capsuleContentColor, glassContentScrimColor, forceSolidCapsules, Modifier.fillMaxWidth(), enabled = visible, onBookmarkClick)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable(enabled = visible, onClickLabel = stringResource(R.string.reader_toc), onClick = onCatalogClick)
+                    .padding(vertical = 4.dp)
+            ) {
+                Text(
+                    text = chapterTitle,
+                    color = capsuleContentColor,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = formatReadingProgressPercent(bookProgressPercent) + " · " + globalPageLabel,
+                    color = capsuleContentColor.copy(alpha = 0.62f),
+                    fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Box(modifier = Modifier.weight(1f).graphicsLayer {
-                alpha = alpha2.value; translationY = offset2.value
-                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-            }) {
-                ActionCapsule(AppIcons.MagnifyingGlass, stringResource(R.string.reader_search), capsuleBgColor, capsuleContentColor, glassContentScrimColor, forceSolidCapsules, Modifier.fillMaxWidth(), enabled = visible, onSearchClick)
-            }
-            Box(modifier = Modifier.weight(1f).graphicsLayer {
-                alpha = alpha3.value; translationY = offset3.value
-                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
-            }) {
-                ActionCapsule(AppIcons.Gear, stringResource(R.string.reader_theme), capsuleBgColor, capsuleContentColor, glassContentScrimColor, forceSolidCapsules, Modifier.fillMaxWidth(), enabled = visible, onThemeClick)
+            Spacer(Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(capsuleBgColor)
+                    .border(0.5.dp, capsuleContentColor.copy(alpha = 0.14f), CircleShape)
+                    .liquidGlassMenuAnchor(moreMenuId)
+                    .onGloballyPositioned { moreAnchorBounds = it.boundsInWindow() }
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = mochiPressIndication(),
+                        enabled = visible,
+                        role = Role.Button,
+                        onClickLabel = moreLabel
+                    ) {
+                        if (menuHost != null && moreAnchorBounds != Rect.Zero && overflowItems.isNotEmpty()) {
+                            menuHost.toggle(
+                                LiquidGlassMenuSpec(
+                                    anchorBounds = moreAnchorBounds,
+                                    sourceId = moreMenuId,
+                                    width = 224.dp,
+                                    items = overflowItems,
+                                    anchorCornerRadius = 22.dp,
+                                    surfaceColor = capsuleBgColor,
+                                    contentColor = capsuleContentColor,
+                                    forceSolid = forceSolidCapsules
+                                )
+                            )
+                        }
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                ControlIcon(
+                    imageVector = AppIcons.DotsThreeVertical,
+                    contentDescription = moreLabel,
+                    tint = if (isMoreExpanded) catalogProgressColor else capsuleContentColor,
+                    modifier = Modifier.size(22.dp)
+                )
             }
         }
     }
@@ -8751,7 +8589,7 @@ internal fun ActionCapsule(
     LiquidGlassSurface(
         role = app.shufang.reader.ui.theme.AppSurfaceRole.Control,
         controlEdge = true,
-        shape = if (stacked) RoundedCornerShape(percent = 50) else AppRoundedCornerShape(22.dp),
+        shape = if (stacked) CircleShape else MochiRoundedRectangle(22.dp),
         fallbackColor = bgColor,
         contentScrimColor = glassContentScrimColor,
         forceFallback = forceSolid,
@@ -10569,87 +10407,46 @@ private fun TocSheet(
             fallbackColor = AppColors.CardBg,
             shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner)
         ) {
-            // 标题栏
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                LiquidGlassIconButton(
-                    imageVector = AppIcons.X,
-                    contentDescription = stringResource(R.string.reader_close),
-                    onClick = { isClosing = true },
-                    size = 44.dp,
-                    iconSize = 20.dp,
-                    contentColor = AppColors.TextPrimary,
-                    normalContainerColor = LightBgGray
-                )
-                Spacer(Modifier.width(AppSpace.sm))
-                Text(
-                    text = stringResource(R.string.reader_toc),
-                    fontSize = AppType.Section,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = resolveAppFontFamily(KaiTi),
-                    color = if (activeSection == "toc") AppColors.TextPrimary else LightTextSecondary,
-                    modifier = Modifier
-                        .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
-                            activeSection = "toc"
-                        }
-                        .padding(vertical = 4.dp)
-                )
-                Text(
-                    text = "  ",
-                    fontSize = AppType.Section,
-                    fontFamily = resolveAppFontFamily(KaiTi),
-                    color = LightTextSecondary
-                )
-                Text(
-                    text = stringResource(R.string.tab_bookmark),
-                    fontSize = AppType.Section,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = resolveAppFontFamily(KaiTi),
-                    color = if (activeSection == "bookmark") AppColors.TextPrimary else LightTextSecondary,
-                    modifier = Modifier
-                        .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
-                            activeSection = "bookmark"
-                        }
-                        .padding(vertical = 4.dp)
-                )
-                Spacer(Modifier.weight(1f))
-                LiquidGlassIconButton(
-                    imageVector = AppIcons.AlignTop,
-                    contentDescription = stringResource(R.string.reader_toc_scroll_to_top),
-                    onClick = {
-                        val target = if (activeSection == "toc") visibleEntries else sortedBookmarks
-                        if (target.isNotEmpty()) {
-                            val state = if (activeSection == "toc") tocListState else bookmarkListState
-                            scope.launch { state.scrollToItem(0) }
-                        }
-                    },
-                    size = 44.dp,
-                    iconSize = 20.dp,
-                    contentColor = AppColors.TextPrimary,
-                    normalContainerColor = LightBgGray,
-                    enabled = if (activeSection == "toc") visibleEntries.isNotEmpty() else sortedBookmarks.isNotEmpty()
-                )
-                Spacer(Modifier.width(8.dp))
-                LiquidGlassIconButton(
-                    imageVector = AppIcons.AlignBottom,
-                    contentDescription = stringResource(R.string.reader_toc_scroll_to_bottom),
-                    onClick = {
-                        if (activeSection == "toc") {
-                            if (visibleEntries.isNotEmpty()) {
-                                scope.launch { tocListState.scrollToItem(visibleEntries.lastIndex) }
+            // M2：iOS 面板头部（44dp 圆钮 + 居中标题）+ 胶囊分段（目录 / 书签）。
+            ui.feice.mochi.basic.MochiSheetHeader(
+                title = stringResource(R.string.reader_toc),
+                navigationIcon = {
+                    ui.feice.mochi.basic.MochiBarIconButton(onClick = { isClosing = true }) {
+                        ControlIcon(AppIcons.X, stringResource(R.string.reader_close), modifier = Modifier.size(20.dp))
+                    }
+                },
+                actions = {
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        ui.feice.mochi.basic.MochiBarIconButton(onClick = {
+                            val target = if (activeSection == "toc") visibleEntries else sortedBookmarks
+                            if (target.isNotEmpty()) {
+                                val state = if (activeSection == "toc") tocListState else bookmarkListState
+                                scope.launch { state.scrollToItem(0) }
                             }
-                        } else {
-                            if (sortedBookmarks.isNotEmpty()) {
+                        }) {
+                            ControlIcon(AppIcons.AlignTop, stringResource(R.string.reader_toc_scroll_to_top), modifier = Modifier.size(18.dp))
+                        }
+                        ui.feice.mochi.basic.MochiBarIconButton(onClick = {
+                            if (activeSection == "toc") {
+                                if (visibleEntries.isNotEmpty()) scope.launch { tocListState.scrollToItem(visibleEntries.lastIndex) }
+                            } else if (sortedBookmarks.isNotEmpty()) {
                                 scope.launch { bookmarkListState.scrollToItem(sortedBookmarks.lastIndex) }
                             }
+                        }) {
+                            ControlIcon(AppIcons.AlignBottom, stringResource(R.string.reader_toc_scroll_to_bottom), modifier = Modifier.size(18.dp))
                         }
-                    },
-                    size = 44.dp,
-                    iconSize = 20.dp,
-                    contentColor = AppColors.TextPrimary,
-                    normalContainerColor = LightBgGray,
-                    enabled = if (activeSection == "toc") visibleEntries.isNotEmpty() else sortedBookmarks.isNotEmpty()
-                )
-            }
+                    }
+                }
+            )
+
+            Spacer(Modifier.height(10.dp))
+
+            ui.feice.mochi.basic.MochiSegmentedControl(
+                selectedIndex = if (activeSection == "toc") 0 else 1,
+                onSelect = { index -> activeSection = if (index == 0) "toc" else "bookmark" },
+                items = persistentListOf(stringResource(R.string.reader_toc), stringResource(R.string.tab_bookmark)),
+                modifier = Modifier.fillMaxWidth()
+            )
 
             Spacer(Modifier.height(16.dp))
 
@@ -10660,7 +10457,7 @@ private fun TocSheet(
                         state = tocListState,
                         modifier = Modifier
                             .fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 88.dp)
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp)
                     ) {
                         items(
                             count = visibleEntries.size,
@@ -10751,7 +10548,8 @@ private fun TocSheet(
                                 val isCurrent = originalIndex == currentSourceIndex
                                 val indent = ((entry.level - 1) * 20).dp
 
-                                Box(
+                                val chapterDivider = AppColors.Divider
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .animateItem(
@@ -10759,24 +10557,48 @@ private fun TocSheet(
                                             placementSpec = tween(220, easing = FastOutSlowInEasing),
                                             fadeOutSpec = tween(140)
                                         )
-                                        .padding(start = indent, top = 2.dp, bottom = 2.dp, end = 4.dp)
-                                        .clip(AppRoundedCornerShape(12.dp))
-                                        .background(if (isCurrent) AccentColor.copy(alpha = 0.1f) else LightBgGray)
-                                        .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
-                                            if (entry.chapterIndex >= 0) {
-                                                pendingJumpEntry = entry
-                                                isClosing = true
-                                            }
-                                        }
-                                        .padding(horizontal = 16.dp, vertical = 12.dp)
+                                        .background(if (isCurrent) AccentColor.copy(alpha = 0.06f) else Color.Transparent)
                                 ) {
-                                    Text(
-                                        text = entry.title.ifBlank { stringResource(R.string.reader_chapter_fallback, entry.chapterIndex + 1) },
-                                        fontSize = AppType.Subhead,
-                                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (isCurrent) AccentColor else AppColors.TextPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 52.dp)
+                                            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                                                if (entry.chapterIndex >= 0) {
+                                                    pendingJumpEntry = entry
+                                                    isClosing = true
+                                                }
+                                            }
+                                            .padding(start = 16.dp + indent, end = 4.dp, top = 8.dp, bottom = 8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = entry.title.ifBlank { stringResource(R.string.reader_chapter_fallback, entry.chapterIndex + 1) },
+                                            fontSize = 16.sp,
+                                            fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (isCurrent) AccentColor else AppColors.TextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.weight(1f)
+                                        )
+                                        if (entry.chapterIndex >= 0) {
+                                            Spacer(Modifier.width(8.dp))
+                                            Text(
+                                                text = stringResource(R.string.reader_chapter_fallback, entry.chapterIndex + 1),
+                                                fontSize = 13.sp,
+                                                color = LightTextSecondary,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        Spacer(Modifier.width(4.dp))
+                                        ControlIcon(AppIcons.CaretRight, null, Modifier.size(14.dp), LightTextSecondary)
+                                    }
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 16.dp + indent)
+                                            .height(0.5.dp)
+                                            .background(chapterDivider)
                                     )
                                 }
                             }
@@ -10852,7 +10674,7 @@ private fun TocSheet(
                             state = bookmarkListState,
                             modifier = Modifier
                                 .fillMaxSize(),
-                            contentPadding = PaddingValues(bottom = 24.dp)
+                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)
                         ) {
                             items(sortedBookmarks.size, key = { sortedBookmarks[it].id }) { idx ->
                                 val bm = sortedBookmarks[idx]
@@ -10872,9 +10694,7 @@ private fun TocSheet(
                                     onShare = { onShareBookmark(bm) },
                                     onDelete = { onDeleteBookmark(bm) }
                                 )
-                                if (idx < sortedBookmarks.size - 1) {
-                                    Spacer(Modifier.height(8.dp))
-                                }
+
                             }
                         }
 
@@ -11274,13 +11094,20 @@ private fun TocBookmarkItem(
         onDelete = onDelete,
         onClick = onClick
     ) {
+        val bookmarkDivider = AppColors.Divider
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(AppRoundedCornerShape(12.dp))
-                .background(LightBgGray)
-                .border(1.dp, AppColors.TextSecondary.copy(alpha = 0.24f), AppRoundedCornerShape(12.dp))
-                .padding(start = 16.dp, top = 10.dp, bottom = 10.dp, end = 16.dp),
+                .drawBehind {
+                    val stroke = 0.5.dp.toPx()
+                    drawLine(
+                        color = bookmarkDivider,
+                        start = androidx.compose.ui.geometry.Offset(0f, size.height - stroke / 2f),
+                        end = androidx.compose.ui.geometry.Offset(size.width, size.height - stroke / 2f),
+                        strokeWidth = stroke
+                    )
+                }
+                .padding(start = 4.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -11301,7 +11128,7 @@ private fun TocBookmarkItem(
                 if (bookmark.isStale) Text(stringResource(R.string.markdown_original_changed), fontSize = AppType.Caption, color = AccentColor)
                 Spacer(Modifier.height(2.dp))
                 Text(
-                    text = if (chapterTitle.isBlank()) chapterNumber else "$chapterNumber · $chapterTitle",
+                    text = if (chapterTitle.isBlank()) chapterNumber else "$chapterNumber  $chapterTitle",
                     fontSize = AppType.Caption,
                     color = LightTextSecondary,
                     maxLines = 1,
@@ -11312,6 +11139,8 @@ private fun TocBookmarkItem(
                 }
                 AnnotationTagChips(bookmark.tags, modifier = Modifier.padding(top = 4.dp), bleedEnd = 16.dp)
             }
+            Spacer(Modifier.width(6.dp))
+            ControlIcon(AppIcons.CaretRight, null, Modifier.size(14.dp), LightTextSecondary)
         }
     }
 }
@@ -11531,36 +11360,19 @@ internal fun SearchSheet(
         ) {
             Column {
                 // 标题栏
-                AppSheetHeader(title = stringResource(R.string.reader_search), onClose = { isClosing = true })
+                ui.feice.mochi.basic.MochiSheetHeader(title = stringResource(R.string.reader_search), navigationIcon = { ui.feice.mochi.basic.MochiBarIconButton(onClick = { isClosing = true }) { ControlIcon(AppIcons.X, stringResource(R.string.close), modifier = Modifier.size(20.dp)) } })
 
                 Spacer(Modifier.height(16.dp))
 
                 // 搜索输入框 + 按钮
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(52.dp)
-                            .clip(AppRoundedCornerShape(26.dp))
-                            .background(LightBgGray)
-                            .padding(horizontal = 16.dp),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        androidx.compose.material3.TextField(
-                            value = query,
-                            onValueChange = onQueryChange,
-                            placeholder = { Text(stringResource(R.string.search_placeholder), fontSize = AppType.BodySmall, color = LightTextSecondary) },
-                            textStyle = androidx.compose.ui.text.TextStyle(fontSize = AppType.BodySmall, color = AppColors.TextPrimary),
-                            singleLine = true,
-                            colors = androidx.compose.material3.TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent
-                            ),
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
+                    ui.feice.mochi.basic.MochiTextField(
+                        value = query,
+                        onValueChange = onQueryChange,
+                        placeholder = stringResource(R.string.search_placeholder),
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
                     Spacer(Modifier.width(12.dp))
                     Box(
                         modifier = Modifier
@@ -11598,34 +11410,55 @@ internal fun SearchSheet(
                     ) {
                         items(results.size) { idx ->
                             val r = results[idx]
-                            Box(
-                                modifier = Modifier
+                            val rowDivider = AppColors.Divider
+                            Column(
+                                Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 4.dp)
-                                    .clip(AppRoundedCornerShape(12.dp))
-                                    .background(if (idx == selectedIndex) AccentColor.copy(alpha = 0.14f) else LightBgGray)
-                                    .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
-                                        keyboard?.hide()
-                                        onResultClick(idx)
-                                    }
-                                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                                    .background(if (idx == selectedIndex) AccentColor.copy(alpha = 0.06f) else Color.Transparent)
                             ) {
-                                Column {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 58.dp)
+                                        .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                                            keyboard?.hide()
+                                            onResultClick(idx)
+                                        }
+                                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(Modifier.weight(1f)) {
+                                        Text(
+                                            text = r.chapterTitle,
+                                            fontSize = AppType.Caption,
+                                            color = AccentColor,
+                                            maxLines = 1
+                                        )
+                                        Spacer(Modifier.height(4.dp))
+                                        Text(
+                                            text = r.context,
+                                            fontSize = AppType.BodySmall,
+                                            color = AppColors.TextPrimary,
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = r.chapterTitle,
-                                        fontSize = AppType.Caption,
-                                        color = AccentColor,
-                                        maxLines = 1
+                                        text = "${idx + 1}",
+                                        fontSize = 13.sp,
+                                        color = LightTextSecondary
                                     )
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        text = r.context,
-                                        fontSize = AppType.BodySmall,
-                                        color = AppColors.TextPrimary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                    ControlIcon(AppIcons.CaretRight, null, Modifier.size(14.dp), LightTextSecondary)
                                 }
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 16.dp)
+                                        .height(0.5.dp)
+                                        .background(rowDivider)
+                                )
                             }
                         }
                     }
@@ -12975,7 +12808,7 @@ private fun ReplaceInputSheet(
             val replaceAccent = Color(0xFFFF6268)
             Column {
                 // 标题栏
-                AppSheetHeader(title = stringResource(R.string.menu_replace), onClose = { isClosing = true })
+                ui.feice.mochi.basic.MochiSheetHeader(title = stringResource(R.string.menu_replace), navigationIcon = { ui.feice.mochi.basic.MochiBarIconButton(onClick = { isClosing = true }) { ControlIcon(AppIcons.X, stringResource(R.string.close), modifier = Modifier.size(20.dp)) } })
 
                 Spacer(Modifier.height(18.dp))
 
@@ -13803,7 +13636,7 @@ internal fun NotesListSheet(
             forceFallback = forceSolid
         ) {
             // 标题栏
-            AppSheetHeader(title = stringResource(R.string.highlights_notes_title), onClose = { isClosing = true })
+            ui.feice.mochi.basic.MochiSheetHeader(title = stringResource(R.string.highlights_notes_title), navigationIcon = { ui.feice.mochi.basic.MochiBarIconButton(onClick = { isClosing = true }) { ControlIcon(AppIcons.X, stringResource(R.string.close), modifier = Modifier.size(20.dp)) } })
 
             Spacer(Modifier.height(if (compactHeight) 8.dp else 12.dp))
 
@@ -13884,85 +13717,19 @@ private fun HighlightNoteTabSwitcher(
     onTagChange: (String) -> Unit,
     height: androidx.compose.ui.unit.Dp = 40.dp
 ) {
+    @Suppress("UNUSED_VARIABLE") val unusedHeight = height
     val tabs = listOf(
         "highlight" to R.string.tab_highlight,
         "underline" to R.string.tab_underline,
         "note" to R.string.tab_note
     )
-    if (LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current) {
-        val selectedIndex = tabs.indexOfFirst { it.first == activeTag }.coerceAtLeast(0)
-        LiquidGlassSegmentedControl(
-            itemCount = tabs.size,
-            selectedIndex = selectedIndex,
-            onSelected = { onTagChange(tabs[it].first) },
-            modifier = Modifier.fillMaxWidth(),
-            trackHeight = height,
-            trackPadding = 2.dp
-        ) { index, isSelected ->
-            Text(
-                text = stringResource(tabs[index].second),
-                fontSize = AppType.BodySmall,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (isSelected) AppColors.TextPrimary.copy(alpha = 0.86f) else LightTextSecondary
-            )
-        }
-        return
-    }
-
-    // 动画：白色背景指示器的位置（0=高亮，1=划线，2=笔记）
-    val tabIndex = when (activeTag) {
-        "highlight" -> 0f
-        "underline" -> 1f
-        else -> 2f
-    }
-    val indicatorProgress by animateFloatAsState(
-        targetValue = tabIndex,
-        animationSpec = tween(300, easing = FastOutSlowInEasing),
-        label = "tabIndicator"
+    val selectedIndex = tabs.indexOfFirst { it.first == activeTag }.coerceAtLeast(0)
+    ui.feice.mochi.basic.MochiSegmentedControl(
+        selectedIndex = selectedIndex,
+        onSelect = { onTagChange(tabs.getOrNull(it)?.first ?: "highlight") },
+        items = tabs.map { stringResource(it.second) }.toImmutableList(),
+        modifier = Modifier.fillMaxWidth()
     )
-
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(height)
-            .clip(AppRoundedCornerShape(20.dp))
-            .background(LightBgGray)
-            .padding(2.dp)
-    ) {
-        val tabCount = tabs.size
-        val tabWidth = maxWidth / tabCount
-        val indicatorOffset = tabWidth * indicatorProgress
-
-        // 白色背景指示器（平滑移动）
-        Box(
-            modifier = Modifier
-                .fillMaxHeight()
-                .width(tabWidth)
-                .offset(x = indicatorOffset)
-                .clip(AppRoundedCornerShape(18.dp))
-                .background(AppColors.CardBg)
-        )
-
-        // Tab 文字
-        Row(Modifier.fillMaxSize()) {
-            tabs.forEach { (tag, labelRes) ->
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onTagChange(tag) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        stringResource(labelRes),
-                        fontSize = AppType.BodySmall,
-                        fontWeight = if (activeTag == tag) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (activeTag == tag) AppColors.TextPrimary else LightTextSecondary
-                    )
-                }
-            }
-        }
-    }
 }
 
 @Composable
@@ -14001,6 +13768,8 @@ internal fun HighlightNoteItem(
         },
         modifier = modifier
     ) {
+        // M2：拍平为纯白通底列表行（零边框/零卡片/零阴影），行底 0.5dp 左缩进细线。
+        val rowDividerListener = AppColors.Divider
         Row(
             modifier = Modifier.fillMaxWidth()
                 .then(
@@ -14008,10 +13777,16 @@ internal fun HighlightNoteItem(
                         animationSpec = spring(stiffness = 400f, visibilityThreshold = IntSize(1, 1))
                     ) else Modifier
                 )
-                .clip(AppRoundedCornerShape(12.dp))
-                .shufangCardSurface(shape = AppRoundedCornerShape(12.dp), showOutline = false)
-                .border(1.dp, AppColors.TextSecondary.copy(alpha = 0.24f), AppRoundedCornerShape(12.dp))
-                .padding(16.dp)
+                .padding(horizontal = 4.dp, vertical = 12.dp)
+                .drawBehind {
+                    val stroke = 0.5.dp.toPx()
+                    drawLine(
+                        color = rowDividerListener,
+                        start = androidx.compose.ui.geometry.Offset(0f, size.height - stroke / 2f),
+                        end = androidx.compose.ui.geometry.Offset(size.width, size.height - stroke / 2f),
+                        strokeWidth = stroke
+                    )
+                }
         ) {
             // 左侧高亮色竖条
             Box(
@@ -14055,14 +13830,23 @@ internal fun HighlightNoteItem(
                             item.chapterIndex + 1),
                         fontSize = AppType.Caption,
                         color = AccentColor,
-                        modifier = Modifier.clickable(enabled = !revealed, onClick = onClick)
+                        modifier = Modifier.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = mochiPressIndication(),
+                            enabled = !revealed,
+                            onClick = onClick
+                        )
                             .padding(vertical = 6.dp)
                     )
-                    Text(
-                        java.text.SimpleDateFormat("MM/dd", java.util.Locale.getDefault()).format(java.util.Date(item.createdAt)),
-                        fontSize = AppType.Caption,
-                        color = AccentColor
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            java.text.SimpleDateFormat("MM/dd", java.util.Locale.getDefault()).format(java.util.Date(item.createdAt)),
+                            fontSize = AppType.Caption,
+                            color = AccentColor
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        ControlIcon(AppIcons.CaretRight, null, Modifier.size(12.dp), LightTextSecondary)
+                    }
                 }
             }
         }

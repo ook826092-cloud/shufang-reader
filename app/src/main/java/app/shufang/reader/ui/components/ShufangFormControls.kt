@@ -30,7 +30,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
@@ -398,7 +397,7 @@ internal fun ShufangSegmentedTrack(labels: List<String>, selectedIndex: Int, onS
             if (motionEnabled) VisualMotion.spring(dampingRatio = .8f, stiffness = 420f) else snap(), label = "shufangSegment")
         Box(Modifier.offset(x = offset).width(segmentWidth).fillMaxHeight()
             .then(if (eInk) Modifier.background(Color.Black, pillShape)
-                else Modifier.shadow(2.dp, pillShape, clip = false).background(if (LocalIsDarkTheme.current) AppColors.CardBg else Color.White, pillShape)))
+                else Modifier.background(if (LocalIsDarkTheme.current) AppColors.CardBg else Color.White, pillShape)))
         Row(Modifier.fillMaxSize().selectableGroup()) {
             labels.forEachIndexed { index, label ->
                 val selected = index == selectedIndex

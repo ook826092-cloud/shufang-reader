@@ -1,4 +1,5 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:Suppress("FunctionNaming", "CyclomaticComplexMethod", "LongMethod", "MagicNumber", "MaxLineLength")
 
 package app.shufang.reader.ui.home
 
@@ -50,13 +51,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.components.LiquidGlassAlertDialog
-import app.shufang.reader.ui.components.LiquidGlassTextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -64,6 +64,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -115,18 +116,18 @@ import app.shufang.reader.ui.components.LiquidGlassIconButton
 import app.shufang.reader.ui.components.LiquidGlassSurface
 import app.shufang.reader.ui.components.LocalLiquidGlassBackdrop
 import app.shufang.reader.ui.theme.AppColors
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
 import app.shufang.reader.ui.theme.AppFeaturedCard
 import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.KaiTi
 import app.shufang.reader.ui.theme.cardOutline
 import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import app.shufang.reader.ui.theme.LocalUseMaterial3Theme
 import app.shufang.reader.ui.theme.SansSerif
-import app.shufang.reader.ui.theme.resolveAppFontFamily
 import app.shufang.reader.ui.animation.mainTabEntrance
 import app.shufang.reader.ui.animation.BookCoverTitleColor
 import app.shufang.reader.ui.animation.BookCoverTitleStyle
@@ -139,7 +140,6 @@ import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import app.shufang.reader.ui.components.AppDropdownMenu
-import app.shufang.reader.ui.components.AmbientGlow
 import app.shufang.reader.ui.navigation.LocalMainTabBackground
 import app.shufang.reader.ui.components.MainTabHeader
 import app.shufang.reader.ui.components.MainTabTitle
@@ -164,8 +164,12 @@ fun HomeScreen(
     renderReadingGoalSheet: Boolean = true,
     viewModel: HomeViewModel = hiltViewModel(),
     listState: LazyListState = rememberLazyListState(),
+    reselectToken: Int = 0,
     onStartupContentDrawn: (() -> Unit)? = null
 ) {
+    LaunchedEffect(reselectToken) {
+        if (reselectToken > 0) listState.animateScrollToItem(0)
+    }
     val screenState by viewModel.homeScreenState.collectAsStateWithLifecycle()
     val (uiState, readingOverview) = screenState
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
@@ -247,12 +251,6 @@ fun HomeScreen(
             Box(Modifier.matchParentSize()
                 .then(if (isLiquidGlass || useDefaultCoverGlass) Modifier.layerBackdrop(avatarBackdrop) else Modifier)
                 .background(AppColors.PageBg)) {
-                // Modified by 随身书房 (2026-12-20): 浅色默认页保持纯净冷灰白 #F2F2F7，不再铺彩色氛围光晕。
-                if (false && LocalIsDarkTheme.current) {
-                    AmbientGlow(rememberCoverColors(lastReadBook?.coverPath), scrollOffset = {
-                        if (listState.firstVisibleItemIndex > 0) Float.MAX_VALUE else listState.firstVisibleItemScrollOffset.toFloat()
-                    })
-                }
             }
         }
         // Inset individual cards, not the scrolling viewport: the book row must reach under
@@ -313,7 +311,7 @@ fun HomeScreen(
                             }
                             ContinueReadingHeroCard(
                                 title = lastReadBook.title,
-                                chapterTitle = "继续上次位置",
+                                chapterTitle = stringResource(R.string.home_read_percent, (lastReadBook.readingProgress * 100).toInt().coerceIn(0, 100)),
                                 progress = lastReadBook.readingProgress,
                                 coverModel = heroCoverModel,
                                 paletteColor = heroPaletteColor,
@@ -350,7 +348,7 @@ fun HomeScreen(
                                     }
                                     RecentlyReadCompactCard(
                                         title = book.title,
-                                        subtitle = recentBookSubtitle(book),
+                                        subtitle = recentBookSubtitle(book, context),
                                         coverModel = recentCoverModel,
                                         onClick = { onNavigateToReader(book, null) },
                                         modifier = Modifier.weight(1f)
@@ -380,7 +378,7 @@ fun HomeScreen(
                             )
                             if (uiState.streakDays > 0) {
                                 Text(
-                                    text = "连续阅读 " + stringResource(R.string.streak_days, uiState.streakDays),
+                                    text = stringResource(R.string.home_streak_days, uiState.streakDays),
                                     fontSize = AppType.Caption,
                                     color = AppColors.TextSecondary
                                 )
@@ -404,19 +402,33 @@ fun HomeScreen(
                                 .padding(horizontal = AppSpace.lg),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            TextButton(onClick = { setShowGoalSheet(true) }) {
+                            MochiButton(
+                                onClick = { setShowGoalSheet(true) },
+                                style = MochiButtonStyle.Text,
+                                minHeight = 44.dp
+                            ) {
                                 Text(
                                     text = stringResource(R.string.set_daily_goal),
-                                    fontSize = AppType.Caption,
+                                    fontSize = AppType.Footnote,
                                     color = AppColors.Accent
                                 )
                             }
                             Spacer(Modifier.weight(1f))
-                            TextButton(onClick = onNavigateToStatistics) {
+                            MochiButton(
+                                onClick = onNavigateToStatistics,
+                                style = MochiButtonStyle.Text,
+                                minHeight = 44.dp
+                            ) {
                                 Text(
-                                    text = stringResource(R.string.statistics_title) + " ›",
-                                    fontSize = AppType.Caption,
+                                    text = stringResource(R.string.statistics_title),
+                                    fontSize = AppType.Footnote,
                                     color = AppColors.Accent
+                                )
+                                ControlIcon(
+                                    imageVector = AppIcons.CaretRight,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(12.dp),
+                                    tint = AppColors.Accent
                                 )
                             }
                         }
@@ -595,7 +607,7 @@ private fun SectionHeader(title: String) {
         text = title,
         fontSize = AppType.Section,
         fontWeight = FontWeight.Bold,
-        fontFamily = resolveAppFontFamily(if (expressive) SansSerif else KaiTi),
+        fontFamily = if (expressive) SansSerif else FontFamily.SansSerif,
         color = AppColors.TextPrimary,
         modifier = Modifier.padding(horizontal = AppSpace.lg)
     )
@@ -674,13 +686,14 @@ private fun WeeklyCheckIn(weeklyData: List<DailyReading> = emptyList(), dailyGoa
 
 private const val HOME_SCREEN_TAG = "home_screen"
 
-private fun recentBookSubtitle(book: Book): String {
+private fun recentBookSubtitle(book: Book, context: android.content.Context): String {
     val status = if (book.isReadingFinished) {
-        "已读完"
+        context.getString(R.string.home_finished)
     } else {
-        "已读 ${(book.readingProgress.coerceIn(0f, 1f) * 100f + 0.5f).toInt()}%"
+        context.getString(R.string.home_read_percent, (book.readingProgress.coerceIn(0f, 1f) * 100f + 0.5f).toInt())
     }
-    val date = java.text.SimpleDateFormat("M月d日", java.util.Locale.CHINA)
+    val pattern = context.getString(R.string.home_date_pattern)
+    val date = java.text.SimpleDateFormat(pattern, java.util.Locale.getDefault())
         .format(java.util.Date(book.lastReadTime))
     return "$status · $date"
 }

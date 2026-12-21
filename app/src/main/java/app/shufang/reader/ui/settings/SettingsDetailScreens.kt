@@ -98,7 +98,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -2203,7 +2202,6 @@ fun AboutDetail(viewModel: SettingsViewModel) {
             contentDescription = stringResource(R.string.app_name),
             modifier = Modifier
                 .size(88.dp)
-                .shadow(10.dp, iconShape, ambientColor = AppColors.CardShadow, spotColor = AppColors.CardShadow)
                 .clip(iconShape)
         )
         Spacer(Modifier.height(AppSpace.md))

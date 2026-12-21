@@ -1,8 +1,11 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:Suppress("ComplexCondition", "CyclomaticComplexMethod")
 
 package app.shufang.reader.ui.bookshelf
 
 import app.shufang.reader.ui.components.LumiMorphText
+import app.shufang.reader.shufang.ui.BookshelfFolderRowItem
+import ui.feice.mochi.icons.MochiLucideIcon
 import app.shufang.reader.ui.theme.usesFlatLumiChrome
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.material3.MaterialTheme
@@ -1970,8 +1973,8 @@ internal fun BookshelfCollection(
                         }
                     }
                 }
-            } else if (renderedMode == BookshelfLayout.Grid && !isEditing && folders.isEmpty() &&
-                books.isNotEmpty() && gridReorder.draftOrder == null
+            } else if (renderedMode == BookshelfLayout.Grid && !isEditing &&
+                (books.isNotEmpty() || folders.isNotEmpty()) && gridReorder.draftOrder == null
             ) {
                 // 默认 2 列无字大书封：真实封面下不显示书名，只留极淡进度微字 + `…`；
                 // 点击开书 / 长按菜单 / `…` 菜单全部沿用既有回调与上下文菜单。
@@ -2007,8 +2010,28 @@ internal fun BookshelfCollection(
                         )
                     }
                 }
+                val folderRowItems = folders.map { folder ->
+                    BookshelfFolderRowItem(
+                        id = folder.id,
+                        name = folder.name,
+                        bookCount = folderBookCounts[folder.id] ?: 0,
+                        finishedCount = folderFinishedBookCounts[folder.id] ?: 0
+                    )
+                }
+                val foldersById = folders.associateBy { it.id }
                 WordlessBookshelfGrid(
                     items = coverItems,
+                    folders = folderRowItems,
+                    onFolderClick = { row -> foldersById[row.id]?.let { onFolderClick(it) } },
+                    onFolderLongClick = { row, rect ->
+                        foldersById[row.id]?.let { folder ->
+                            folderContextMenuState.onLongPressConfirmed(
+                                folder = folder,
+                                bounds = rect,
+                                onHaptic = onHaptic
+                            )
+                        }
+                    },
                     onBookClick = { item ->
                         wordlessBooksById[item.id]?.let { book ->
                             onBookClick(book, coverBounds[item.id] ?: Rect.Zero)
@@ -2195,11 +2218,11 @@ private fun BookshelfTitle(
             ) { onNavigateToFolder(null) }
         )
         path.forEachIndexed { index, folder ->
-            Text(
-                text = " > ",
-                fontSize = AppType.Section,
-                color = AppColors.TextSecondary,
-                maxLines = 1
+            MochiLucideIcon(
+                name = "chevron-right",
+                size = 14.dp,
+                tint = AppColors.TextSecondary,
+                modifier = Modifier.padding(horizontal = 4.dp)
             )
             Text(
                 text = folder.name,
@@ -2221,7 +2244,7 @@ private fun BookshelfTitle(
 private const val BOOKSHELF_SCREEN_TAG = "bookshelf_screen"
 
 /** Edit and More in the title row share this size. */
-private val BookshelfTitleActionSize = 36.dp
+private val BookshelfTitleActionSize = 44.dp
 private val BookshelfTitleActionIconSize = 17.dp
 
 /**
@@ -2515,6 +2538,21 @@ private fun BookshelfCapsuleHeader(
                 includeStatusBar = collapseState == null,
                 trailing = {
                     Spacer(Modifier.width(6.dp))
+                    if (!isEditing && onAddBook != null) {
+                        LiquidGlassIconButton(
+                            imageVector = AppIcons.Plus,
+                            contentDescription = stringResource(R.string.import_book),
+                            onClick = onAddBook,
+                            size = BookshelfTitleActionSize,
+                            iconSize = BookshelfTitleActionIconSize,
+                            pressFeedbackEnabled = false,
+                            contentColor = if (isLiquidGlass) AppColors.TextPrimary else Color.White,
+                            normalContainerColor = AppColors.Accent,
+                            liquidContainerColor = AppColors.CardBg,
+                            liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                    }
                     androidx.compose.animation.AnimatedVisibility(
                         visible = !isEditing,
                         enter = androidx.compose.animation.fadeIn() + androidx.compose.animation.scaleIn(initialScale = .8f),
@@ -3338,16 +3376,15 @@ private fun FolderListItem(
 ) {
     // Modified by 随身书房 (2026-12-21): M2 UI 小尾巴 —— 列表文件夹与书籍行共用冷白圆角卡片 + 0.5dp 细线语言。
     val eInkMode = LocalEInkMode.current
-    val shape = AppRoundedCornerShape(20.dp)
+    val shape = AppRoundedCornerShape(14.dp)
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(min = 112.dp)
+                .heightIn(min = 64.dp)
                 .graphicsLayer { alpha = if (enabled) 1f else 0.62f }
                 .clip(shape)
                 .background(AppColors.CardBg)
-                .border(0.5.dp, AppColors.Divider, shape)
                 .combinedClickable(
                     enabled = enabled,
                     indication = null,
@@ -3359,14 +3396,14 @@ private fun FolderListItem(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 112.dp)
-                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                    .heightIn(min = 64.dp)
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
                     modifier = Modifier
-                        .width(68.dp)
-                        .height(94.dp)
+                        .width(44.dp)
+                        .height(60.dp)
                         .clip(AppRoundedCornerShape(6.dp))
                         .background(AppColors.BgGray)
                         .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(6.dp))
@@ -3418,6 +3455,12 @@ private fun FolderListItem(
                         overflow = TextOverflow.Ellipsis
                     )
                 }
+                Spacer(Modifier.width(8.dp))
+                MochiLucideIcon(
+                    name = "chevron-right",
+                    size = 16.dp,
+                    tint = AppColors.TextSecondary
+                )
             }
         }
 

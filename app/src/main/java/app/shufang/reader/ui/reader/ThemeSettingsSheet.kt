@@ -441,11 +441,8 @@ fun ThemeSettingsSheet(
     val sheetContentBackdrop = rememberLayerBackdrop()
     val cardSheet = usesCardSheets()
     val sheetCorner = AppPresentation.SheetCorner
-    val sheetShape = if (hasGlassSurface || cardSheet) {
-        AppRoundedCornerShape(sheetCorner)
-    } else {
-        AppRoundedCornerShape(topStart = sheetCorner, topEnd = sheetCorner)
-    }
+    // M2：顶圆底方白底面板，不再有居中卡片 / 玻璃态分支。
+    val sheetShape = AppRoundedCornerShape(topStart = sheetCorner.coerceAtMost(28.dp), topEnd = sheetCorner.coerceAtMost(28.dp))
     val sheetPadding = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
     // Floating glass insets its entire surface. Clip to those inset bounds before scrolling.
     val sheetContentBounds = if (hasGlassSurface && !cardSheet) {
@@ -478,7 +475,7 @@ fun ThemeSettingsSheet(
                         else Modifier
                     )
                     .liquidGlassSheetSurface(
-                        fallbackColor = LightCardBg,
+                        fallbackColor = Color.White,
                         shape = sheetShape
                     )
             )
@@ -494,10 +491,14 @@ fun ThemeSettingsSheet(
                     .padding(top = 24.dp, bottom = 24.dp)
             ) {
             // 标题栏
-            app.shufang.reader.ui.components.AppSheetHeader(
+            ui.feice.mochi.basic.MochiSheetHeader(
                 title = stringResource(R.string.theme_settings_title),
-                onClose = { isClosing = true },
-                modifier = Modifier.padding(horizontal = 24.dp),
+                modifier = Modifier.padding(horizontal = 16.dp),
+                navigationIcon = {
+                    ui.feice.mochi.basic.MochiBarIconButton(onClick = { isClosing = true }) {
+                        ControlIcon(AppIcons.X, stringResource(R.string.close), modifier = Modifier.size(20.dp))
+                    }
+                },
                 actions = {
                 MochiButton(
                     onClick = { if (!isClosing && !requestClose) onOpenAdvanced() },
@@ -3493,9 +3494,8 @@ private fun MarginSettingSlider(
         },
         sliderModifier = Modifier.onGloballyPositioned { bounds = it.boundsInRoot() },
         onInteractionChange = { active ->
-            if (!active && activePreview?.key == control.name) {
-                onActivePreviewChange(null)
-            }
+            // 松手/取消一律收起预览浮层（手势开始的闭包可能还持有旧 activePreview）。
+            if (!active) onActivePreviewChange(null)
         }
     )
 }
@@ -3529,7 +3529,7 @@ private fun PreviewableSettingSlider(
         },
         sliderModifier = Modifier.onGloballyPositioned { bounds = it.boundsInRoot() },
         onInteractionChange = { active ->
-            if (!active && activePreview?.key == key) onActivePreviewChange(null)
+            if (!active) onActivePreviewChange(null)
         }
     )
 }

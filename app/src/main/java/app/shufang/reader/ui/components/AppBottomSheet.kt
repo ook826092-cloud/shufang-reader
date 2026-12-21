@@ -1,60 +1,56 @@
+@file:Suppress("FunctionNaming")
 package app.shufang.reader.ui.components
 
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
+// Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 底栏 Sheet 全部改走 mochi-compose MochiSheet
+// （顶圆底方分档抽屉、grabber、跟手拖动、弹簧吸附、预见式返回），不再退回 Material 3 ModalBottomSheet。
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppPresentation
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import app.shufang.reader.ui.theme.LocalAppTheme
+import app.shufang.reader.ui.theme.AppSpace
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.rememberMochiSheetState
 
 /**
- * The app's standard bottom sheet. Liquid glass and tablet windows present it through the
- * in-window glass dialog; other themes use a Material sheet with the same corner, scrim and
- * grabber, so every sheet in the app looks and dismisses alike.
+ * The app's standard bottom sheet, now presented by mochi-compose [MochiSheet].
+ * Callers keep their in-sheet header/content layout; the sheet itself supplies the
+ * top-rounded/bottom-square surface, grabber, spring detents and predictive back.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AppBottomSheet(
     onDismissRequest: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    if (LocalAppTheme.current == "liquid_glass" || usesCardSheets()) {
-        LiquidGlassDialog(
-            onDismissRequest = onDismissRequest,
-            alignment = Alignment.BottomCenter,
-            shape = AppRoundedCornerShape(AppPresentation.SheetCorner),
-            contentScrimColor = AppColors.CardBg.copy(alpha = 0.82f),
-            backgroundScrimColor = Color.Black.copy(alpha = 0.12f)
-        ) { content() }
-    } else {
-        ModalBottomSheet(
-            onDismissRequest = onDismissRequest,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = AppColors.CardBg,
-            contentColor = AppColors.TextPrimary,
-            scrimColor = Color.Black.copy(alpha = 0.12f),
-            shape = AppRoundedCornerShape(
-                topStart = AppPresentation.SheetCorner,
-                topEnd = AppPresentation.SheetCorner
-            ),
-            dragHandle = { AppSheetGrabber() }
-        ) { content() }
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismissRequest,
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        content()
     }
 }
 
-/** iOS-style grabber shown at the top of Material bottom sheets. */
+/** iOS-style grabber retained for callers that draw their own sheet chrome. */
 @Composable
 internal fun AppSheetGrabber(modifier: Modifier = Modifier) {
     Box(
@@ -70,15 +66,17 @@ internal fun AppSheetGrabber(modifier: Modifier = Modifier) {
  * short or split screens), with top/bottom gaps that clear the navigation bar even when a dialog
  * window reports no insets. Sheet content should use these instead of fixed heights/paddings.
  */
-@androidx.compose.runtime.Composable
-internal fun appSheetMaxHeight(): androidx.compose.ui.unit.Dp =
-    (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp * .8f).dp
+@Composable
+internal fun appSheetMaxHeight(): Dp =
+    (LocalConfiguration.current.screenHeightDp * .8f).dp
 
-@androidx.compose.runtime.Composable
-internal fun appSheetPadding(horizontal: androidx.compose.ui.unit.Dp = app.shufang.reader.ui.theme.AppSpace.lg): androidx.compose.foundation.layout.PaddingValues {
-    val navigation = androidx.compose.foundation.layout.WindowInsets.navigationBars
-        .asPaddingValues().calculateBottomPadding()
-    return androidx.compose.foundation.layout.PaddingValues(start = horizontal, end = horizontal,
-        top = app.shufang.reader.ui.theme.AppSpace.md + 4.dp,
-        bottom = maxOf(navigation, app.shufang.reader.ui.theme.AppSpace.md) + app.shufang.reader.ui.theme.AppSpace.lg)
+@Composable
+internal fun appSheetPadding(horizontal: Dp = AppSpace.lg): PaddingValues {
+    val navigation = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    return PaddingValues(
+        start = horizontal,
+        end = horizontal,
+        top = AppSpace.md + 4.dp,
+        bottom = maxOf(navigation, AppSpace.md) + AppSpace.lg
+    )
 }

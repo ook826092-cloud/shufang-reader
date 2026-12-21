@@ -20,8 +20,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
+import ui.feice.mochi.basic.MochiSwitch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -100,20 +99,14 @@ fun LiquidGlassSwitch(
         return
     }
 
+    // Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 不再退回 Material 3 Switch，
+    // 统一改走 mochi-compose 的 MochiSwitch（iOS 26 轨道比例、弹簧拇指、拖动与确认触觉）。
     if (!isLiquidGlass) {
-        Switch(
+        MochiSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled,
-            modifier = modifier,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = AppColors.OnAccent,
-                checkedTrackColor = AppColors.Accent,
-                checkedBorderColor = AppColors.Accent,
-                uncheckedThumbColor = AppColors.TextSecondary,
-                uncheckedTrackColor = AppColors.BgGray,
-                uncheckedBorderColor = AppColors.Divider
-            )
+            modifier = modifier
         )
         return
     }

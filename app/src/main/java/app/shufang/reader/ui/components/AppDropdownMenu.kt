@@ -1,22 +1,68 @@
 package app.shufang.reader.ui.components
 
-import androidx.compose.foundation.BorderStroke
+// Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 去掉 Material 3 DropdownMenu 的灰底圆角大弹窗，
+// 改为 iOS 风格的纯白浮层菜单：14dp 连续圆角、0.5dp 细线、无阴影、胶囊行高，锚点下方右对齐弹出。
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.DropdownMenu
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import app.shufang.reader.ui.theme.LocalIsDarkTheme
+import app.shufang.reader.ui.theme.AppType
+
+private val DropdownMenuCorner = 14.dp
+
+private class IosMenuPositionProvider(
+    private val offset: IntOffset,
+    private val layoutDirection: LayoutDirection
+) : PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: androidx.compose.ui.unit.IntRect,
+        windowSize: androidx.compose.ui.unit.IntSize,
+        layoutDirection: LayoutDirection,
+        popupContentSize: androidx.compose.ui.unit.IntSize
+    ): IntOffset {
+        val endAlignedX = if (layoutDirection == LayoutDirection.Ltr) {
+            anchorBounds.right - popupContentSize.width
+        } else {
+            anchorBounds.left
+        }
+        val x = (endAlignedX + offset.x)
+            .coerceIn(0, (windowSize.width - popupContentSize.width).coerceAtLeast(0))
+        val below = anchorBounds.bottom + offset.y
+        val y = if (below + popupContentSize.height <= windowSize.height || below <= anchorBounds.top) {
+            below
+        } else {
+            (anchorBounds.top - popupContentSize.height - offset.y).coerceAtLeast(0)
+        }
+        return IntOffset(x, y)
+    }
+}
 
 /**
- * Pull-down menu used where the anchored liquid glass menu is unavailable (non-glass themes).
- * Keeps every fallback menu on the same card shape, surface and hairline outline.
+ * iOS-style pull-down menu used by legacy slot-based call sites.
+ * The container is a white continuous-rounded card with a hairline; no Material tonal shadow.
  */
 @Composable
 internal fun AppDropdownMenu(
@@ -27,21 +73,32 @@ internal fun AppDropdownMenu(
     properties: PopupProperties = PopupProperties(focusable = true),
     content: @Composable ColumnScope.() -> Unit
 ) {
-    // Material applies [modifier] to the menu viewport ahead of its own verticalScroll, so the
-    // edge fade sits on the viewport and hints at rows below without an explicit indicator.
-    val scrollState = rememberScrollState()
-    DropdownMenu(
-        expanded = expanded,
+    if (!expanded) return
+    val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
+    val pxOffset = with(density) { IntOffset(offset.x.roundToPx(), offset.y.roundToPx()) }
+    val baseTextStyle = LocalTextStyle.current
+    val shape = AppRoundedCornerShape(DropdownMenuCorner)
+    Popup(
+        popupPositionProvider = IosMenuPositionProvider(pxOffset, layoutDirection),
         onDismissRequest = onDismissRequest,
-        modifier = modifier.scrollEdgeFade(scrollState),
-        scrollState = scrollState,
-        offset = offset,
-        properties = properties,
-        shape = AppRoundedCornerShape(AppRadius.lg),
-        containerColor = AppColors.CardBg,
-        border = BorderStroke(0.5.dp, AppColors.TextPrimary.copy(alpha = if (LocalIsDarkTheme.current) 0.14f else 0.08f)),
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        content = content
-    )
+        properties = properties
+    ) {
+        CompositionLocalProvider(
+            LocalContentColor provides AppColors.TextPrimary,
+            LocalTextStyle provides baseTextStyle.copy(fontSize = AppType.Body, color = AppColors.TextPrimary)
+        ) {
+            Column(
+                modifier = modifier
+                    .widthIn(min = 168.dp, max = 288.dp)
+                    .heightIn(max = 360.dp)
+                    .verticalScroll(rememberScrollState())
+                    .clip(shape)
+                    .background(AppColors.CardBg, shape)
+                    .border(0.5.dp, AppColors.Divider, shape)
+                    .padding(vertical = 6.dp),
+                content = content
+            )
+        }
+    }
 }

@@ -1,3 +1,4 @@
+@file:Suppress("LongMethod", "FunctionNaming")
 package app.shufang.reader.ui.components
 
 import androidx.activity.compose.BackHandler
@@ -75,6 +76,11 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.LocalAppTheme
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import com.kyant.backdrop.Backdrop
@@ -508,22 +514,53 @@ fun LiquidGlassAlertDialog(
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val resolvedTitle: (@Composable () -> Unit)? = titleText?.let { value -> { Text(value) } } ?: title
 
+    // Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 对话框不再退回 Material 3 AlertDialog，
+    // 全部落到 mochi-compose 的 MochiDialog（iOS 26 胶囊按钮、弹簧缩放进场、预见式返回）。
     if (!isLiquidGlass) {
-        AlertDialog(
-            onDismissRequest = onDismissRequest,
-            confirmButton = {
-                if (actions != null) actions.filter { it.role != AppDialogActionRole.Cancel }.forEach {
-                    AppDialogActionButton(it, glass = false)
-                } else confirmButton()
-            },
-            modifier = modifier,
-            dismissButton = if (actions != null) {
-                { actions.filter { it.role == AppDialogActionRole.Cancel }.forEach { AppDialogActionButton(it, glass = false) } }
-            } else dismissButton,
-            title = resolvedTitle,
-            text = text,
-            properties = properties
-        )
+        if (actions != null && titleText != null) {
+            val mochiActions = actions.map { action ->
+                MochiDialogAction(
+                    label = action.text,
+                    role = when (action.role) {
+                        AppDialogActionRole.Primary -> MochiDialogActionRole.Primary
+                        AppDialogActionRole.Destructive -> MochiDialogActionRole.Destructive
+                        AppDialogActionRole.Cancel -> MochiDialogActionRole.Cancel
+                        AppDialogActionRole.Secondary -> MochiDialogActionRole.Default
+                    },
+                    enabled = action.enabled,
+                    onClick = action.onClick
+                )
+            }
+            MochiDialog(
+                visible = true,
+                onDismissRequest = onDismissRequest,
+                title = titleText,
+                actions = mochiActions.toImmutableList(),
+                modifier = modifier,
+                content = if (text != null) { { text() } } else null,
+            )
+        } else {
+            // 旧插槽调用（自绘 title / confirmButton 组合）：仍收进 MochiDialog 的卡片与动效里。
+            MochiDialog(
+                visible = true,
+                onDismissRequest = onDismissRequest,
+                title = "",
+                actions = persistentListOf(),
+                modifier = modifier,
+                content = {
+                    resolvedTitle?.invoke()
+                    text?.invoke()
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        dismissButton?.invoke()
+                        confirmButton()
+                    }
+                },
+            )
+        }
         return
     }
 

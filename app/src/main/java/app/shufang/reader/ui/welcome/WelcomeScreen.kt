@@ -1,3 +1,4 @@
+@file:Suppress("UnusedParameter", "FunctionNaming", "LongMethod")
 package app.shufang.reader.ui.welcome
 import app.shufang.reader.ui.theme.LocalReduceTransparency
 import app.shufang.reader.ui.icons.AppIcons
@@ -167,7 +168,7 @@ internal fun welcomePages(
     add(WelcomePage.INTRODUCTION)
     // Only fresh installs outside e-ink mode choose an appearance; updates go straight on.
     if (isNewInstallation && !isEInkMode && hasThemeOptions) add(WelcomePage.FEATURES)
-    add(WelcomePage.SUPPORT)
+    // M2：上门游的上游致谢/赞助尾页已删除，新装用户看完 4 屏故事后直接进入主页。
 }
 
 private data class WelcomeLanguageOption(
@@ -276,20 +277,20 @@ fun WelcomeScreen(
                     fadeOut(tween(260, easing = AppEasing.Accelerate))
             } else if (targetState.ordinal > initialState.ordinal) {
                 (slideInHorizontally(
-                    animationSpec = tween(520, easing = AppEasing.Smooth),
+                    animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
                     initialOffsetX = { it }
                 ) + fadeIn(tween(420, delayMillis = 80, easing = AppEasing.Decelerate))) togetherWith
                     (slideOutHorizontally(
-                        animationSpec = tween(520, easing = AppEasing.Smooth),
+                        animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
                         targetOffsetX = { -it / 4 }
                     ) + fadeOut(tween(360, easing = AppEasing.Accelerate)))
             } else {
                 (slideInHorizontally(
-                    animationSpec = tween(520, easing = AppEasing.Smooth),
+                    animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
                     initialOffsetX = { -it }
                 ) + fadeIn(tween(420, delayMillis = 80, easing = AppEasing.Decelerate))) togetherWith
                     (slideOutHorizontally(
-                        animationSpec = tween(520, easing = AppEasing.Smooth),
+                        animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f),
                         targetOffsetX = { it / 4 }
                     ) + fadeOut(tween(360, easing = AppEasing.Accelerate)))
             }
@@ -312,30 +313,25 @@ fun WelcomeScreen(
                 isNewInstallation = isNewInstallation,
                 animateWordmark = !introWordmarkPlayed,
                 onWordmarkPlayed = { introWordmarkPlayed = true },
-                onContinue = { currentPage = pages[(pages.indexOf(WelcomePage.INTRODUCTION) + 1).coerceAtMost(pages.lastIndex)] }
+                onContinue = {
+                    val introIndex = pages.indexOf(WelcomePage.INTRODUCTION)
+                    if (introIndex >= pages.lastIndex) onFinished()
+                    else currentPage = pages[introIndex + 1]
+                }
             )
 
             // M2 UI 小尾巴：外观步骤升级为 4 屏纯 Compose 矢量新手引导；
             // 跳过直达主页（onFinished），末屏「开始阅读」进入致谢页。外观仍可在设置 → 显示与外观随时切换。
             WelcomePage.FEATURES -> WelcomeFeatureStoriesPage(
-                onContinue = { currentPage = pages[(pages.indexOf(page) + 1).coerceAtMost(pages.lastIndex)] },
+                onContinue = {
+                    if (pageIndex >= pages.lastIndex) onFinished()
+                    else currentPage = pages[(pageIndex + 1).coerceAtMost(pages.lastIndex)]
+                },
                 onSkip = onFinished
             )
 
-            // OSS 版本显示致谢与贡献者引导页。
-            WelcomePage.SUPPORT -> app.shufang.reader.edition.EditionWelcomeFinalPage(
-                isDark = isDark,
-                isLiquidGlass = isLiquidGlass,
-                onFinished = onFinished,
-                default = {
-                    SupportProjectPage(
-                        isDark = isDark,
-                        isLiquidGlass = isLiquidGlass,
-                        onOpenSponsor = onOpenSponsor,
-                        onFinished = onFinished
-                    )
-                }
-            )
+            // 旧致谢尾页已下线；若历史入口仍指向它，直接收束到主页。
+            WelcomePage.SUPPORT -> LaunchedEffect(Unit) { onFinished() }
         }
         }
     }
@@ -359,9 +355,7 @@ private fun WelcomeActionButton(
     val contentColor = if (primary) AppColors.OnAccent else textPrimary
 
     if (forceLiquidGlass) {
-        CompositionLocalProvider(
-            LocalAppTheme provides "liquid_glass"
-        ) {
+        run {
             LiquidGlassButton(
                 onClick = onClick,
                 modifier = modifier,
@@ -693,196 +687,7 @@ private fun WelcomeIntroductionPage(
     }
 }
 
-@Composable
-private fun SupportProjectPage(
-    isDark: Boolean,
-    isLiquidGlass: Boolean,
-    onOpenSponsor: () -> Unit,
-    onFinished: () -> Unit
-) {
-    var entranceStage by remember { mutableIntStateOf(0) }
-
-    LaunchedEffect(Unit) {
-        delay(delayMillis(70L))
-        entranceStage = 1
-        delay(delayMillis(150L))
-        entranceStage = 2
-        delay(delayMillis(160L))
-        entranceStage = 3
-        delay(delayMillis(120L))
-        entranceStage = 4
-        delay(delayMillis(150L))
-        entranceStage = 5
-    }
-
-    val backgroundColor = if (isDark) DarkBackground else LightBackground
-    val textSecondary = if (isDark) DarkTextSecondary else LightTextSecondary
-    val copyProgress by animateFloatAsState(
-        targetValue = if (entranceStage >= 3) 1f else 0f,
-        animationSpec = tween(420, easing = AppEasing.Decelerate),
-        label = "supportCopyProgress"
-    )
-    val buttonProgress by animateFloatAsState(
-        targetValue = if (entranceStage >= 5) 1f else 0f,
-        animationSpec = tween(420, easing = AppEasing.Decelerate),
-        label = "supportButtonProgress"
-    )
-    val messageProgress by animateFloatAsState(
-        targetValue = if (entranceStage >= 4) 1f else 0f,
-        animationSpec = tween(420, easing = AppEasing.Decelerate),
-        label = "supportMessageProgress"
-    )
-
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(backgroundColor)
-            .navigationBarsPadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Spacer(modifier = Modifier.weight(0.48f))
-
-        Text(
-            text = stringResource(R.string.welcome_support_title),
-            modifier = Modifier
-                .padding(horizontal = 40.dp)
-                .widthIn(max = 360.dp)
-                .graphicsLayer {
-                    alpha = copyProgress
-                    translationY = (1f - copyProgress) * 18.dp.toPx()
-                },
-            fontSize = 25.sp,
-            lineHeight = 32.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            color = AccentColor
-        )
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Text(
-            text = stringResource(R.string.welcome_support_message),
-            modifier = Modifier
-                .padding(horizontal = 40.dp)
-                .widthIn(max = 360.dp)
-                .graphicsLayer {
-                    alpha = messageProgress
-                    translationY = (1f - messageProgress) * 16.dp.toPx()
-                },
-            fontSize = AppType.Subhead,
-            lineHeight = 23.sp,
-            fontWeight = FontWeight.Normal,
-            textAlign = TextAlign.Center,
-            color = textSecondary
-        )
-
-        Spacer(modifier = Modifier.weight(0.52f))
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 32.dp)
-                .graphicsLayer {
-                    alpha = buttonProgress
-                    translationY = (1f - buttonProgress) * 16.dp.toPx()
-                },
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            SupportWelcomeButton(
-                text = stringResource(R.string.welcome_open_sponsor),
-                onClick = onOpenSponsor,
-                primary = false,
-                isLiquidGlass = isLiquidGlass,
-                isDark = isDark,
-                enabled = entranceStage >= 5,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp)
-            )
-            SupportWelcomeButton(
-                text = stringResource(R.string.welcome_start_using),
-                onClick = onFinished,
-                primary = true,
-                isLiquidGlass = isLiquidGlass,
-                isDark = isDark,
-                enabled = entranceStage >= 5,
-                modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(24.dp))
-    }
-}
-
 /** Shared with the edition-specific last welcome page so both match the same button style. */
-@Composable
-internal fun SupportWelcomeButton(
-    text: String,
-    onClick: () -> Unit,
-    primary: Boolean,
-    isLiquidGlass: Boolean,
-    isDark: Boolean,
-    enabled: Boolean,
-    modifier: Modifier = Modifier
-) {
-    if (!isLiquidGlass) {
-        WelcomeActionButton(
-            text = text,
-            onClick = onClick,
-            primary = primary,
-            forceLiquidGlass = false,
-            textPrimary = if (isDark) Color.White else Color.Black,
-            secondaryContainerColor = if (isDark) DarkBgGray else LightBgGray,
-            enabled = enabled,
-            modifier = modifier
-        )
-        return
-    }
-
-    val shape = AppRoundedCornerShape(28.dp)
-    val glassColor = when {
-        primary -> AccentColor
-        isDark -> Color(0xFF2D2D31)
-        else -> Color(0xFFFFFFFF)
-    }
-    val scrimColor = if (primary) {
-        glassColor.copy(alpha = 0.84f)
-    } else {
-        glassColor.copy(alpha = if (isDark) 0.28f else 0.48f)
-    }
-    val contentColor = when {
-        primary -> AppColors.OnAccent
-        isDark -> Color.White
-        else -> Color.Black
-    }
-
-    CompositionLocalProvider(
-        LocalAppTheme provides "liquid_glass",
-        LocalLiquidGlassTransparency provides 0.65f
-    ) {
-        LiquidGlassSurface(
-            controlEdge = true,
-            shape = shape,
-            fallbackColor = glassColor,
-            contentScrimColor = scrimColor,
-            transparencyOverride = 0.65f,
-            enabled = enabled,
-            onClick = onClick,
-            decorationModifier = Modifier,
-            modifier = modifier.graphicsLayer { alpha = if (enabled) 1f else 0.48f }
-        ) {
-            Text(
-                text = text,
-                color = contentColor,
-                fontSize = AppType.Body,
-                fontWeight = FontWeight.SemiBold
-            )
-        }
-    }
-}
-
 @Composable
 private fun PolicyBottomSheet(
     title: String,

@@ -1,3 +1,4 @@
+@file:Suppress("FunctionNaming", "LongMethod")
 package app.shufang.reader.shufang.ui
 
 import androidx.compose.foundation.Canvas
@@ -199,19 +200,18 @@ fun ContinueReadingHeroCard(
 ) {
     val hero = remember(paletteColor) { resolveHeroCardColors(paletteColor) }
     val clampedProgress = progress.coerceIn(0f, 1f)
-    val caption = remember(clampedProgress, remainingMinutes) {
-        val percent = (clampedProgress * 100f).roundToInt()
-        val base = "已读 $percent%"
-        val remaining = remainingMinutes?.takeIf { it > 0 }?.let { minutes ->
-            if (minutes >= 60) {
-                val hours = ((minutes + 30) / 60).coerceAtLeast(1)
-                "约 $hours 小时读完"
-            } else {
-                "约 $minutes 分钟读完"
-            }
+    val percent = (clampedProgress * 100f).roundToInt()
+    val base = androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.home_read_percent, percent)
+    val remaining = remainingMinutes?.takeIf { it > 0 }?.let { minutes ->
+        if (minutes >= 60) {
+            val hours = ((minutes + 30) / 60).coerceAtLeast(1)
+            androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.home_read_time_left_hours, hours)
+        } else {
+            androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.home_read_time_left_minutes, minutes)
         }
-        if (remaining != null) "$base · $remaining" else base
     }
+    val caption = if (remaining != null) "$base · $remaining" else base
+    val continueLabel = androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.home_continue_reading)
     val titleStyle = remember(hero.content) {
         TextStyle(
             fontFamily = FontFamily.SansSerif,
@@ -261,7 +261,7 @@ fun ContinueReadingHeroCard(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 182.dp)
-            .semantics { contentDescription = "继续阅读《$title》，$chapterTitle" }
+            .semantics { contentDescription = "$continueLabel《$title》，$chapterTitle" }
     ) {
         Row(
             modifier = Modifier
@@ -282,7 +282,7 @@ fun ContinueReadingHeroCard(
             Spacer(Modifier.width(16.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = "继续阅读",
+                    text = continueLabel,
                     style = kickerStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -355,7 +355,7 @@ fun ReadingGoalGaugeCard(
     elapsedSeconds: Int,
     onContinueReading: () -> Unit,
     modifier: Modifier = Modifier,
-    buttonLabel: String = "继续阅读",
+    buttonLabel: String = androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.home_continue_reading),
 ) {
     val themeColors = ShufangTheme.colors
     val isDark = themeColors.isDark
@@ -369,9 +369,9 @@ fun ReadingGoalGaugeCard(
     }
     val timerText = remember(elapsedSeconds) { formatElapsedTimer(elapsedSeconds) }
     val caption = if (goalMinutes > 0) {
-        "今日已读 ${todayMinutes.coerceAtLeast(0)} 分钟 · 目标 $goalMinutes 分钟"
+        androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.home_goal_caption, todayMinutes.coerceAtLeast(0), goalMinutes)
     } else {
-        "今日已读 ${todayMinutes.coerceAtLeast(0)} 分钟 · 未设目标"
+        androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.home_goal_caption_no_goal, todayMinutes.coerceAtLeast(0))
     }
     val captionStyle = remember(captionColor) {
         TextStyle(
@@ -598,7 +598,7 @@ fun RecentlyReadCompactCard(
         contentColor = titleColor,
         modifier = modifier
             .heightIn(min = 80.dp)
-            .semantics { contentDescription = "继续阅读《$title》，$subtitle" }
+            .semantics { contentDescription = "$title · $subtitle" }
     ) {
         Row(
             modifier = Modifier

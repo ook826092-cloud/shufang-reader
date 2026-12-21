@@ -194,11 +194,7 @@ class WelcomeActivity : ComponentActivity() {
                                 startOnIntroduction = isDebugPolicyPreview,
                                 startOnSupport = isDebugSupportPreview,
                                 // Same availability rule as the theme setting in Display settings.
-                                appThemeOptions = if (eInkModeEnabled) emptyList() else buildList {
-                                    if (liquidGlassCapability.supported) add("liquid_glass")
-                                    add("lumi")
-                                    add("material3")
-                                },
+                                appThemeOptions = if (eInkModeEnabled) emptyList() else listOf("lumi", "material3"),
                                 onSelectAppTheme = { theme ->
                                     // Applied live: the theme flow above re-renders the welcome in it.
                                     if (!isDebugWelcomePreview) {

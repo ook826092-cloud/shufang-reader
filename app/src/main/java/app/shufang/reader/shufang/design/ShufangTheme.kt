@@ -1,7 +1,11 @@
 package app.shufang.reader.shufang.design
 
+import androidx.compose.foundation.IndicationNodeFactory
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.interaction.InteractionSource
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.node.DelegatableNode
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -15,6 +19,7 @@ import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.shufang.reader.ui.theme.LocalEInkMode
 import ui.feice.mochi.theme.MochiColorScheme
 import ui.feice.mochi.theme.MochiGlass
 import ui.feice.mochi.theme.MochiGlassStyle
@@ -183,6 +188,20 @@ private val OledBlackColors = ShufangThemeColors(
 /** 当前子树的随身书房语义色板；由 [ShufangTheme] 在 MochiTheme 内提供。 */
 val LocalShufangThemeColors = staticCompositionLocalOf { MorningWhiteColors }
 
+/**
+ * M2：全 App 摒弃老安卓大圆 Ripple —— 点击反馈交给行底色浅淡（lumiRowClickable）、
+ * 按压态与触觉；这里提供一个不画任何涟漪的 IndicationNodeFactory。
+ */
+private class ShufangEmptyIndicationNode : Modifier.Node()
+
+private object ShufangPressIndication : IndicationNodeFactory {
+    override fun create(interactionSource: InteractionSource): DelegatableNode = ShufangEmptyIndicationNode()
+
+    override fun equals(other: Any?): Boolean = other === this
+
+    override fun hashCode(): Int = 0
+}
+
 object ShufangTheme {
     /** 当前语义色板，随明暗模式与外观模式变化。 */
     val colors: ShufangThemeColors
@@ -303,28 +322,29 @@ private fun shufangTextStyle(
  * 随身书房字阶：
  * - 标题 600 SemiBold；
  * - 按钮 / 标签 500 Medium；
- * - 中文紧致字距（负字距），行高按 1.42–1.50 收紧，列表 / 正文保留静态字形图集缓存（[TextMotion.Static]）。
+ * - CJK 字距一律归零（Apple 规范：中文不做负字距），行高按 1.42–1.50 收紧，
+ *   列表 / 正文保留静态字形图集缓存（[TextMotion.Static]）。
  */
 fun shufangTextStyles(): MochiTextStyles = MochiTextStyles(
-    displayLarge = shufangTextStyle(57, 62, FontWeight.SemiBold, -1.1f, TextMotion.Animated),
-    displayMedium = shufangTextStyle(45, 50, FontWeight.SemiBold, -0.9f, TextMotion.Animated),
-    displaySmall = shufangTextStyle(36, 42, FontWeight.SemiBold, -0.7f, TextMotion.Animated),
-    headlineLarge = shufangTextStyle(32, 38, FontWeight.SemiBold, -0.6f),
-    headlineMedium = shufangTextStyle(28, 34, FontWeight.SemiBold, -0.5f),
-    headlineSmall = shufangTextStyle(24, 30, FontWeight.SemiBold, -0.4f),
-    titleLarge = shufangTextStyle(22, 28, FontWeight.SemiBold, -0.35f),
-    titleMedium = shufangTextStyle(17, 23, FontWeight.SemiBold, -0.25f),
-    titleSmall = shufangTextStyle(15, 21, FontWeight.SemiBold, -0.2f),
-    bodyLarge = shufangTextStyle(17, 25, FontWeight.Normal, -0.1f),
-    bodyMedium = shufangTextStyle(15, 22, FontWeight.Normal, -0.1f),
+    displayLarge = shufangTextStyle(57, 62, FontWeight.SemiBold, 0f, TextMotion.Animated),
+    displayMedium = shufangTextStyle(45, 50, FontWeight.SemiBold, 0f, TextMotion.Animated),
+    displaySmall = shufangTextStyle(36, 42, FontWeight.SemiBold, 0f, TextMotion.Animated),
+    headlineLarge = shufangTextStyle(32, 38, FontWeight.SemiBold, 0f),
+    headlineMedium = shufangTextStyle(28, 34, FontWeight.SemiBold, 0f),
+    headlineSmall = shufangTextStyle(24, 30, FontWeight.SemiBold, 0f),
+    titleLarge = shufangTextStyle(22, 28, FontWeight.SemiBold, 0f),
+    titleMedium = shufangTextStyle(17, 23, FontWeight.SemiBold, 0f),
+    titleSmall = shufangTextStyle(15, 21, FontWeight.SemiBold, 0f),
+    bodyLarge = shufangTextStyle(17, 25, FontWeight.Normal, 0f),
+    bodyMedium = shufangTextStyle(15, 22, FontWeight.Normal, 0f),
     bodySmall = shufangTextStyle(13, 18, FontWeight.Normal, 0f),
-    labelLarge = shufangTextStyle(15, 20, FontWeight.Medium, -0.15f),
-    labelMedium = shufangTextStyle(13, 18, FontWeight.Medium, -0.1f),
+    labelLarge = shufangTextStyle(15, 20, FontWeight.Medium, 0f),
+    labelMedium = shufangTextStyle(13, 18, FontWeight.Medium, 0f),
     labelSmall = shufangTextStyle(11, 15, FontWeight.Medium, 0f),
-    largeTitle = shufangTextStyle(34, 40, FontWeight.SemiBold, -0.7f, TextMotion.Animated),
-    navTitle = shufangTextStyle(17, 22, FontWeight.SemiBold, -0.25f),
-    body = shufangTextStyle(17, 24, FontWeight.Normal, -0.1f),
-    subhead = shufangTextStyle(15, 20, FontWeight.Normal, -0.05f),
+    largeTitle = shufangTextStyle(34, 40, FontWeight.SemiBold, 0f, TextMotion.Animated),
+    navTitle = shufangTextStyle(17, 22, FontWeight.SemiBold, 0f),
+    body = shufangTextStyle(17, 24, FontWeight.Normal, 0f),
+    subhead = shufangTextStyle(15, 20, FontWeight.Normal, 0f),
     footnote = shufangTextStyle(13, 18, FontWeight.Normal, 0f)
 )
 
@@ -350,8 +370,10 @@ fun ShufangTheme(
     val scheme = shufangMochiColorScheme(resolvedMode, systemDark)
 
     // 宿主（EBookReaderTheme）负责系统栏与 Material 主题；这里只提供 Shufang / Mochi 令牌，
-    // 避免 MochiTheme 改动系统栏样式或把宿主的 Material 点击反馈（LocalIndication）覆盖掉。
+    // 避免 MochiTheme 改动系统栏样式。M2 起把 LocalIndication 换成无涟漪实现，
+    // 不再透传宿主 Material 的大圆 Ripple。
     val outerIndication = LocalIndication.current
+    val iosIndication = outerIndication.takeIf { LocalEInkMode.current } ?: ShufangPressIndication
     // Modified by 随身书房 (2026-12-20): 原生页面恢复真通透 Liquid Glass 材质（MochiTabBar 官方玻璃管线）。
     // adaptive = false 让标签栏严格采用随身书房配色里的选中高亮胶囊与深色图标/文字，
     // 不再被自适应灰阶压到看不见；阅读器 WebView 浮层继续使用防透字磨砂实底。
@@ -367,7 +389,7 @@ fun ShufangTheme(
     ) {
         CompositionLocalProvider(
             LocalShufangThemeColors provides colors,
-            LocalIndication provides outerIndication,
+            LocalIndication provides iosIndication,
             content = content
         )
     }

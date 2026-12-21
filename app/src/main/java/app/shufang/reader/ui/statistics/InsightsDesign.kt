@@ -32,7 +32,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -212,20 +211,19 @@ internal fun insightsGray(color: Color, dark: Boolean): Color {
 
 internal val InsightsCardRadius = 22.dp
 
+@Suppress("UNUSED_PARAMETER")
 @Composable internal fun Modifier.insightsCardSurface(
     radius: Dp = InsightsCardRadius,
-    elevation: Dp = 10.dp,
+    elevation: Dp = 0.dp,
     featured: AppFeaturedCard? = null
 ): Modifier {
     val customization = themedControls()
     val shape = AppRoundedCornerShape(featured?.let { customization?.featuredCardCorner(it) } ?: radius)
     val edge = featured?.let { customization?.featuredCardEdge(it, shape) }
-    val shadowColor = AppColors.CardShadow
+    // M2：零脏阴影 —— 旧卡片 10dp 投影已移除，只保留细线和冷色表面。
     // Content role only: these cards live inside the captured scroll layer and must never sample it.
     val eInk = LocalEInkMode.current
     return this
-        .then(if (eInk || shadowColor.alpha == 0f) Modifier
-            else Modifier.shadow(elevation, shape, clip = false, ambientColor = shadowColor, spotColor = shadowColor))
         .then(if (eInk) Modifier.border(1.dp, Color.Black, shape) else Modifier)
         .then(edge ?: Modifier)
         .clip(shape).shufangCardSurface(shape = shape, showOutline = !eInk && edge == null, featured = featured)

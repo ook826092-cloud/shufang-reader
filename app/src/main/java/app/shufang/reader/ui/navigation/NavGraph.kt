@@ -89,10 +89,6 @@ import kotlinx.coroutines.launch
 import app.shufang.reader.R
 import app.shufang.reader.ui.bookshelf.BookshelfScreen
 import app.shufang.reader.ui.components.BookTransitionOverlay
-import app.shufang.reader.ui.components.AmbientGlow
-import app.shufang.reader.ui.components.rememberCoverColors
-import app.shufang.reader.ui.components.FloatingTabBar
-import app.shufang.reader.ui.components.FloatingImportButton
 import app.shufang.reader.ui.components.currentFloatingBarMaterial
 import app.shufang.reader.ui.listening.ListeningMiniPlayer
 import app.shufang.reader.ui.listening.ListeningMiniPlayerHeight
@@ -584,6 +580,7 @@ fun MainNavGraph(
     val tabBarBlur = remember { app.shufang.reader.ui.animation.QuantizedBlur() }
     var bookshelfSearchActive by remember { mutableStateOf(false) }
     var dockSearchActive by remember { mutableStateOf(false) }
+    var tabReselectToken by remember { mutableIntStateOf(0) }
     var dockSearchQuery by remember { mutableStateOf("") }
     var bookshelfSearchRequest by remember { mutableStateOf<String?>(null) }
     var bookshelfSearchToken by remember { mutableStateOf(0L) }
@@ -1381,7 +1378,7 @@ fun MainNavGraph(
                         }
                     )
                     .then(themedNavigationBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
-                    .then(if (!useSideNavigation) Modifier.mochiBackdropSource(mochiDockBackdrop) else Modifier)
+                    .then(Modifier.mochiBackdropSource(mochiDockBackdrop))
             ) {
             NavHost(
                 navController = navController,
@@ -1818,6 +1815,7 @@ fun MainNavGraph(
                                                 renderReadingGoalSheet = false,
                                                 viewModel = homeViewModel,
                                                 listState = homeListState,
+                                                reselectToken = tabReselectToken,
                                                 onStartupContentDrawn = startupDraw
                                             )
                                         }
@@ -2003,7 +2001,7 @@ fun MainNavGraph(
                     }
             },
             modifier = Modifier
-                .align(if (useSideNavigation) Alignment.CenterStart else Alignment.BottomCenter)
+                .align(Alignment.BottomCenter)
                 .then(if (heroTabTransition) Modifier.clearAndSetSemantics { } else Modifier)
                 .then(
                     // The floating rail's shadow room overlaps the page beside it, so the rail
@@ -2021,16 +2019,6 @@ fun MainNavGraph(
                     }
                 )
         ) {
-            val requestImport = {
-                importRequestFolderId = bookshelfCurrentFolderId.takeIf { selectedTab == 1 }
-                selectedImportBooks = emptyList()
-                selectedImportBookUris = emptySet()
-                importCopiesIntoApp = true
-                isPreparingImport = false
-                importPreparationGeneration++
-                showImportActions = true
-                showImportConfirmation = false
-            }
             val reduceSampling = isLiquidGlass && !reduceTransparency && !statisticsMenu.isOpen &&
                 (scrollActivity?.scrolling == true || mainPagerState.isScrollInProgress || mainTabSelection.running)
             val samplingScale = if (reduceSampling) app.shufang.reader.ui.animation.VisualMotion.MovingGlassScale
@@ -2039,89 +2027,64 @@ fun MainNavGraph(
                 LocalReduceMainTabGlassSampling provides reduceSampling,
                 LocalBackdropSamplingScale provides samplingScale
             ) {
-                // Every theme uses the floating capsule layout; only the surface material differs.
-                if (useSideNavigation) {
-                    // Vertical capsule on the start edge with the import button at its top end;
-                    // the padding leaves room for the capsule's drop shadow, as the bottom bar does.
-                    Column(
-                        modifier = Modifier
-                            .windowInsetsPadding(
-                                WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start)
-                            )
-                            .padding(start = VERTICAL_TAB_RAIL_START_PADDING, top = 32.dp, end = 32.dp, bottom = 32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        FloatingImportButton(
-                            onClick = requestImport,
-                            liquidGlassBackdrop = floatingControlsBackdrop,
-                            hazeState = hazeState
-                        )
-                        FloatingTabBar(
-                            selectedIndex = selectedTab,
-                            hazeState = hazeState,
-                            liquidGlassBackdrop = floatingControlsBackdrop,
-                            onTabSelected = selectTab,
-                            vertical = true
-                        )
-                    }
-                } else {
-                    // M2 顶部骨架：4 Tab 官方 MochiTabBar 搜索布局（主页 / 书架 / 收藏 / 统计 + 右侧独立放大镜圆钮）。
-                    val dockTabs = remember {
-                        listOf(
-                            ShufangDockTab.HOME,
-                            ShufangDockTab.BOOKSHELF,
-                            ShufangDockTab.FAVORITES,
-                            ShufangDockTab.STATISTICS
-                        )
-                    }
-                    val dockPlayer = listeningPlayer
-                    val dockAccessory: (@Composable (Boolean) -> Unit)? = if (dockPlayer != null) {
-                        { inline ->
-                            ShufangDockAccessory(
-                                title = dockPlayer.title,
-                                subtitle = dockPlayer.subtitle,
-                                isPlaying = dockPlayer.isPlaying,
-                                inline = inline,
-                                onClick = { openListeningBook(dockPlayer.bookId) },
-                                onPlayToggle = toggleListeningPlayback
-                            )
-                        }
-                    } else null
-                    ShufangBottomDock(
-                        tabs = dockTabs,
-                        selected = when (selectedTab) {
-                            0 -> ShufangDockTab.HOME
-                            1 -> ShufangDockTab.BOOKSHELF
-                            2 -> ShufangDockTab.FAVORITES
-                            else -> ShufangDockTab.STATISTICS
-                        },
-                        onSelect = { tab ->
-                            selectTab(tab.ordinal)
-                        },
-                        searchActive = dockSearchActive,
-                        searchQuery = dockSearchQuery,
-                        onSearchActiveChange = { active ->
-                            dockSearchActive = active
-                            if (!active) dockSearchQuery = ""
-                        },
-                        onSearchQueryChange = { dockSearchQuery = it },
-                        onSearchSubmit = { query ->
-                            bookshelfSearchRequest = query.trim().ifEmpty { null }
-                            bookshelfSearchToken++
-                            dockSearchActive = false
-                            dockSearchQuery = ""
-                            selectTab(1)
-                        },
-                        searchPlaceholder = "搜索书名、作者",
-                        accessory = dockAccessory,
-                        collapsed = if (listeningPlayer != null) homeBarCollapseState.collapsed else null,
-                        backdrop = mochiDockBackdrop,
-                        modifier = Modifier
-                            .widthIn(max = 480.dp)
-                            .padding(top = 32.dp, bottom = 10.dp)
+                // M2：横屏 / 平板与竖屏统一走官方 MochiTabBar 体系（ShufangBottomDock），
+                // 不再使用上游旧 FloatingTabBar / FloatingImportButton 两套交互。
+                val dockTabs = remember {
+                    listOf(
+                        ShufangDockTab.HOME,
+                        ShufangDockTab.BOOKSHELF,
+                        ShufangDockTab.FAVORITES,
+                        ShufangDockTab.STATISTICS
                     )
                 }
+                val dockPlayer = listeningPlayer
+                val dockAccessory: (@Composable (Boolean) -> Unit)? = if (dockPlayer != null) {
+                    { inline ->
+                        ShufangDockAccessory(
+                            title = dockPlayer.title,
+                            subtitle = dockPlayer.subtitle,
+                            isPlaying = dockPlayer.isPlaying,
+                            inline = inline,
+                            onClick = { openListeningBook(dockPlayer.bookId) },
+                            onPlayToggle = toggleListeningPlayback
+                        )
+                    }
+                } else null
+                ShufangBottomDock(
+                    tabs = dockTabs,
+                    selected = when (selectedTab) {
+                        0 -> ShufangDockTab.HOME
+                        1 -> ShufangDockTab.BOOKSHELF
+                        2 -> ShufangDockTab.FAVORITES
+                        else -> ShufangDockTab.STATISTICS
+                    },
+                    onSelect = { tab ->
+                        selectTab(tab.ordinal)
+                    },
+                    onReselect = { tab ->
+                        if (tab.ordinal == selectedTab) tabReselectToken++
+                    },
+                    searchActive = dockSearchActive,
+                    searchQuery = dockSearchQuery,
+                    onSearchActiveChange = { active ->
+                        dockSearchActive = active
+                        if (!active) dockSearchQuery = ""
+                    },
+                    onSearchQueryChange = { dockSearchQuery = it },
+                    onSearchSubmit = { query ->
+                        bookshelfSearchRequest = query.trim().ifEmpty { null }
+                        bookshelfSearchToken++
+                        dockSearchActive = false
+                        dockSearchQuery = ""
+                        selectTab(1)
+                    },
+                    accessory = dockAccessory,
+                    collapsed = if (listeningPlayer != null) homeBarCollapseState.collapsed else null,
+                    backdrop = mochiDockBackdrop,
+                    modifier = Modifier
+                        .widthIn(max = 480.dp)
+                        .padding(top = 32.dp, bottom = 10.dp)
+                )
             }
         }
 
