@@ -79,6 +79,15 @@ internal fun PortableSnapshot.remapWebdavBookIds(ids: Map<String, String>): Port
         bookHighlightRuleStates = bookHighlightRuleStates.map { it.copy(bookId = bookId(it.bookId)) },
         bookHighlightSettings = bookHighlightSettings.map { it.copy(bookId = bookId(it.bookId)) },
         highlightRuleExclusions = highlightRuleExclusions.map { it.copy(bookId = bookId(it.bookId)) },
+        markdownTaskStates = markdownTaskStates?.let { states ->
+            val remapped = LinkedHashMap<String, Map<String, Boolean>>()
+            states.forEach { (stateBookId, entries) ->
+                if (entries.isEmpty()) return@forEach
+                val mappedId = bookId(stateBookId)
+                remapped[mappedId] = remapped[mappedId].orEmpty() + entries
+            }
+            remapped
+        },
         tombstones = tombstones.map { tombstone ->
             val id = when (tombstone.namespace) {
                 "book", "book_folder" -> bookId(tombstone.itemId)
@@ -115,6 +124,7 @@ internal fun PortableSnapshot.withoutWebdavBookIds(excluded: Set<String>): Porta
         bookHighlightRuleStates = bookHighlightRuleStates.filter { it.bookId !in excluded },
         bookHighlightSettings = bookHighlightSettings.filter { it.bookId !in excluded },
         highlightRuleExclusions = highlightRuleExclusions.filter { it.bookId !in excluded },
+        markdownTaskStates = markdownTaskStates?.filterKeys { it !in excluded },
         tombstones = tombstones.filter { tombstone -> when (tombstone.namespace) {
             "book", "book_folder" -> tombstone.itemId !in excluded
             "book_tag" -> excluded.none { tombstone.itemId.startsWith("$it:") }

@@ -48,8 +48,9 @@ class MarkdownSnapshotStoreZipTest {
         assertTrue(manifest?.optBoolean("zipSource") == true)
         assertEquals("index.md", manifest?.optString("zipEntry"))
         assertFalse(MarkdownSnapshotStore.sourceChanged(context, document, zip.absolutePath))
+        // 源 ZIP 被移走后读取失败，不再误判「已更新」：抛错由调用方静默跳过（复审 R-02）。
         zip.delete()
-        assertTrue(MarkdownSnapshotStore.sourceChanged(context, document, zip.absolutePath))
+        assertTrue(runCatching { MarkdownSnapshotStore.sourceChanged(context, document, zip.absolutePath) }.isFailure)
     }
 
     @Test fun explicitEntryResolvesRelativePathsAgainstItsOwnDirectory() {

@@ -28,6 +28,12 @@ interface WebBookmarkDao {
     @Query("DELETE FROM web_bookmarks WHERE id = :id")
     suspend fun deleteById(id: Long)
 
+    @Query(
+        "UPDATE web_bookmarks SET isFavorite = CASE WHEN isFavorite = 1 THEN 0 ELSE 1 END, " +
+            "updatedAt = :updatedAt WHERE id = :id"
+    )
+    suspend fun toggleFavorite(id: Long, updatedAt: Long)
+
     @Query("DELETE FROM web_bookmarks")
     suspend fun clearAll()
 

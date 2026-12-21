@@ -461,6 +461,7 @@ private fun webBookmarkToJson(item: WebBookmarkEntity) = JSONObject().apply {
     put("updatedAt", item.updatedAt)
     if (item.lastOpenedAt != null) put("lastOpenedAt", item.lastOpenedAt) else put("lastOpenedAt", JSONObject.NULL)
     putNullable("fetchError", item.fetchError)
+    put("isFavorite", item.isFavorite)
 }
 
 private fun webBookmarkFromJson(json: JSONObject) = WebBookmarkEntity(
@@ -476,7 +477,8 @@ private fun webBookmarkFromJson(json: JSONObject) = WebBookmarkEntity(
     createdAt = json.optLong("createdAt"),
     updatedAt = json.optLong("updatedAt", json.optLong("createdAt")),
     lastOpenedAt = if (json.has("lastOpenedAt") && !json.isNull("lastOpenedAt")) json.optLong("lastOpenedAt") else null,
-    fetchError = json.nullableString("fetchError")
+    fetchError = json.nullableString("fetchError"),
+    isFavorite = json.optBoolean("isFavorite", false)
 )
 
 private fun tombstoneToJson(item: SyncTombstoneEntity) = JSONObject().apply {

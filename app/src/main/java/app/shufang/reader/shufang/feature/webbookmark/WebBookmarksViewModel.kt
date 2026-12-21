@@ -1,7 +1,7 @@
 package app.shufang.reader.shufang.feature.webbookmark
 
-// Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 提示文案全部资源化（8 套语言），
-// 并增加进程内「喜欢」集合（不改 Room schema，避免与一线数据层改动冲突）。
+// Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 提示文案全部资源化（8 套语言）；
+// 「喜欢」改为从 Room 持久化列 isFavorite 派生，重启 / 备份 / WebDAV 同步不再丢失。
 
 import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
@@ -14,6 +14,7 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -34,9 +35,10 @@ class WebBookmarksViewModel @Inject constructor(
     val message: StateFlow<WebBookmarkMessage?>
         field = MutableStateFlow<WebBookmarkMessage?>(null)
 
-    /** 进程内「喜欢」集合：内存态，不改数据库 schema。 */
-    val favorites: StateFlow<Set<Long>>
-        field = MutableStateFlow<Set<Long>>(emptySet())
+    /** 由持久化列 isFavorite 派生的「喜欢」集合；删除卡片后随 bookmarks 流自动清理。 */
+    val favorites: StateFlow<Set<Long>> = repository.bookmarks
+        .map { list -> list.filter { it.isFavorite }.mapTo(mutableSetOf()) { it.id } }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
 
     val clippingIds: StateFlow<Set<Long>>
         field = MutableStateFlow<Set<Long>>(emptySet())
@@ -45,8 +47,7 @@ class WebBookmarksViewModel @Inject constructor(
     private val clipGuard = ClipInFlightGuard()
 
     fun toggleFavorite(id: Long) {
-        val current = favorites.value
-        favorites.value = if (id in current) current - id else current + id
+        viewModelScope.launch { repository.toggleFavorite(id) }
     }
 
     /** 粘贴链接或搜索框文本 → 抓取 OG 卡片并入库。 */

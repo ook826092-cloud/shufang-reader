@@ -3,7 +3,10 @@ package app.shufang.reader.shufang.feature.webbookmark
 // Modified by 随身书房 (2026-12-21): M2-A —— OG 网页收藏数据仓库（Room + OpenGraphFetcher）。
 // 唯一写入入口：分享链接 / 收藏页粘贴链接 / 刷新卡片都走 ingestUrl / refresh，URL 唯一索引去重。
 
+import app.shufang.reader.data.local.dao.SyncStateDao
 import app.shufang.reader.data.local.dao.WebBookmarkDao
+import app.shufang.reader.data.local.entity.SyncTombstoneEntity
+import app.shufang.reader.data.sync.SyncIdentityStore
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.Flow
@@ -11,7 +14,9 @@ import kotlinx.coroutines.flow.Flow
 @Singleton
 class WebBookmarkRepository @Inject constructor(
     private val dao: WebBookmarkDao,
-    private val fetcher: OpenGraphFetcher
+    private val fetcher: OpenGraphFetcher,
+    private val syncStateDao: SyncStateDao,
+    private val syncIdentityStore: SyncIdentityStore
 ) {
     /** 收藏卡片墙数据源，按收藏时间倒序。 */
     val bookmarks: Flow<List<WebBookmarkEntity>> = dao.observeAll()
@@ -68,7 +73,26 @@ class WebBookmarkRepository @Inject constructor(
         dao.markOpened(id, WebBookmarkReadingState.READING.stored, now, now)
     }
 
+    /** 切换「喜欢」并刷新 updatedAt，保证备份 / WebDAV 以最新时间戳合并。 */
+    suspend fun toggleFavorite(id: Long) {
+        dao.toggleFavorite(id, System.currentTimeMillis())
+    }
+
+    /** 删除网页收藏；同时写入 `web_bookmark` 删除墓碑，避免 WebDAV 合并时被远端旧快照复活。 */
     suspend fun delete(id: Long) {
+        val existing = dao.getById(id)
+        if (existing != null) {
+            syncStateDao.upsertTombstones(
+                listOf(
+                    SyncTombstoneEntity(
+                        namespace = WEB_BOOKMARK_TOMBSTONE_NAMESPACE,
+                        itemId = existing.url,
+                        deletedAt = System.currentTimeMillis(),
+                        deviceId = syncIdentityStore.deviceId()
+                    )
+                )
+            )
+        }
         dao.deleteById(id)
     }
 }

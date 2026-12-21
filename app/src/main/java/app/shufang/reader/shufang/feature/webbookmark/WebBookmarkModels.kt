@@ -60,6 +60,9 @@ object WebBookmarkLimits {
     const val FALLBACK_FAVICON_PATH: String = "/favicon.ico"
 }
 
+/** 网页收藏删除墓碑的同步命名空间；墓碑 itemId 为规范化后的 url。 */
+const val WEB_BOOKMARK_TOMBSTONE_NAMESPACE: String = "web_bookmark"
+
 /** 网页收藏的阅读状态（Room 以字符串持久化，与主仓 BookEntity.format 的既有风格保持一致）。 */
 enum class WebBookmarkReadingState(val stored: String) {
     UNREAD("UNREAD"),
@@ -123,7 +126,9 @@ data class WebBookmarkEntity(
     val updatedAt: Long = createdAt,
     val lastOpenedAt: Long? = null,
     /** 最近一次抓取的失败原因（字符串）；成功时为 null。 */
-    val fetchError: String? = null
+    val fetchError: String? = null,
+    /** 收藏 Tab 的「喜欢」红心；持久化到数据库并随备份/WebDAV 同步。 */
+    val isFavorite: Boolean = false
 )
 
 /** 只读扩展属性，不是 Room 列（避免生成多余的 readingState 列）。 */
@@ -174,7 +179,8 @@ data class WebBookmarkCardUiModel(
     val readingState: WebBookmarkReadingState = WebBookmarkReadingState.UNREAD,
     val createdAt: Long = 0L,
     val lastOpenedAt: Long? = null,
-    val fetchError: String? = null
+    val fetchError: String? = null,
+    val isFavorite: Boolean = false
 )
 
 /** 分享 -> 抓取 -> 入库 的页面级状态。 */
@@ -216,7 +222,8 @@ fun WebBookmarkEntity.toUiModel(): WebBookmarkCardUiModel = WebBookmarkCardUiMod
     readingState = readingState,
     createdAt = createdAt,
     lastOpenedAt = lastOpenedAt,
-    fetchError = fetchError
+    fetchError = fetchError,
+    isFavorite = isFavorite
 )
 
 fun WebBookmarkCardUiModel.toEntity(now: Long = System.currentTimeMillis()): WebBookmarkEntity = WebBookmarkEntity(
@@ -232,7 +239,8 @@ fun WebBookmarkCardUiModel.toEntity(now: Long = System.currentTimeMillis()): Web
     createdAt = createdAt,
     updatedAt = now,
     lastOpenedAt = lastOpenedAt,
-    fetchError = fetchError
+    fetchError = fetchError,
+    isFavorite = isFavorite
 )
 
 /**
@@ -256,7 +264,8 @@ fun OpenGraphPreview.toEntity(
     createdAt = existing?.createdAt ?: now,
     updatedAt = now,
     lastOpenedAt = existing?.lastOpenedAt,
-    fetchError = null
+    fetchError = null,
+    isFavorite = existing?.isFavorite ?: false
 )
 
 /** 文本规范化 / 截断工具：折叠所有空白与零宽字符，按 Unicode 码点截断，绝不劈开 emoji 代理对。 */

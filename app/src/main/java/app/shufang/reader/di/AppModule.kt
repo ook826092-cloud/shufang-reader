@@ -94,7 +94,8 @@ object AppModule {
             DatabaseMigrations.MIGRATION_31_32,
             DatabaseMigrations.MIGRATION_32_33,
             DatabaseMigrations.MIGRATION_33_34,
-            DatabaseMigrations.MIGRATION_34_35
+            DatabaseMigrations.MIGRATION_34_35,
+            DatabaseMigrations.MIGRATION_35_36
         )
             .build()
     }

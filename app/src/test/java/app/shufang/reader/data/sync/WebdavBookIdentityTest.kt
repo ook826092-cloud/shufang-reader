@@ -78,7 +78,8 @@ class WebdavBookIdentityTest {
             },
             assets = listOf(PortableAsset("body-asset", "book", "local", "body.epub", hash, 42),
                 PortableAsset("cover-asset", "book_cover", "local", "cover.jpg", hash, 42),
-                PortableAsset("folder-asset", "folder_cover", "folder", "folder.jpg", hash, 42))
+                PortableAsset("folder-asset", "folder_cover", "folder", "folder.jpg", hash, 42)),
+            markdownTaskStates = mapOf("local" to mapOf("t:任务甲#0" to true))
         )
         val wire = original.remapWebdavBookIds(mapOf("local" to "wire"))
         assertEquals("wire", wire.books.single().id)
@@ -94,7 +95,31 @@ class WebdavBookIdentityTest {
         assertEquals(listOf("wire", "wire", "folder"), wire.assets.map { it.ownerId })
         assertEquals(original.assets.map { it.id }, wire.assets.map { it.id })
         assertEquals(original.assets.map { it.fileName }, wire.assets.map { it.fileName })
+        assertEquals(mapOf("wire" to mapOf("t:任务甲#0" to true)), wire.markdownTaskStates)
         assertEquals(original, wire.remapWebdavBookIds(mapOf("wire" to "local")))
+    }
+
+    @Test fun markdownTaskStateKeysFollowBookRemappingAndDropExcludedBooks() {
+        val original = snapshot(portable("phone-b")).copy(
+            markdownTaskStates = mapOf(
+                "phone-b" to mapOf("t:任务甲#0" to true, "t:任务乙#0" to false),
+                "unmapped" to mapOf("t:另一本#0" to true)
+            )
+        )
+        val wire = original.remapWebdavBookIds(mapOf("phone-b" to "wire-book"))
+        assertEquals(
+            mapOf(
+                "wire-book" to mapOf("t:任务甲#0" to true, "t:任务乙#0" to false),
+                "unmapped" to mapOf("t:另一本#0" to true)
+            ),
+            wire.markdownTaskStates
+        )
+        val restored = wire.remapWebdavBookIds(mapOf("wire-book" to "phone-b"))
+        assertEquals(original.markdownTaskStates, restored.markdownTaskStates)
+        assertEquals(
+            mapOf("unmapped" to mapOf("t:另一本#0" to true)),
+            wire.withoutWebdavBookIds(setOf("wire-book")).markdownTaskStates
+        )
     }
 
     @Test fun independentlyImportedUnreadCopyReceivesProgressAndReverseSyncRetainsLocalIds() {
