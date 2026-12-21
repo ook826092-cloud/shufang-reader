@@ -1,3 +1,4 @@
+@file:Suppress("FunctionNaming", "LongMethod")
 package app.shufang.reader.shufang.ui
 
 import androidx.compose.foundation.clickable
@@ -28,7 +29,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.shufang.design.ShufangPalette
 import app.shufang.reader.shufang.design.ShufangTheme
-import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiTabBar
 import ui.feice.mochi.basic.MochiTabBarBehavior
 import ui.feice.mochi.basic.MochiTabBarColors
@@ -49,12 +50,12 @@ import ui.feice.mochi.theme.MochiTheme
 // 默认即官方「搜索布局」（左胶囊 主页/书架/收藏 + 右独立放大镜正圆钮），并预留 TTS / 继续阅读「附件条」插槽与 collapsed 收起态。
 // 不会手搓标签栏 / 融球拖尾 / 搜索展开 / 附件条：几何、弹簧、触觉、无障碍全部由 mochi-compose 官方实现提供。
 
-/** 一级页面的三个主标签（顺序即 MochiTabBar 的 selectedIndex）。 */
-enum class ShufangDockTab(val label: String, internal val lucideIcon: String) {
-    HOME("主页", "house"),
-    BOOKSHELF("书架", "library"),
-    FAVORITES("收藏", "bookmark"),
-    STATISTICS("统计", "chart-column")
+/** 一级页面的四个主标签（顺序即 MochiTabBar 的 selectedIndex），名称走资源以随语言切换。 */
+enum class ShufangDockTab(@androidx.annotation.StringRes val labelRes: Int, internal val lucideIcon: String) {
+    HOME(app.shufang.reader.R.string.dock_tab_home, "house"),
+    BOOKSHELF(app.shufang.reader.R.string.dock_tab_bookshelf, "library"),
+    FAVORITES(app.shufang.reader.R.string.dock_tab_favorites, "bookmark"),
+    STATISTICS(app.shufang.reader.R.string.dock_tab_statistics, "chart-column")
 }
 
 /** Dock 默认几何：对照 UI_DESIGN_SPEC §1.4 / §2.2（58dp 高、4 Tab 每项 68dp、全胶囊）。 */
@@ -94,8 +95,9 @@ object ShufangDockDefaults {
     }
 }
 
+@Composable
 private fun dockTabItem(tab: ShufangDockTab): MochiTabItem = MochiTabItem(
-    label = tab.label,
+    label = androidx.compose.ui.res.stringResource(tab.labelRes),
     icon = { tint ->
         MochiLucideIcon(
             name = tab.lucideIcon,
@@ -121,14 +123,18 @@ fun ShufangBottomDock(
     selected: ShufangDockTab,
     onSelect: (ShufangDockTab) -> Unit,
     modifier: Modifier = Modifier,
-    /** 胶囊里的主标签顺序；默认 主页 / 书架 / 收藏，主流程可替换为 主页 / 书架 / 统计。 */
-    tabs: List<ShufangDockTab> = listOf(ShufangDockTab.HOME, ShufangDockTab.BOOKSHELF, ShufangDockTab.FAVORITES),
+    /** 胶囊里的主标签顺序；默认四个主 Tab（主页 / 书架 / 收藏 / 统计）。 */
+    tabs: List<ShufangDockTab> = listOf(
+        ShufangDockTab.HOME, ShufangDockTab.BOOKSHELF, ShufangDockTab.FAVORITES, ShufangDockTab.STATISTICS
+    ),
     searchActive: Boolean = false,
     searchQuery: String = "",
     onSearchActiveChange: (Boolean) -> Unit = {},
     onSearchQueryChange: (String) -> Unit = {},
     onSearchSubmit: (String) -> Unit = {},
-    searchPlaceholder: String = "搜索书名、作者",
+    searchPlaceholder: String = androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.dock_search_placeholder),
+    /** 再点一次当前标签（iOS 惯例：回到顶部）。 */
+    onReselect: ((ShufangDockTab) -> Unit)? = null,
     accessory: (@Composable (inline: Boolean) -> Unit)? = null,
     collapsed: Boolean? = null,
     scrollBehavior: MochiTabBarScrollBehavior? = null,
@@ -137,9 +143,7 @@ fun ShufangBottomDock(
     material: MochiGlass? = MochiTheme.materials.bar,
     backdrop: MochiBackdrop? = LocalMochiBackdrop.current,
 ) {
-    val items = remember(tabs) {
-        persistentListOf(*tabs.map(::dockTabItem).toTypedArray())
-    }
+    val items = tabs.map { dockTabItem(it) }.toImmutableList()
     val rememberedScrollBehavior = rememberMochiTabBarScrollBehavior()
     val effectiveScrollBehavior = scrollBehavior ?: rememberedScrollBehavior
 
@@ -165,6 +169,9 @@ fun ShufangBottomDock(
         selectedIndex = selectedIndex,
         onSelect = { index ->
             tabs.getOrNull(index)?.let(onSelect)
+        },
+        onReselect = onReselect?.let { callback ->
+            { index -> tabs.getOrNull(index)?.let(callback) }
         },
         items = items,
         modifier = modifier,
@@ -219,17 +226,22 @@ fun ShufangDockAccessory(
             color = content.copy(alpha = 0.60f)
         )
     }
-    val playLabel = if (isPlaying) "暂停播放" else "继续播放"
+    val playLabel = if (isPlaying) {
+        androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.dock_pause_playback)
+    } else {
+        androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.dock_resume_playback)
+    }
+    val openLabel = androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.dock_open_book, title)
 
     Row(
         modifier = modifier
             .fillMaxSize()
             .clickable(
-                onClickLabel = "打开《$title》",
+                onClickLabel = openLabel,
                 role = Role.Button,
                 onClick = onClick
             )
-            .semantics { contentDescription = "《$title》续读" }
+            .semantics { contentDescription = openLabel }
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

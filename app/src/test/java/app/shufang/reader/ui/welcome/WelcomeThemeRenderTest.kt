@@ -38,9 +38,11 @@ class WelcomeThemeRenderTest {
     private lateinit var view: View
     private val context get() = ApplicationProvider.getApplicationContext<Application>()
 
+    private var finished = false
+
     private fun verify(theme: String, dark: Boolean = false, ink: Boolean = false, fontScale: Float = 1f) {
-        // The official build replaces the last page with the Hilt-backed trial invitation.
         assumeFalse(BuildConfig.PREMIUM_EDITION)
+        finished = false
         compose.setContent {
             view = LocalView.current
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale)) {
@@ -52,27 +54,42 @@ class WelcomeThemeRenderTest {
                     motionPreference = MotionPreference.REDUCED
                 ) {
                     WelcomeScreen(
-                        isNewInstallation = false,
+                        isNewInstallation = !ink,
                         shouldShowLanguageSetup = false,
                         initialLanguage = "zh-CN",
                         initialEInkMode = ink,
                         isEInkMode = ink,
                         isDark = dark,
-                        isLiquidGlass = theme == "liquid_glass" && !ink,
-                        onFinished = {},
+                        isLiquidGlass = false,
+                        onFinished = { finished = true },
                         onOpenSponsor = {},
                         onLanguageSetupComplete = { _, _ -> },
-                        appThemeOptions = listOf("liquid_glass", "lumi", "material3")
+                        appThemeOptions = listOf("lumi", "material3")
                     )
                 }
             }
         }
-        compose.onNodeWithText(context.getString(R.string.welcome_start_using)).performClick()
-        compose.onNodeWithText(context.getString(R.string.welcome_support_title)).assertIsDisplayed()
-        val finish = compose.onNodeWithText(context.getString(R.string.welcome_start_using)).assertIsDisplayed()
-        val bounds = finish.fetchSemanticsNode().boundsInRoot
+        compose.waitForIdle()
+        // Introduction (ink) or the 4-page feature story (new install) must end on the con list's last page.
+        val start = compose.onNodeWithText(context.getString(R.string.welcome_start_using)).assertIsDisplayed()
+        val bounds = start.fetchSemanticsNode().boundsInRoot
         assertTrue("Navigation must stay on screen", bounds.bottom <= view.height)
-        save("$theme-${if (ink) "ink" else if (dark) "dark" else "light"}-$fontScale-support")
+        save("$theme-${if (ink) "ink" else if (dark) "dark" else "light"}-$fontScale-intro")
+        start.performClick()
+        compose.waitForIdle()
+        if (!ink) {
+            repeat(3) {
+                compose.onNodeWithTag("welcome-story-next").performClick()
+                compose.waitForIdle()
+            }
+            val last = compose.onNodeWithText(context.getString(R.string.welcome_onboarding_start)).assertIsDisplayed()
+            val lastBounds = last.fetchSemanticsNode().boundsInRoot
+            assertTrue("Navigation must stay on screen", lastBounds.bottom <= view.height)
+            save("$theme-${if (dark) "dark" else "light"}-$fontScale-story")
+            last.performClick()
+            compose.waitForIdle()
+        }
+        assertTrue("Welcome must finish without the removed sponsor page", finished)
     }
 
     private fun save(name: String) {

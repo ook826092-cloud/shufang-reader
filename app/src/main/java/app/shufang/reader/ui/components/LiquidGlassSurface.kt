@@ -1,3 +1,4 @@
+@file:Suppress("FunctionNaming", "CyclomaticComplexMethod", "LongMethod")
 package app.shufang.reader.ui.components
 
 import android.os.Build
@@ -468,6 +469,7 @@ fun LiquidGlassSurface(
     shape: Shape,
     fallbackColor: Color,
     modifier: Modifier = Modifier,
+    decorationModifier: Modifier? = null,
     backdrop: Backdrop? = null,
     contentScrimColor: Color = Color.Transparent,
     tintColor: Color? = null,
@@ -475,8 +477,8 @@ fun LiquidGlassSurface(
     forceFallback: Boolean = false,
     /**
      * 呼出态浮层的防透字磨砂实底（浅色 white 92% / OLED #1C1C1E 94% + 0.5dp 描边）：
-     * 在 liquid_glass 主题下跳过实时折射，改用不透明实底叠加，杜绝覆盖 WebView 正文时的透字糊字。
-     * 非 liquid_glass 主题保持原样（仍走调用方给定实色）。
+     * M2 修正：不再依赖 `liquid_glass` 主题分支（归一后它永远是死代码），只要是浮层且非墨水屏
+     * 就铺不透明实底 + 同色叠层，杠杠覆盖 WebView 正文时透字糊字。
      */
     frostedOverlay: Boolean = false,
     enabled: Boolean = true,
@@ -488,7 +490,6 @@ fun LiquidGlassSurface(
     blurBoost: Dp = 0.dp,
     /** Used only when refraction is unavailable; normal glass follows transparency. */
     fallbackBlurRadius: Dp? = null,
-    decorationModifier: Modifier? = null,
     contentAlignment: Alignment = Alignment.Center,
     /** Optical control rim; large surfaces keep their existing edge unless explicitly opted in. */
     controlEdge: Boolean = false,
@@ -503,7 +504,7 @@ fun LiquidGlassSurface(
     content: @Composable BoxScope.() -> Unit
 ) {
     val glassLayer = LocalLiquidGlassLayer.current + if (role == AppSurfaceRole.Content) 0 else 1
-    val frostedActive = frostedOverlay && LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
+    val frostedActive = frostedOverlay && !LocalEInkMode.current
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass" &&
         role != AppSurfaceRole.Content &&
         LocalLiquidGlassCapability.current.supported &&

@@ -1,3 +1,4 @@
+@file:Suppress("FunctionNaming", "TooManyFunctions")
 package app.shufang.reader.shufang.feature.diagnostics
 
 import androidx.activity.compose.BackHandler
@@ -27,6 +28,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import app.shufang.reader.R
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -97,7 +101,7 @@ internal fun MochiLogSettingsSheet(
                 )
             }
             Text(
-                text = "日志设置",
+                text = stringResource(R.string.log_settings_title),
                 color = palette.textPrimary,
                 fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -111,42 +115,53 @@ internal fun MochiLogSettingsSheet(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                SettingToggleCard(
-                    title = "日志总开关",
-                    description = "打开后才开始记录请求与应用报错。关闭时零磁盘写入、极低开销。",
-                    checked = settings.policy.enabled,
-                    onCheckedChange = onToggleEnabled,
-                    palette = palette
-                )
-                SettingToggleCard(
-                    title = "省略大载荷",
-                    description = "把内联的 base64 图片和文件、超大二进制或长文本替换成占位符，日志更小、查看器更快。",
-                    checked = settings.omitLargePayloads,
-                    onCheckedChange = onToggleOmitLargePayloads,
-                    palette = palette
-                )
-                SettingChoiceCard(
-                    title = "自动删除",
-                    description = "删除超过指定天数的日志。选「永久」则不按时间删除。",
-                    currentLabel = settings.policy.retentionDays?.let { "$it 天" } ?: "永久",
-                    options = listOf<Pair<Int?, String>>(null to "永久") +
-                        LogRetentionPolicy.RETENTION_DAY_OPTIONS.map { it to "$it 天" },
-                    selected = settings.policy.retentionDays,
-                    onSelect = onRetentionDaysChange,
-                    palette = palette
-                )
-                SettingChoiceCard(
-                    title = "日志大小上限",
-                    description = "超出后按最旧条目或分片 FIFO 删除。与「自动删除」任一先到即触发。",
-                    currentLabel = settings.policy.maxSizeMb?.let { "$it MB" } ?: "无上限",
-                    options = listOf<Pair<Int?, String>>(null to "无上限") +
-                        LogRetentionPolicy.SIZE_MB_OPTIONS.map { it to "$it MB" },
-                    selected = settings.policy.maxSizeMb,
-                    onSelect = onMaxSizeMbChange,
-                    palette = palette
-                )
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(MochiRoundedRectangle(16.dp))
+                        .background(palette.card)
+                ) {
+                    SettingToggleCard(
+                        title = stringResource(R.string.log_settings_master_title),
+                        description = stringResource(R.string.log_settings_master_desc),
+                        checked = settings.policy.enabled,
+                        onCheckedChange = onToggleEnabled,
+                        palette = palette
+                    )
+                    SheetHairline(palette)
+                    SettingToggleCard(
+                        title = stringResource(R.string.log_settings_omit_title),
+                        description = stringResource(R.string.log_settings_omit_desc),
+                        checked = settings.omitLargePayloads,
+                        onCheckedChange = onToggleOmitLargePayloads,
+                        palette = palette
+                    )
+                    SheetHairline(palette)
+                    SettingChoiceCard(
+                        title = stringResource(R.string.log_settings_retention_title),
+                        description = stringResource(R.string.log_settings_retention_desc),
+                        currentLabel = settings.policy.retentionDays?.let { stringResource(R.string.log_days_value, it) }
+                            ?: stringResource(R.string.log_forever),
+                        options = listOf<Pair<Int?, String>>(null to stringResource(R.string.log_forever)) +
+                            LogRetentionPolicy.RETENTION_DAY_OPTIONS.map { it to stringResource(R.string.log_days_value, it) },
+                        selected = settings.policy.retentionDays,
+                        onSelect = onRetentionDaysChange,
+                        palette = palette
+                    )
+                    SheetHairline(palette)
+                    SettingChoiceCard(
+                        title = stringResource(R.string.log_settings_size_title),
+                        description = stringResource(R.string.log_settings_size_desc),
+                        currentLabel = settings.policy.maxSizeMb?.let { "$it MB" } ?: stringResource(R.string.log_no_limit),
+                        options = listOf<Pair<Int?, String>>(null to stringResource(R.string.log_no_limit)) +
+                            LogRetentionPolicy.SIZE_MB_OPTIONS.map { it to "$it MB" },
+                        selected = settings.policy.maxSizeMb,
+                        onSelect = onMaxSizeMbChange,
+                        palette = palette
+                    )
+                }
                 ExportCard(
                     exportRedact = settings.exportRedact,
                     onToggleExportRedact = onToggleExportRedact,
@@ -158,6 +173,17 @@ internal fun MochiLogSettingsSheet(
             }
         }
     }
+}
+
+@Composable
+private fun SheetHairline(palette: LogCenterPalette) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp)
+            .height(0.5.dp)
+            .background(palette.separator)
+    )
 }
 
 @Composable
@@ -195,14 +221,14 @@ internal fun ConfirmClearDialog(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "清空全部日志？",
+                text = stringResource(R.string.log_clear_title),
                 color = palette.textPrimary,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold
             )
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "网络请求日志与应用报错日志都会被删除，此操作不可恢复。",
+                text = stringResource(R.string.log_clear_message),
                 color = palette.textSecondary,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
@@ -223,7 +249,7 @@ internal fun ConfirmClearDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "取消",
+                        text = stringResource(R.string.cancel),
                         color = palette.textPrimary,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Medium
@@ -239,7 +265,7 @@ internal fun ConfirmClearDialog(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = "清空",
+                        text = stringResource(R.string.log_clear_confirm),
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold

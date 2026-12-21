@@ -1,3 +1,4 @@
+@file:Suppress("FunctionNaming", "MagicNumber", "TooManyFunctions")
 package app.shufang.reader.shufang.ui
 
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -55,8 +57,12 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
+import app.shufang.reader.R
+import app.shufang.reader.shufang.design.ShufangTheme
 import coil3.compose.AsyncImage
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.icons.MochiLucideIcon
 import androidx.compose.ui.graphics.drawscope.scale as drawScale
 
@@ -76,8 +82,8 @@ internal object ShufangUiTokens {
 
     // 文字层级
     val TextPrimaryInk: Color = Color(0xFF111113)
-    val TextSecondary: Color = Color(0xFF8E8E93)
-    val TextTertiary: Color = Color(0xFFC7C7CC)
+    val TextSecondary: Color = Color(0xFF636366)
+    val TextTertiary: Color = Color(0xFF8E8E93)
     val TextOledBody: Color = Color(0xFFE5E5EA)
 
     // 语义状态色（仅小点 / 角标，UI_GUIDELINES §2）
@@ -91,7 +97,7 @@ internal object ShufangUiTokens {
 
     // 主页主卡默认深靛（取自《朝闻道》书封主色）与目标卡 / 分段底槽
     val HeroIndigo: Color = Color(0xFF1B2638)
-    val GoalCardLight: Color = Color(0xFFFAFAFC)
+    val GoalCardLight: Color = Color(0xFFFFFFFF)
     val SegTrayLight: Color = Color(0xFFE7E7ED)
 
     // 书封虚拟精装皮层
@@ -414,6 +420,15 @@ data class BookshelfCoverItem(
     val isFinished: Boolean = false,
 )
 
+/** 无字书架网格顶部文件夹行的只读模型（干净白底 + 尾部计数 + 细箭头）。 */
+@Immutable
+data class BookshelfFolderRowItem(
+    val id: String,
+    val name: String,
+    val bookCount: Int,
+    val finishedCount: Int = 0,
+)
+
 /**
  * 2 列大书封 + 无字模式（UI_GUIDELINES §5.1 / UI_DESIGN_SPEC §3.2）：
  * - 有真实封面时**绝不渲染书名 / 作者文字**，封面下只留一行极小进度微字（`3%` / `未读`）与淡灰 `…`；
@@ -426,6 +441,9 @@ fun WordlessBookshelfGrid(
     onBookClick: (BookshelfCoverItem) -> Unit,
     onBookMoreClick: (BookshelfCoverItem) -> Unit,
     modifier: Modifier = Modifier,
+    folders: List<BookshelfFolderRowItem> = emptyList(),
+    onFolderClick: ((BookshelfFolderRowItem) -> Unit)? = null,
+    onFolderLongClick: ((BookshelfFolderRowItem, Rect) -> Unit)? = null,
     onBookLongClick: ((BookshelfCoverItem) -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
     /** 每个书封在根布局中的实时边界，供上下文菜单 / 开书过渡动画作为锚点。 */
@@ -438,6 +456,16 @@ fun WordlessBookshelfGrid(
         horizontalArrangement = Arrangement.spacedBy(22.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (folders.isNotEmpty()) {
+            // 文件夹与无字大书封共存：一组白色分组卡 + 左缩进 0.5dp 细线 + 尾部计数与细箭头。
+            item(key = "shufang-folder-group", span = { GridItemSpan(maxLineSpan) }) {
+                BookshelfFolderGroup(
+                    folders = folders,
+                    onFolderClick = onFolderClick,
+                    onFolderLongClick = onFolderLongClick
+                )
+            }
+        }
         items(
             items = items,
             key = { item -> item.id },
@@ -451,6 +479,95 @@ fun WordlessBookshelfGrid(
                 onBounds = onItemBounds?.let { callback -> { rect -> callback(item, rect) } }
             )
         }
+    }
+}
+
+@Composable
+private fun BookshelfFolderGroup(
+    folders: List<BookshelfFolderRowItem>,
+    onFolderClick: ((BookshelfFolderRowItem) -> Unit)?,
+    onFolderLongClick: ((BookshelfFolderRowItem, Rect) -> Unit)?
+) {
+    val colors = ShufangTheme.colors
+    val shape = MochiRoundedRectangle(16.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.card, shape)
+    ) {
+        folders.forEachIndexed { index, folder ->
+            if (index > 0) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 58.dp)
+                        .height(0.5.dp)
+                        .background(colors.separator)
+                )
+            }
+            BookshelfFolderRow(item = folder, onClick = onFolderClick, onLongClick = onFolderLongClick)
+        }
+    }
+}
+
+@Composable
+private fun BookshelfFolderRow(
+    item: BookshelfFolderRowItem,
+    onClick: ((BookshelfFolderRowItem) -> Unit)?,
+    onLongClick: ((BookshelfFolderRowItem, Rect) -> Unit)?
+) {
+    val colors = ShufangTheme.colors
+    val haptics = LocalHapticFeedback.current
+    val bounds = remember { arrayOfNulls<Rect>(1) }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .onGloballyPositioned { coordinates -> bounds[0] = coordinates.boundsInRoot() }
+            .combinedClickable(
+                role = Role.Button,
+                onClickLabel = stringResource(R.string.bookshelf_open_folder, item.name),
+                onClick = { onClick?.invoke(item) },
+                onLongClick = onLongClick?.let { callback ->
+                    {
+                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        callback(item, bounds[0] ?: Rect.Zero)
+                    }
+                }
+            )
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        MochiLucideIcon(name = "folder", size = 22.dp, tint = ShufangUiTokens.AccentBlue)
+        Spacer(Modifier.width(14.dp))
+        Text(
+            text = item.name,
+            style = TextStyle(
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.Normal,
+                color = colors.textPrimary
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = stringResource(R.string.bookshelf_folder_count, item.bookCount),
+            style = TextStyle(
+                fontFamily = FontFamily.SansSerif,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Normal,
+                color = colors.textSecondary
+            ),
+            maxLines = 1
+        )
+        Spacer(Modifier.width(4.dp))
+        MochiLucideIcon(name = "chevron-right", size = 16.dp, tint = colors.textSecondary)
     }
 }
 

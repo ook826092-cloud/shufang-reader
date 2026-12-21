@@ -1,3 +1,4 @@
+@file:Suppress("FunctionNaming", "MaxLineLength", "SpreadOperator", "CyclomaticComplexMethod", "TooManyFunctions")
 package app.shufang.reader.ui.statistics
 
 // Modified by 随身书房 (2026-12-21): M2-A 全量换血 —— 统计页改用冷灰白背景 + 纯白圆角卡片 +
@@ -118,6 +119,7 @@ internal fun StatisticsScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     val navigation = LocalMainNavigationInsets.current
     var selectedDay by remember { mutableStateOf<LocalDate?>(null) }
     LaunchedEffect(state.error) { state.error?.let(onMessage) }
@@ -205,7 +207,7 @@ internal fun StatisticsScreen(
             if (state.selection.scope != StatisticsScope.ALL) item("period") {
                 val range = state.selection.range(today)
                 val previousLabel = stringResource(R.string.insights_previous_period)
-                val nextLabel = "下一周期"
+                val nextLabel = stringResource(R.string.stats_next_period)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
@@ -213,7 +215,7 @@ internal fun StatisticsScreen(
                     MochiIconButton(
                         onClick = { viewModel.shift(-1) },
                         style = MochiButtonStyle.Tonal,
-                        size = 38.dp,
+                        size = 44.dp,
                         modifier = Modifier.semantics { contentDescription = previousLabel }
                     ) {
                         ControlIcon(
@@ -244,7 +246,7 @@ internal fun StatisticsScreen(
                         onClick = { viewModel.shift(1) },
                         enabled = state.selection.shift(1, today) != state.selection,
                         style = MochiButtonStyle.Tonal,
-                        size = 38.dp,
+                        size = 44.dp,
                         modifier = Modifier.semantics { contentDescription = nextLabel }
                     ) {
                         ControlIcon(
@@ -261,7 +263,7 @@ internal fun StatisticsScreen(
                 item("placeholder") {
                     if (state.error == null) {
                         Text(
-                            text = "正在整理阅读记录…",
+                            text = stringResource(R.string.stats_loading),
                             style = textStyles.subhead,
                             color = colors.textSecondary,
                             modifier = Modifier.padding(vertical = 48.dp)
@@ -280,7 +282,7 @@ internal fun StatisticsScreen(
                                     style = MochiButtonStyle.Tonal,
                                     minHeight = 40.dp
                                 ) {
-                                    Text("重试", style = textStyles.labelLarge, color = colors.textPrimary)
+                                    Text(stringResource(R.string.retry), style = textStyles.labelLarge, color = colors.textPrimary)
                                 }
                             }
                         }
@@ -298,10 +300,10 @@ internal fun StatisticsScreen(
                     StatCard(dim) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("阅读总览", style = textStyles.titleSmall, color = colors.textSecondary)
+                                Text(stringResource(R.string.stats_overview), style = textStyles.titleSmall, color = colors.textSecondary)
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    text = formatReadingDuration(totalMs),
+                                    text = formatReadingDuration(totalMs, context),
                                     style = textStyles.headlineLarge.copy(
                                         fontSize = 30.sp,
                                         fontWeight = FontWeight.Bold,
@@ -310,7 +312,12 @@ internal fun StatisticsScreen(
                                 )
                                 Spacer(Modifier.height(6.dp))
                                 Text(
-                                    text = "日均 ${formatReadingDuration(data.dailyAverage)} · 阅读 ${data.readingDays} 天 · 连续 ${data.currentStreak} 天",
+                                    text = stringResource(
+                                        R.string.stats_daily_summary,
+                                        formatReadingDuration(data.dailyAverage, context),
+                                        data.readingDays,
+                                        data.currentStreak
+                                    ),
                                     style = textStyles.footnote,
                                     color = colors.textSecondary
                                 )
@@ -333,7 +340,7 @@ internal fun StatisticsScreen(
                         if (data.goalMinutes > 0) {
                             Spacer(Modifier.height(10.dp))
                             Text(
-                                text = "每日目标 ${data.goalMinutes} 分钟 · 达标 ${data.goalDays}/${data.elapsedDays} 天",
+                                text = stringResource(R.string.stats_goal_summary, data.goalMinutes, data.goalDays, data.elapsedDays),
                                 style = textStyles.footnote,
                                 color = colors.textSecondary
                             )
@@ -349,9 +356,9 @@ internal fun StatisticsScreen(
                                 val day = bars.days[index]
                                 val value = (bars.values.getOrElse(index) { 0L } / 60_000f)
                                 val label = when (scope) {
-                                    StatisticsScope.WEEK -> weekdayLabel(day)
-                                    StatisticsScope.YEAR -> "${day.monthValue}月"
-                                    StatisticsScope.MONTH -> "${day.dayOfMonth}日"
+                                    StatisticsScope.WEEK -> weekdayLabel(day, context)
+                                    StatisticsScope.YEAR -> resources.getString(R.string.stats_month_label, day.monthValue)
+                                    StatisticsScope.MONTH -> resources.getString(R.string.stats_day_label, day.dayOfMonth)
                                     StatisticsScope.ALL -> shortDate(day, bars.today)
                                 }
                                 MochiChartPoint(label = label, value = value)
@@ -359,22 +366,24 @@ internal fun StatisticsScreen(
                         )
                     }
                     val title = when (scope) {
-                        StatisticsScope.YEAR -> "每月阅读时长（分钟）"
-                        StatisticsScope.WEEK -> "最近一周阅读时长（分钟）"
-                        StatisticsScope.MONTH -> "每日阅读时长（分钟）"
-                        StatisticsScope.ALL -> "最近 30 天阅读时长（分钟）"
+                        StatisticsScope.YEAR -> stringResource(R.string.stats_chart_year)
+                        StatisticsScope.WEEK -> stringResource(R.string.stats_chart_week)
+                        StatisticsScope.MONTH -> stringResource(R.string.stats_chart_month)
+                        StatisticsScope.ALL -> stringResource(R.string.stats_chart_all)
                     }
                     StatCard(dim) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(title, style = textStyles.titleSmall, color = colors.textPrimary, modifier = Modifier.weight(1f))
                             Text(
-                                "峰值 ${formatReadingDuration(bars.maximum)}",
+                                stringResource(R.string.stats_peak, formatReadingDuration(bars.maximum, context)),
                                 style = textStyles.footnote,
                                 color = colors.textSecondary
                             )
                         }
                         Spacer(Modifier.height(12.dp))
-                        val valueFormatter: (Float) -> String = { value -> "${value.roundToInt()} 分钟" }
+                        val valueFormatter: (Float) -> String = { value ->
+                            resources.getString(R.string.stats_minutes_value, value.roundToInt())
+                        }
                         val onSelect: (Int?) -> Unit = { index ->
                             if (index != null) selectedDay = bars.days.getOrNull(index)
                         }
@@ -405,19 +414,19 @@ internal fun StatisticsScreen(
                     val readingMs = data.activity.readingDuration
                     val listeningMs = data.activity.listeningDuration
                     StatCard(dim) {
-                        Text("阅读与听书构成", style = textStyles.titleSmall, color = colors.textPrimary)
+                        Text(stringResource(R.string.stats_composition_title), style = textStyles.titleSmall, color = colors.textPrimary)
                         Spacer(Modifier.height(12.dp))
                         if (readingMs + listeningMs <= 0L) {
                             Text(
-                                "这个周期还没有阅读或听书记录。",
+                                stringResource(R.string.stats_no_records),
                                 style = textStyles.subhead,
                                 color = colors.textSecondary
                             )
                         } else {
                             val points = remember(readingMs, listeningMs) {
                                 persistentListOf(
-                                    MochiChartPoint("阅读", readingMs / 60_000f, AppleBlue),
-                                    MochiChartPoint("听书", listeningMs / 60_000f, IndigoAccent)
+                                    MochiChartPoint(resources.getString(R.string.stats_reading), readingMs / 60_000f, AppleBlue),
+                                    MochiChartPoint(resources.getString(R.string.stats_listening), listeningMs / 60_000f, IndigoAccent)
                                 )
                             }
                             Row(
@@ -428,10 +437,10 @@ internal fun StatisticsScreen(
                                     points = points,
                                     modifier = Modifier.size(168.dp),
                                     innerRadiusRatio = 0.68f,
-                                    valueFormatter = { value -> "${value.roundToInt()} 分钟" },
+                                    valueFormatter = { value -> resources.getString(R.string.stats_minutes_value, value.roundToInt()) },
                                     centerContent = {
                                         Text(
-                                            text = formatReadingDuration(readingMs + listeningMs),
+                                            text = formatReadingDuration(readingMs + listeningMs, context),
                                             style = textStyles.footnote.copy(fontWeight = FontWeight.SemiBold),
                                             color = colors.textPrimary,
                                             maxLines = 1
@@ -440,11 +449,11 @@ internal fun StatisticsScreen(
                                 )
                                 Spacer(Modifier.width(16.dp))
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    CompositionLegend(AppleBlue, "阅读", formatReadingDuration(readingMs))
-                                    CompositionLegend(IndigoAccent, "听书", formatReadingDuration(listeningMs))
+                                    CompositionLegend(AppleBlue, stringResource(R.string.stats_reading), formatReadingDuration(readingMs, context))
+                                    CompositionLegend(IndigoAccent, stringResource(R.string.stats_listening), formatReadingDuration(listeningMs, context))
                                     if (data.dailyAverage > 0) {
                                         Text(
-                                            "日均 ${formatReadingDuration(data.dailyAverage)}",
+                                            stringResource(R.string.stats_daily_avg, formatReadingDuration(data.dailyAverage, context)),
                                             style = textStyles.footnote,
                                             color = colors.textSecondary
                                         )
@@ -458,17 +467,17 @@ internal fun StatisticsScreen(
                 item("metrics") {
                     Column(dim, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            MetricTile("${data.readingDays} 天", "阅读天数", AppIcons.BooksPair.regular, Modifier.weight(1f))
-                            MetricTile(formatReadingDuration(data.dailyAverage), "日均阅读", AppIcons.ChartBar, Modifier.weight(1f))
+                            MetricTile(stringResource(R.string.stats_days_value, data.readingDays), stringResource(R.string.stats_metric_reading_days), AppIcons.BooksPair.regular, Modifier.weight(1f))
+                            MetricTile(formatReadingDuration(data.dailyAverage, context), stringResource(R.string.stats_metric_daily_avg), AppIcons.ChartBar, Modifier.weight(1f))
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             MetricTile(
-                                formatReadingDuration(data.bestDay?.value?.totalDuration ?: 0L),
-                                "最佳单日",
-                                AppIcons.ChartBar,
+                                formatReadingDuration(data.bestDay?.value?.totalDuration ?: 0L, context),
+                                stringResource(R.string.stats_metric_best_day),
+                                AppIcons.Timer,
                                 Modifier.weight(1f)
                             )
-                            MetricTile("${data.longestStreak} 天", "最长连续", AppIcons.ChartBar, Modifier.weight(1f))
+                            MetricTile(stringResource(R.string.stats_days_value, data.longestStreak), stringResource(R.string.stats_metric_longest), AppIcons.ChartBar, Modifier.weight(1f))
                         }
                     }
                 }
@@ -482,13 +491,15 @@ internal fun StatisticsScreen(
                         data.books.sortedByDescending { it.activity.totalDuration }.take(5)
                     }
                     if (topBooks.isNotEmpty()) StatCard(dim) {
-                        Text("阅读最多的书", style = textStyles.titleSmall, color = colors.textPrimary)
+                        Text(stringResource(R.string.stats_top_books), style = textStyles.titleSmall, color = colors.textPrimary)
                         Spacer(Modifier.height(6.dp))
                         topBooks.forEachIndexed { index, item ->
+                            if (index > 0) StatRowDivider(startInset = 24.dp)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 8.dp),
+                                    .heightIn(min = 52.dp)
+                                    .padding(vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
@@ -515,7 +526,7 @@ internal fun StatisticsScreen(
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = formatReadingDuration(item.activity.totalDuration),
+                                    text = formatReadingDuration(item.activity.totalDuration, context),
                                     style = textStyles.footnote,
                                     color = colors.textSecondary
                                 )
@@ -527,18 +538,18 @@ internal fun StatisticsScreen(
                 item("annotations") {
                     val annotations = data.annotations
                     StatCard(dim) {
-                        Text("批注与书签", style = textStyles.titleSmall, color = colors.textPrimary)
+                        Text(stringResource(R.string.stats_annotations_title), style = textStyles.titleSmall, color = colors.textPrimary)
                         Spacer(Modifier.height(12.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                            AnnotationCount("高亮", annotations.highlights)
-                            AnnotationCount("下划线", annotations.underlines)
-                            AnnotationCount("笔记", annotations.notes)
-                            AnnotationCount("书签", annotations.bookmarks)
+                            AnnotationCount(stringResource(R.string.stats_ann_highlight), annotations.highlights)
+                            AnnotationCount(stringResource(R.string.stats_ann_underline), annotations.underlines)
+                            AnnotationCount(stringResource(R.string.stats_ann_note), annotations.notes)
+                            AnnotationCount(stringResource(R.string.stats_ann_bookmark), annotations.bookmarks)
                         }
                         if (annotations.topTags.isNotEmpty()) {
                             Spacer(Modifier.height(12.dp))
                             Text(
-                                text = "常用标签：" + annotations.topTags.joinToString(" · ") { "${it.first} ×${it.second}" },
+                                text = stringResource(R.string.stats_top_tags, annotations.topTags.joinToString(" · ") { "${it.first} ×${it.second}" }),
                                 style = textStyles.footnote,
                                 color = colors.textSecondary
                             )
@@ -550,7 +561,7 @@ internal fun StatisticsScreen(
                             modifier = Modifier.fillMaxWidth(),
                             minHeight = 42.dp
                         ) {
-                            Text("查看全部批注", style = textStyles.labelLarge, color = colors.textPrimary)
+                            Text(stringResource(R.string.stats_view_all_annotations), style = textStyles.labelLarge, color = colors.textPrimary)
                         }
                     }
                 }
@@ -641,26 +652,43 @@ private fun AnnotationCount(label: String, count: Int) {
     }
 }
 
-private fun formatReadingDuration(durationMs: Long): String {
+@Composable
+private fun StatRowDivider(startInset: androidx.compose.ui.unit.Dp) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = startInset)
+            .height(0.5.dp)
+            .background(ShufangTheme.colors.separator)
+    )
+}
+
+private fun formatReadingDuration(durationMs: Long, context: android.content.Context): String {
     val totalMinutes = (durationMs / 60_000L).coerceAtLeast(0L)
-    if (totalMinutes == 0L) return if (durationMs > 0L) "不足 1 分钟" else "0 分钟"
+    if (totalMinutes == 0L) {
+        return context.getString(if (durationMs > 0L) R.string.stats_duration_less_than_min else R.string.stats_duration_zero)
+    }
     val hours = totalMinutes / 60
     val minutes = totalMinutes % 60
     return when {
-        hours > 0 && minutes > 0 -> "${hours} 小时 ${minutes} 分"
-        hours > 0 -> "${hours} 小时"
-        else -> "${minutes} 分钟"
+        hours > 0 && minutes > 0 -> context.getString(R.string.stats_duration_hm, hours, minutes)
+        hours > 0 -> context.getString(R.string.stats_duration_h, hours)
+        else -> context.getString(R.string.stats_duration_m, minutes)
     }
 }
 
-private fun weekdayLabel(day: LocalDate): String = when (day.dayOfWeek.value) {
-    1 -> "周一"
-    2 -> "周二"
-    3 -> "周三"
-    4 -> "周四"
-    5 -> "周五"
-    6 -> "周六"
-    else -> "周日"
+/** Localized short weekday name (1 = Monday … 7 = Sunday). */
+private fun weekdayLabel(day: LocalDate, context: android.content.Context): String {
+    val res = when (day.dayOfWeek.value) {
+        1 -> R.string.stats_weekday_mon
+        2 -> R.string.stats_weekday_tue
+        3 -> R.string.stats_weekday_wed
+        4 -> R.string.stats_weekday_thu
+        5 -> R.string.stats_weekday_fri
+        6 -> R.string.stats_weekday_sat
+        else -> R.string.stats_weekday_sun
+    }
+    return context.getString(res)
 }
 
 @Composable

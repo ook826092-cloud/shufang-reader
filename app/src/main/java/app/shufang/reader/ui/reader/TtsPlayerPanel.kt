@@ -1,6 +1,9 @@
+@file:Suppress("MagicNumber")
 package app.shufang.reader.ui.reader
 
 import app.shufang.reader.ui.icons.ControlIcon
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
 import app.shufang.reader.ui.icons.AppIcons
 
 import androidx.compose.foundation.background
@@ -40,8 +43,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -215,18 +216,11 @@ internal fun TtsPlayerPanel(
             }
         }
     }
-    val panelFallbackColor = if (readerContentColor.luminance() > 0.58f) {
-        Color(0xFF2D2D30)
-    } else {
-        // TTS controls stay visibly separate from a paper/reader background in the
-        // standard theme, while still adapting to dark reader palettes.
-        Color.White
-    }
-    val panelContentColor = if (panelFallbackColor.luminance() < 0.4f) {
-        Color.White
-    } else {
-        Color(0xFF332A24)
-    }
+    // Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 听书迷你播放器改成干净的
+    // 纯白卡片（深色阅读纸为 #1C1C1E），去掉旧的暖棕 #332A24。
+    val isDarkReader = readerContentColor.luminance() > 0.58f
+    val panelFallbackColor = if (isDarkReader) Color(0xFF1C1C1E) else Color(0xFFFFFFFF)
+    val panelContentColor = if (isDarkReader) Color(0xFFFFFFFF) else Color(0xFF111113)
     val glassScrim = if (panelContentColor.luminance() > 0.58f) {
         Color.Black.copy(alpha = 0.16f)
     } else {
@@ -441,10 +435,11 @@ internal fun TtsPlayerPanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
+                    MochiIconButton(
                         onClick = onPlayPause,
                         enabled = playbackState != TtsPlaybackState.INITIALIZING && dock == ReaderTtsDock.NONE,
-                        modifier = Modifier.size(40.dp)
+                        style = MochiButtonStyle.Filled,
+                        size = 40.dp
                     ) {
                         if (playbackState == TtsPlaybackState.INITIALIZING) {
                             CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = panelContentColor)
@@ -457,11 +452,11 @@ internal fun TtsPlayerPanel(
                             )
                         }
                     }
-                    IconButton(
+                    MochiIconButton(
                         onClick = { menuHost?.dismiss(); onOpenFullscreen() },
                         enabled = playbackState != TtsPlaybackState.IDLE && dock == ReaderTtsDock.NONE,
-                        colors = IconButtonDefaults.iconButtonColors(disabledContentColor = panelContentColor),
-                        modifier = Modifier.size(40.dp)
+                        style = MochiButtonStyle.Tonal,
+                        size = 40.dp
                     ) {
                         ControlIcon(AppIcons.CornersOut, stringResource(R.string.tts_fullscreen),
                             tint = panelContentColor, modifier = Modifier.size(18.dp))

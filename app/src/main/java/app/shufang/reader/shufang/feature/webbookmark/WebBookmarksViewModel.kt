@@ -1,9 +1,12 @@
 package app.shufang.reader.shufang.feature.webbookmark
 
-// Modified by 随身书房 (2026-12-21): M2-A —— 收藏 Tab（OG 卡片墙 + 必应轻搜 + 一键剪藏）状态持有者。
+// Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 提示文案全部资源化（8 套语言），
+// 并增加进程内「喜欢」集合（不改 Room schema，避免与一线数据层改动冲突）。
 
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.shufang.reader.R
 import app.shufang.reader.shufang.feature.webclipper.WebClipOutcome
 import app.shufang.reader.shufang.feature.webclipper.WebClipRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -13,6 +16,9 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** 带资源 ID 的提示消息，由界面层按当前语言格式化。 */
+data class WebBookmarkMessage(@StringRes val resId: Int, val arg: String? = null)
 
 @HiltViewModel
 class WebBookmarksViewModel @Inject constructor(
@@ -25,13 +31,22 @@ class WebBookmarksViewModel @Inject constructor(
     val addState: StateFlow<WebBookmarkShareUiState>
         field = MutableStateFlow<WebBookmarkShareUiState>(WebBookmarkShareUiState.Idle)
 
-    val message: StateFlow<String?>
-        field = MutableStateFlow<String?>(null)
+    val message: StateFlow<WebBookmarkMessage?>
+        field = MutableStateFlow<WebBookmarkMessage?>(null)
+
+    /** 进程内「喜欢」集合：内存态，不改数据库 schema。 */
+    val favorites: StateFlow<Set<Long>>
+        field = MutableStateFlow<Set<Long>>(emptySet())
 
     val clippingIds: StateFlow<Set<Long>>
         field = MutableStateFlow<Set<Long>>(emptySet())
 
     private var addJob: kotlinx.coroutines.Job? = null
+
+    fun toggleFavorite(id: Long) {
+        val current = favorites.value
+        favorites.value = if (id in current) current - id else current + id
+    }
 
     /** 粘贴链接或搜索框文本 → 抓取 OG 卡片并入库。 */
     fun ingest(rawInput: String) {
@@ -44,14 +59,14 @@ class WebBookmarksViewModel @Inject constructor(
                 is WebBookmarkShareUiState.Ready -> {
                     addState.value = result
                     message.value = if (result.reusedExisting) {
-                        "已更新收藏：${result.bookmark.title}"
+                        WebBookmarkMessage(R.string.wb_msg_updated, result.bookmark.title)
                     } else {
-                        "已收藏：${result.bookmark.title}"
+                        WebBookmarkMessage(R.string.wb_msg_saved, result.bookmark.title)
                     }
                 }
                 is WebBookmarkShareUiState.Failed -> {
                     addState.value = result
-                    message.value = "收藏失败：${result.message}"
+                    message.value = WebBookmarkMessage(R.string.wb_msg_failed, result.message)
                 }
                 else -> Unit
             }
@@ -66,8 +81,10 @@ class WebBookmarksViewModel @Inject constructor(
     fun refresh(id: Long) {
         viewModelScope.launch {
             when (val result = repository.refresh(id)) {
-                is WebBookmarkShareUiState.Failed -> message.value = "刷新失败：${result.message}"
-                is WebBookmarkShareUiState.Ready -> message.value = "已刷新：${result.bookmark.title}"
+                is WebBookmarkShareUiState.Failed ->
+                    message.value = WebBookmarkMessage(R.string.wb_msg_refresh_failed, result.message)
+                is WebBookmarkShareUiState.Ready ->
+                    message.value = WebBookmarkMessage(R.string.wb_msg_refreshed, result.bookmark.title)
                 else -> Unit
             }
         }
@@ -80,34 +97,33 @@ class WebBookmarksViewModel @Inject constructor(
     fun delete(id: Long) {
         viewModelScope.launch {
             repository.delete(id)
-            message.value = "已删除收藏"
+            message.value = WebBookmarkMessage(R.string.wb_msg_deleted)
         }
     }
 
     /** 一键剪藏为离线 Markdown 并加入书架。 */
     fun clip(bookmark: WebBookmarkEntity) {
-        clipUrl(bookmark.id, bookmark.url, bookmark.title)
+        clipUrl(bookmark.id, bookmark.url)
     }
 
     fun clipUrl(url: String) {
-        clipUrl(null, url, null)
+        clipUrl(null, url)
     }
 
-    private fun clipUrl(id: Long?, url: String, title: String?) {
+    private fun clipUrl(id: Long?, url: String) {
         viewModelScope.launch {
             if (id != null) clippingIds.value = clippingIds.value + id
             try {
                 when (val outcome = clipRepository.clipToLibrary(url)) {
                     is WebClipOutcome.Success -> {
                         message.value = if (outcome.imported) {
-                            "已存入书架：${outcome.title}"
+                            WebBookmarkMessage(R.string.wb_msg_clipped, outcome.title)
                         } else {
-                            "书库里已有这篇文章：${outcome.title}"
+                            WebBookmarkMessage(R.string.wb_msg_already_clipped, outcome.title)
                         }
                     }
-                    is WebClipOutcome.Failure -> {
-                        message.value = "剪藏失败：${outcome.message}"
-                    }
+                    is WebClipOutcome.Failure ->
+                        message.value = WebBookmarkMessage(R.string.wb_msg_clip_failed, outcome.message)
                 }
             } finally {
                 if (id != null) clippingIds.value = clippingIds.value - id

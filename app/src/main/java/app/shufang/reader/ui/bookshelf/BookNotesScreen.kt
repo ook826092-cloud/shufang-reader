@@ -789,11 +789,11 @@ private fun ExportBookmarksButton(
             modifier = modifier
                 .size(58.dp)
                 .shadow(
-                    elevation = 8.dp,
+                    elevation = 2.dp,
                     shape = shape,
                     clip = false,
-                    ambientColor = Color.Black.copy(alpha = 0.14f),
-                    spotColor = Color.Black.copy(alpha = 0.18f)
+                    ambientColor = Color.Black.copy(alpha = 0.08f),
+                    spotColor = Color.Black.copy(alpha = 0.10f)
                 )
                 .clip(shape),
             colors = IconButtonDefaults.iconButtonColors(

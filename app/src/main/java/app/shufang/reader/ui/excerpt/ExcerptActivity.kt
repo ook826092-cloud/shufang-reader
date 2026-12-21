@@ -54,7 +54,7 @@ data class ExcerptRequest(
     val text: String,
     val note: String = "",
     val coverPath: String? = null,
-    val backgroundColor: Int = 0xFFF5F0E8.toInt(),
+    val backgroundColor: Int = 0xFFFFFFFF.toInt(),
     val textColor: Int = 0xFF35312D.toInt(),
     val createdAt: Long = System.currentTimeMillis()
 ) {

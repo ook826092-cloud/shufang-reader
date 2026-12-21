@@ -657,6 +657,7 @@ private fun shareWordOriginal(context: Context, book: Book) {
         Modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpace.md, vertical = 14.dp)
+            .detailHairline()
     ) {
         Text(
             stringResource(R.string.book_detail_location),
@@ -683,6 +684,7 @@ private fun shareWordOriginal(context: Context, book: Book) {
             .fillMaxWidth()
             .then(if (clickable) Modifier.clickable(onClick = onClick) else Modifier)
             .padding(horizontal = AppSpace.md, vertical = 14.dp)
+            .detailHairline()
     ) {
         val gap = 16.dp
         val availableWidthPx = with(density) { maxWidth.toPx() }
@@ -721,6 +723,21 @@ private fun shareWordOriginal(context: Context, book: Book) {
                 )
             }
         }
+    }
+}
+
+/** M2：卡片内行与行之间的 0.5dp 左缩进细线（从文字列起画到右缘）。 */
+@Composable
+private fun Modifier.detailHairline(): Modifier {
+    val dividerColor = AppColors.Divider
+    return this.drawBehind {
+        val stroke = 0.5.dp.toPx()
+        drawLine(
+            color = dividerColor,
+            start = androidx.compose.ui.geometry.Offset(0f, size.height - stroke / 2f),
+            end = androidx.compose.ui.geometry.Offset(size.width, size.height - stroke / 2f),
+            strokeWidth = stroke
+        )
     }
 }
 

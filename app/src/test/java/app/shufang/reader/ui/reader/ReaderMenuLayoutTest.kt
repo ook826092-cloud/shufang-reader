@@ -78,6 +78,11 @@ class ReaderMenuLayoutTest {
                             forceSolidCapsules = true, canGoToPreviousChapter = true, canGoToNextChapter = true,
                             onCatalogClick = {}, onPreviousChapterClick = {}, onNextChapterClick = {},
                             onBookmarkClick = { clicks++ }, onSearchClick = { clicks++ }, onThemeClick = { clicks++ },
+                            overflowItems = listOf(
+                                app.shufang.reader.ui.components.LiquidGlassMenuItem(labels.getValue(R.string.reader_notes)) { clicks++ },
+                                app.shufang.reader.ui.components.LiquidGlassMenuItem(labels.getValue(R.string.reader_search)) { clicks++ },
+                                app.shufang.reader.ui.components.LiquidGlassMenuItem(labels.getValue(R.string.reader_theme)) { clicks++ }
+                            ),
                             sideRailItemSize = layout.sideRailItemSize,
                             onCatalogBoundsChanged = { catalogBounds = it },
                             modifier = Modifier.align(Alignment.BottomCenter)
@@ -98,32 +103,20 @@ class ReaderMenuLayoutTest {
         compose.waitForIdle()
     }
 
-    private fun action(res: Int) = compose.onNodeWithText(labels.getValue(res))
     private fun header(res: Int) = compose.onNodeWithContentDescription(labels.getValue(res))
 
-    private fun assertListeningAboveCatalog() {
-        val bounds = requireNotNull(catalogBounds)
-        val capsule = compose.onNodeWithTag("menu-listening-slot").fetchSemanticsNode().boundsInRoot
-        assertEquals(bounds.top - 12f, capsule.bottom, 1f)
-        assertEquals(bounds.left, capsule.left, 1f)
-        val catalogLabel = action(R.string.reader_toc).fetchSemanticsNode().boundsInRoot
-        assertTrue(capsule.bottom < catalogLabel.top)
-    }
-
     private fun assertBottomActions() {
-        assertListeningAboveCatalog()
-        val notes = action(R.string.reader_notes).fetchSemanticsNode().boundsInRoot
-        val search = action(R.string.reader_search).fetchSemanticsNode().boundsInRoot
-        val theme = action(R.string.reader_theme).fetchSemanticsNode().boundsInRoot
-        assertTrue(notes.right <= search.left && search.right <= theme.left)
-        assertEquals(notes.center.y, theme.center.y, 1f)
+        val bounds = requireNotNull(catalogBounds)
+        val chapter = compose.onNodeWithText("chapter-test").fetchSemanticsNode().boundsInRoot
         val more = header(R.string.more_options).fetchSemanticsNode().boundsInRoot
-        val catalog = action(R.string.reader_toc).fetchSemanticsNode().boundsInRoot
-        assertTrue("Header and bottom menu must not overlap", more.bottom < catalog.top)
-        val root = compose.onNodeWithTag("viewport").fetchSemanticsNode().boundsInRoot
-        assertTrue(theme.bottom <= root.bottom && notes.left >= root.left && theme.right <= root.right)
-        listOf(R.string.reader_notes, R.string.reader_search, R.string.reader_theme).forEach { action(it).performClick() }
-        assertEquals(3, clicks)
+        val bookmark = header(R.string.reader_bookmark).fetchSemanticsNode().boundsInRoot
+        assertEquals(44f, more.width, 1f)
+        assertEquals(44f, more.height, 1f)
+        assertEquals(44f, bookmark.width, 1f)
+        assertEquals(44f, bookmark.height, 1f)
+        assertTrue("HUD sits inside the reported catalog bounds", bounds.bottom <= chapter.bottom + 80f)
+        assertTrue("Header bookmark and bottom menu must not overlap", bookmark.bottom < more.top)
+        assertTrue("Bottom menu sits above the catalog caption", chapter.top < more.bottom)
     }
 
     @Test
@@ -131,32 +124,23 @@ class ReaderMenuLayoutTest {
         viewport = DpSize(840.dp, 375.dp)
         mount()
         assertBottomActions()
-        val listen = header(R.string.tts_listen).fetchSemanticsNode().boundsInRoot
         val more = header(R.string.more_options).fetchSemanticsNode().boundsInRoot
-        assertEquals(listen.center.y, more.center.y, 1f)
-        assertTrue(listen.right < more.left)
+        assertNotNull(catalogBounds)
+        assertEquals(44f, more.width, 1f)
     }
 
     @Test
     fun rotatingTheViewportRestoresPhoneLayoutWithoutAConfigurationUpdate() {
         mount()
-        assertListeningAboveCatalog()
-        val more = header(R.string.more_options).fetchSemanticsNode().boundsInRoot
-        val notes = action(R.string.reader_notes).fetchSemanticsNode().boundsInRoot
-        val theme = action(R.string.reader_theme).fetchSemanticsNode().boundsInRoot
-        assertEquals(48f, notes.width, 1f)
-        assertEquals(64f, notes.height, 1f)
-        assertTrue("Both side groups must fit without overlap", more.bottom < notes.top && notes.bottom < theme.top)
+        assertBottomActions()
         compose.runOnIdle { viewport = DpSize(375.dp, 840.dp) }
         compose.mainClock.advanceTimeBy(1_000)
         compose.waitForIdle()
-        assertListeningAboveCatalog()
         compose.waitForIdle()
         assertBottomActions()
-        assertEquals(36f, header(R.string.tts_listen).fetchSemanticsNode().boundsInRoot.width, 1f)
         compose.runOnIdle { viewport = DpSize(1280.dp, 800.dp) }
         compose.waitForIdle()
-        assertEquals(48f, action(R.string.reader_notes).fetchSemanticsNode().boundsInRoot.width, 1f)
+        assertEquals(44f, header(R.string.more_options).fetchSemanticsNode().boundsInRoot.width, 1f)
     }
 
     @Test
@@ -176,19 +160,14 @@ class ReaderMenuLayoutTest {
             DpSize(673.dp, 673.dp), DpSize(673.dp, 841.dp))) {
             compose.runOnIdle { viewport = size }
             compose.waitForIdle()
-            val notes = action(R.string.reader_notes).fetchSemanticsNode().boundsInRoot
-            val theme = action(R.string.reader_theme).fetchSemanticsNode().boundsInRoot
             val more = header(R.string.more_options).fetchSemanticsNode().boundsInRoot
+            val bookmark = header(R.string.reader_bookmark).fetchSemanticsNode().boundsInRoot
             val root = compose.onNodeWithTag("viewport").fetchSemanticsNode().boundsInRoot
-            assertEquals(48f, notes.width, 1f)
-            assertEquals(64f, notes.height, 1f)
-            assertEquals(notes.center.x, theme.center.x, 1f)
-            assertTrue(more.bottom < notes.top && notes.bottom < theme.top)
-            assertTrue(theme.right <= root.right && theme.bottom <= root.bottom)
+            assertEquals(44f, more.width, 1f)
+            assertEquals(44f, bookmark.width, 1f)
+            assertTrue(bookmark.bottom < more.top)
+            assertTrue(more.right <= root.right && more.bottom <= root.bottom)
         }
-        compose.runOnIdle { viewport = DpSize(800.dp, 1280.dp) }
-        compose.waitForIdle()
-        assertBottomActions()
     }
 
     @Test

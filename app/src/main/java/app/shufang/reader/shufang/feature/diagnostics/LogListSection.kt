@@ -1,3 +1,4 @@
+@file:Suppress("FunctionNaming", "MaxLineLength", "TooManyFunctions")
 package app.shufang.reader.shufang.feature.diagnostics
 
 import androidx.compose.animation.AnimatedVisibility
@@ -27,8 +28,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.shufang.reader.R
+import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import java.util.Locale
 
 /** 分段切换：请求日志 / 应用报错。 */
@@ -39,35 +45,14 @@ internal fun SegmentedTabs(
     palette: LogCenterPalette,
     modifier: Modifier = Modifier
 ) {
+    @Suppress("UNUSED_VARIABLE") val unusedPalette = palette
     val tabs = LogCenterTab.values()
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(palette.segmentTrack)
-            .padding(3.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        for (tab in tabs) {
-            val isSelected = tab == selected
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(38.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(if (isSelected) palette.segmentThumb else androidx.compose.ui.graphics.Color.Transparent)
-                    .clickable(onClickLabel = tab.label) { onSelect(tab) },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = tab.label,
-                    color = if (isSelected) palette.textPrimary else palette.textSecondary,
-                    fontSize = 14.sp,
-                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
-                )
-            }
-        }
-    }
+    MochiSegmentedControl(
+        selectedIndex = tabs.indexOf(selected).coerceAtLeast(0),
+        onSelect = { index -> tabs.getOrNull(index)?.let(onSelect) },
+        items = tabs.map { stringResource(it.labelRes) }.toImmutableList(),
+        modifier = modifier.fillMaxWidth()
+    )
 }
 
 /** 当前日志概览卡片。 */
@@ -98,15 +83,15 @@ internal fun SummaryCard(
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "当前日志",
+                text = stringResource(R.string.log_summary_title),
                 color = palette.textPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium
             )
             Spacer(modifier = Modifier.height(2.dp))
-            val lastText = stats.lastEntryAt?.let { formatSummaryTime(it) } ?: "暂无记录"
+            val lastText = stats.lastEntryAt?.let { formatSummaryTime(it) } ?: stringResource(R.string.log_summary_no_records)
             Text(
-                text = "${formatByteSize(stats.totalBytes)} · 请求 ${stats.requestCount} · 报错 ${stats.errorCount} · $lastText",
+                text = stringResource(R.string.log_summary_detail, formatByteSize(stats.totalBytes), stats.requestCount, stats.errorCount, lastText),
                 color = palette.textSecondary,
                 fontSize = 12.sp,
                 maxLines = 1,
@@ -115,7 +100,7 @@ internal fun SummaryCard(
         }
         if (stats.segmentCount > 0) {
             Text(
-                text = "${stats.segmentCount} 个分片",
+                text = stringResource(R.string.log_summary_segments, stats.segmentCount),
                 color = palette.textSecondary,
                 fontSize = 11.sp
             )
@@ -157,6 +142,18 @@ internal fun DisabledBanner(
 
 // ─── 请求日志列表 ───
 
+/** M2：列表行之间的 0.5dp 左缩进细线（从文字列起，到右缘）。 */
+@Composable
+private fun RowHairline(palette: LogCenterPalette) {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 12.dp)
+            .height(0.5.dp)
+            .background(palette.separator)
+    )
+}
+
 @Composable
 internal fun RequestLogList(
     requests: List<RequestLogEntry>,
@@ -169,30 +166,39 @@ internal fun RequestLogList(
 ) {
     if (requests.isEmpty()) {
         EmptyState(
-            title = if (enabled) "暂无请求日志" else "日志记录已关闭",
-            subtitle = if (enabled) "应用发出网络请求后，这里会按时间倒序列出记录" else "打开右上角设置里的「日志总开关」开始记录",
+            title = stringResource(if (enabled) R.string.log_empty_requests else R.string.log_empty_disabled),
+            subtitle = stringResource(if (enabled) R.string.log_empty_requests_hint else R.string.log_empty_disabled_hint),
             palette = palette,
             modifier = modifier
         )
         return
     }
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    val listShape = MochiRoundedRectangle(16.dp)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clip(listShape)
+            .background(palette.card)
     ) {
-        itemsIndexed(
-            items = requests,
-            key = { index, item -> "req-${item.id}-${item.timestamp}-$index" }
-        ) { _, entry ->
-            val key = entry.id.ifEmpty { "req-${entry.timestamp}" }
-            RequestLogRow(
-                entry = entry,
-                expanded = expandedId == key,
-                onClick = { onToggleExpand(key) },
-                showRaw = showRaw,
-                palette = palette
-            )
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(top = 2.dp, bottom = 12.dp)
+        ) {
+            itemsIndexed(
+                items = requests,
+                key = { index, item -> "req-${item.id}-${item.timestamp}-$index" }
+            ) { index, entry ->
+                val key = entry.id.ifEmpty { "req-${entry.timestamp}" }
+                if (index > 0) RowHairline(palette)
+                RequestLogRow(
+                    entry = entry,
+                    expanded = expandedId == key,
+                    onClick = { onToggleExpand(key) },
+                    showRaw = showRaw,
+                    palette = palette
+                )
+            }
         }
     }
 }
@@ -210,9 +216,6 @@ private fun RequestLogRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(palette.card)
-            .border(0.5.dp, palette.separator, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
@@ -280,30 +283,39 @@ internal fun ErrorLogList(
 ) {
     if (errors.isEmpty()) {
         EmptyState(
-            title = if (enabled) "暂无报错日志" else "日志记录已关闭",
-            subtitle = if (enabled) "未捕获崩溃、协程异常与业务报错会连同完整堆栈出现在这里" else "打开右上角设置里的「日志总开关」开始记录",
+            title = stringResource(if (enabled) R.string.log_empty_errors else R.string.log_empty_disabled),
+            subtitle = stringResource(if (enabled) R.string.log_empty_errors_hint else R.string.log_empty_disabled_hint),
             palette = palette,
             modifier = modifier
         )
         return
     }
-    LazyColumn(
-        modifier = modifier,
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+    val listShape = MochiRoundedRectangle(16.dp)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .clip(listShape)
+            .background(palette.card)
     ) {
-        itemsIndexed(
-            items = errors,
-            key = { index, item -> "err-${item.id}-${item.timestamp}-$index" }
-        ) { _, entry ->
-            val key = entry.id.ifEmpty { "err-${entry.timestamp}" }
-            ErrorLogRow(
-                entry = entry,
-                expanded = expandedId == key,
-                onClick = { onToggleExpand(key) },
-                showRaw = showRaw,
-                palette = palette
-            )
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(top = 2.dp, bottom = 12.dp)
+        ) {
+            itemsIndexed(
+                items = errors,
+                key = { index, item -> "err-${item.id}-${item.timestamp}-$index" }
+            ) { index, entry ->
+                val key = entry.id.ifEmpty { "err-${entry.timestamp}" }
+                if (index > 0) RowHairline(palette)
+                ErrorLogRow(
+                    entry = entry,
+                    expanded = expandedId == key,
+                    onClick = { onToggleExpand(key) },
+                    showRaw = showRaw,
+                    palette = palette
+                )
+            }
         }
     }
 }
@@ -325,9 +337,6 @@ private fun ErrorLogRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(palette.card)
-            .border(0.5.dp, palette.separator, RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {

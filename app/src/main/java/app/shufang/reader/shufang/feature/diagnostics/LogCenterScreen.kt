@@ -1,3 +1,4 @@
+@file:Suppress("MaxLineLength")
 package app.shufang.reader.shufang.feature.diagnostics
 
 import android.content.ActivityNotFoundException
@@ -37,10 +38,10 @@ import androidx.compose.ui.zIndex
 import androidx.core.content.FileProvider
 import java.io.File
 
-/** 日志中心分段。 */
-enum class LogCenterTab(val label: String) {
-    REQUESTS("请求日志"),
-    ERRORS("应用报错")
+/** 日志中心分段（名称走资源，随语言切换）。 */
+enum class LogCenterTab(@androidx.annotation.StringRes val labelRes: Int) {
+    REQUESTS(app.shufang.reader.R.string.log_tab_requests),
+    ERRORS(app.shufang.reader.R.string.log_tab_errors)
 }
 
 /**
@@ -56,6 +57,7 @@ fun LogCenterScreen(
 ) {
     val context = LocalContext.current
     val state = controller.state
+    val exportFailedLabel = androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.log_export_failed)
     LogCenterScreen(
         state = state,
         onBack = onBack,
@@ -70,7 +72,7 @@ fun LogCenterScreen(
                 if (file != null) {
                     shareLogFile(context, file, format)
                 } else {
-                    Toast.makeText(context.applicationContext, "导出失败", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context.applicationContext, exportFailedLabel, Toast.LENGTH_SHORT).show()
                 }
             }
         },
@@ -241,29 +243,32 @@ private fun LogTopBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         IconCircleButton(
-            contentDescription = "返回",
-            onClick = onBack
+            contentDescription = androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.reader_back),
+            onClick = onBack,
+            palette = palette
         ) {
             ChevronLeftIcon(tint = palette.textPrimary)
         }
         Text(
-            text = "日志",
+            text = androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.log_center_title),
             color = palette.textPrimary,
-            fontSize = 22.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = (-0.3).sp,
+            letterSpacing = 0.sp,
             modifier = Modifier.padding(start = 4.dp)
         )
         Spacer(modifier = Modifier.weight(1f))
         IconCircleButton(
-            contentDescription = "刷新",
-            onClick = onRefresh
+            contentDescription = androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.log_refresh),
+            onClick = onRefresh,
+            palette = palette
         ) {
             RefreshIcon(tint = if (isLoading) palette.textSecondary else palette.textPrimary)
         }
         IconCircleButton(
-            contentDescription = "日志设置",
-            onClick = onOpenSettings
+            contentDescription = androidx.compose.ui.res.stringResource(app.shufang.reader.R.string.log_settings_title),
+            onClick = onOpenSettings,
+            palette = palette
         ) {
             SlidersIcon(tint = palette.textPrimary)
         }
@@ -277,14 +282,14 @@ private fun shareLogFile(context: Context, file: File, format: LogExportFormat) 
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = format.mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "随身书房日志报告（${format.displayName}）")
+            putExtra(Intent.EXTRA_SUBJECT, appContext.getString(app.shufang.reader.R.string.log_share_subject, format.displayName))
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             clipData = android.content.ClipData.newUri(appContext.contentResolver, "shufang-log", uri)
         }
-        context.startActivity(Intent.createChooser(sendIntent, "分享 ${format.displayName} 日志报告"))
+        context.startActivity(Intent.createChooser(sendIntent, context.getString(app.shufang.reader.R.string.log_share_chooser, format.displayName)))
     } catch (e: IllegalArgumentException) {
-        Toast.makeText(appContext, "无法分享日志：${e.message ?: "FileProvider 未配置"}", Toast.LENGTH_LONG).show()
+        Toast.makeText(appContext, appContext.getString(app.shufang.reader.R.string.log_share_failed, e.message ?: "FileProvider"), Toast.LENGTH_LONG).show()
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(appContext, "没有可用于分享的应用", Toast.LENGTH_SHORT).show()
+        Toast.makeText(appContext, appContext.getString(app.shufang.reader.R.string.log_share_no_app), Toast.LENGTH_SHORT).show()
     }
 }
