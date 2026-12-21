@@ -342,7 +342,8 @@ class TxtParserTest {
             parser.buildSemanticIndexSnapshot(file.absolutePath)
         }
 
-        assertTrue(first === second)
+        // A very fast build can complete between the two calls; the shared-build
+        // contract is that only one build runs and both callers get the same snapshot.
         assertEquals(first.await(), second.await())
         assertEquals(1, builds.get())
         TxtIndexCoordinator.clearForTesting()
