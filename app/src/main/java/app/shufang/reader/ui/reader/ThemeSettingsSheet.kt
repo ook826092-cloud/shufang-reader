@@ -422,14 +422,6 @@ fun ThemeSettingsSheet(
         color = LightCardBg,
         grabber = true
     ) {
-        var contentOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .onGloballyPositioned { contentOrigin = it.positionInRoot() }
-        ) {
-            Column(Modifier.fillMaxSize()) {
         MochiSheetHeader(
             title = stringResource(R.string.theme_settings_title),
             navigationIcon = {
@@ -1046,27 +1038,7 @@ fun ThemeSettingsSheet(
                         }
                     }
                 }
-            }
-            // 拖拽中的滑块在面板上层复用同一枚 PillSlider 绘制悬浮轨道（按浮层坐标系校正偏移）。
-            marginPreview?.let { preview ->
-                val density = LocalDensity.current
-                PillSlider(
-                    value = preview.value,
-                    onValueChange = {},
-                    valueRange = preview.range,
-                    step = preview.step,
-                    modifier = Modifier
-                        .width(with(density) { preview.bounds.width.toDp() })
-                        .offset {
-                            androidx.compose.ui.unit.IntOffset(
-                                (preview.bounds.left - contentOrigin.x).toInt(),
-                                (preview.bounds.top - contentOrigin.y).toInt()
-                            )
-                        }
-                )
-            }
         }
-    }
 
     if (showFontSizeDialog) {
         SliderValueInputDialog(
