@@ -48,7 +48,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -116,6 +115,7 @@ import app.shufang.reader.domain.model.normalizeReaderThemeSuiteName
 import app.shufang.reader.domain.model.readerThemeSuiteNameCodePointCount
 import app.shufang.reader.domain.model.resolveImageSource
 import app.shufang.reader.ui.components.AppDropdownMenu
+import app.shufang.reader.ui.components.AppDropdownMenuItem
 import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
 import app.shufang.reader.ui.components.LocalReaderStatusBarVisible
 import app.shufang.reader.ui.components.LumiMorphText
@@ -2745,51 +2745,56 @@ private fun SettingOptionRow(
         if (leadingTitle) {
             Text(label, fontSize = AppType.Footnote, color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
         }
-        Box {
-            Box(
-                modifier = Modifier
-                    .width(158.dp)
-                    .heightIn(min = 44.dp)
-                    .clip(AppRoundedCornerShape(14.dp))
-                    .background(LightBgGray)
-                    .pressClickable(onClickLabel = label) { expanded = true }
-                    .padding(horizontal = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = selectedLabel,
-                    fontSize = AppType.Footnote,
-                    color = AppColors.TextPrimary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.fillMaxWidth().padding(end = 16.dp)
-                )
-                ControlIcon(
-                    imageVector = AppIcons.CaretDown,
-                    contentDescription = null,
-                    tint = LightTextSecondary,
-                    modifier = Modifier.align(Alignment.CenterEnd).size(16.dp)
-                )
-            }
-            AppDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-                options.forEach { (key, optionLabel) ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = optionLabel,
-                                fontSize = AppType.Footnote,
-                                color = if (key == selectedKey) AccentColor else AppColors.TextPrimary,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        },
-                        onClick = {
-                            expanded = false
-                            onSelect(key)
-                        }
+        AppDropdownMenu(
+            expanded = expanded,
+            onExpandedChange = { expanded = it },
+            width = 220.dp,
+            anchor = {
+                Box(
+                    modifier = Modifier
+                        .width(158.dp)
+                        .heightIn(min = 44.dp)
+                        .clip(AppRoundedCornerShape(14.dp))
+                        .background(LightBgGray)
+                        .pressClickable(onClickLabel = label) { expanded = true }
+                        .padding(horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = selectedLabel,
+                        fontSize = AppType.Footnote,
+                        color = AppColors.TextPrimary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().padding(end = 16.dp)
+                    )
+                    ControlIcon(
+                        imageVector = AppIcons.CaretDown,
+                        contentDescription = null,
+                        tint = LightTextSecondary,
+                        modifier = Modifier.align(Alignment.CenterEnd).size(16.dp)
                     )
                 }
+            }
+        ) {
+            options.forEach { (key, optionLabel) ->
+                AppDropdownMenuItem(
+                    selected = key == selectedKey,
+                    text = {
+                        Text(
+                            text = optionLabel,
+                            fontSize = AppType.Footnote,
+                            color = if (key == selectedKey) AccentColor else AppColors.TextPrimary,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onSelect(key)
+                    }
+                )
             }
         }
     }

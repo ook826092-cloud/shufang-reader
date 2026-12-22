@@ -1,20 +1,45 @@
-@file:Suppress("FunctionNaming", "MagicNumber", "LongParameterList")
+@file:Suppress("FunctionNaming", "MagicNumber", "LongParameterList", "LongMethod")
 
 // Created by 随身书房 (2026-12-22): MIUI X 双引擎底座 —— 全 App 统一的日常基础件兜底包装。
 // 所有包装件必须运行在 ShufangMiuixTheme 子树内；色彩与字阶由主题桥接层统一注入。
 
 package app.shufang.reader.shufang.ui.miuix
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.shufang.reader.shufang.design.ShufangTheme
+import app.shufang.reader.ui.components.ProvideMochiMenuBackdrop
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
+import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiAlign
+import ui.feice.mochi.basic.MochiDropdown
+import ui.feice.mochi.basic.MochiDropdownDefaults
+import ui.feice.mochi.basic.MochiItem
+import ui.feice.mochi.basic.MochiItemLayout
+import ui.feice.mochi.basic.MochiOpenMode
 import top.yukonga.miuix.kmp.basic.BasicComponent
 import top.yukonga.miuix.kmp.basic.BasicComponentDefaults
 import top.yukonga.miuix.kmp.basic.Button
@@ -33,7 +58,6 @@ import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference as MiuixArrowPreference
 import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.preference.CheckboxPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
@@ -362,7 +386,10 @@ fun ShufangMiuixTextField(
     )
 }
 
-/** 下拉选择：包装 miuix `OverlayDropdownPreference`（点击弹出选项列表 + 当前选中打勾）。 */
+/**
+ * 下拉选择：改用 mochi-compose 官方 [MochiDropdown] 液态玻璃选择面板
+ * （Thick 玻璃采样 + 边缘高光 + 弹簧开合 + 对勾选中态），替换原先的纯白 miuix 弹层。
+ */
 @Composable
 fun ShufangMiuixDropdown(
     title: String,
@@ -375,18 +402,79 @@ fun ShufangMiuixDropdown(
     insideMargin: PaddingValues = DefaultRowInsideMargin
 ) {
     val colors = ShufangTheme.colors
-    OverlayDropdownPreference(
-        items = items,
-        selectedIndex = selectedIndex,
-        title = title,
-        modifier = modifier,
-        titleColor = BasicComponentDefaults.titleColor(color = colors.textPrimary),
-        summary = summary,
-        summaryColor = BasicComponentDefaults.summaryColor(color = colors.textSecondary),
-        insideMargin = insideMargin,
-        enabled = enabled,
-        onSelectedIndexChange = onSelectedIndexChange
+    var expanded by remember { mutableStateOf(false) }
+    val mochiItems = remember(items) {
+        items.map { MochiItem(label = it) }.toImmutableList()
+    }
+    val mochiColors = MochiDropdownDefaults.dropdownColors(
+        buttonColor = Color.Transparent,
+        buttonContentColor = colors.textPrimary,
+        panelContentColor = colors.textPrimary,
+        destructiveColor = colors.accent
     )
+    val behavior = remember {
+        MochiDropdownDefaults.behavior(
+            openMode = MochiOpenMode.Detach,
+            itemLayout = MochiItemLayout.Ios,
+            align = MochiAlign.End,
+            dismissDelayMillis = 0L
+        )
+    }
+    ProvideMochiMenuBackdrop(expanded) {
+        MochiDropdown(
+            expanded = expanded,
+            onExpandedChange = { expanded = it },
+            items = mochiItems,
+            onItemClick = { index ->
+                onSelectedIndexChange(index)
+                expanded = false
+            },
+            modifier = modifier,
+            enabled = enabled,
+            selectedIndex = selectedIndex,
+            colors = mochiColors,
+            behavior = behavior,
+            menuWidth = 240.dp,
+            buttonPadding = PaddingValues(0.dp),
+            buttonMinHeight = 56.dp,
+            buttonCornerRadius = 16.dp
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(insideMargin),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        text = title,
+                        fontSize = 16.sp,
+                        color = if (enabled) colors.textPrimary else colors.textSecondary.copy(alpha = 0.5f)
+                    )
+                    if (!summary.isNullOrBlank()) {
+                        Text(
+                            text = summary,
+                            fontSize = 13.sp,
+                            color = colors.textSecondary
+                        )
+                    }
+                }
+                Text(
+                    text = items.getOrNull(selectedIndex).orEmpty(),
+                    fontSize = 14.sp,
+                    color = colors.textSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 140.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                ControlIcon(
+                    imageVector = AppIcons.CaretDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = colors.textSecondary
+                )
+            }
+        }
+    }
 }
 
 /** 0.5dp 左缩进细线分隔（#E5E5EA / 深色 #2C2C2E）。 */

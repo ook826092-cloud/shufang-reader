@@ -626,7 +626,8 @@ fun LiquidGlassMenuHost(
 ) {
     val hostState = remember { LiquidGlassMenuHostState() }
     val motionEnabled = LocalMotionEnabled.current
-    val liquidTheme = LocalAppTheme.current == "liquid_glass" && LocalLiquidGlassCapability.current.supported
+    // 2026-12-22：主题归一为扁平主题后，弹出菜单仍应走真液态玻璃管线（采样 + 高光 + 柔影）。
+    val liquidTheme = LocalLiquidGlassCapability.current.supported && !LocalReduceTransparency.current
     val menuStyle = LocalMenuAnimationStyle.current
     val currentMenuStyle by rememberUpdatedState(menuStyle)
     // Finish an outgoing menu with its original renderer when selecting a new style.
@@ -1225,13 +1226,13 @@ private fun AnchoredLiquidGlassMenu(
 ) {
     val density = LocalDensity.current
     val isDark = LocalIsDarkTheme.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !spec.forceSolid
+    val isLiquidGlass = !spec.forceSolid && LocalLiquidGlassCapability.current.supported
     // A secondary pane always opens/closes as an ordinary card. Only a whole-stack
     // dismissal borrows the primary menu's liquid return.
     val normalMotion = !spec.fadeOnlyPanel &&
         (menuStyle == MenuAnimationStyle.NORMAL || (isSubmenu && !returningWithParent))
     val fadeOnlyPanel = spec.fadeOnlyPanel
-    val glassSurface = isLiquidGlass && LocalLiquidGlassCapability.current.supported
+    val glassSurface = isLiquidGlass
     // The categories sheet keeps its solid surface, but still uses the same
     // anchor handoff and liquid geometry as the glass menus. Menus without a recorded
     // trigger still grow from their anchor rectangle as a droplet.

@@ -948,33 +948,32 @@ private fun ImportSortButton(
         ImportBookSort.TIME -> timeLabel
     }
 
-    Box {
-        ShelfCircleButton(
-            icon = AppIcons.SortAscending,
-            contentDescription = stringResource(R.string.import_sort),
-            onClick = { sortExpanded = true },
-            size = 44.dp,
-            iconSize = 19.dp,
-            container = AppColors.BgGray,
-            tint = AppColors.TextPrimary,
-            bordered = false
-        )
-
-        AppDropdownMenu(
-            expanded = sortExpanded,
-            onDismissRequest = { sortExpanded = false },
-            modifier = Modifier.width(184.dp)
-        ) {
-            ImportBookSort.entries.forEach { option ->
-                ImportSortOptionRow(
-                    label = labelOf(option),
-                    selected = option == sortBy,
-                    onClick = {
-                        sortExpanded = false
-                        onSortChange(option)
-                    }
-                )
-            }
+    AppDropdownMenu(
+        expanded = sortExpanded,
+        onExpandedChange = { sortExpanded = it },
+        width = 200.dp,
+        anchor = {
+            ShelfCircleButton(
+                icon = AppIcons.SortAscending,
+                contentDescription = stringResource(R.string.import_sort),
+                onClick = { sortExpanded = !sortExpanded },
+                size = 44.dp,
+                iconSize = 19.dp,
+                container = AppColors.BgGray,
+                tint = AppColors.TextPrimary,
+                bordered = false
+            )
+        }
+    ) {
+        ImportBookSort.entries.forEach { option ->
+            ImportSortOptionRow(
+                label = labelOf(option),
+                selected = option == sortBy,
+                onClick = {
+                    sortExpanded = false
+                    onSortChange(option)
+                }
+            )
         }
     }
 }

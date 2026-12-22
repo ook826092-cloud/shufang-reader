@@ -307,10 +307,13 @@ fun EBookReaderTheme(
             // 承载 miuix `OverlayDialog`（ShufangMiuixDialog）与自适应高度 `OverlayBottomSheet`
             // （写进 LocalDialogStates，缺宿主会静默不渲染，且需继承 app 主题字阶/配色）。
             val pageContent: @Composable () -> Unit = {
-                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
-                    content()
-                    app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme {
-                        top.yukonga.miuix.kmp.utils.MiuixPopupUtils.MiuixPopupHost()
+                // 2026-12-22：mochi 液态玻璃弹出菜单的按需背景源宿主（菜单展开时才录制整页，平时零开销）。
+                app.shufang.reader.ui.components.ShufangMochiBackdropHost {
+                    androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                        content()
+                        app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme {
+                            top.yukonga.miuix.kmp.utils.MiuixPopupUtils.MiuixPopupHost()
+                        }
                     }
                 }
             }
