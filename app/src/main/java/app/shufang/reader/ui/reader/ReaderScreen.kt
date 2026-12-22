@@ -296,6 +296,9 @@ import app.shufang.reader.shufang.feature.pageflip.PageFlip
 import app.shufang.reader.shufang.feature.pageflip.PageFlipEntry
 import app.shufang.reader.shufang.feature.pageflip.PageFlipGridScreen
 import app.shufang.reader.shufang.feature.pageflip.PageFlipPage
+import app.shufang.reader.shufang.feature.timemachine.ReadingPosition
+import app.shufang.reader.shufang.feature.timemachine.ReadingPositionHistory
+import app.shufang.reader.shufang.feature.timemachine.TimeMachineCapsule
 import app.shufang.reader.ui.components.captureWindowGlassBackdrop
 import app.shufang.reader.ui.components.LiquidGlassMenuSpec
 import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
@@ -413,7 +416,7 @@ import app.shufang.reader.ui.components.AppSheetHeader
 import app.shufang.reader.ui.theme.AppPresentation
 import app.shufang.reader.shufang.feature.toolbox.ToolboxLauncher
 
-private data class ReaderLinkLocation(
+internal data class ReaderLinkLocation(
     val chapterIndex: Int,
     val pageIndex: Int,
     val chapterFraction: Float? = null,
@@ -1818,6 +1821,14 @@ private fun ReaderScreenContent(
     }
     var linkReturnLocation by remember(bookId) { mutableStateOf<ReaderLinkLocation?>(null) }
     var linkReturnToken by remember(bookId) { mutableStateOf(0) }
+    // M3 #42 阅读位置撤回「时光机」：每本书各自一份历史（最多 20 步），撤回只走阅读器既有跳转 API。
+    val timeMachine = remember(bookId) { ReadingPositionHistory() }
+    val timeMachineUndoDepth = remember(bookId) { mutableIntStateOf(0) }
+    val timeMachineRedoDepth = remember(bookId) { mutableIntStateOf(0) }
+    fun syncTimeMachineDepths() {
+        timeMachineUndoDepth.intValue = timeMachine.undoDepth
+        timeMachineRedoDepth.intValue = timeMachine.redoDepth
+    }
     // Keep the rapidly changing viewport as state holders. Read them in effects/events
     // or derived UI state, rather than subscribing this entire screen to every line/pixel.
     val continuousReturnAnchor = remember(bookId) { mutableStateOf<ContinuousViewportAnchor?>(null) }
@@ -2059,6 +2070,63 @@ private fun ReaderScreenContent(
         continuousScrollRequests.tryEmit(
             ContinuousScrollRequest(target, chapterFraction.coerceIn(0f, 0.9999f), characterOffset = characterOffset)
         )
+    }
+    fun recordTimeMachineJump(from: ReaderLinkLocation?, to: ReadingPosition) {
+        if (from == null) return
+        timeMachine.pushJump(from.toReadingPosition(), to)
+        syncTimeMachineDepths()
+    }
+    fun jumpToTimeMachinePosition(position: ReadingPosition) {
+        if (position.chapterIndex !in 0 until uiState.chapterCount) return
+        beginManualReaderNavigation()
+        val locator = position.locatorJson
+        val characterOffset = position.characterOffset
+        when {
+            isMarkdownNative && mdEngineActive -> {
+                val textLength = viewModel.getMarkdownBlockSource()?.document?.text?.length?.coerceAtLeast(1) ?: 1
+                mdEngineController.goToRatio(readingPositionRatio(position, textLength))
+            }
+            isBookLayout || isMarkdownNative -> {
+                epubSearchRequest = null
+                epubLocatorRequest = null
+                epubPageRequest = null
+                val destination = when {
+                    !locator.isNullOrBlank() -> EpubNavigationDestination.Locator(locator)
+                    position.chapterFraction != null -> EpubNavigationDestination.Page(
+                        index = 0,
+                        chapterFraction = position.chapterFraction
+                    )
+                    else -> EpubNavigationDestination.Page(position.pageIndex.coerceAtLeast(0))
+                }
+                navigateEpub(
+                    EpubNavigationOrigin.RETURN_TO_SOURCE,
+                    position.chapterIndex,
+                    destination,
+                    true
+                )
+            }
+            isContinuousScrollMode -> jumpToContinuousChapter(
+                position.chapterIndex,
+                position.chapterFraction ?: 0f,
+                characterOffset
+            )
+            else -> {
+                val readView = readViewRef.value
+                when {
+                    readView == null -> viewModel.setChapter(position.chapterIndex)
+                    characterOffset != null -> readView.jumpToCharacter(
+                        position.chapterIndex,
+                        characterOffset,
+                        TtsPageChangeOrigin.LAYOUT
+                    )
+                    else -> readView.jumpToChapter(
+                        position.chapterIndex,
+                        position.pageIndex.coerceAtLeast(0),
+                        TtsPageChangeOrigin.LAYOUT
+                    )
+                }
+            }
+        }
     }
 
     LaunchedEffect(isContinuousScrollMode) {
@@ -4843,11 +4911,21 @@ private fun ReaderScreenContent(
         bookmarks = bookmarks,
         chapterTitles = uiState.chapterTitles,
         onChapterSelected = { entry ->
+            val timeMachineFrom = captureReaderLocation()
             scope.launch {
                 val target = viewModel.resolveTocTarget(
                     chapterIndex = entry.chapterIndex,
                     anchor = entry.anchor
                 ) ?: return@launch
+                recordTimeMachineJump(
+                    timeMachineFrom,
+                    ReadingPosition(
+                        chapterIndex = target.chapterIndex,
+                        pageIndex = 0,
+                        characterOffset = target.characterOffset,
+                        chapterFraction = 0f
+                    )
+                )
                 beginManualReaderNavigation()
                 val readView = readViewRef.value
                 if (isMarkdownNative && mdEngineActive) {
@@ -4903,8 +4981,18 @@ private fun ReaderScreenContent(
                 AppToastBus.show(resources.getString(R.string.markdown_original_changed))
                 return@bookmarkClick
             }
+            val timeMachineFrom = captureReaderLocation()
             scope.launch {
                 val displayed = viewModel.displayedBookmark(bm)
+                recordTimeMachineJump(
+                    timeMachineFrom,
+                    ReadingPosition(
+                        chapterIndex = bm.chapterIndex,
+                        pageIndex = bm.position.toInt().coerceAtLeast(0),
+                        characterOffset = displayed.characterOffset,
+                        locatorJson = displayed.locatorJson
+                    )
+                )
                 beginManualReaderNavigation()
             if (isMarkdownNative && mdEngineActive) {
                 val locator = runCatching { JSONObject(displayed.locatorJson ?: "{}") }.getOrNull()
@@ -5135,6 +5223,7 @@ private fun ReaderScreenContent(
 
     fun openSearchResult(index: Int) {
         if (searchResultQuery != searchQuery) return
+        val timeMachineFrom = captureReaderLocation()
         searchResults.open(index) { result ->
             val readView = readViewRef.value
             if (!isBookLayout && !isContinuousScrollMode && readView == null) return@open false
@@ -5154,6 +5243,21 @@ private fun ReaderScreenContent(
                 AppToastBus.show(resources.getString(R.string.epub_search_location_failed))
                 return@open false
             }
+            val timeMachineFraction = if (isContinuousScrollMode && !isMarkdownNative) {
+                result.charOffset.toFloat()
+                    .div(viewModel.getChapterTextLength(result.chapterIndex).coerceAtLeast(1))
+                    .coerceIn(0f, 0.9999f)
+            } else null
+            recordTimeMachineJump(
+                timeMachineFrom,
+                ReadingPosition(
+                    chapterIndex = result.chapterIndex,
+                    pageIndex = 0,
+                    characterOffset = result.charOffset,
+                    chapterFraction = timeMachineFraction,
+                    locatorJson = locatorJson
+                )
+            )
             if (searchResults.selectedIndex < 0) {
                 linkReturnLocation = captureReaderLocation()
                 linkReturnToken++
@@ -5946,7 +6050,20 @@ private fun ReaderScreenContent(
                             )
                             val source = catalogDragReturnLocation
                             catalogDragReturnLocation = null
-                            if (target != null) when {
+                            if (target != null) {
+                                recordTimeMachineJump(
+                                    source,
+                                    ReadingPosition(
+                                        chapterIndex = target.chapterIndex,
+                                        pageIndex = if (target.chapterIndex == uiState.currentChapterIndex) {
+                                            pageIndexForChapterFraction(target.chapterFraction, uiState.totalPages)
+                                        } else {
+                                            0
+                                        },
+                                        chapterFraction = target.chapterFraction
+                                    )
+                                )
+                                when {
                                 isContinuousScrollMode -> {
                                     beginManualReaderNavigation()
                                     if (source != null) { linkReturnLocation = source; linkReturnToken++ }
@@ -6017,6 +6134,7 @@ private fun ReaderScreenContent(
                                         linkReturnLocation = source
                                         linkReturnToken += 1
                                     }
+                                }
                                 }
                             }
                         },
@@ -6245,8 +6363,16 @@ private fun ReaderScreenContent(
                     totalPages = pageFlipTotalPages,
                     onSelectPage = { entry ->
                         val target = readerPageFlipTarget(entry.locator)
+                        val timeMachineFrom = captureReaderLocation()
                         showPageFlip = false
                         if (target != null) {
+                            recordTimeMachineJump(
+                                timeMachineFrom,
+                                ReadingPosition(
+                                    chapterIndex = target.chapterIndex,
+                                    pageIndex = target.pageIndex
+                                )
+                            )
                             if (isBookLayout) {
                                 epubSearchRequest = null
                                 epubLocatorRequest = null
@@ -6269,6 +6395,38 @@ private fun ReaderScreenContent(
             readerThemeSheet()
             readerRulesSheet()
             readerSearchSheets()
+            if ((timeMachineUndoDepth.intValue > 0 || timeMachineRedoDepth.intValue > 0) &&
+                !(ttsState.activeBookId == uiState.book?.id &&
+                    ttsState.playbackState != TtsPlaybackState.IDLE)
+            ) {
+                val timeMachineBottomPadding = if (searchResults.selectedIndex < 0) 26.dp else 88.dp
+                TimeMachineCapsule(
+                    undoDepth = timeMachineUndoDepth.intValue,
+                    redoDepth = timeMachineRedoDepth.intValue,
+                    containerColor = readerChromeFill(
+                        paper = menuBgColor,
+                        scrim = readerGlassContentScrim,
+                        forceSolid = forceNativeGlassFallback || eInkMode
+                    ),
+                    contentColor = menuContentColor,
+                    onUndo = {
+                        timeMachine.undo()?.let { target ->
+                            syncTimeMachineDepths()
+                            jumpToTimeMachinePosition(target)
+                        }
+                    },
+                    onRedo = {
+                        timeMachine.redo()?.let { target ->
+                            syncTimeMachineDepths()
+                            jumpToTimeMachinePosition(target)
+                        }
+                    },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(bottom = timeMachineBottomPadding)
+                )
+            }
             advancedSettingsSession?.SaveableStateProvider("advanced-settings", readerAdvancedSheet)
 
         }
@@ -6382,6 +6540,16 @@ private fun ReaderScreenContent(
                 AppToastBus.show(resources.getString(R.string.markdown_original_changed))
                 return@noteClick
             }
+            val timeMachineFrom = captureReaderLocation()
+            recordTimeMachineJump(
+                timeMachineFrom,
+                ReadingPosition(
+                    chapterIndex = note.chapterIndex,
+                    pageIndex = 0,
+                    characterOffset = note.startPosition,
+                    locatorJson = note.startLocatorJson
+                )
+            )
             beginManualReaderNavigation()
             if (isBookLayout) {
                 scope.launch {

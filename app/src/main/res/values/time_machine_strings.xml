@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- M3 #42 阅读位置撤回「时光机」 -->
+    <string name="time_machine_return_previous">↩ 返回上一处</string>
+    <string name="time_machine_go_forward">↪ 前往下一处</string>
+    <string name="time_machine_return_previous_description">点按回到刚才那一页</string>
+    <string name="time_machine_go_forward_description">点按回到刚才离开的那一页</string>
+</resources>
