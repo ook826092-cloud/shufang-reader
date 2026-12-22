@@ -1376,38 +1376,79 @@ private fun BookshelfHeader(
     val sortCustomLabel = stringResource(R.string.bookshelf_sort_custom)
     val layoutGroupLabel = stringResource(R.string.bookshelf_layout)
     val sortGroupLabel = stringResource(R.string.bookshelf_sort_group)
+    val viewSortGroupLabel = stringResource(R.string.bookshelf_menu_group_view_sort)
+    val manageGroupLabel = stringResource(R.string.bookshelf_menu_group_manage)
+    val moreGroupLabel = stringResource(R.string.bookshelf_menu_group_more)
+    val currentSortLabel = when (sortBy) {
+        SortBy.LAST_READ -> sortLastReadLabel
+        SortBy.DATE_ADDED -> sortDateAddedLabel
+        SortBy.TITLE -> sortTitleLabel
+        SortBy.AUTHOR -> sortAuthorLabel
+        SortBy.CUSTOM -> sortCustomLabel
+    }
+    val standardGridLabel = stringResource(R.string.bookshelf_standard_grid)
+    val compactGridLabel = stringResource(R.string.bookshelf_compact_grid)
+    val listLayoutLabel = stringResource(R.string.bookshelf_list_layout)
+    val currentLayoutLabel = when (layoutMode) {
+        BookshelfLayout.CompactGrid -> compactGridLabel
+        BookshelfLayout.List -> listLayoutLabel
+        else -> standardGridLabel
+    }
+    val sortMenuItems = listOf(
+        ShelfMenuItem(sortLastReadLabel, selected = sortBy == SortBy.LAST_READ, onSelect = { onSortByChange(SortBy.LAST_READ) }),
+        ShelfMenuItem(sortDateAddedLabel, selected = sortBy == SortBy.DATE_ADDED, onSelect = { onSortByChange(SortBy.DATE_ADDED) }),
+        ShelfMenuItem(sortTitleLabel, selected = sortBy == SortBy.TITLE, onSelect = { onSortByChange(SortBy.TITLE) }),
+        ShelfMenuItem(sortAuthorLabel, selected = sortBy == SortBy.AUTHOR, onSelect = { onSortByChange(SortBy.AUTHOR) }),
+        ShelfMenuItem(sortCustomLabel, selected = sortBy == SortBy.CUSTOM, onSelect = { onSortByChange(SortBy.CUSTOM) })
+    )
+    val layoutMenuItems = listOf(
+        ShelfMenuItem(standardGridLabel, AppIcons.SquaresFour, selected = layoutMode == BookshelfLayout.Grid, onSelect = { onLayoutModeChange(BookshelfLayout.Grid) }),
+        ShelfMenuItem(compactGridLabel, AppIcons.SquaresFour, selected = layoutMode == BookshelfLayout.CompactGrid, onSelect = { onLayoutModeChange(BookshelfLayout.CompactGrid) }),
+        ShelfMenuItem(listLayoutLabel, AppIcons.List, selected = layoutMode == BookshelfLayout.List, onSelect = { onLayoutModeChange(BookshelfLayout.List) })
+    )
+    // Apple HIG 菜单分组：视图与排序（二级折叠）/ 书架管理 / 更多，全部既有功能零丢失。
     val moreItems = buildList {
         add(
             ShelfMenuItem(
-                stringResource(R.string.bookshelf_categories_title),
-                AppIcons.ListBullets,
+                label = sortGroupLabel,
+                icon = AppIcons.SortAscending,
+                subtitle = currentSortLabel,
+                sectionTitle = viewSortGroupLabel,
+                subItems = sortMenuItems
+            )
+        )
+        add(
+            ShelfMenuItem(
+                label = layoutGroupLabel,
+                icon = AppIcons.SquaresFour,
+                subtitle = currentLayoutLabel,
+                subItems = layoutMenuItems
+            )
+        )
+        add(
+            ShelfMenuItem(
+                label = stringResource(R.string.bookshelf_categories_title),
+                icon = AppIcons.ListBullets,
+                sectionTitle = manageGroupLabel,
                 onSelect = onBrowseFilters
             )
         )
-        add(ShelfMenuItem(stringResource(R.string.bookshelf_batch_select), AppIcons.Check, onSelect = onEditToggle))
         if (onAddBook != null) {
             add(ShelfMenuItem(stringResource(R.string.bookshelf_import_book), AppIcons.Plus, onSelect = onAddBook))
         }
-        add(ShelfMenuItem(stringResource(R.string.new_category_folder), AppIcons.FolderPlus, dividerBefore = true, onSelect = onCreateFolder))
+        add(ShelfMenuItem(stringResource(R.string.new_category_folder), AppIcons.FolderPlus, onSelect = onCreateFolder))
         add(ShelfMenuItem(stringResource(R.string.refresh_authorized_folders), AppIcons.ArrowClockwise, onSelect = onRefreshClick))
+        add(ShelfMenuItem(stringResource(R.string.bookshelf_batch_select), AppIcons.Check, onSelect = onEditToggle))
         add(
             ShelfMenuItem(
                 label = stringResource(if (isWebdavSyncing) R.string.webdav_syncing else R.string.webdav_sync_now),
                 icon = AppIcons.ArrowsClockwise,
-                dividerBefore = true,
+                sectionTitle = moreGroupLabel,
                 enabled = !isWebdavSyncing,
                 onSelect = { if (!isWebdavSyncing) onSyncClick() }
             )
         )
         add(ShelfMenuItem(stringResource(R.string.webdav_sync_status_menu), AppIcons.Cloud, onSelect = onSyncStatusClick))
-        add(ShelfMenuItem(sortLastReadLabel, selected = sortBy == SortBy.LAST_READ, sectionTitle = sortGroupLabel, onSelect = { onSortByChange(SortBy.LAST_READ) }))
-        add(ShelfMenuItem(sortDateAddedLabel, selected = sortBy == SortBy.DATE_ADDED, onSelect = { onSortByChange(SortBy.DATE_ADDED) }))
-        add(ShelfMenuItem(sortTitleLabel, selected = sortBy == SortBy.TITLE, onSelect = { onSortByChange(SortBy.TITLE) }))
-        add(ShelfMenuItem(sortAuthorLabel, selected = sortBy == SortBy.AUTHOR, onSelect = { onSortByChange(SortBy.AUTHOR) }))
-        add(ShelfMenuItem(sortCustomLabel, selected = sortBy == SortBy.CUSTOM, onSelect = { onSortByChange(SortBy.CUSTOM) }))
-        add(ShelfMenuItem(stringResource(R.string.bookshelf_standard_grid), AppIcons.SquaresFour, selected = layoutMode == BookshelfLayout.Grid, sectionTitle = layoutGroupLabel, onSelect = { onLayoutModeChange(BookshelfLayout.Grid) }))
-        add(ShelfMenuItem(stringResource(R.string.bookshelf_compact_grid), AppIcons.SquaresFour, selected = layoutMode == BookshelfLayout.CompactGrid, onSelect = { onLayoutModeChange(BookshelfLayout.CompactGrid) }))
-        add(ShelfMenuItem(stringResource(R.string.bookshelf_list_layout), AppIcons.List, selected = layoutMode == BookshelfLayout.List, onSelect = { onLayoutModeChange(BookshelfLayout.List) }))
     }
     val editMoreItems = buildList {
         add(ShelfMenuItem(stringResource(R.string.move_to_folder), AppIcons.FolderSimple, onSelect = onMoveSelected))

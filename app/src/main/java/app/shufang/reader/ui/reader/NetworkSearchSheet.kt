@@ -52,7 +52,6 @@ import androidx.webkit.WebViewFeature
 import app.shufang.reader.R
 import app.shufang.reader.ui.bookshelf.CoverSearchEngine
 import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
-import app.shufang.reader.ui.components.adaptiveSheetFrame
 import app.shufang.reader.ui.components.animateBottomSheetIn
 import app.shufang.reader.ui.components.animateBottomSheetOut
 import app.shufang.reader.ui.components.materialBottomSheetMotion

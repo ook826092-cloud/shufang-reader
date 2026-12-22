@@ -1350,6 +1350,9 @@
     <string name="widget_quote_preview_attribution">《书名》 作者</string>
     <string name="more_options">更多操作</string>
     <string name="bookshelf_layout">书架布局</string>
+    <string name="bookshelf_menu_group_view_sort">视图与排序</string>
+    <string name="bookshelf_menu_group_manage">书架管理</string>
+    <string name="bookshelf_menu_group_more">更多</string>
     <string name="bookshelf_compact_grid">紧凑网格</string>
     <string name="bookshelf_standard_grid">标准网格</string>
     <string name="bookshelf_list_layout">列表</string>

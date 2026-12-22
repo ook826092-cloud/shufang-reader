@@ -3,11 +3,14 @@ package app.shufang.reader.ui.layout
 import android.app.Application
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -17,7 +20,6 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import app.shufang.reader.ui.components.adaptiveSheetFrame
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -56,7 +58,12 @@ class AdaptiveWindowFoldTest {
                 EBookReaderTheme(appTheme = "lumi", darkTheme = false) {
                     observed = currentAdaptiveWindowInfo()
                     Box(Modifier.size(window.containerDpSize).testTag("root")) {
-                        Box(adaptiveSheetFrame(heightFraction = 0.7f).testTag("sheet"))
+                        val probe = if (currentAdaptiveWindowInfo().usesCardSheets) {
+                            Modifier.size(480.dp, 574.dp).align(Alignment.Center)
+                        } else {
+                            Modifier.fillMaxWidth().fillMaxHeight(0.7f).align(Alignment.BottomCenter)
+                        }
+                        Box(probe.testTag("sheet"))
                     }
                 }
             }

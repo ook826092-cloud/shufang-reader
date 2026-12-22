@@ -53,7 +53,6 @@ import app.shufang.reader.translation.TranslationResultCard
 import app.shufang.reader.translation.TranslationState
 import app.shufang.reader.ui.animation.VisualMotion.tween
 import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
-import app.shufang.reader.ui.components.adaptiveSheetFrame
 import app.shufang.reader.ui.components.animateBottomSheetIn
 import app.shufang.reader.ui.components.animateBottomSheetOut
 import app.shufang.reader.ui.components.materialBottomSheetMotion

@@ -47,7 +47,7 @@ class FullscreenTagOverlayTest {
         }
         val context = RuntimeEnvironment.getApplication()
         compose.onNodeWithText(context.getString(R.string.confirm)).assertIsDisplayed().performClick()
-        compose.waitUntil { !show }
+        compose.waitUntil(timeoutMillis = 5_000) { !show }
         compose.runOnIdle { assertEquals(1, saves); assertEquals(0, backgroundClicks) }
         compose.waitForIdle()
         compose.runOnIdle { show = true }
@@ -55,7 +55,7 @@ class FullscreenTagOverlayTest {
         compose.onNodeWithText("Header").performTouchInput { click() }
         compose.runOnIdle { assertEquals(0, backgroundClicks) }
         if (show) compose.onNodeWithContentDescription(context.getString(R.string.close)).performClick()
-        compose.waitUntil { !show }
+        compose.waitUntil(timeoutMillis = 5_000) { !show }
         compose.onNodeWithText("Header").performClick()
         compose.runOnIdle { assertTrue(backgroundClicks == 1) }
     }

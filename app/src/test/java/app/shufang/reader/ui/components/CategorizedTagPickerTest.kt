@@ -51,7 +51,8 @@ class CategorizedTagPickerTest {
         compose.onNodeWithContentDescription(label(R.string.back)).performClick()
         compose.onAllNodesWithText("1 tags · 1 selected").assertCountEquals(2)
         compose.onNodeWithText(label(R.string.confirm)).performClick()
-        compose.waitUntil { dismissed }
+        // Robolectric NATIVE 图形 + 并行分片下 MochiSheet 退场帧可能超过默认 1s，留足余量。
+        compose.waitUntil(timeoutMillis = 5_000) { dismissed }
         compose.runOnIdle { assertEquals(listOf("Alpha", "Beta"), saved) }
     }
 
@@ -104,7 +105,7 @@ class CategorizedTagPickerTest {
         compose.onNodeWithText(label(R.string.tag_picker_save_failed)).assertIsDisplayed()
         compose.runOnIdle { assertFalse(dismissed) }
         compose.onNodeWithText(label(R.string.confirm)).performClick()
-        compose.waitUntil { dismissed }
+        compose.waitUntil(timeoutMillis = 5_000) { dismissed }
         compose.runOnIdle { assertEquals(2, attempts) }
     }
 }

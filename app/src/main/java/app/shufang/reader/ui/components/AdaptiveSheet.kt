@@ -4,28 +4,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.shufang.reader.ui.layout.currentAdaptiveWindowInfo
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
 
 /** Widest card on tablets; sheets keep their phone width so their content is not stretched. */
 internal val CardSheetMaxWidth = app.shufang.reader.ui.theme.AppPresentation.SheetMaxWidth
@@ -33,62 +26,12 @@ internal val CardSheetMaxWidth = app.shufang.reader.ui.theme.AppPresentation.She
 /** Tallest card; together with the width cap this keeps cards near square, slightly taller. */
 internal val CardSheetMaxHeight = 640.dp
 
-/** Phone height the sheets' height fractions were tuned for; cards keep those proportions. */
-private val CardSheetReferenceHeight = 820.dp
-
 /** Gap between a card and the safe area. Taps there still reach the scrim and dismiss. */
 private val CardSheetMargin = 24.dp
-
-private val CardSheetCornerRadius = app.shufang.reader.ui.theme.AppPresentation.SheetCorner
 
 /** Tablet windows present bottom sheets as centered floating cards in every theme. */
 @Composable
 internal fun usesCardSheets(): Boolean = currentAdaptiveWindowInfo().usesCardSheets
-
-/** Bottom sheets round only their top edge; centered cards round every corner. */
-@Composable
-internal fun adaptiveSheetShape(bottomSheetShape: Shape): Shape =
-    if (usesCardSheets()) AppRoundedCornerShape(CardSheetCornerRadius) else bottomSheetShape
-
-/**
- * Positions and sizes a sheet inside its full-screen overlay Box.
- *
- * Phones keep the bottom-anchored sheet built from the same constraints as before. Tablets
- * center a card: phone width (at most 480dp) and a height that keeps the sheet's phone
- * proportions ([heightFraction] of a phone screen), capped at 640dp and by the safe area.
- */
-@Composable
-internal fun BoxScope.adaptiveSheetFrame(
-    heightFraction: Float? = null,
-    maxHeight: Dp = Dp.Unspecified,
-    maxWidth: Dp = Dp.Unspecified
-): Modifier {
-    if (!usesCardSheets()) {
-        return Modifier
-            .align(Alignment.BottomCenter)
-            .then(if (maxWidth.isSpecified) Modifier.widthIn(max = maxWidth) else Modifier)
-            .fillMaxWidth()
-            .then(if (maxHeight.isSpecified) Modifier.heightIn(max = maxHeight) else Modifier)
-            .then(if (heightFraction != null) Modifier.fillMaxHeight(heightFraction) else Modifier)
-    }
-    val cardMaxWidth = if (maxWidth.isSpecified) minOf(maxWidth, CardSheetMaxWidth) else CardSheetMaxWidth
-    val cardMaxHeight = minOf(
-        if (heightFraction != null) CardSheetReferenceHeight * heightFraction else CardSheetMaxHeight,
-        if (maxHeight.isSpecified) maxHeight else CardSheetMaxHeight,
-        CardSheetMaxHeight
-    )
-    return Modifier
-        .align(Alignment.Center)
-        // Consumes system bar and IME insets, so the sheet's own navigationBarsPadding /
-        // imePadding become no-ops instead of padding the card twice.
-        .windowInsetsPadding(WindowInsets.safeDrawing)
-        .padding(CardSheetMargin)
-        .widthIn(max = cardMaxWidth)
-        .fillMaxWidth()
-        .heightIn(max = cardMaxHeight)
-        // Fraction sheets lay out a weighted list, so they keep a fixed height as on phones.
-        .then(if (heightFraction != null) Modifier.fillMaxHeight() else Modifier)
-}
 
 /**
  * Card sheet for themes without the in-window liquid glass dialog host: a centered platform
