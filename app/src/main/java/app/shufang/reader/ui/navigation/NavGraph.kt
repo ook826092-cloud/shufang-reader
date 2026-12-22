@@ -1,3 +1,4 @@
+@file:Suppress("UnusedParameter")
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package app.shufang.reader.ui.navigation
@@ -381,17 +382,6 @@ private fun ReaderRouter(
     val eInkMode = LocalEInkMode.current
     val globalFontMode = LocalGlobalFontMode.current
     val motionPreference = LocalMotionPreference.current
-    val comicDialogVisible by remember(viewModel) {
-        viewModel.uiState.map { it.epubComicPreparing || it.epubComicConfirmation || it.epubComicError != null }
-            .distinctUntilChanged()
-    }.collectAsState(initial = false)
-    // Navigation deliberately stops capturing while reading. Capture the actual reader
-    // only while this dialog is visible, including the original-layout WebView.
-    val comicDialogBackdrop = rememberLayerBackdrop()
-    val activeComicDialogBackdrop = comicDialogBackdrop.takeIf {
-        comicDialogVisible && LocalAppTheme.current == "liquid_glass" && !eInkMode
-    }
-
     // 正文颜色由阅读主题控制，弹层和应用级控件继承全局主题。
     EBookReaderTheme(
         darkTheme = isAppDarkTheme,
@@ -419,9 +409,7 @@ private fun ReaderRouter(
                 ) Modifier.semantics { testTagsAsResourceId = true }.testTag("reader_content_interactive")
                 else Modifier
             )) {
-            Box(Modifier.fillMaxSize().then(
-                activeComicDialogBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier
-            )) {
+            Box(Modifier.fillMaxSize()) {
             if (isRasterPageFormat) {
                 RasterReaderScreen(
                     bookId = bookId,
@@ -453,7 +441,7 @@ private fun ReaderRouter(
                 )
             }
             }
-            EpubComicSwitchDialog(viewModel, activeComicDialogBackdrop)
+            EpubComicSwitchDialog(viewModel, null)
             PdfReflowReturnHost(bookId = bookId, viewModel = viewModel, onOpenBook = onOpenBook)
             }
         }
@@ -616,6 +604,7 @@ fun MainNavGraph(
     var isPreparingImport by remember { mutableStateOf(false) }
     var importPreparationGeneration by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
+    val resources = androidx.compose.ui.platform.LocalResources.current
     var transientMessage by remember { mutableStateOf<String?>(null) }
     var showArchivedNotice by remember { mutableStateOf(false) }
     var markdownZipPick by remember { mutableStateOf<MarkdownZipPickRequest?>(null) }
@@ -670,12 +659,6 @@ fun MainNavGraph(
     val notificationBannerState = remember { app.shufang.reader.ui.components.NotificationBannerState() }
     val hazeState = remember { HazeState() }
     val eInkMode = LocalEInkMode.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !eInkMode
-    val scrollActivity = remember(tabNavigationScope, reduceTabSamplingInMotion, isLiquidGlass, reduceTransparency) {
-        if (reduceTabSamplingInMotion && isLiquidGlass && !reduceTransparency) {
-            MainTabScrollActivity(tabNavigationScope)
-        } else null
-    }
     // Listening mini player: shown with the main tabs while a book is read aloud. Inside the
     // app it replaces the cross-app subtitle window, which now appears only after leaving the app.
     val listeningMiniPlayerViewModel: ListeningMiniPlayerViewModel = hiltViewModel()
@@ -734,7 +717,7 @@ fun MainNavGraph(
                             }
                             val inspection = app.shufang.reader.util.markdown.MarkdownZipPackage
                                 .inspect(context, candidate.uri.toString())
-                            if (inspection.needsPicker) {
+                            if (inspection.needsPicker && !inspection.isPwaPackage && !inspection.hasLocalImages) {
                                 candidate.uri to inspection.candidates
                             } else {
                                 null
@@ -1352,26 +1335,17 @@ fun MainNavGraph(
         bookshelfHeaderBottom = bookshelfHeaderBottom,
         backgroundBackdrop = liquidGlassBackdrop
     ) {
-    val hasThemeBackground = LocalShufangBackgroundPresent.current
-    val captureThemedNavigation = isLiquidGlass && hasThemeBackground && canCaptureNavigationBackdrop
-    // Floating controls are drawn outside the NavHost. Keep this capture private to them
-    // so glass controls inside the recorded pages can continue to sample the artwork safely.
-    val themedNavigationBackdrop = if (captureThemedNavigation) rememberLayerBackdrop() else null
     // Modified by 随身书房 (2026-12-20): MochiTabBar 官方液态玻璃需要一个真实的背景源，
     // 否则 backdrop == null 时会退回纯色 fallback（用户看到的死白不透明一块）。
     // 这里给页面内容盒挂上 mochiBackdropSource，让底栏玻璃实时采样背后页面。
     val mochiDockBackdrop = rememberMochiBackdrop(background = AppColors.WindowBg)
     LiquidGlassMenuHost(
         modifier = Modifier.fillMaxSize(),
-        backdrop = liquidGlassBackdrop.takeIf {
-            isLiquidGlass && canCaptureNavigationBackdrop
-        }
+        backdrop = null
     ) {
         LiquidGlassDialogHost(
             modifier = Modifier.fillMaxSize(),
-            backdrop = liquidGlassBackdrop.takeIf {
-                isLiquidGlass && canCaptureNavigationBackdrop
-            }
+            backdrop = null
         ) {
         app.shufang.reader.ui.components.FullscreenOverlayHost {
         ConfigurableNavigationBack(
@@ -1395,15 +1369,12 @@ fun MainNavGraph(
                 Modifier
                     .fillMaxSize()
                     .then(
-                        if (canCaptureNavigationBackdrop && isLiquidGlass && !hasThemeBackground) {
-                            Modifier.layerBackdrop(liquidGlassBackdrop)
-                        } else if (canCaptureNavigationBackdrop && !eInkMode && !reduceTransparency) {
+                        if (canCaptureNavigationBackdrop && !eInkMode && !reduceTransparency) {
                             Modifier.hazeSource(hazeState)
                         } else {
                             Modifier
                         }
                     )
-                    .then(themedNavigationBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
                     .then(Modifier.mochiBackdropSource(mochiDockBackdrop))
             ) {
             // 2026-12-22：此 Box 已常驻录制 mochiDockBackdrop，直接把同一份背景源提供给页面内所有
@@ -1785,8 +1756,7 @@ fun MainNavGraph(
                         val homeListState = rememberLazyListState()
                         MainTabsPager(
                             state = mainPagerState,
-                            modifier = Modifier.nestedScroll(homeBarCollapseState.connection)
-                                .then(scrollActivity?.let { Modifier.nestedScroll(it) } ?: Modifier),
+                            modifier = Modifier.nestedScroll(homeBarCollapseState.connection),
                             selection = mainTabSelection,
                             precomposeInactivePages = shouldPrecomposeInactiveTabs,
                             startupPagesToDraw = startupTabsToDraw,
@@ -2034,10 +2004,8 @@ fun MainNavGraph(
                     }
                 )
         ) {
-            val reduceSampling = isLiquidGlass && !reduceTransparency && !statisticsMenu.isOpen &&
-                (scrollActivity?.scrolling == true || mainPagerState.isScrollInProgress || mainTabSelection.running)
-            val samplingScale = if (reduceSampling) app.shufang.reader.ui.animation.VisualMotion.MovingGlassScale
-                else LocalBackdropSamplingScale.current
+            val reduceSampling = false
+            val samplingScale = LocalBackdropSamplingScale.current
             CompositionLocalProvider(
                 LocalReduceMainTabGlassSampling provides reduceSampling,
                 LocalBackdropSamplingScale provides samplingScale
@@ -2123,6 +2091,18 @@ fun MainNavGraph(
                         importLauncher.launch(arrayOf("*/*"))
                     }.onFailure { error ->
                         transientMessage = context.getString(
+                            R.string.import_failed,
+                            error.message.orEmpty()
+                        )
+                    }
+                },
+                onImportPwaPackages = {
+                    runCatching {
+                        context.startActivity(
+                            app.shufang.reader.shufang.feature.pwa.PwaLauncher.importIntent(context)
+                        )
+                    }.onFailure { error ->
+                        transientMessage = resources.getString(
                             R.string.import_failed,
                             error.message.orEmpty()
                         )
@@ -2327,9 +2307,6 @@ fun MainNavGraph(
 
         app.shufang.reader.ui.components.NotificationBannerHost(
             state = notificationBannerState,
-            liquidGlassBackdrop = liquidGlassBackdrop.takeIf {
-                isLiquidGlass && canCaptureNavigationBackdrop
-            },
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()

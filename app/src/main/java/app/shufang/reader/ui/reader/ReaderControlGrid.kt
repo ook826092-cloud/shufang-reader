@@ -627,14 +627,13 @@ internal fun ReaderTopBarModule(
         ReaderControlModule(slot, binding, style, enabled, modifier, onClick)
         return
     }
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         ReaderTitleCapsule(
             title = title,
-            contentColor = style.content.copy(alpha = if (isLiquidGlass && !style.forceSolid) 0.88f else 1f),
+            contentColor = style.content,
             fallbackColor = style.background,
             glassContentScrimColor = style.glassScrim,
-            isLiquidGlass = isLiquidGlass,
+            isLiquidGlass = false,
             forceFallback = style.forceSolid,
             modifier = Modifier.fillMaxWidth()
         )
@@ -656,7 +655,6 @@ internal fun ReaderCustomTopBar(
     style: ReaderControlStyle,
     bgColor: Color
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
     var moreOpen by remember { mutableStateOf(false) }
     val maxRows = rememberReaderControlMaxRows(rememberReaderBarCell(ReaderBar.TOP), reserved = 120.dp)
     val slots = layout.visibleSlots(binding)
@@ -696,15 +694,13 @@ internal fun ReaderCustomTopBar(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .then(
-                if (isLiquidGlass) Modifier else Modifier.background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0.0f to bgColor,
-                            0.55f to bgColor,
-                            0.8f to bgColor.copy(alpha = 0.7f),
-                            1.0f to bgColor.copy(alpha = 0f)
-                        )
+            .background(
+                Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to bgColor,
+                        0.55f to bgColor,
+                        0.8f to bgColor.copy(alpha = 0.7f),
+                        1.0f to bgColor.copy(alpha = 0f)
                     )
                 )
             ),

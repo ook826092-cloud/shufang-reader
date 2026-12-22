@@ -67,7 +67,6 @@ internal fun BoxScope.ReaderAnnotationTagControls(
     backdrop: Backdrop? = null
 ) {
     val motionEnabled = LocalMotionEnabled.current && !LocalEInkMode.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     // Keep the visibility host composed so clearing the target can finish its exit.
     AnimatedVisibility(
         visible = quickTarget != null,
@@ -83,7 +82,7 @@ internal fun BoxScope.ReaderAnnotationTagControls(
             LiquidGlassTextButton(
                 text = stringResource(R.string.annotation_tag_add),
                 onClick = { quickTarget?.let(onQuickClick) },
-                tintedColor = if (isLiquidGlass) null else AppColors.CardBg,
+                tintedColor = AppColors.CardBg,
                 contentColor = AppColors.TextPrimary
             )
         }

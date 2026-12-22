@@ -104,7 +104,6 @@ private fun PasscodeKeyButton(key: PasscodeKey, size: Dp, enabled: Boolean, onKe
     val eInk = LocalEInkMode.current
     val motion = LocalMotionEnabled.current && !eInk
     val isDark = LocalIsDarkTheme.current
-    val glass = LocalAppTheme.current == "liquid_glass" && !eInk
     val ink = AppColors.TextPrimary
     val disc = key is PasscodeKey.Digit
     val restAlpha = if (!disc || eInk) 0f else if (isDark) 0.14f else 0.07f
@@ -135,11 +134,7 @@ private fun PasscodeKeyButton(key: PasscodeKey, size: Dp, enabled: Boolean, onKe
             .clip(CircleShape)
             .drawBehind { drawCircle(ink.copy(alpha = fill.value)) }
             .then(
-                when {
-                    eInk && disc -> Modifier.border(1.dp, Color.Black, CircleShape)
-                    glass && disc -> Modifier.border(0.5.dp, Color.White.copy(alpha = if (isDark) 0.16f else 0.6f), CircleShape)
-                    else -> Modifier
-                }
+                if (eInk && disc) Modifier.border(1.dp, Color.Black, CircleShape) else Modifier
             )
             .clickable(interactionSource = interaction, indication = null, enabled = enabled, role = Role.Button) {
                 LockHaptics.keyTap(view)

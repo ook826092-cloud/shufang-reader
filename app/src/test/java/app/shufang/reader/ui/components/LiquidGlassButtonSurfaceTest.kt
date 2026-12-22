@@ -46,7 +46,7 @@ class LiquidGlassButtonSurfaceTest {
                 // Custom paths must get motion even when the lens cannot accept their shape.
                 LiquidGlassSurface(G2ContinuousCornerShape(20f), Color.Black,
                     modifier = Modifier.size(48.dp).testTag("button"), enabled = enabled.value,
-                    pressFeedbackEnabled = feedback.value, onClick = { clicks++ }) {
+                    pressFeedbackEnabled = feedback.value, forceGlass = true, onClick = { clicks++ }) {
                     Box(Modifier.size(16.dp).testTag("content"))
                 }
             }

@@ -530,7 +530,6 @@ private fun RemoteLibraryLegalSheet(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val content: @Composable () -> Unit = {
         Column(
             modifier = Modifier
@@ -575,7 +574,7 @@ private fun RemoteLibraryLegalSheet(
             LiquidGlassButton(
                 onClick = onDismiss,
                 shape = AppRoundedCornerShape(25.dp),
-                tintedColor = if (isLiquidGlass) null else AppColors.BgGray,
+                tintedColor = AppColors.BgGray,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
             ) {
                 Text(

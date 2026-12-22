@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- 网页迷你应用 / PWA 容器（Issue #38） -->
-    <string name="pwa_entry_title">网页迷你应用</string>
     <string name="pwa_home_title">网页迷你应用</string>
     <string name="pwa_home_loading">正在读取…</string>
     <string name="pwa_home_section_pwa">网页迷你应用</string>

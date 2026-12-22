@@ -404,28 +404,21 @@ private fun ReaderSettingsPreviewContent(
     LaunchedEffect(state.editingSuite) {
         state.editingSuite?.let { lastEditingSuite = it }
     }
-    val isLiquidGlass = app.shufang.reader.ui.theme.LocalAppTheme.current == "liquid_glass"
-    val pageBackdrop = rememberLayerBackdrop()
-    val controlsBackdrop = rememberLayerBackdrop()
-    val activePageBackdrop = pageBackdrop.takeIf { isLiquidGlass }
-    val activeControlsBackdrop = controlsBackdrop.takeIf { isLiquidGlass }
     Surface(modifier = Modifier.fillMaxSize(), color = AppColors.WindowBg) {
         LiquidGlassDialogHost(
             modifier = Modifier.fillMaxSize(),
-            backdrop = activePageBackdrop
+            backdrop = null
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(activePageBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
             ) {
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .then(activeControlsBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
                         .background(AppColors.WindowBg)
                 )
-                ProvideLiquidGlassBackdrop(activeControlsBackdrop) {
+                ProvideLiquidGlassBackdrop(null) {
                     AnimatedContent(
                         targetState = destination,
                         transitionSpec = {

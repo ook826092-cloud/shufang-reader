@@ -33,19 +33,7 @@ internal fun ShufangCardWithControlBackdrop(
     content: @Composable (Modifier) -> Unit
 ) {
     val surface = Modifier.shufangCardSurface(shape = shape)
-    val sampleCard = LocalAppTheme.current == "liquid_glass" && LocalLiquidGlassCapability.current.supported &&
-        themedControls()?.hasCardPhoto(LocalAppPageGroup.current) == true
-    if (!sampleCard) {
-        content(modifier.then(surface))
-        return
-    }
-
-    val cardBackdrop = rememberLayerBackdrop()
-    Box(modifier) {
-        // Capture the painted card alone so its glass controls never sample their own output.
-        Box(Modifier.matchParentSize().layerBackdrop(cardBackdrop).then(surface))
-        ProvideLiquidGlassBackdrop(cardBackdrop) { content(Modifier) }
-    }
+    content(modifier.then(surface))
 }
 
 @Composable
@@ -72,9 +60,7 @@ fun Modifier.shufangCardSurface(
             surface.cardOutline(cardShape, includeLiquidGlass = true, fallback = fallbackOutline)
         } else surface
     }
-    if (LocalReduceTransparency.current &&
-        app.shufang.reader.ui.theme.LocalAppTheme.current != "liquid_glass"
-    ) return background(color, shape)
+    if (LocalReduceTransparency.current) return background(color, shape)
     val backdrop = LocalShufangBackgroundBackdrop.current ?: return background(color, shape)
     val tint = if (LocalIsDarkTheme.current) Color(0xFF151518).copy(alpha = 0.42f)
         else Color.White.copy(alpha = 0.42f)
@@ -85,10 +71,7 @@ fun Modifier.shufangCardSurface(
         highlight = null,
         onDrawSurface = { drawRect(tint) }
     ).then(
-        if (controlEdge && (
-            app.shufang.reader.ui.theme.LocalAppTheme.current != "liquid_glass" ||
-                LocalLiquidGlassControlEdgeEnabled.current
-        )) Modifier.liquidGlassControlEdge(
+        if (controlEdge) Modifier.liquidGlassControlEdge(
             shape, color, LocalIsDarkTheme.current, LocalLiquidGlassControlEdgeForceCanvas.current
         ) else Modifier.border(0.5.dp, Color.White.copy(alpha = 0.38f), shape)
     )

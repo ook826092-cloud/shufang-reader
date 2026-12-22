@@ -91,10 +91,10 @@ class LocalDictionarySheetTest {
         compose.onNodeWithText(str(R.string.dictionary_feedback)).assertIsDisplayed()
         save("filtered-dark-large")
     }
-    @Test fun sourcesUseTheSheetBackdropInGlassTheme() {
+    @Test fun sourcesDoNotCaptureAPopupBackdrop() {
         mount(DictionaryLookupResult(listOf(DictionaryResult(dictionary, listOf(entry))), enabledCount = 1), glass = true)
         compose.onNodeWithText(str(R.string.dictionary_sources)).performClick()
-        compose.runOnIdle { assertTrue(sourceBackdropProvided) }
+        compose.runOnIdle { assertFalse(sourceBackdropProvided) }
     }
     @Test @Config(qualifiers = "en-rUS-w960dp-h600dp-xhdpi")
     fun tabletUsesReadableSheetAndEinkFallback() {

@@ -51,7 +51,7 @@ class GlassPressedHighlightRenderTest {
             ) {
                 Box(Modifier.size(240.dp).background(Color.Gray), contentAlignment = Alignment.Center) {
                     LiquidGlassSurface(G2ContinuousCornerShape(24f), Color.White,
-                        Modifier.size(96.dp).testTag("button"), onClick = {}) {
+                        Modifier.size(96.dp).testTag("button"), forceGlass = true, onClick = {}) {
                         Box(Modifier.size(20.dp).background(Color.Black).testTag("icon"))
                     }
                 }

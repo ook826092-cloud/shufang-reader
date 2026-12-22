@@ -127,10 +127,16 @@ object FileUtils {
     }
 
     internal fun bookImportName(name: String?, mimeType: String?): String? {
-        if (name != null && getFileExtension(name) in BookFormat.importExtensions) return name
+        if (name != null) {
+            val extension = getFileExtension(name)
+            if (extension in BookFormat.importExtensions || extension in PACKAGE_IMPORT_EXTENSIONS) return name
+        }
         val extension = BookFormat.wordExtensionForMimeType(mimeType) ?: return null
         return "${name?.takeIf(String::isNotBlank) ?: "Word"}.$extension"
     }
+
+    /** 能让书架主导入流自动识别为网页迷你应用 / Markdown 图文包的压缩包与网页后缀。 */
+    private val PACKAGE_IMPORT_EXTENSIONS = setOf("zip", "html", "htm")
 
     /**
      * 将用户选择的封面图片复制到 covers 目录

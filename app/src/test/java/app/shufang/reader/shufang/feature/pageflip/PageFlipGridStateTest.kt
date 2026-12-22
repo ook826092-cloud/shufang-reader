@@ -59,6 +59,9 @@ class PageFlipGridStateTest {
         assertNull(cells[1].thumbnailPath)
         assertEquals(1, cells[1].entry.pageIndex)
         assertNull(cells[1].entry.locator)
+        assertTrue(cells[0].isNavigable)
+        assertFalse(cells[1].isNavigable)
+        assertFalse(cells[2].isNavigable)
     }
 
     @Test
@@ -127,11 +130,32 @@ class PageFlipGridStateTest {
         assertEquals(400, selected?.charOffset)
         assertEquals(1, dismissed)
 
-        // 未访问占位页也能定位到正确页码
+        // 未访问骨架页（locator=null）不得回调跳页，也不得虚假关闭总览面板
         selected = null
         presenter.onCellClicked(cells[1])
-        assertEquals(1, selected?.pageIndex)
-        assertEquals(2, dismissed)
+        assertNull(selected)
+        assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun blankLocatorIsNotNavigableEvenWhenThumbnailExists() {
+        val cells = buildPageFlipCells(
+            entries = listOf(
+                PageFlipEntry(0, "空定位", "  ", 0, null, 1L),
+                PageFlipEntry(1, "可定位", "{\"chapter\":0,\"page\":1}", 0, null, 2L)
+            ),
+            totalPages = 2,
+            currentPageIndex = 0,
+            hasThumbnail = { false }
+        )
+        assertFalse(cells[0].isNavigable)
+        assertTrue(cells[1].isNavigable)
+        var dismissed = 0
+        val presenter = PageFlipGridPresenter(onSelectPage = {}, onDismiss = { dismissed += 1 })
+        presenter.onCellClicked(cells[0])
+        assertEquals(0, dismissed)
+        presenter.onCellClicked(cells[1])
+        assertEquals(1, dismissed)
     }
 
     @Test

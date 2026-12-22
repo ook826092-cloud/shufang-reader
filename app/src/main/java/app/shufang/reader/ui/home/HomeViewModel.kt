@@ -43,6 +43,7 @@ import app.shufang.reader.domain.repository.BookRepository
 import app.shufang.reader.domain.repository.FolderRepository
 import app.shufang.reader.domain.repository.ReadingRepository
 import app.shufang.reader.domain.repository.TagRepository
+import app.shufang.reader.shufang.feature.pwa.PackageImportResult
 import app.shufang.reader.util.FileUtils
 import app.shufang.reader.util.TimeUtils
 import app.shufang.reader.util.localDateChanges
@@ -1666,8 +1667,18 @@ class HomeViewModel @Inject constructor(
             targetFolderId = targetFolderId,
             groupByAuthorizedSource = groupByAuthorizedSource
         )
+        val packageMessages = result.outcomes.mapNotNull { outcome ->
+            when (val packageResult = outcome.packageResult) {
+                is PackageImportResult.PwaInstalled ->
+                    context.getString(R.string.pwa_home_imported_pwa, packageResult.pwa.name)
+                is PackageImportResult.MarkdownPackInstalled ->
+                    context.getString(R.string.pwa_home_imported_mdpack, packageResult.pack.name)
+                else -> null
+            }
+        }
         return ImportResult(imported = result.imported, skipped = result.skipped, failed = result.failed,
-            failureMessage = result.outcomes.firstNotNullOfOrNull { it.failureMessage })
+            failureMessage = result.outcomes.firstNotNullOfOrNull { it.failureMessage },
+            packageMessages = packageMessages)
     }
 
     private data class BookDocument(
@@ -1741,11 +1752,20 @@ class HomeViewModel @Inject constructor(
         val failed: Int = 0,
         val inaccessibleDirectories: Int = 0,
         val noAuthorizedDirectories: Boolean = false,
-        val failureMessage: String? = null
+        val failureMessage: String? = null,
+        val packageMessages: List<String> = emptyList()
     ) {
         fun toMessage(context: Context): String = when {
             noAuthorizedDirectories -> context.getString(R.string.import_no_authorized_directory)
             failed > 0 -> listOfNotNull(context.getString(R.string.import_summary_with_failures, imported, failed), failureMessage).joinToString("\n")
+            imported > 0 && packageMessages.isNotEmpty() -> {
+                val bookCount = imported - packageMessages.size
+                listOfNotNull(
+                    bookCount.takeIf { it > 0 }?.let { context.getString(R.string.import_summary, it) },
+                    packageMessages.joinToString("，"),
+                    context.getString(R.string.import_package_location_hint)
+                ).joinToString("\n")
+            }
             imported > 0 -> context.getString(R.string.import_summary, imported)
             inaccessibleDirectories > 0 -> context.getString(R.string.import_directory_permission_lost)
             else -> context.getString(R.string.import_no_new_books)

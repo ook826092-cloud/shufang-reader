@@ -45,7 +45,6 @@ import app.shufang.reader.ui.components.appSheetMaxHeight
 import app.shufang.reader.ui.components.appSheetPadding
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppSpace
-import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.util.BookFileAccess
 import app.shufang.reader.util.FileUtils
 import app.shufang.reader.util.markdown.MarkdownSnapshotStore
@@ -92,7 +91,7 @@ private fun BookExportDestinationSheet(
     onShare: () -> Unit
 ) {
     AppBottomSheet(onDismissRequest = onDismiss) {
-        val buttonTint = if (LocalAppTheme.current == "liquid_glass") null else AppColors.BgGray
+        val buttonTint = AppColors.BgGray
         Column(
             modifier = Modifier
                 .fillMaxWidth()

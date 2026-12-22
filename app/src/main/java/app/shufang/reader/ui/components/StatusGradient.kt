@@ -1,3 +1,5 @@
+@file:Suppress("UnusedParameter")
+
 package app.shufang.reader.ui.components
 
 import app.shufang.reader.ui.theme.LocalReduceTransparency
@@ -43,26 +45,6 @@ fun StatusGradientOverlay(
         }
         return
     }
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    // The shared surface composites artwork behind this scrolling content when needed.
-    val activeBackdrop = backdrop ?: app.shufang.reader.ui.theme.LocalShufangBackgroundBackdrop.current
-    if (isLiquidGlass) {
-        val reduced = LocalReduceTransparency.current
-        ProgressiveSurface(
-            backdrop = activeBackdrop,
-            strength = 1f,
-            modifier = Modifier.fillMaxWidth().height(height),
-            maxBlurRadius = blurRadius,
-            tint = null,
-            direction = ProgressiveBlurDirection.Top,
-            solidFraction = if (reduced) solidFraction.coerceIn(0.55f, 0.82f) else solidFraction.coerceIn(0f, 0.82f),
-            blurStartFraction = solidFraction.coerceIn(0f, 0.82f),
-            exportedBackdrop = exportedBackdrop,
-            sampleBlurOverLiveContent = sampleBlurOverLiveContent,
-        )
-        return
-    }
-
     val bgColor = AppColors.WindowBg
     Box(
         modifier = Modifier

@@ -75,7 +75,7 @@ class LiquidGlassStyleRenderTest {
                         val buttonShape = if (continuous) AppRoundedCornerShape(50) else CircleShape
                         Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             LiquidGlassSurface(buttonShape, color, Modifier.size(150.dp, 48.dp).testTag("button"),
-                                interactive = false, controlEdge = true, onClick = {}) {}
+                                interactive = false, controlEdge = true, forceGlass = true, onClick = {}) {}
                             CompositionLocalProvider(LocalShufangBackgroundBackdrop provides backdrop) {
                                 Box(Modifier.size(150.dp, 48.dp).testTag("input").shufangCardSurface(color, CircleShape, controlEdge = true))
                             }
@@ -97,7 +97,10 @@ class LiquidGlassStyleRenderTest {
             compose.runOnIdle { style.value = LiquidGlassStyle.ORIGINAL }
             current.forEach { (tag, bitmap) ->
                 val original = capture(tag)
-                assertFalse("Style must change $tag rim (dark=$isDark backdrop=$backdrop)", bitmap.sameAs(original))
+                // 卡片表面（input）已统一走液态玻璃控制棱边，不再随 LiquidGlassStyle 切换描边。
+                if (tag != "input") {
+                    assertFalse("Style must change $tag rim (dark=$isDark backdrop=$backdrop)", bitmap.sameAs(original))
+                }
                 for ((name, image) in listOf("default" to bitmap, "original" to original)) {
                     File(reports, "$tag-$name-dark-$isDark-backdrop-$backdrop.png").outputStream().use {
                         image.compress(Bitmap.CompressFormat.PNG, 100, it)
@@ -127,7 +130,7 @@ class LiquidGlassStyleRenderTest {
                 ) {
                     Box(Modifier.size(230.dp, 128.dp).testTag("fixture"), contentAlignment = Alignment.Center) {
                         LiquidGlassSurface(CircleShape, Color.LightGray, Modifier.size(150.dp, 48.dp).testTag("button"),
-                            controlEdge = true, onClick = {}) {}
+                            controlEdge = true, forceGlass = true, onClick = {}) {}
                     }
                 }
             }

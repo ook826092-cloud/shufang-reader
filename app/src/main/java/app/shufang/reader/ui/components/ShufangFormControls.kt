@@ -1,3 +1,5 @@
+@file:Suppress("UnusedParameter")
+
 package app.shufang.reader.ui.components
 
 import androidx.compose.animation.animateColorAsState
@@ -370,15 +372,6 @@ internal fun ShufangSegmentedControl(
     enabled: Boolean = true,
     height: Dp = shufangSegmentHeight()
 ) {
-    if (glass && LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current) {
-        LiquidGlassSegmentedControl(itemCount = labels.size, selectedIndex = selectedIndex, onSelected = onSelect,
-            modifier = modifier.fillMaxWidth(), enabled = enabled, trackHeight = height, trackPadding = 2.dp) { index, selected ->
-            Text(labels[index], fontSize = AppType.BodySmall, maxLines = 1, softWrap = false,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (selected) AppColors.TextPrimary.copy(alpha = .86f) else AppColors.TextSecondary)
-        }
-        return
-    }
     ShufangSegmentedTrack(labels, selectedIndex, onSelect, modifier.fillMaxWidth(), enabled, height)
 }
 

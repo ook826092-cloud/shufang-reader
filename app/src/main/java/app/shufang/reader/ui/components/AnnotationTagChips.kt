@@ -21,7 +21,6 @@ import app.shufang.reader.R
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.LocalAppTheme
 
 /**
  * Wrapping labels remain visible on narrow cards and at large font scales.
@@ -92,13 +91,12 @@ fun AnnotationTagChips(
 @Composable
 private fun AnnotationTagChip(tag: String, onEdit: (() -> Unit)?) {
     val shape = AppRoundedCornerShape(12.dp)
-    val glass = LocalAppTheme.current == "liquid_glass"
     Row(
         Modifier.widthIn(max = 280.dp)
             .then(if (onEdit != null) Modifier.heightIn(min = 44.dp) else Modifier)
             .clip(shape)
             .then(if (onEdit != null) Modifier.clickable(onClick = onEdit) else Modifier)
-            .background(AppColors.Accent.copy(alpha = if (glass) 0.14f else 0.08f), shape)
+            .background(AppColors.Accent.copy(alpha = 0.08f), shape)
             .padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)

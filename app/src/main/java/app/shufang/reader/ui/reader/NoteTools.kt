@@ -1,3 +1,5 @@
+@file:Suppress("UnusedParameter")
+
 package app.shufang.reader.ui.reader
 
 import app.shufang.reader.ui.components.AppToastBus
@@ -142,7 +144,6 @@ internal class NoteDraft(private val context: Context, private val original: Not
 @Composable
 internal fun NoteTools(draft: NoteDraft, forceSolid: Boolean = false, onTags: () -> Unit) {
     val motion = LocalMotionEnabled.current && !LocalEInkMode.current
-    val glass = LocalAppTheme.current == "liquid_glass" && !forceSolid && !LocalEInkMode.current
     val rotation = animateFloatAsState(
         if (draft.expanded) 180f else 0f,
         if (motion) spring(dampingRatio = .8f, stiffness = 220f) else snap(),
@@ -175,7 +176,7 @@ internal fun NoteTools(draft: NoteDraft, forceSolid: Boolean = false, onTags: ()
                 shape = AppRoundedCornerShape(50),
                 fallbackColor = fill,
                 contentScrimColor = if (active) fill else AppColors.CardBg.copy(alpha = .24f),
-                forceFallback = !glass,
+                forceFallback = true,
                 controlEdge = true,
                 enabled = !draft.busy,
                 onClick = click
@@ -209,7 +210,7 @@ internal fun NoteTools(draft: NoteDraft, forceSolid: Boolean = false, onTags: ()
             modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
             shape = AppRoundedCornerShape(24.dp),
             fallbackColor = AppColors.BgGray,
-            forceFallback = !glass,
+            forceFallback = true,
             contentScrimColor = AppColors.CardBg.copy(alpha = .24f),
             interactive = false
         ) {

@@ -46,7 +46,7 @@ class GlassMaterialStabilityTest {
                         LiquidGlassSurface(AppShapes.rounded(24.dp), Color.White,
                             modifier = Modifier.size(200.dp, 48.dp),
                             contentScrimColor = Color.White.copy(alpha = 0.18f),
-                            interactive = false, pressFeedbackEnabled = false,
+                            interactive = false, pressFeedbackEnabled = false, forceGlass = true,
                             onClick = if (clickable.value) ({}) else null) {}
                     }
                 }
@@ -69,7 +69,7 @@ class GlassMaterialStabilityTest {
                     LocalLiquidGlassBackdrop provides null, LocalShufangBackgroundBackdrop provides null) {
                     LiquidGlassSurface(AppShapes.rounded(24.dp), Color.White,
                         modifier = Modifier.size(200.dp, 80.dp),
-                        contentScrimColor = Color.White.copy(alpha = 0.18f),
+                        contentScrimColor = Color.White.copy(alpha = 0.18f), forceGlass = true,
                         role = if (overlay.value) AppSurfaceRole.Overlay else AppSurfaceRole.Control) {}
                 }
             }

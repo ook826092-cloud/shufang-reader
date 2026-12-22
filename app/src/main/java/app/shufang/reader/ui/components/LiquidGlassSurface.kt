@@ -288,6 +288,7 @@ internal fun supportsLiquidGlassHighlight(shape: Shape): Boolean =
     shape is CornerBasedShape && shape !is ContinuousCornerBasedShape
 
 @Composable
+@Suppress("UnusedParameter")
 fun Modifier.liquidGlassSheetSurface(
     fallbackColor: Color,
     shape: Shape,
@@ -296,61 +297,9 @@ fun Modifier.liquidGlassSheetSurface(
     /** Tablet cards are already inset by their frame; only edge-anchored sheets float off the edge. */
     cardSheet: Boolean = usesCardSheets()
 ): Modifier {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val isDark = LocalIsDarkTheme.current
-    val transparency = LocalLiquidGlassTransparency.current
-    val activeBackdrop = backdrop ?: LocalLiquidGlassBackdrop.current
-    val refractionState = remember { GlassRefractionState() }
-    val contrastScrim = liquidGlassContrastScrim(LocalLiquidGlassContrastEnabled.current, fallbackColor)
-
-    return if (isLiquidGlass) {
-        val floatingShape = AppRoundedCornerShape(AppPresentation.SheetCorner)
-        val sheetTransparency = liquidGlassContrastTransparency(
-            LocalLiquidGlassContrastEnabled.current,
-            (transparency - 0.10f).coerceIn(0f, 0.90f)
-        )
-        val scrimAlpha = (0.81f - sheetTransparency * 0.25f).coerceIn(0.58f, 0.81f)
-        val floatingSurface = if (cardSheet) this else padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
-
-        if (activeBackdrop != null && !forceFallback) {
-            val reduceTransparency = LocalReduceTransparency.current
-            // Same inputs must yield the same modifier: a fresh element makes the backdrop
-            // node rebuild its whole RenderEffect chain on every recomposition.
-            floatingSurface.then(
-                remember(
-                    activeBackdrop, floatingShape, isDark, sheetTransparency, reduceTransparency,
-                    refractionState, fallbackColor, scrimAlpha, contrastScrim
-                ) {
-                    Modifier.liquidGlassBackdrop(
-                        backdrop = activeBackdrop,
-                        shape = floatingShape,
-                        isDark = isDark,
-                        transparency = sheetTransparency,
-                        reduceTransparency = reduceTransparency,
-                        fallbackBlurRadius = AppPresentation.OverlayFallbackBlur,
-                        refractionState = refractionState,
-                        contentScrimColor = fallbackColor.copy(alpha = scrimAlpha),
-                        contrastScrimColor = contrastScrim,
-                        scaleOnPress = false
-                    )
-                }
-            )
-        } else {
-            floatingSurface
-                .clip(floatingShape)
-                .background(fallbackColor)
-                .background(contrastScrim)
-                .border(
-                    width = LiquidGlassOutlineWidth,
-                    brush = liquidGlassFallbackOutlineBrush(),
-                    shape = floatingShape
-                )
-        }
-    } else {
-        val surfaceShape = if (cardSheet) AppRoundedCornerShape(AppPresentation.SheetCorner) else shape
-        clip(surfaceShape)
-            .background(fallbackColor)
-    }
+    val surfaceShape = if (cardSheet) AppRoundedCornerShape(AppPresentation.SheetCorner) else shape
+    return clip(surfaceShape)
+        .background(fallbackColor)
 }
 
 @Composable
@@ -367,11 +316,8 @@ fun LiquidGlassSheetContainer(
     cardSheet: Boolean = usesCardSheets(),
     content: @Composable BoxScope.() -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val parentBackdrop = backdrop ?: LocalLiquidGlassBackdrop.current
-    // The export layer is only recorded for a visible glass surface.
-    val containerBackdrop = if (isLiquidGlass && surfaceVisible) rememberLayerBackdrop() else null
-    val contentShape = if (isLiquidGlass || cardSheet) AppRoundedCornerShape(AppPresentation.SheetCorner) else shape
+    val contentShape = if (cardSheet) AppRoundedCornerShape(AppPresentation.SheetCorner) else shape
 
     // 弹层保持手机端宽度（平板不拉长，避免内容排版被拉伸）。
     // widthIn 必须位于调用方 fillMaxWidth 之前（外层）才能生效，
@@ -381,9 +327,6 @@ fun LiquidGlassSheetContainer(
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .then(
-                        if (containerBackdrop != null) Modifier.layerBackdrop(containerBackdrop) else Modifier
-                    )
                     .then(
                         if (surfaceVisible) {
                             Modifier.liquidGlassSheetSurface(
@@ -398,17 +341,10 @@ fun LiquidGlassSheetContainer(
                         }
                      )
             )
-            ProvideLiquidGlassBackdrop(containerBackdrop) {
+            ProvideLiquidGlassBackdrop(null) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .then(
-                            if (isLiquidGlass && !cardSheet) {
-                                Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp)
-                            } else {
-                                Modifier
-                            }
-                        )
                         // Match the inset glass surface. Caller padding stays inside this
                         // boundary so edge buttons retain room for their pressed stretch.
                         .clip(contentShape)
@@ -496,7 +432,7 @@ fun LiquidGlassSurface(
 ) {
     val glassLayer = LocalLiquidGlassLayer.current + if (role == AppSurfaceRole.Content) 0 else 1
     val frostedActive = frostedOverlay && !LocalEInkMode.current
-    val isLiquidGlass = (LocalAppTheme.current == "liquid_glass" || forceGlass) &&
+    val isLiquidGlass = forceGlass &&
         role != AppSurfaceRole.Content &&
         LocalLiquidGlassCapability.current.supported &&
         !forceFallback && !frostedActive && glassLayer <= 3

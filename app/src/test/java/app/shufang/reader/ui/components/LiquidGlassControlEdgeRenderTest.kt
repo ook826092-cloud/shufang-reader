@@ -87,22 +87,23 @@ class LiquidGlassControlEdgeRenderTest {
     @Test fun canvasFallbackCanBeExercisedOnModernAndroid() = verifyRim(true)
     @Test fun continuousPathRetainsDarkRimAndInnerLight() = verifyRim(true, continuous = true)
 
-    @Test fun optInHonorsFallbackThemeCapabilityAndLayerLimit() {
+    @Test fun optInHonorsFallbackCapabilityAndLayerLimit() {
         val optedIn = mutableStateOf(false)
         val forced = mutableStateOf(false)
-        val theme = mutableStateOf("liquid_glass")
+        val glass = mutableStateOf(true)
         val supported = mutableStateOf(true)
         val depth = mutableStateOf(0)
         compose.setContent {
             view = LocalView.current
             CompositionLocalProvider(
-                LocalAppTheme provides theme.value,
+                LocalAppTheme provides "lumi",
                 LocalLiquidGlassCapability provides LiquidGlassCapability(supported.value, false),
                 LocalLiquidGlassLayer provides depth.value
             ) {
                 Box(Modifier.background(Color.White).padding(12.dp)) {
                     LiquidGlassSurface(CircleShape, Color(0xFFE8E8E8), Modifier.size(120.dp, 48.dp).testTag("edge"),
-                        forceFallback = forced.value, controlEdge = optedIn.value, decorationModifier = Modifier) {}
+                        forceFallback = forced.value, controlEdge = optedIn.value, forceGlass = glass.value,
+                        decorationModifier = Modifier) {}
                 }
             }
         }
@@ -113,8 +114,8 @@ class LiquidGlassControlEdgeRenderTest {
         old.recycle(); new.recycle()
         listOf<() -> Unit>(
             { forced.value = true },
-            { forced.value = false; theme.value = "lumi" },
-            { theme.value = "liquid_glass"; supported.value = false },
+            { forced.value = false; glass.value = false },
+            { glass.value = true; supported.value = false },
             { supported.value = true; depth.value = 3 }
         ).forEach { setFallback ->
             compose.runOnIdle(setFallback)
@@ -136,7 +137,7 @@ class LiquidGlassControlEdgeRenderTest {
                 LocalMotionEnabled provides motion.value
             ) {
                 LiquidGlassSurface(CircleShape, Color.White, Modifier.size(120.dp, 48.dp).testTag("edge"),
-                    controlEdge = true, enabled = enabled.value, onClick = { clicks++ }) {}
+                    controlEdge = true, forceGlass = true, enabled = enabled.value, onClick = { clicks++ }) {}
             }
         }
         val node = compose.onNodeWithTag("edge")

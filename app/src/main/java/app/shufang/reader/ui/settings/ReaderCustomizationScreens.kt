@@ -243,16 +243,10 @@ internal fun ReaderBarCustomizationScreen(
     var current by remember { mutableStateOf(settings) }
     var kind by remember { mutableStateOf(initialKind) }
     var picker by remember { mutableStateOf<PickerRequest?>(null) }
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
-    val backdrop = rememberLayerBackdrop()
     val dark = LocalIsDarkTheme.current
     val paper = paperColor
     val style = ReaderControlStyle(
-        background = if (isLiquidGlass) {
-            if (dark) Color.Black.copy(alpha = 0.28f) else Color(0xFFF2F2F7).copy(alpha = 0.8f)
-        } else {
-            if (dark) Color(0xFF3A3A3C) else Color(0xFFF2F2F7)
-        },
+        background = if (dark) Color(0xFF3A3A3C) else Color(0xFFF2F2F7),
         content = inkColor,
         glassScrim = Color.Transparent,
         forceSolid = false
@@ -272,9 +266,9 @@ internal fun ReaderBarCustomizationScreen(
         onChange(current)
     }
 
-    CompositionLocalProvider(LocalLiquidGlassBackdrop provides backdrop.takeIf { isLiquidGlass }) {
+    CompositionLocalProvider(LocalLiquidGlassBackdrop provides null) {
         Box(Modifier.fillMaxSize()) {
-            SampleBookPage(backdrop.takeIf { isLiquidGlass })
+            SampleBookPage(null)
 
             EditableReaderGrid(
                 layout = layout,
@@ -1029,8 +1023,6 @@ internal fun ReaderTapZonesCustomizationScreen(
     var current by remember { mutableStateOf(settings) }
     var picker by remember { mutableStateOf<Int?>(null) }
     val zones = current.tapZones ?: ReaderTapZones()
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
-    val backdrop = rememberLayerBackdrop()
     val ink = inkColor
     val paper = paperColor
 
@@ -1039,9 +1031,9 @@ internal fun ReaderTapZonesCustomizationScreen(
         onChange(current)
     }
 
-    CompositionLocalProvider(LocalLiquidGlassBackdrop provides backdrop.takeIf { isLiquidGlass }) {
+    CompositionLocalProvider(LocalLiquidGlassBackdrop provides null) {
         Box(Modifier.fillMaxSize()) {
-            SampleBookPage(backdrop.takeIf { isLiquidGlass })
+            SampleBookPage(null)
             Column(Modifier.fillMaxSize()) {
                 repeat(3) { row ->
                     Row(Modifier.weight(1f)) {

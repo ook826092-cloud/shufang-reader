@@ -505,6 +505,9 @@
     <string name="page_flip_untitled_chapter">正文</string>
     <string name="page_flip_card_description">跳到第 %1$d 页</string>
     <string name="page_flip_current_card_description">第 %1$d 页，当前页</string>
+    <string name="page_flip_preview_loading">预览加载中</string>
+    <string name="page_flip_preview_loading_description">第 %1$d 页，预览加载中</string>
+    <string name="page_flip_preview_loading_tip">这一页还没有预览，先翻到这一页再回来即可跳转</string>
     <string name="page_flip_empty_title">还没有页面缩略图</string>
     <string name="page_flip_empty_hint">翻过的页面会自动保存在这里，轻点任意一页即可直接跳回。</string>
 
@@ -986,6 +989,7 @@
     <string name="external_tts_http_enable">确认开启 HTTP</string>
     <!-- 自定义主题调色器（Issue #45 极简版） -->
     <string name="theme_palette_title">自定义主题调色器</string>
+    <string name="theme_palette_entry_summary">自定义背景、正文与强调色</string>
     <string name="theme_palette_default_name">我的主题</string>
     <string name="theme_palette_untitled">未命名主题</string>
     <string name="theme_palette_section_preview">实时预览</string>
@@ -1143,7 +1147,9 @@
     <string name="epub_image_saved_to_gallery">已保存到相册</string>
     <string name="epub_image_save_failed">图片保存失败</string>
     <string name="epub_image_load_failed">图片加载失败</string>
-    <string name="import_select_files">选择文件</string>
+    <string name="import_select_files">选择文件（书籍 / ZIP / HTML）</string>
+    <string name="import_pwa_packages">网页迷你应用 / 图文包</string>
+    <string name="import_package_location_hint">可在书架「+ › 网页迷你应用 / 图文包」中再次打开</string>
     <string name="import_authorize_directory">授权一个书籍文件夹</string>
     <string name="import_select_folder_books">选择文件夹书籍</string>
     <string name="import_folder_books_refresh">刷新</string>

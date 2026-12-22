@@ -35,8 +35,6 @@ import app.shufang.reader.ui.animation.ShimmerBox
 import app.shufang.reader.ui.animation.VisualMotion
 import app.shufang.reader.ui.animation.shufangPressable
 import app.shufang.reader.ui.icons.AppIcons
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
@@ -149,13 +147,9 @@ internal class BookShareViewModel @Inject constructor(
             finally { busy = false }
         }
     }
-    val pageBackdrop = rememberLayerBackdrop()
-    val backdrop = pageBackdrop.takeIf { LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current }
     val canExport = document != null && valid && !busy && !failed
     Box(Modifier.fillMaxSize().background(AppColors.PageBg)) {
-        // Capture the background only: the glass controls below must never sample themselves.
-        Box(Modifier.fillMaxSize().then(backdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier).background(AppColors.PageBg))
-        ProvideLiquidGlassBackdrop(backdrop) {
+        ProvideLiquidGlassBackdrop(null) {
             CollapsingPageScaffold(
                 title = stringResource(R.string.insights_share_card), onBack = onBack, bottomBarOverlay = true,
                 pinnedContent = {

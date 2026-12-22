@@ -174,7 +174,6 @@ internal fun CollapsingPageScaffold(
     val backdrop = rememberLayerBackdrop()
     val capability = LocalLiquidGlassCapability.current
     val eInkMode = LocalEInkMode.current
-    val glassBackdropEnabled = LocalAppTheme.current == "liquid_glass" && capability.supported && !eInkMode
     val blurEnabled = progressiveBlurEnabled(capability.supported, eInkMode, LocalReduceTransparency.current)
     val remainingTitleHeight = with(density) { (state.titleHeightPx * (1f - state.progress)).toDp() }
     val pinnedHeight = with(density) { pinnedHeightPx.toDp() }
@@ -189,7 +188,7 @@ internal fun CollapsingPageScaffold(
         if (delta < 0f || !drawContentBehindHeader) state.consumeDelta(delta)
     }
     Box(modifier.fillMaxSize().background(AppColors.PageBg)) {
-        Column(Modifier.fillMaxSize().then(if (blurEnabled || glassBackdropEnabled) Modifier.layerBackdrop(backdrop) else Modifier)) {
+        Column(Modifier.fillMaxSize().then(if (blurEnabled) Modifier.layerBackdrop(backdrop) else Modifier)) {
             val topInset = toolbarHeight + remainingTitleHeight + pinnedHeight
             if (!drawContentBehindHeader) Spacer(Modifier.height(topInset))
             CompositionLocalProvider(LocalCollapsingPageTopInset provides if (drawContentBehindHeader) topInset else 0.dp,
@@ -208,7 +207,7 @@ internal fun CollapsingPageScaffold(
                     if (blurEnabled) {
                         ProgressiveBottomBlur(backdrop = backdrop, bandHeight = band, modifier = Modifier.align(Alignment.BottomCenter),
                             tint = AppColors.ChromeTint.copy(alpha = 4f * if (LocalIsDarkTheme.current) PROGRESSIVE_BLUR_TINT_ALPHA_DARK else PROGRESSIVE_BLUR_TINT_ALPHA),
-                            sampleBlurOverLiveContent = glassBackdropEnabled)
+                            sampleBlurOverLiveContent = false)
                     } else if (progressiveTopScrimEnabled(capability.supported, eInkMode, LocalReduceTransparency.current)) {
                         ProgressiveBottomScrim(bandHeight = band, tint = AppColors.ChromeTint, modifier = Modifier.align(Alignment.BottomCenter))
                     } else if (eInkMode) {
@@ -223,7 +222,7 @@ internal fun CollapsingPageScaffold(
             ProgressiveTopBlur(backdrop = backdrop, strength = strength,
                 bandHeight = toolbarHeight + remainingTitleHeight + pinnedHeight + 56.dp,
                 tint = AppColors.ChromeTint.copy(alpha = if (LocalIsDarkTheme.current) PROGRESSIVE_BLUR_TINT_ALPHA_DARK else PROGRESSIVE_BLUR_TINT_ALPHA),
-                sampleBlurOverLiveContent = glassBackdropEnabled)
+                sampleBlurOverLiveContent = false)
         } else {
             val headerHeight = toolbarHeight + remainingTitleHeight + pinnedHeight
             val bandHeight = headerHeight + if (eInkMode) 0.dp else 56.dp
@@ -238,7 +237,7 @@ internal fun CollapsingPageScaffold(
             }
         }
         val headerDragModifier = if (headerGesturesEnabled) Modifier.draggable(drag, Orientation.Vertical) else Modifier
-        ProvideLiquidGlassBackdrop(backdrop.takeIf { glassBackdropEnabled }) {
+        ProvideLiquidGlassBackdrop(null) {
         Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = AppSpace.md).then(headerDragModifier),
                 verticalAlignment = Alignment.CenterVertically) {

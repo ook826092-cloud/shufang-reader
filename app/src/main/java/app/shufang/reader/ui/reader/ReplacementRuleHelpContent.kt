@@ -57,46 +57,27 @@ internal fun ReplacementHelpTabs(selected: Int, onSelect: (Int) -> Unit) {
     val labels = listOf(stringResource(R.string.replacement_help_tab_tutorial), stringResource(R.string.replacement_help_tab_ai))
     val modifier = Modifier.width(192.dp).height(48.dp).testTag("replacement-help-tabs")
     val eInk = LocalEInkMode.current
-    if (LocalAppTheme.current != "liquid_glass" || eInk) {
-        val shape = AppRoundedCornerShape(24.dp)
-        Row(
-            modifier.clip(shape).background(AppColors.BgGray)
-                .then(if (eInk) Modifier.border(1.dp, AppColors.TextPrimary, shape) else Modifier)
-                .padding(2.dp).selectableGroup()
-        ) {
-            labels.forEachIndexed { index, label ->
-                val active = selected == index
-                val itemShape = AppRoundedCornerShape(22.dp)
-                Box(
-                    Modifier.weight(1f).fillMaxHeight().clip(itemShape)
-                        .then(if (active) Modifier.background(AppColors.CardBg)
-                            .then(if (eInk) Modifier.border(1.dp, AppColors.TextPrimary, itemShape) else Modifier) else Modifier)
-                        .selectable(active, role = Role.Tab, onClick = { onSelect(index) }),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(label, color = if (active) AppColors.TextPrimary else AppColors.TextSecondary,
-                        fontSize = AppType.Caption, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 1)
-                }
+    val shape = AppRoundedCornerShape(24.dp)
+    Row(
+        modifier.clip(shape).background(AppColors.BgGray)
+            .then(if (eInk) Modifier.border(1.dp, AppColors.TextPrimary, shape) else Modifier)
+            .padding(2.dp).selectableGroup()
+    ) {
+        labels.forEachIndexed { index, label ->
+            val active = selected == index
+            val itemShape = AppRoundedCornerShape(22.dp)
+            Box(
+                Modifier.weight(1f).fillMaxHeight().clip(itemShape)
+                    .then(if (active) Modifier.background(AppColors.CardBg)
+                        .then(if (eInk) Modifier.border(1.dp, AppColors.TextPrimary, itemShape) else Modifier) else Modifier)
+                    .selectable(active, role = Role.Tab, onClick = { onSelect(index) }),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(label, color = if (active) AppColors.TextPrimary else AppColors.TextSecondary,
+                    fontSize = AppType.Caption, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                    maxLines = 1)
             }
         }
-        return
-    }
-    // Match both the visible track and touch bounds to the toolbar's 48dp back button.
-    LiquidGlassSegmentedControl(
-        itemCount = 2,
-        selectedIndex = selected,
-        onSelected = onSelect,
-        trackHeight = 48.dp,
-        modifier = modifier
-    ) { index, active ->
-        Text(
-            labels[index],
-            color = if (active) AppColors.TextPrimary else AppColors.TextSecondary,
-            fontSize = AppType.Caption,
-            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1
-        )
     }
 }
 

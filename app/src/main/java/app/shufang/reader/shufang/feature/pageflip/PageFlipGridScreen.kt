@@ -87,8 +87,8 @@ private val PageFlipGridHorizontalPadding = 16.dp
  *
  * - 画布：冷灰 `#F2F2F7`（晨白 / 冷灰）/ OLED 纯黑 `#000000`；
  * - 当前页：Apple 蓝 `#007AFF`（暗色 `#0A84FF`）1.5dp 细框；
- * - 无缩略图：纸张色骨架占位（章节标题 + 页码），绝不显示破图；
- * - 点击卡片：回调 [onSelectPage] 跳页并关闭；0.97f spring 缩微按压反馈，无 Ripple、无脏阴影。
+ * - 未访问页：纸张色骨架占位 + 「预览加载中」，禁用点击且不再冒充「跳到第 N 页」；
+ * - 已定位页（含仅缩略图缺失的页）：回调 [onSelectPage] 跳页并关闭；0.97f spring 缩微按压反馈，无 Ripple、无脏阴影。
  */
 @Composable
 fun PageFlipGridScreen(
@@ -191,13 +191,13 @@ private fun PageFlipPageCard(
     val thumbnail = rememberThumbnailBitmap(cell.thumbnailPath)
     val chapterLabel = cell.chapterTitle?.takeIf { it.isNotBlank() }
         ?: stringResource(R.string.page_flip_untitled_chapter)
-    val cardDescription = if (cell.isCurrent) {
-        stringResource(R.string.page_flip_current_card_description, cell.pageNumber)
-    } else {
-        stringResource(R.string.page_flip_card_description, cell.pageNumber)
+    val cardDescription = when {
+        !cell.isNavigable -> stringResource(R.string.page_flip_preview_loading_description, cell.pageNumber)
+        cell.isCurrent -> stringResource(R.string.page_flip_current_card_description, cell.pageNumber)
+        else -> stringResource(R.string.page_flip_card_description, cell.pageNumber)
     }
-    Column(
-        modifier = modifier
+    val cardModifier = if (cell.isNavigable) {
+        modifier
             .shelfPress(interactionSource = interactionSource, pressedScale = 0.97f, label = "pageFlipCard")
             .clip(PageFlipCellShape)
             .clickable(
@@ -208,7 +208,15 @@ private fun PageFlipPageCard(
                 onClick = onClick
             )
             .semantics { contentDescription = cardDescription }
-            .padding(bottom = 2.dp),
+            .padding(bottom = 2.dp)
+    } else {
+        modifier
+            .clip(PageFlipCellShape)
+            .semantics { contentDescription = cardDescription }
+            .padding(bottom = 2.dp)
+    }
+    Column(
+        modifier = cardModifier,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Box(
@@ -279,8 +287,8 @@ private fun PageFlipSkeletonPlaceholder(
         Text(
             text = chapterLabel,
             color = colors.textSecondary,
-            fontSize = 10.sp,
-            lineHeight = 13.sp,
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
@@ -296,10 +304,14 @@ private fun PageFlipSkeletonPlaceholder(
         }
         Spacer(modifier = Modifier.weight(1f))
         Text(
-            text = stringResource(R.string.page_flip_page_number, cell.pageNumber),
+            text = if (cell.isNavigable) {
+                stringResource(R.string.page_flip_page_number, cell.pageNumber)
+            } else {
+                stringResource(R.string.page_flip_preview_loading)
+            },
             color = colors.textSecondary,
-            fontSize = 10.sp,
-            lineHeight = 13.sp,
+            fontSize = 11.sp,
+            lineHeight = 15.sp,
             modifier = Modifier.align(Alignment.End)
         )
     }

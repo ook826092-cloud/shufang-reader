@@ -57,18 +57,15 @@ private fun CustomBackgroundHost(
 ) {
     val localBackdrop = rememberLayerBackdrop()
     val backdrop = backgroundBackdrop ?: localBackdrop
-    val glass = LocalAppTheme.current == "liquid_glass"
     val progressiveBackground = progressiveBlurEnabled(
         LocalLiquidGlassCapability.current.supported, LocalEInkMode.current, LocalReduceTransparency.current
     )
-    // Content cards frost from a pre-blurred copy; recording is only needed for glass controls
-    // and the progressive edge blur.
-    val capture = glass || progressiveBackground
+    // Recording is only needed for the progressive edge blur.
     Box(modifier) {
-        background.Layer(Modifier.matchParentSize().then(if (capture) Modifier.layerBackdrop(backdrop) else Modifier))
+        background.Layer(Modifier.matchParentSize().then(if (progressiveBackground) Modifier.layerBackdrop(backdrop) else Modifier))
         CompositionLocalProvider(
             LocalShufangBackgroundPresent provides true,
-            LocalShufangBackgroundBackdrop provides backdrop.takeIf { glass },
+            LocalShufangBackgroundBackdrop provides null,
             LocalProgressiveBlurBackgroundBackdrop provides backdrop.takeIf { progressiveBackground },
             LocalAppSurfaceBackground provides background
         ) { content() }

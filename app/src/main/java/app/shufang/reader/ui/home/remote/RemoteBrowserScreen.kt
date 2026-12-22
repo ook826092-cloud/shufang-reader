@@ -136,12 +136,8 @@ internal fun RemoteBrowserScreen(
     onRetry: () -> Unit,
     onDownloadSelected: () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val motionEnabled = LocalMotionEnabled.current
     val eInkMode = LocalEInkMode.current
-    // Capture only the scrolling content for the glass action, never the action itself.
-    val backdrop = contentBackdrop ?: rememberLayerBackdrop()
-    val useBackdrop = isLiquidGlass && contentBackdrop != null
     val currentLevel = levels.lastOrNull() ?: return
 
     // The drawn level lags one animation behind the requested one, exactly like the folder books page.
@@ -206,7 +202,7 @@ internal fun RemoteBrowserScreen(
                     Modifier.fillMaxWidth().navigationBarsPadding().imePadding()
                         .padding(horizontal = AppSpace.lg, vertical = AppSpace.md)
                 ) {
-                    ProvideLiquidGlassBackdrop(backdrop.takeIf { useBackdrop }) {
+                    ProvideLiquidGlassBackdrop(null) {
                         BookPickerSelectionBar(
                             confirmText = stringResource(R.string.remote_library_download_selected, selection.size),
                             confirmEnabled = selection.isNotEmpty(),
@@ -249,7 +245,6 @@ internal fun RemoteBrowserScreen(
                         this.alpha = alpha.value
                         translationY = offset.value.dp.toPx()
                     }
-                    .then(if (useBackdrop) Modifier.layerBackdrop(backdrop) else Modifier)
             ) {
                 when {
                     page == null && level.loading -> Box(Modifier.fillMaxSize().padding(top = LocalCollapsingPageTopInset.current), contentAlignment = Alignment.Center) {
