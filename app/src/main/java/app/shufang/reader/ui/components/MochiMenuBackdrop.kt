@@ -64,12 +64,13 @@ internal fun ProvideMochiMenuBackdrop(
         if (expanded) state?.acquire()
         onDispose { if (expanded) state?.release() }
     }
-    val pageBackdrop = LocalShufangMochiBackdrop.current
-    if (pageBackdrop != null) {
-        CompositionLocalProvider(LocalMochiBackdrop provides pageBackdrop) {
-            content()
-        }
-    } else {
+    // 2026-12-22 P0 真机闪退热修：
+    // NavGraph.kt 用 mochiBackdropSource(mochiDockBackdrop) 包住了整个 NavHost，
+    // 而 MochiGlassPopupMenu / MochiPopoverBox 位于该录制层内部。展开时若继续把同一份
+    // mochiDockBackdrop 喂给 LocalMochiBackdrop，会触发 RenderNode 自引用循环导致 HWUI 原生闪退。
+    // 这里显式断开为 null（保留 MochiPopoverBox 自身 iOS 26/27 材质底色、高光描边、柔影与弹簧动效），
+    // 且不再让主题根对包裹自身子树的祖先 Box 打开 mochiBackdropSource。
+    CompositionLocalProvider(LocalMochiBackdrop provides null) {
         content()
     }
 }
@@ -89,7 +90,7 @@ internal fun ShufangMochiBackdropHost(content: @Composable () -> Unit) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(if (state.active) Modifier.mochiBackdropSource(backdrop) else Modifier)
+                // 2026-12-22 P0 热修：避免包裹菜单自身的祖先 Box 启用 mochiBackdropSource 造成自引用循环崩溃
         ) {
             content()
         }
