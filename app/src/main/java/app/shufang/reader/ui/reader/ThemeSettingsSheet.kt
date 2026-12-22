@@ -9,7 +9,8 @@
     "ReturnCount",
     "NestedBlockDepth",
     "ComplexCondition",
-    "UnusedPrivateMember"
+    "UnusedPrivateMember",
+    "ComposeParameterOrder"
 )
 
 package app.shufang.reader.ui.reader
