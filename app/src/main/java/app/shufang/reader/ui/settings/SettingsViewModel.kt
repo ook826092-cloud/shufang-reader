@@ -1,3 +1,5 @@
+@file:Suppress("LongParameterList", "TooGenericExceptionCaught")
+
 package app.shufang.reader.ui.settings
 
 import app.shufang.reader.ui.components.AppToastBus
@@ -8,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import coil3.imageLoader
 import app.shufang.reader.R
 import app.shufang.reader.data.local.DataStoreManager
+import app.shufang.reader.data.local.database.AppDatabase
 import app.shufang.reader.domain.repository.BookRepository
 import app.shufang.reader.domain.model.normalizeAppAccentHex
 import app.shufang.reader.domain.model.AppFontSize
@@ -68,6 +71,11 @@ import app.shufang.reader.util.parser.TxtTocRuleImportResult
 import app.shufang.reader.util.parser.TxtTocRuleKey
 import app.shufang.reader.replacement.ReplacementRule
 import app.shufang.reader.domain.model.HighlightRule
+import app.shufang.reader.privacy.HiddenLibraryPasscodeStore
+import app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
+import kotlinx.coroutines.CancellationException
+import java.io.IOException
+import java.security.KeyStore
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -87,6 +95,8 @@ class SettingsViewModel @Inject constructor(
     private val dictionaryRepository: app.shufang.reader.dictionary.DictionaryRepository,
     private val highlightRuleRepository: app.shufang.reader.domain.repository.HighlightRuleRepository,
     private val openingSnapshotStore: app.shufang.reader.ui.reader.ReaderOpeningSnapshotStore,
+    private val database: AppDatabase,
+    private val hiddenLibraryPasscodeStore: HiddenLibraryPasscodeStore,
     @ApplicationContext private val context: Context
 ) : ViewModel() {
 
@@ -1162,40 +1172,119 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth")
     fun clearAllData() {
         viewModelScope.launch(Dispatchers.IO) {
-            try {
-                dictionaryRepository.clearAll()
-                openingSnapshotStore.clear()
-                // 清除缓存
-                context.cacheDir.deleteRecursively()
-                // 清除内部存储（保留头像）
-                val avatarDir = File(context.filesDir, "avatars")
-                val avatarBackup = if (avatarDir.exists()) {
+            val failures = mutableListOf<String>()
+            suspend fun step(label: String, action: suspend () -> Unit) {
+                try {
+                    action()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    failures += "$label：${error.message ?: error.javaClass.simpleName}"
+                    android.util.Log.w("Settings", "clearAllData step failed: $label", error)
+                }
+            }
+
+            step("停止朗读") { ttsController.stop() }
+            step("停止定时备份") { backupSchedule.configure(enabled = false) }
+            step("清除词典") { dictionaryRepository.clearAll() }
+            step("清空数据库") { database.clearAllTables() }
+            step("清除页面快照") { openingSnapshotStore.clear() }
+            // 清除缓存
+            step("清除缓存目录") { deleteDirectoryFully(context.cacheDir) }
+            // 清除内部存储（保留头像）
+            val avatarDir = File(context.filesDir, "avatars")
+            var avatarBackup: File? = null
+            step("备份头像") {
+                if (avatarDir.exists()) {
                     val backup = File(context.cacheDir, "avatar_backup")
                     avatarDir.copyRecursively(backup, overwrite = true)
-                    backup
-                } else null
-
+                    avatarBackup = backup
+                }
+            }
+            step("清除内部文件") {
                 context.filesDir.listFiles()?.forEach { file ->
-                    if (file.name != "avatars") file.deleteRecursively()
+                    if (file.name != "avatars" && file.exists() && !file.deleteRecursively()) {
+                        failures += "内部文件 ${file.name} 未能完全删除"
+                    }
                 }
-
-                // 恢复头像
-                if (avatarBackup != null && avatarBackup.exists()) {
-                    avatarBackup.copyRecursively(avatarDir, overwrite = true)
-                    avatarBackup.deleteRecursively()
+            }
+            // 恢复头像
+            step("恢复头像") {
+                val backup = avatarBackup
+                if (backup != null && backup.exists()) {
+                    backup.copyRecursively(avatarDir, overwrite = true)
+                    backup.deleteRecursively()
                 }
+            }
+            step("清除外部书籍与封面") {
+                val externalRoot = context.getExternalFilesDir(null)
+                if (externalRoot != null) {
+                    listOf("books", "covers", "dictionary-downloads").forEach { dirName ->
+                        val dir = File(externalRoot, dirName)
+                        if (dir.exists() && !dir.deleteRecursively()) {
+                            failures += "外部目录 $dirName 未能完全删除"
+                        }
+                    }
+                }
+            }
+            step("清除隐藏书架口令") { hiddenLibraryPasscodeStore.clear() }
+            step("清除 SharedPreferences") { clearAllSharedPreferences() }
+            step("清除加密密钥") {
+                val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+                listOf(
+                    "lumibooks_webdav_token",
+                    "lumibooks_remote_library",
+                    "lumibooks_translation_token",
+                    "lumibooks_external_tts_token",
+                    "shufang_hidden_library_biometric_gate"
+                ).forEach { alias ->
+                    if (keyStore.containsAlias(alias)) keyStore.deleteEntry(alias)
+                }
+            }
+            step("清除外部 TTS 凭据") { externalTtsTokenStore.clear() }
+            // DataStore 放最后，让设置流回填一致的默认状态。
+            step("重置 DataStore") { dataStoreManager.clearAll() }
+            step("刷新存储统计") { refreshStorageBreakdown() }
 
-                // 重置加密凭据与 DataStore；先清凭据，确保设置流回填正确状态。
-                externalTtsTokenStore.clear()
-                dataStoreManager.clearAll()
-
-                refreshStorageBreakdown()
-                withContext(Dispatchers.Main) {
+            val failureSummary = failures.joinToString("；")
+            withContext(Dispatchers.Main) {
+                if (failures.isEmpty()) {
                     AppToastBus.show(context.getString(R.string.all_data_cleared))
+                } else {
+                    ShufangLogCenter.peek()?.errorLogger?.recordError(
+                        tag = "Settings",
+                        message = "clearAllData incomplete: $failureSummary",
+                        extra = mapOf("failures" to failureSummary)
+                    )
+                    AppToastBus.show(
+                        context.getString(R.string.all_data_clear_failed, failures.first()),
+                        long = true
+                    )
                 }
-            } catch (_: Exception) { }
+            }
+        }
+    }
+
+    private fun deleteDirectoryFully(dir: File) {
+        if (!dir.exists()) return
+        if (!dir.deleteRecursively() && dir.exists()) {
+            throw IOException("${dir.name} 删除失败")
+        }
+    }
+
+    private fun clearAllSharedPreferences() {
+        val prefsDir = File(context.dataDir, "shared_prefs")
+        val files = prefsDir.listFiles { file -> file.isFile && file.name.endsWith(".xml") }.orEmpty()
+        for (file in files) {
+            val name = file.name.removeSuffix(".xml")
+            val cleared = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+                .edit()
+                .clear()
+                .commit()
+            if (!cleared) throw IOException("SharedPreferences $name 清除失败")
         }
     }
 

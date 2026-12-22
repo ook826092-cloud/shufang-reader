@@ -1,4 +1,4 @@
-@file:Suppress("MagicNumber", "ReturnCount", "MaxLineLength", "SwallowedException")
+@file:Suppress("MagicNumber", "ReturnCount", "MaxLineLength", "SwallowedException", "TooGenericExceptionCaught", "NestedBlockDepth")
 
 package app.shufang.reader.shufang.feature.pageflip
 
@@ -6,6 +6,7 @@ package app.shufang.reader.shufang.feature.pageflip
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.util.Log
 import androidx.core.graphics.scale
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -26,6 +27,11 @@ import kotlinx.coroutines.withContext
  */
 fun interface PageFlipThumbnailProvider {
     suspend fun capture(): Bitmap?
+}
+
+/** Optional one-shot provider that can release an unconsumed bitmap when its request is superseded. */
+interface ReleasablePageFlipThumbnailProvider : PageFlipThumbnailProvider {
+    fun release()
 }
 
 /**
@@ -63,18 +69,50 @@ class PageFlipRepository(
     )
 
     private val captureMutex = Mutex()
-    private val requests = Channel<RecordRequest>(Channel.CONFLATED)
+    private val pendingLock = Any()
+    private var pendingRequest: RecordRequest? = null
+    private val requestSignals = Channel<Unit>(Channel.CONFLATED)
     private val lastStyleByBook = HashMap<String, String>()
     private val worker: Job = scope.launch {
-        for (request in requests) {
-            captureMutex.withLock { recordLocked(request.key, request.page, request.capture) }
+        while (requestSignals.receiveCatching().isSuccess) {
+            while (true) {
+                val request = synchronized(pendingLock) {
+                    pendingRequest.also { pendingRequest = null }
+                } ?: break
+                try {
+                    captureMutex.withLock { recordLocked(request.key, request.page, request.capture) }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Throwable) {
+                    // A single bad capture must never kill the shared worker permanently.
+                    releaseCapture(request.capture)
+                    Log.w(TAG, "Page Flip capture failed for page ${request.page.pageIndex}", error)
+                }
+            }
         }
     }
 
     // ─── 阅读器入口 ───
 
     override fun onPageSettled(key: PageFlipKey, page: PageFlipPage, capture: PageFlipThumbnailProvider?) {
-        requests.trySend(RecordRequest(key, page, capture))
+        val dropped = synchronized(pendingLock) {
+            val previous = pendingRequest
+            pendingRequest = RecordRequest(key, page, capture)
+            previous
+        }
+        if (dropped != null && dropped.capture !== capture) releaseCapture(dropped.capture)
+        if (requestSignals.trySend(Unit).isFailure) {
+            val unsent = synchronized(pendingLock) {
+                val current = pendingRequest
+                if (current != null && current.capture === capture) {
+                    pendingRequest = null
+                    current
+                } else {
+                    null
+                }
+            }
+            releaseCapture(unsent?.capture ?: capture)
+        }
     }
 
     /** 挂起写入（单测 / 已有后台协程的调用方可直接用；内部与 [onPageSettled] 共用串行锁）。 */
@@ -102,12 +140,19 @@ class PageFlipRepository(
 
     /** 停止后台快照协程（退出阅读器 / 单测收尾）。 */
     fun close() {
-        requests.close()
+        val pending = synchronized(pendingLock) {
+            pendingRequest.also { pendingRequest = null }
+        }
+        releaseCapture(pending?.capture)
+        requestSignals.close()
         worker.cancel()
     }
 
     private suspend fun recordLocked(key: PageFlipKey, page: PageFlipPage, capture: PageFlipThumbnailProvider?) {
-        if (page.pageIndex < 0) return
+        if (page.pageIndex < 0) {
+            releaseCapture(capture)
+            return
+        }
         pruneStaleStylesLocked(key)
         val existing = indexStore.entry(key, page.pageIndex)
         val freshThumbnail = captureThumbnail(key, page.pageIndex, capture)
@@ -142,15 +187,32 @@ class PageFlipRepository(
             provider.capture()
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
+        } catch (_: Throwable) {
             null
         }
         if (bitmap == null) return null
-        val bytes = withContext(Dispatchers.Default) { encodeThumbnail(bitmap) } ?: return null
-        return withContext(Dispatchers.IO) { thumbnailStore.put(key, pageIndex, bytes) }
+        return try {
+            val bytes = withContext(Dispatchers.Default) { encodeThumbnail(bitmap) } ?: return null
+            withContext(Dispatchers.IO) {
+                if (bitmap.isRecycled) null else thumbnailStore.put(key, pageIndex, bytes)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            Log.w(TAG, "Page Flip thumbnail encode failed", error)
+            null
+        } finally {
+            // The provider hands over a one-shot bitmap; release it once the encode attempt ends.
+            if (!bitmap.isRecycled) runCatching { bitmap.recycle() }
+        }
+    }
+
+    private fun releaseCapture(provider: PageFlipThumbnailProvider?) {
+        (provider as? ReleasablePageFlipThumbnailProvider)?.release()
     }
 
     companion object {
+        private const val TAG = "PageFlip"
         const val PAGE_FLIP_DIR_NAME: String = "pageflip"
         const val THUMBNAIL_QUALITY: Int = 78
         const val THUMBNAIL_MAX_WIDTH_PX: Int = 320
@@ -162,6 +224,7 @@ class PageFlipRepository(
 
         /** 把整屏位图等比缩到轻量缩略图并压成 WebP（约 10–20 KB）。 */
         fun encodeThumbnail(bitmap: Bitmap, quality: Int = THUMBNAIL_QUALITY): ByteArray? {
+            if (bitmap.isRecycled) return null
             val width = bitmap.width
             val height = bitmap.height
             if (width <= 0 || height <= 0) return null
@@ -170,20 +233,25 @@ class PageFlipRepository(
                 THUMBNAIL_MAX_HEIGHT_PX.toFloat() / height.toFloat(),
                 1f
             )
-            val scaled = if (scale < 1f) {
-                bitmap.scale(
-                    (width * scale).toInt().coerceAtLeast(1),
-                    (height * scale).toInt().coerceAtLeast(1)
-                )
-            } else {
-                bitmap
-            }
+            var scaled: Bitmap? = null
             return try {
+                val scaledBitmap = if (scale < 1f) {
+                    bitmap.scale(
+                        (width * scale).toInt().coerceAtLeast(1),
+                        (height * scale).toInt().coerceAtLeast(1)
+                    )
+                } else {
+                    bitmap
+                }
+                scaled = scaledBitmap
                 val output = ByteArrayOutputStream()
-                val ok = scaled.compress(Bitmap.CompressFormat.WEBP_LOSSY, quality.coerceIn(0, 100), output)
+                val ok = scaledBitmap.compress(Bitmap.CompressFormat.WEBP_LOSSY, quality.coerceIn(0, 100), output)
                 if (ok && output.size() > 0) output.toByteArray() else null
+            } catch (_: Throwable) {
+                null
             } finally {
-                if (scaled !== bitmap) scaled.recycle()
+                val copy = scaled
+                if (copy != null && copy !== bitmap && !copy.isRecycled) copy.recycle()
             }
         }
     }

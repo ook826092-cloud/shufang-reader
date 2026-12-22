@@ -8,7 +8,7 @@ package app.shufang.reader.ui.reader
 import android.graphics.Bitmap
 import app.shufang.reader.shufang.feature.pageflip.PageFlipKey
 import app.shufang.reader.shufang.feature.pageflip.PageFlipStyleSpec
-import app.shufang.reader.shufang.feature.pageflip.PageFlipThumbnailProvider
+import app.shufang.reader.shufang.feature.pageflip.ReleasablePageFlipThumbnailProvider
 import app.shufang.reader.shufang.feature.pageflip.pageFlipStyleHash
 import org.json.JSONObject
 
@@ -69,6 +69,18 @@ internal fun readerPageFlipIndex(
 internal fun readerPageFlipTotalPages(pages: ReaderBookPages): Int = pages.totalPages ?: 0
 
 /** Wraps a frame already captured on the settle frame so Page Flip can encode it off the main thread. */
-internal class PageFlipFixedThumbnailProvider(private val bitmap: Bitmap) : PageFlipThumbnailProvider {
-    override suspend fun capture(): Bitmap? = bitmap
+internal class PageFlipFixedThumbnailProvider(private val bitmap: Bitmap) : ReleasablePageFlipThumbnailProvider {
+    private var consumed = false
+
+    /** One-shot: the caller owns the bitmap until it is encoded and recycled. */
+    override suspend fun capture(): Bitmap? {
+        if (consumed) return null
+        consumed = true
+        return bitmap.takeUnless { it.isRecycled }
+    }
+
+    override fun release() {
+        if (!consumed) consumed = true
+        if (!bitmap.isRecycled) runCatching { bitmap.recycle() }
+    }
 }

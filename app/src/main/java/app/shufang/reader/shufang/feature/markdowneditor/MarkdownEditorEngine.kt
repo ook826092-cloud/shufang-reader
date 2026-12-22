@@ -147,8 +147,12 @@ class MarkdownEditorEngine(
         return true
     }
 
-    fun markSaved(savedAtMillis: Long = clock()) {
-        state = state.copy(savedText = state.text, savedAtMillis = savedAtMillis)
+    fun markSaved(savedText: String = state.text, savedAtMillis: Long = clock()) {
+        state = state.copy(savedText = savedText, savedAtMillis = savedAtMillis)
+    }
+
+    fun markSaved(savedAtMillis: Long) {
+        markSaved(state.text, savedAtMillis)
     }
 
     fun requestExit(): MarkdownExitRequest =

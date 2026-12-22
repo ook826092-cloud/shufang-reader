@@ -985,6 +985,8 @@ class ReaderViewModel @Inject constructor(
     private var readerNotesJob: Job? = null
     private var processedBackgroundJob: Job? = null
     private val progressWriteMutex = Mutex()
+    private val progressWriteScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var exitProgressJob: Job? = null
     private var progressWriteVersion = 0L
     private var continuousViewportCharacter: Pair<Int, Int>? = null
     private var autoReadingViewportPosition: ReaderPositionLocator? = null
@@ -4289,7 +4291,7 @@ class ReaderViewModel @Inject constructor(
     fun saveAndPause() {
         flushNativePageIndex()
         continuousProgressJob?.cancel()
-        saveProgress()
+        exitProgressJob = saveProgress()
         activityTracker.setReaderVisible(this, bookId, false)
         webdavAutoSyncScheduler.onReaderExited()
     }
@@ -5537,15 +5539,14 @@ class ReaderViewModel @Inject constructor(
             context,
             TtsForegroundService.startIntent(context, bookTitle)
         )
-        viewModelScope.launch {
-            val result = ttsController.start(
-                bookId = bookId,
-                source = ttsSourceLifetime.retain(source),
-                startChapter = startChapter,
-                startPage = startPage,
-                startCharacterOffset = startCharacterOffset,
-                restoreSavedPosition = restoreSavedPosition
-            )
+        ttsController.startAsync(
+            bookId = bookId,
+            source = ttsSourceLifetime.retain(source),
+            startChapter = startChapter,
+            startPage = startPage,
+            startCharacterOffset = startCharacterOffset,
+            restoreSavedPosition = restoreSavedPosition
+        ) { result ->
             if (result.isFailure) {
                 _ttsState.value = _ttsState.value.copy(
                     errorMessage = ttsErrorMessage(result.exceptionOrNull())
@@ -7515,14 +7516,24 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-    private fun saveProgress() {
-        if (externalPositionReloading) return
+    private fun saveProgress(): Job? {
+        if (externalPositionReloading) return null
         val state = _uiState.value
         val livePosition = autoReadingViewportPosition.takeIf { state.autoReadingActive }
         val writeVersion = ++progressWriteVersion
-        viewModelScope.launch {
+        // Progress writes must outlive viewModelScope: leaving the reader clears the ViewModel
+        // immediately after onDispose and must not cancel the final Room update.
+        return progressWriteScope.launch {
             progressWriteMutex.withLock {
-                if (writeVersion == progressWriteVersion) saveProgressFor(state, livePosition)
+                if (writeVersion == progressWriteVersion) {
+                    try {
+                        saveProgressFor(state, livePosition)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        android.util.Log.w("Reader", "progress save failed", error)
+                    }
+                }
             }
         }
     }
@@ -7883,8 +7894,21 @@ class ReaderViewModel @Inject constructor(
         cancelOpenDeferredWork()
         cacheRecoveryJob?.cancel()
         largeTxtIndexJob?.cancel()
-        ttsSourceLifetime.releaseReader()
-        preloadCache.clear()
+        continuousProgressJob?.cancel()
+        val pendingProgress = exitProgressJob ?: saveProgress()
+        fun releaseReaderSources() {
+            ttsSourceLifetime.releaseReader()
+            preloadCache.clear()
+        }
+        if (pendingProgress != null) {
+            // Keep the parser/render session alive until the final progress write finishes.
+            progressWriteScope.launch {
+                pendingProgress.join()
+                withContext(Dispatchers.Main.immediate) { releaseReaderSources() }
+            }
+        } else {
+            releaseReaderSources()
+        }
     }
 
     private fun flushNativePageIndex() {

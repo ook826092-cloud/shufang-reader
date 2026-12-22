@@ -3633,21 +3633,31 @@ private fun ReaderScreenContent(
             charOffset = charOffset,
             totalPages = pageFlipTotalPages.takeIf { it > 0 }
         )
-        // 等翻页停稳后借唯一页面视图拍一帧；绝不新挂 WebView。
+        val pageFlipRepository = PageFlip.repository(context)
+        // Only capture pages that still need a thumbnail; revisits are metadata-only updates.
+        val hasThumbnail = withContext(Dispatchers.IO) {
+            pageFlipRepository.thumbnailPath(pageFlipKey, page.pageIndex) != null
+        }
+        if (hasThumbnail) {
+            pageFlipRepository.onPageSettled(pageFlipKey, page)
+            return@LaunchedEffect
+        }
+        // 等翻页停稳更久一些，快速连续翻页时只拍最后停住的一页；绝不新挂 WebView。
         withFrameNanos { }
-        delay(160L)
-        val quality = app.shufang.reader.domain.model.LiquidGlassSamplingQuality.BALANCED
+        delay(400L)
+        // 缩略图最终高度只有 460px，用低采样率避免整窗高分辨率回读与 MB 级位图分配。
+        val quality = app.shufang.reader.domain.model.LiquidGlassSamplingQuality.PERFORMANCE
         val frame = nativeGlassProvider?.invoke(quality) ?: captureWindowGlassBackdrop(glassView, quality)
-        val thumbnail = frame?.bitmapOrNull()
+        val thumbnail = frame?.takeOwnedBitmap()
         frame?.close()
         if (thumbnail != null) {
-            PageFlip.repository(context).onPageSettled(
+            pageFlipRepository.onPageSettled(
                 key = pageFlipKey,
                 page = page,
                 capture = PageFlipFixedThumbnailProvider(thumbnail)
             )
         } else {
-            PageFlip.repository(context).onPageSettled(pageFlipKey, page)
+            pageFlipRepository.onPageSettled(pageFlipKey, page)
         }
     }
     LaunchedEffect(bookId, uiState.currentChapterIndex, uiState.contentRevision, uiState.renderMode,

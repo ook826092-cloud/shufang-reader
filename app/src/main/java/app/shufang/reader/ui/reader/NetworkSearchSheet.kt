@@ -104,76 +104,78 @@ internal fun NetworkSearchSheet(
     var rendererGone by remember { mutableStateOf(false) }
     var reloadToken by remember { mutableIntStateOf(0) }
     var lastUrl by remember { mutableStateOf(selectedEngine.buildWebSearchUrl(initialQuery)) }
-    val webView = remember(context, isDark, reloadToken) { // lgtm[java/android/websettings-allow-content-access]
+    val webViewHolder = remember(context, isDark, reloadToken) {
         val webViewTheme = if (isDark) R.style.Theme_EBookReader_WebView_Dark
         else R.style.Theme_EBookReader_WebView_Light
-        WebView(ContextThemeWrapper(context, webViewTheme)).apply { // lgtm[java/android/websettings-allow-content-access]
-            setBackgroundColor(if (isDark) 0xFF000000.toInt() else 0xFFFBFBFC.toInt())
-            // Hardening: search pages never need local content/files; block content:// and file:// access.
-            settings.setAllowContentAccess(false)
-            settings.setAllowFileAccess(false)
-            settings.setAllowFileAccessFromFileURLs(false)
-            settings.setAllowUniversalAccessFromFileURLs(false)
-            settings.setJavaScriptCanOpenWindowsAutomatically(false)
-            settings.setGeolocationEnabled(false)
-            // Search engines require JavaScript; navigation is restricted to http(s) by WebViewClient.
-            settings.setJavaScriptEnabled(true) // lgtm[java/android/websettings-javascript-enabled]
-            settings.setDomStorageEnabled(true)
-            settings.setDefaultTextEncodingName("UTF-8")
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-                WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, isDark)
-            } else if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
-                @Suppress("DEPRECATION")
-                WebSettingsCompat.setForceDark(
-                    settings,
-                    if (isDark) WebSettingsCompat.FORCE_DARK_ON else WebSettingsCompat.FORCE_DARK_OFF
-                )
+        val created = WebView(ContextThemeWrapper(context, webViewTheme))
+        val viewSettings = created.settings
+        // Hardening: search pages never need local content/files; block content:// and file:// access.
+        viewSettings.setAllowContentAccess(false)
+        viewSettings.setAllowFileAccess(false)
+        configureEpubWebViewSettings(created)
+        // Shared reader config enables JavaScript (search engines need it) but blocks network/DOM storage.
+        viewSettings.blockNetworkLoads = false
+        viewSettings.domStorageEnabled = true
+        viewSettings.defaultTextEncodingName = "UTF-8"
+        viewSettings.setSupportZoom(true)
+        viewSettings.setJavaScriptCanOpenWindowsAutomatically(false)
+        viewSettings.setGeolocationEnabled(false)
+        created.setBackgroundColor(if (isDark) 0xFF000000.toInt() else 0xFFFBFBFC.toInt())
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(viewSettings, isDark)
+        } else if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+            @Suppress("DEPRECATION")
+            WebSettingsCompat.setForceDark(
+                viewSettings,
+                if (isDark) WebSettingsCompat.FORCE_DARK_ON else WebSettingsCompat.FORCE_DARK_OFF
+            )
+        }
+        created.webViewClient = object : WebViewClient() {
+            override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                isLoading = false
+                loadFailed = true
+                rendererGone = true
+                created.destroy()
+                return true
             }
-            webViewClient = object : WebViewClient() {
-                override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                request.url.scheme != "http" && request.url.scheme != "https"
+
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                isLoading = true
+                loadFailed = false
+                lastUrl = url
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                isLoading = false
+                CoverSearchEngine.fromUrl(url)?.let { engine ->
+                    selectedEngine = engine
+                    engine.queryFromUrl(url)?.let { query = it }
+                }
+            }
+
+            override fun onReceivedError(
+                view: WebView,
+                request: WebResourceRequest,
+                error: WebResourceError
+            ) {
+                if (request.isForMainFrame) {
                     isLoading = false
                     loadFailed = true
-                    rendererGone = true
-                    destroy()
-                    return true
-                }
-
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                    request.url.scheme != "http" && request.url.scheme != "https"
-
-                override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                    isLoading = true
-                    loadFailed = false
-                    lastUrl = url
-                }
-
-                override fun onPageFinished(view: WebView, url: String) {
-                    isLoading = false
-                    CoverSearchEngine.fromUrl(url)?.let { engine ->
-                        selectedEngine = engine
-                        engine.queryFromUrl(url)?.let { query = it }
-                    }
-                }
-
-                override fun onReceivedError(
-                    view: WebView,
-                    request: WebResourceRequest,
-                    error: WebResourceError
-                ) {
-                    if (request.isForMainFrame) {
-                        isLoading = false
-                        loadFailed = true
-                    }
                 }
             }
-            webChromeClient = object : WebChromeClient() {
-                override fun onProgressChanged(view: WebView, newProgress: Int) {
-                    pageProgress = newProgress
-                }
-            }
-            loadUrl(lastUrl)
         }
+        created.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView, newProgress: Int) {
+                pageProgress = newProgress
+            }
+        }
+        created.loadUrl(lastUrl)
+        WebViewHolder(created)
     }
+    val webView = webViewHolder.value
     DisposableEffect(webView) { onDispose { runCatching { webView.destroy() } } }
 
     fun reloadWebView() {

@@ -1491,6 +1491,8 @@
     <string name="latest_label">最新</string>
     <string name="cache_cleared">缓存已清除</string>
     <string name="all_data_cleared">所有数据已清除</string>
+    <string name="all_data_clear_failed">清除所有数据未完成：%1$s</string>
+    <string name="editor_saved_pending_edits">已保存当前内容，仍有新的修改未保存</string>
     <string name="tts_timer_decimal_hours">%1$.1f 小时</string>
     <string name="tts_timer_cancel">取消定时</string>
     <string name="tts_timer_label">定时</string>
