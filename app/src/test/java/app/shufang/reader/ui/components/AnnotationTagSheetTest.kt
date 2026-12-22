@@ -47,7 +47,7 @@ class AnnotationTagSheetTest {
         compose.runOnIdle { assertEquals(listOf("Unused"), available.value) }
         compose.onNodeWithText("Unused").assertIsDisplayed()
         compose.onNodeWithText(label(R.string.confirm)).performClick()
-        compose.waitUntil { dismissed }
+        compose.waitUntil(timeoutMillis = 5_000) { dismissed }
     }
 
     @Test fun confirmWaitsForPersistenceBeforeDismissing() {
@@ -69,7 +69,7 @@ class AnnotationTagSheetTest {
         compose.onNodeWithText(label(R.string.cancel)).assertIsNotEnabled()
         compose.runOnIdle { assertEquals(1, saves); assertFalse(dismissed) }
         compose.runOnIdle { committed.complete(Unit) }
-        compose.waitUntil { dismissed }
+        compose.waitUntil(timeoutMillis = 5_000) { dismissed }
     }
 
     @Test

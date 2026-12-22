@@ -248,7 +248,7 @@ internal fun ShelfPillButton(
     }
 }
 
-/** 一行菜单项的数据模型。 */
+/** 一行菜单项的数据模型；[subItems] 非空时该行作为二级折叠入口。 */
 internal data class ShelfMenuItem(
     val label: String,
     val icon: ImageVector? = null,
@@ -258,7 +258,22 @@ internal data class ShelfMenuItem(
     val sectionTitle: String? = null,
     val subtitle: String? = null,
     val enabled: Boolean = true,
-    val onSelect: () -> Unit
+    val subItems: List<ShelfMenuItem>? = null,
+    val onSelect: () -> Unit = {}
+)
+
+private fun ShelfMenuItem.toMochiItem(): MochiGlassMenuItem = MochiGlassMenuItem(
+    label = label,
+    icon = icon,
+    selected = selected,
+    destructive = destructive,
+    dividerBefore = dividerBefore,
+    groupTitle = sectionTitle,
+    subtitle = subtitle,
+    enabled = enabled,
+    trailingChevron = !subItems.isNullOrEmpty(),
+    submenu = subItems?.map { it.toMochiItem() },
+    onClick = onSelect
 )
 
 /**
@@ -280,19 +295,7 @@ internal fun ShelfPopupMenu(
     MochiGlassPopupMenu(
         expanded = expanded,
         onExpandedChange = { open -> if (!open) onDismiss() },
-        items = items.map { item ->
-            MochiGlassMenuItem(
-                label = item.label,
-                icon = item.icon,
-                selected = item.selected,
-                destructive = item.destructive,
-                dividerBefore = item.dividerBefore,
-                groupTitle = item.sectionTitle,
-                subtitle = item.subtitle,
-                enabled = item.enabled,
-                onClick = item.onSelect
-            )
-        },
+        items = items.map { it.toMochiItem() },
         modifier = modifier,
         width = width,
         maxHeight = maxHeight,

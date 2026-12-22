@@ -77,7 +77,6 @@ import app.shufang.reader.ui.components.AppDropdownMenu
 import app.shufang.reader.ui.components.AppDropdownMenuItem
 import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
 import app.shufang.reader.ui.components.PillSlider
-import app.shufang.reader.ui.components.adaptiveSheetFrame
 import app.shufang.reader.ui.components.animateBottomSheetIn
 import app.shufang.reader.ui.components.animateBottomSheetOut
 import app.shufang.reader.ui.components.horizontalBleed

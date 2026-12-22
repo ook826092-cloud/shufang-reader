@@ -52,7 +52,6 @@ import app.shufang.reader.ui.components.AnnotationTagSheet
 import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
 import app.shufang.reader.ui.components.LiquidGlassSurface
 import app.shufang.reader.ui.components.ReconcileAnnotationTagDraft
-import app.shufang.reader.ui.components.adaptiveSheetFrame
 import app.shufang.reader.ui.components.animateBottomSheetIn
 import app.shufang.reader.ui.components.animateBottomSheetOut
 import app.shufang.reader.ui.components.ios26GlassBase

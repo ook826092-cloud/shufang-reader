@@ -28,7 +28,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -60,6 +62,7 @@ internal data class MochiGlassMenuItem(
     val subtitle: String? = null,
     val enabled: Boolean = true,
     val trailingChevron: Boolean = false,
+    val submenu: List<MochiGlassMenuItem>? = null,
     val onClick: () -> Unit = {}
 )
 
@@ -85,34 +88,59 @@ internal fun MochiGlassPopupMenu(
     anchorCornerRadius: Dp = 22.dp,
     anchor: @Composable () -> Unit
 ) {
+    // 二级折叠：点开带 submenu 的行时在同一玻璃面板内下钻，关闭后自动回到顶层。
+    var openSubmenuIndex by remember(expanded) { mutableStateOf<Int?>(null) }
     ProvideMochiMenuBackdrop(expanded) {
         MochiPopoverBox(
             expanded = expanded,
             onExpandedChange = onExpandedChange,
             popover = {
+                val openItem = openSubmenuIndex?.let { items.getOrNull(it) }
+                val submenu = openItem?.submenu
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .heightIn(max = maxHeight)
                         .verticalScroll(rememberScrollState())
                 ) {
-                    items.forEachIndexed { index, item ->
-                        if (item.groupTitle != null) {
-                            if (index > 0) MochiMenuHairline()
-                            Text(
-                                text = item.groupTitle,
-                                color = AppColors.TextSecondary,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp)
-                            )
-                        } else if (item.dividerBefore && index > 0) {
-                            MochiMenuHairline()
+                    if (openItem != null && submenu != null) {
+                        MochiGlassMenuRow(
+                            item = MochiGlassMenuItem(
+                                label = openItem.label,
+                                icon = AppIcons.CaretLeft
+                            ),
+                            onClick = { openSubmenuIndex = null }
+                        )
+                        MochiMenuHairline()
+                        submenu.forEach { sub ->
+                            MochiGlassMenuRow(item = sub, onClick = {
+                                onExpandedChange(false)
+                                sub.onClick()
+                            })
                         }
-                        MochiGlassMenuRow(item = item, onClick = {
-                            onExpandedChange(false)
-                            item.onClick()
-                        })
+                    } else {
+                        items.forEachIndexed { index, item ->
+                            if (item.groupTitle != null) {
+                                if (index > 0) MochiMenuHairline()
+                                Text(
+                                    text = item.groupTitle,
+                                    color = AppColors.TextSecondary,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp)
+                                )
+                            } else if (item.dividerBefore && index > 0) {
+                                MochiMenuHairline()
+                            }
+                            MochiGlassMenuRow(item = item, onClick = {
+                                if (item.submenu != null) {
+                                    openSubmenuIndex = index
+                                } else {
+                                    onExpandedChange(false)
+                                    item.onClick()
+                                }
+                            })
+                        }
                     }
                 }
             },
@@ -217,7 +245,7 @@ internal fun MochiGlassMenuRow(
                 tint = AppColors.Accent
             )
         }
-        if (item.trailingChevron) {
+        if (item.trailingChevron || item.submenu != null) {
             Spacer(Modifier.width(6.dp))
             ControlIcon(
                 imageVector = AppIcons.CaretRight,
