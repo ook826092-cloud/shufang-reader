@@ -5122,6 +5122,28 @@ private fun ReaderScreenContent(
         currentBodyFontWeight = uiState.activeThemeSettingsForMode(uiState.themeEditingDark).bodyFontWeight,
         onBodyFontWeightChange = viewModel::saveBodyFontWeight,
         onBodyFontWeightPreview = viewModel::previewBodyFontWeight,
+        onFontTypeChange = { viewModel.saveFontType(it) },
+        onImportFont = { uri, displayName ->
+            scope.launch {
+                val preset = viewModel.importFont(context, uri, displayName)
+                if (preset != null) {
+                    viewModel.saveCustomFontPath(preset.path)
+                    viewModel.saveFontType(preset.fontTypeKey)
+                }
+            }
+        },
+        onDeleteCustomFont = { id -> viewModel.deleteCustomFont(id) },
+        currentLineHeight = editorThemeSettings.lineHeight,
+        onLineHeightChange = { viewModel.saveLineHeight(it) },
+        onLineHeightPreview = viewModel::previewLineHeight,
+        currentMarginLeft = editorThemeSettings.marginLeft,
+        currentMarginRight = editorThemeSettings.marginRight,
+        currentMarginTop = editorThemeSettings.marginTop,
+        currentMarginBottom = editorThemeSettings.marginBottom,
+        onMarginLeftChange = { viewModel.saveMarginLeft(it) },
+        onMarginRightChange = { viewModel.saveMarginRight(it) },
+        onMarginTopChange = { viewModel.saveMarginTop(it) },
+        onMarginBottomChange = { viewModel.saveMarginBottom(it) },
         currentTheme = uiState.activeThemeSettingsForMode(uiState.themeEditingDark).backgroundSelection,
         currentBackgroundSelection = uiState.activeThemeSettingsForMode(uiState.themeEditingDark).backgroundSelection,
         customBackgrounds = uiState.customReaderBackgrounds,
@@ -5131,6 +5153,8 @@ private fun ReaderScreenContent(
         readerThemeSuiteBookScoped = uiState.readerThemeSuiteBookScoped,
         readerButtonContrastEnabled = uiState.readerButtonContrastEnabled,
         customFonts = uiState.customFonts,
+        fontDownloadKey = uiState.fontDownloadKey,
+        fontDownloadFailed = uiState.fontDownloadFailed,
         currentPreserveEpubBackground = effectivePreserveEpubBackground,
         currentBrightness = uiState.brightness,
         currentDarkMaskOpacity = uiState.activeThemeDarkMaskOpacity(),

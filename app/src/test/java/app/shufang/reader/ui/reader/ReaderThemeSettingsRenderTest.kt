@@ -126,6 +126,11 @@ class ReaderThemeSettingsRenderTest {
             }
         }
         val app = org.robolectric.RuntimeEnvironment.getApplication()
+        compose.onNode(
+            hasText(app.getString(R.string.reader_aa_tab_layout)) and
+                hasAnyAncestor(hasTestTag("reader-aa-tabs"))
+        ).performClick()
+        compose.waitForIdle()
         compose.onNodeWithText(app.getString(R.string.epub_book_layout)).assertExists()
         compose.onNodeWithText(app.getString(R.string.epub_reader_layout)).assertExists()
         compose.onNodeWithTag("epub-renderer-status").assertDoesNotExist()

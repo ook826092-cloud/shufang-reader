@@ -1,3 +1,4 @@
+@file:Suppress("MagicNumber")
 package app.shufang.reader.ui.reader
 
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -37,7 +38,7 @@ internal fun ReaderExpandingSliderRow(
         val fraction by animateFloatAsState(
             targetValue = target,
             animationSpec = if (animate && LocalMotionEnabled.current && !LocalEInkMode.current)
-                tween(180, easing = FastOutSlowInEasing) else snap(),
+                tween(120, easing = FastOutSlowInEasing) else snap(),
             label = "reader-slider-width"
         )
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {

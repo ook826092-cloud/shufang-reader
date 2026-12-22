@@ -36,7 +36,11 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
@@ -57,8 +61,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
@@ -73,12 +80,17 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.TextStyle
@@ -90,6 +102,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -144,9 +157,11 @@ import app.shufang.reader.util.readerLetterSpacingEm
 import coil3.compose.AsyncImage
 import java.io.File
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
@@ -290,10 +305,11 @@ private fun SliderValueInputDialog(
 // ---------------------------------------------------------------------------------------------
 
 /**
- * 阅读外观（Aa）面板。首屏只保留最高频的五组控件：文字/亮度排版滑块与 A−/A+ 步进、
- * 冷白/浅灰/OLED 纯黑背景圆卡、显示与翻页分段、以及「更多排版…」二级入口。
- * 行距、段距、边距、字体与阅读控制收进「高级设置」；主题套装、书写模式、简繁与主题包
- * 收进同窗展开的「更多排版」区。外壳为顶圆底方 28dp 纯白面板 + grabber + 弹簧动效。
+ * 阅读外观（Aa）面板（Apple Books / 点墨级界面设置）：紧凑圆润顶栏 + 四格分段胶囊（文字 / 排版 /
+ * 配色 / 翻页）+ 干净分组白卡 + 细轨圆球滑块 + 0.5dp 左缩进细线。
+ * 文字页：字号 / 正文字重 / 亮度 / 遮罩滑块与 A−/A+ 步进、字体网格；排版页：版式、行距与四向页边距、
+ * 排版方向与简繁转换；配色页：冷白/浅灰/OLED 纯黑背景圆卡、显示模式、主题套装与主题包；翻页页：
+ * 翻页效果、辅助阅读与高级设置入口。外壳为顶圆底方冷灰白面板 + grabber + 弹簧动效。
  */
 @Composable
 fun ThemeSettingsSheet(
@@ -305,6 +321,20 @@ fun ThemeSettingsSheet(
     currentBodyFontWeight: Float = 400f,
     onBodyFontWeightChange: (Float) -> Unit = {},
     onBodyFontWeightPreview: (Float) -> Unit = {},
+    onFontTypeChange: (String) -> Unit = {},
+    onImportFont: (Uri, String) -> Unit = { _, _ -> },
+    onDeleteCustomFont: (String) -> Unit = {},
+    currentLineHeight: Float = 1.5f,
+    onLineHeightChange: (Float) -> Unit = {},
+    onLineHeightPreview: (Float) -> Unit = onLineHeightChange,
+    currentMarginLeft: Float = 38f,
+    currentMarginRight: Float = 38f,
+    currentMarginTop: Float = 64f,
+    currentMarginBottom: Float = 64f,
+    onMarginLeftChange: (Float) -> Unit = {},
+    onMarginRightChange: (Float) -> Unit = {},
+    onMarginTopChange: (Float) -> Unit = {},
+    onMarginBottomChange: (Float) -> Unit = {},
     currentTheme: String,
     currentBackgroundSelection: String = currentTheme,
     customBackgrounds: List<ReaderBackgroundPreset> = emptyList(),
@@ -314,6 +344,8 @@ fun ThemeSettingsSheet(
     readerThemeSuiteBookScoped: Boolean = false,
     readerButtonContrastEnabled: Boolean = false,
     customFonts: List<CustomFontPreset> = emptyList(),
+    fontDownloadKey: String? = null,
+    fontDownloadFailed: Boolean = false,
     currentPreserveEpubBackground: Boolean = true,
     currentBrightness: Float = -1f,
     currentDarkMaskOpacity: Float = 0f,
@@ -394,7 +426,6 @@ fun ThemeSettingsSheet(
 
     var showExportConfirm by remember { mutableStateOf(false) }
     var activeSlider by remember { mutableStateOf<String?>(null) }
-    var showMore by remember { mutableStateOf(false) }
     var showFontSizeDialog by remember { mutableStateOf(false) }
     var showBodyFontWeightDialog by remember { mutableStateOf(false) }
     val suiteSelectorLayout = if (supportsBookLayout && currentRenderMode == EpubRenderMode.BOOK_LAYOUT) {
@@ -417,16 +448,25 @@ fun ThemeSettingsSheet(
         mutableFloatStateOf(currentBodyFontWeight)
     }
 
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val aaTabs = persistentListOf(
+        stringResource(R.string.reader_settings_tab_text),
+        stringResource(R.string.reader_aa_tab_layout),
+        stringResource(R.string.reader_aa_tab_color),
+        stringResource(R.string.reader_aa_tab_turn)
+    )
+    val sheetBackground = if (LocalEInkMode.current) AppColors.BgGray else AppColors.WindowBg
+
     MochiSheet(
         state = sheetState,
         onDismiss = onDismiss,
-        color = LightCardBg,
+        color = sheetBackground,
         grabber = true
     ) {
         MochiSheetHeader(
             title = stringResource(R.string.theme_settings_title),
-            navigationIcon = {
-                MochiBarIconButton(onClick = { sheetState.hide() }) {
+            actions = {
+                MochiBarIconButton(onClick = { sheetState.hide() }, modifier = Modifier.size(44.dp)) {
                     ControlIcon(
                         imageVector = AppIcons.X,
                         contentDescription = stringResource(R.string.close),
@@ -436,447 +476,604 @@ fun ThemeSettingsSheet(
                 }
             }
         )
-        Column(
+        MochiSegmentedControl(
+            selectedIndex = selectedTab.coerceIn(0, aaTabs.lastIndex),
+            onSelect = { index -> selectedTab = index },
+            items = aaTabs,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 2.dp)
+                .testTag("reader-aa-tabs")
+        )
+        Spacer(Modifier.height(4.dp))
+        Box(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp)
         ) {
-                    Spacer(Modifier.height(10.dp))
-
-                    // ① 排版与亮度滑块（两对行内展开滑块）＋ A−/A+ 字号步进。
-                    ReaderExpandingSliderRow(
-                        activeSide = when (activeSlider) { "font-size" -> 0; "font-weight" -> 1; else -> null },
-                        animate = !eInkModeEnabled,
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        first = { compressed ->
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    stringResource(R.string.label_font_size),
-                                    Modifier.weight(1f),
-                                    fontSize = AppType.Footnote,
-                                    color = LightTextSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                if (!compressed) {
-                                    Box(
-                                        modifier = Modifier
-                                            .heightIn(min = 44.dp)
-                                            .widthIn(min = 44.dp)
-                                            .pressClickable { showFontSizeDialog = true },
-                                        contentAlignment = Alignment.CenterEnd
-                                    ) {
-                                        LumiMorphText(
-                                            String.format(Locale.getDefault(), "%.1f sp", currentFontSize),
-                                            fontSize = AppType.Footnote,
-                                            color = LightTextSecondary,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1
+            key(selectedTab) {
+                val scrollState = rememberScrollState()
+                Column(
+                    Modifier
+                        .fillMaxSize()
+                        .verticalScroll(scrollState)
+                        .padding(bottom = 28.dp)
+                ) {
+                    when (selectedTab) {
+                        0 -> {
+                            Spacer(Modifier.height(6.dp))
+                            AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                                Spacer(Modifier.height(6.dp))
+                                ReaderExpandingSliderRow(
+                                    activeSide = when (activeSlider) {
+                                        "font-size" -> 0
+                                        "font-weight" -> 1
+                                        else -> null
+                                    },
+                                    animate = !eInkModeEnabled,
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    first = { compressed ->
+                                        Row(
+                                            Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                stringResource(R.string.label_font_size),
+                                                Modifier.weight(1f),
+                                                fontSize = AppType.Footnote,
+                                                color = LightTextSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (!compressed) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .heightIn(min = 44.dp)
+                                                        .widthIn(min = 44.dp)
+                                                        .pressClickable { showFontSizeDialog = true },
+                                                    contentAlignment = Alignment.CenterEnd
+                                                ) {
+                                                    LumiMorphText(
+                                                        String.format(Locale.getDefault(), "%.1f sp", currentFontSize),
+                                                        fontSize = AppType.Footnote,
+                                                        color = LightTextSecondary,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Spacer(Modifier.height(2.dp))
+                                        AaPanelSlider(
+                                            value = currentFontSize,
+                                            onValueChange = { onFontSizeChange((it * 10f).roundToInt() / 10f) },
+                                            valueRange = suiteSelectorLayout.fontSizeRange,
+                                            step = 0.1f,
+                                            modifier = Modifier.fillMaxWidth().testTag("reader-font-size-slider"),
+                                            enabled = activeSlider == null || activeSlider == "font-size",
+                                            onDragValueChange = { value ->
+                                                onFontSizePreview((value * 10f).roundToInt() / 10f)
+                                            },
+                                            onDragStateChange = { dragging ->
+                                                if (dragging) {
+                                                    if (activeSlider == null) {
+                                                        activeSlider = "font-size"
+                                                        true
+                                                    } else {
+                                                        false
+                                                    }
+                                                } else {
+                                                    if (activeSlider == "font-size") activeSlider = null
+                                                    true
+                                                }
+                                            }
+                                        )
+                                    },
+                                    second = { compressed ->
+                                        Row(
+                                            Modifier.fillMaxWidth().heightIn(min = 44.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                stringResource(R.string.body_font_weight),
+                                                Modifier.weight(1f),
+                                                fontSize = AppType.Footnote,
+                                                color = LightTextSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (!compressed) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .heightIn(min = 44.dp)
+                                                        .widthIn(min = 44.dp)
+                                                        .pressClickable { showBodyFontWeightDialog = true }
+                                                        .testTag("reader-body-font-weight-value"),
+                                                    contentAlignment = Alignment.CenterEnd
+                                                ) {
+                                                    LumiMorphText(
+                                                        String.format(
+                                                            Locale.getDefault(),
+                                                            "%.1f",
+                                                            previewWeight.coerceIn(weightRange)
+                                                        ),
+                                                        fontSize = AppType.Footnote,
+                                                        color = LightTextSecondary,
+                                                        fontWeight = FontWeight.SemiBold,
+                                                        maxLines = 1
+                                                    )
+                                                }
+                                            }
+                                        }
+                                        Spacer(Modifier.height(2.dp))
+                                        AaPanelSlider(
+                                            value = currentBodyFontWeight.coerceIn(weightRange),
+                                            onValueChange = {
+                                                previewWeight = (it * 10f).roundToInt() / 10f
+                                                onBodyFontWeightChange(previewWeight)
+                                            },
+                                            valueRange = weightRange,
+                                            step = weightStep,
+                                            modifier = Modifier.fillMaxWidth().testTag("reader-font-weight-slider"),
+                                            enabled = activeSlider == null || activeSlider == "font-weight",
+                                            onDragValueChange = {
+                                                previewWeight = snapSliderValue(it, weightRange, weightStep)
+                                                onBodyFontWeightPreview(previewWeight)
+                                            },
+                                            onDragStateChange = { dragging ->
+                                                if (dragging) {
+                                                    if (activeSlider == null) {
+                                                        activeSlider = "font-weight"
+                                                        true
+                                                    } else {
+                                                        false
+                                                    }
+                                                } else {
+                                                    if (activeSlider == "font-weight") activeSlider = null
+                                                    true
+                                                }
+                                            }
                                         )
                                     }
-                                }
-                            }
-                            Spacer(Modifier.height(2.dp))
-                            PillSlider(
-                                adaptiveWidthDuringDrag = true,
-                                enabled = activeSlider == null || activeSlider == "font-size",
-                                onDragStateChange = { dragging ->
-                                    if (dragging) {
-                                        if (activeSlider == null) { activeSlider = "font-size"; true } else false
-                                    } else {
-                                        if (activeSlider == "font-size") activeSlider = null
-                                        true
-                                    }
-                                },
-                                value = currentFontSize,
-                                onValueChange = { onFontSizeChange((it * 10f).roundToInt() / 10f) },
-                                valueRange = suiteSelectorLayout.fontSizeRange,
-                                step = 0.1f,
-                                onDragValueChange = { value -> onFontSizePreview((value * 10f).roundToInt() / 10f) },
-                                modifier = Modifier.fillMaxWidth().testTag("reader-font-size-slider")
-                            )
-                        },
-                        second = { compressed ->
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 44.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    stringResource(R.string.body_font_weight),
-                                    Modifier.weight(1f),
-                                    fontSize = AppType.Footnote,
-                                    color = LightTextSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
                                 )
-                                if (!compressed) {
-                                    Box(
-                                        modifier = Modifier
-                                            .heightIn(min = 44.dp)
-                                            .widthIn(min = 44.dp)
-                                            .pressClickable { showBodyFontWeightDialog = true }
-                                            .testTag("reader-body-font-weight-value"),
-                                        contentAlignment = Alignment.CenterEnd
-                                    ) {
-                                        LumiMorphText(
-                                            String.format(Locale.getDefault(), "%.1f", previewWeight.coerceIn(weightRange)),
-                                            fontSize = AppType.Footnote,
-                                            color = LightTextSecondary,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 1
-                                        )
-                                    }
+                                Spacer(Modifier.height(8.dp))
+                                InsetHairline(startIndent = 14.dp)
+                                Spacer(Modifier.height(8.dp))
+                                val decreaseLabel = stringResource(R.string.reader_font_size_decrease)
+                                val increaseLabel = stringResource(R.string.reader_font_size_increase)
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    AaStepButton(
+                                        label = "A−",
+                                        contentDescription = decreaseLabel,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            val next = (((currentFontSize - 1f) * 10f).roundToInt() / 10f)
+                                                .coerceIn(suiteSelectorLayout.fontSizeRange)
+                                            onFontSizeChange(next)
+                                        }
+                                    )
+                                    AaStepButton(
+                                        label = "A+",
+                                        contentDescription = increaseLabel,
+                                        modifier = Modifier.weight(1f),
+                                        onClick = {
+                                            val next = (((currentFontSize + 1f) * 10f).roundToInt() / 10f)
+                                                .coerceIn(suiteSelectorLayout.fontSizeRange)
+                                            onFontSizeChange(next)
+                                        }
+                                    )
                                 }
+                                Spacer(Modifier.height(10.dp))
                             }
-                            Spacer(Modifier.height(2.dp))
-                            PillSlider(
-                                adaptiveWidthDuringDrag = true,
-                                enabled = activeSlider == null || activeSlider == "font-weight",
-                                onDragStateChange = { dragging ->
-                                    if (dragging) {
-                                        if (activeSlider == null) { activeSlider = "font-weight"; true } else false
-                                    } else {
-                                        if (activeSlider == "font-weight") activeSlider = null
-                                        true
-                                    }
-                                },
-                                value = currentBodyFontWeight.coerceIn(weightRange),
-                                onValueChange = {
-                                    previewWeight = (it * 10f).roundToInt() / 10f
-                                    onBodyFontWeightChange(previewWeight)
-                                },
-                                onDragValueChange = {
-                                    previewWeight = snapSliderValue(it, weightRange, weightStep)
-                                    onBodyFontWeightPreview(previewWeight)
-                                },
-                                valueRange = weightRange,
-                                step = weightStep,
-                                modifier = Modifier.fillMaxWidth().testTag("reader-font-weight-slider")
-                            )
-                        }
-                    )
-
-                    Spacer(Modifier.height(8.dp))
-                    val decreaseLabel = stringResource(R.string.reader_font_size_decrease)
-                    val increaseLabel = stringResource(R.string.reader_font_size_increase)
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        MochiButton(
-                            onClick = {
-                                val next = (((currentFontSize - 1f) * 10f).roundToInt() / 10f)
-                                    .coerceIn(suiteSelectorLayout.fontSizeRange)
-                                onFontSizeChange(next)
-                            },
-                            style = MochiButtonStyle.Tonal,
-                            minHeight = 44.dp,
-                            modifier = Modifier.weight(1f).semantics { contentDescription = decreaseLabel },
-                            contentPadding = PaddingValues(horizontal = 10.dp)
-                        ) {
-                            Text("A−", fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold,
-                                color = AppColors.TextPrimary, maxLines = 1)
-                        }
-                        MochiButton(
-                            onClick = {
-                                val next = (((currentFontSize + 1f) * 10f).roundToInt() / 10f)
-                                    .coerceIn(suiteSelectorLayout.fontSizeRange)
-                                onFontSizeChange(next)
-                            },
-                            style = MochiButtonStyle.Tonal,
-                            minHeight = 44.dp,
-                            modifier = Modifier.weight(1f).semantics { contentDescription = increaseLabel },
-                            contentPadding = PaddingValues(horizontal = 10.dp)
-                        ) {
-                            Text("A+", fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold,
-                                color = AppColors.TextPrimary, maxLines = 1)
-                        }
-                    }
-
-                    Spacer(Modifier.height(10.dp))
-                    ReaderExpandingSliderRow(
-                        activeSide = when (activeSlider) { "brightness" -> 0; "mask" -> 1; else -> null },
-                        animate = !eInkModeEnabled,
-                        modifier = Modifier.padding(horizontal = 24.dp),
-                        first = { compressed ->
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 24.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(stringResource(R.string.brightness), Modifier.weight(1f),
-                                    fontSize = AppType.Footnote, color = LightTextSecondary,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (!compressed) LumiMorphText(
-                                    if (currentBrightness < 0f) stringResource(R.string.brightness_auto)
-                                    else "${(currentBrightness * 100).toInt()}%",
-                                    fontSize = AppType.Footnote, color = LightTextSecondary, maxLines = 1
-                                )
-                            }
-                            Spacer(Modifier.height(2.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                PillSlider(
-                                    adaptiveWidthDuringDrag = true,
-                                    enabled = activeSlider == null || activeSlider == "brightness",
-                                    onDragStateChange = { dragging ->
-                                        if (dragging) {
-                                            if (activeSlider == null) { activeSlider = "brightness"; true } else false
-                                        } else {
-                                            if (activeSlider == "brightness") activeSlider = null
-                                            true
+                            Spacer(Modifier.height(12.dp))
+                            AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                                Spacer(Modifier.height(6.dp))
+                                ReaderExpandingSliderRow(
+                                    activeSide = when (activeSlider) {
+                                        "brightness" -> 0
+                                        "mask" -> 1
+                                        else -> null
+                                    },
+                                    animate = !eInkModeEnabled,
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    first = { compressed ->
+                                        Row(
+                                            Modifier.fillMaxWidth().heightIn(min = 24.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                stringResource(R.string.brightness),
+                                                Modifier.weight(1f),
+                                                fontSize = AppType.Footnote,
+                                                color = LightTextSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (!compressed) LumiMorphText(
+                                                if (currentBrightness < 0f) stringResource(R.string.brightness_auto)
+                                                else "${(currentBrightness * 100).toInt()}%",
+                                                fontSize = AppType.Footnote,
+                                                color = LightTextSecondary,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        Spacer(Modifier.height(2.dp))
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            AaPanelSlider(
+                                                value = brightnessPercent,
+                                                onValueChange = { pct -> onBrightnessChange(pct / 100f) },
+                                                valueRange = 0f..100f,
+                                                step = 1f,
+                                                modifier = Modifier.weight(1f).testTag("reader-brightness-slider"),
+                                                enabled = activeSlider == null || activeSlider == "brightness",
+                                                onDragValueChange = { onBrightnessChange(it / 100f) },
+                                                onDragStateChange = { dragging ->
+                                                    if (dragging) {
+                                                        if (activeSlider == null) {
+                                                            activeSlider = "brightness"
+                                                            true
+                                                        } else {
+                                                            false
+                                                        }
+                                                    } else {
+                                                        if (activeSlider == "brightness") activeSlider = null
+                                                        true
+                                                    }
+                                                }
+                                            )
+                                            Spacer(Modifier.width(6.dp))
+                                            val isAutoBrightness = currentBrightness < 0f
+                                            val autoBrightnessDescription = stringResource(R.string.brightness_auto)
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(44.dp)
+                                                    .semantics { contentDescription = autoBrightnessDescription }
+                                                    .pressClickable {
+                                                        onBrightnessChange(
+                                                            if (isAutoBrightness) brightnessPercent / 100f else -1f
+                                                        )
+                                                    }
+                                                    .testTag("reader-brightness-auto-toggle"),
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(32.dp)
+                                                        .clip(CircleShape)
+                                                        .then(
+                                                            if (isAutoBrightness) {
+                                                                Modifier.background(AppColors.Accent)
+                                                            } else {
+                                                                Modifier.border(
+                                                                    1.5.dp,
+                                                                    AppColors.TextPrimary,
+                                                                    CircleShape
+                                                                )
+                                                            }
+                                                        ),
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        "A",
+                                                        color = if (isAutoBrightness) {
+                                                            AppColors.OnAccent
+                                                        } else {
+                                                            AppColors.TextPrimary
+                                                        },
+                                                        fontSize = AppType.Footnote,
+                                                        fontWeight = FontWeight.SemiBold
+                                                    )
+                                                }
+                                            }
                                         }
                                     },
-                                    value = brightnessPercent,
-                                    onValueChange = { pct -> onBrightnessChange(pct / 100f) },
-                                    valueRange = 0f..100f,
-                                    step = 1f,
-                                    onDragValueChange = { onBrightnessChange(it / 100f) },
-                                    modifier = Modifier.weight(1f).testTag("reader-brightness-slider")
+                                    second = { compressed ->
+                                        Row(
+                                            Modifier.fillMaxWidth().heightIn(min = 24.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                stringResource(R.string.reader_dark_mask),
+                                                Modifier.weight(1f),
+                                                fontSize = AppType.Footnote,
+                                                color = LightTextSecondary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (!compressed) LumiMorphText(
+                                                "${(currentDarkMaskOpacity * 100f).roundToInt()}%",
+                                                fontSize = AppType.Footnote,
+                                                color = LightTextSecondary,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        Spacer(Modifier.height(2.dp))
+                                        AaPanelSlider(
+                                            value = (currentDarkMaskOpacity * 100f).coerceIn(0f, 80f),
+                                            onValueChange = { onDarkMaskOpacityChange(it / 100f) },
+                                            valueRange = 0f..80f,
+                                            step = 1f,
+                                            modifier = Modifier.fillMaxWidth().testTag("reader-mask-slider"),
+                                            enabled = activeSlider == null || activeSlider == "mask",
+                                            onDragValueChange = { onDarkMaskOpacityPreview(it / 100f) },
+                                            onDragStateChange = { dragging ->
+                                                if (dragging) {
+                                                    if (activeSlider == null) {
+                                                        activeSlider = "mask"
+                                                        true
+                                                    } else {
+                                                        false
+                                                    }
+                                                } else {
+                                                    if (activeSlider == "mask") activeSlider = null
+                                                    true
+                                                }
+                                            }
+                                        )
+                                    }
                                 )
-                                Spacer(Modifier.width(6.dp))
-                                val isAutoBrightness = currentBrightness < 0f
-                                val autoBrightnessDescription = stringResource(R.string.brightness_auto)
+                                Spacer(Modifier.height(8.dp))
+                            }
+                            Spacer(Modifier.height(2.dp))
+                            SectionLabel(stringResource(R.string.font_label))
+                            AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
                                 Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .semantics { contentDescription = autoBrightnessDescription }
-                                        .pressClickable { onBrightnessChange(if (isAutoBrightness) brightnessPercent / 100f else -1f) }
-                                        .testTag("reader-brightness-auto-toggle"),
-                                    contentAlignment = Alignment.Center
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 14.dp, vertical = 12.dp)
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(32.dp)
-                                            .clip(CircleShape)
-                                            .then(
-                                                if (isAutoBrightness) Modifier.background(AppColors.Accent)
-                                                else Modifier.border(1.5.dp, AppColors.TextPrimary, CircleShape)
+                                    FontSelector(
+                                        currentFont = currentFontType,
+                                        customFontPath = currentCustomFontPath,
+                                        customFonts = customFonts,
+                                        onFontChange = onFontTypeChange,
+                                        onImportFont = onImportFont,
+                                        onDeleteCustomFont = onDeleteCustomFont,
+                                        usePublisherFontLabel = supportsBookLayout &&
+                                            currentRenderMode == EpubRenderMode.BOOK_LAYOUT,
+                                        downloadingKey = fontDownloadKey,
+                                        fontDownloadFailed = fontDownloadFailed
+                                    )
+                                }
+                            }
+                        }
+                        1 -> {
+                            Spacer(Modifier.height(6.dp))
+                            if (supportsBookLayout) {
+                                SectionLabel(stringResource(R.string.reader_aa_section_layout))
+                                AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                                    Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                                        MochiSegmentedControl(
+                                            selectedIndex = if (currentRenderMode == EpubRenderMode.READER_LAYOUT) 1 else 0,
+                                            onSelect = { index ->
+                                                onRenderModeChange(
+                                                    if (index == 0) {
+                                                        EpubRenderMode.BOOK_LAYOUT
+                                                    } else {
+                                                        EpubRenderMode.READER_LAYOUT
+                                                    }
+                                                )
+                                            },
+                                            items = persistentListOf(
+                                                stringResource(R.string.epub_book_layout),
+                                                stringResource(R.string.epub_reader_layout)
                                             ),
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Text("A",
-                                            color = if (isAutoBrightness) AppColors.OnAccent else AppColors.TextPrimary,
-                                            fontSize = AppType.Footnote, fontWeight = FontWeight.SemiBold)
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                        Spacer(Modifier.height(8.dp))
+                                        Text(
+                                            text = stringResource(
+                                                if (currentRenderMode == EpubRenderMode.BOOK_LAYOUT) {
+                                                    R.string.epub_book_layout_hint
+                                                } else {
+                                                    R.string.epub_reader_layout_hint
+                                                }
+                                            ),
+                                            fontSize = AppType.Caption,
+                                            color = LightTextSecondary
+                                        )
                                     }
                                 }
                             }
-                        },
-                        second = { compressed ->
-                            Row(
-                                Modifier.fillMaxWidth().heightIn(min = 24.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(stringResource(R.string.reader_dark_mask), Modifier.weight(1f),
-                                    fontSize = AppType.Footnote, color = LightTextSecondary,
-                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                if (!compressed) LumiMorphText("${(currentDarkMaskOpacity * 100f).roundToInt()}%",
-                                    fontSize = AppType.Footnote, color = LightTextSecondary, maxLines = 1)
+                            SectionLabel(stringResource(R.string.reader_aa_section_spacing))
+                            AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                                Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
+                                    SettingSlider(
+                                        label = stringResource(R.string.label_line_height),
+                                        value = currentLineHeight.coerceIn(ReaderThemeSettings.LINE_HEIGHT_RANGE),
+                                        range = ReaderThemeSettings.LINE_HEIGHT_RANGE,
+                                        step = 0.1f,
+                                        format = { String.format(Locale.getDefault(), "%.1fx", it) },
+                                        onChange = onLineHeightChange,
+                                        onPreview = onLineHeightPreview
+                                    )
+                                    InsetHairline(startIndent = 0.dp)
+                                    SettingSlider(
+                                        label = stringResource(R.string.label_margin_top),
+                                        value = currentMarginTop.coerceIn(ReaderThemeSettings.VERTICAL_MARGIN_RANGE),
+                                        range = ReaderThemeSettings.VERTICAL_MARGIN_RANGE,
+                                        step = 2f,
+                                        format = { "${it.toInt()} dp" },
+                                        onChange = onMarginTopChange
+                                    )
+                                    InsetHairline(startIndent = 0.dp)
+                                    SettingSlider(
+                                        label = stringResource(R.string.label_margin_bottom),
+                                        value = currentMarginBottom.coerceIn(ReaderThemeSettings.VERTICAL_MARGIN_RANGE),
+                                        range = ReaderThemeSettings.VERTICAL_MARGIN_RANGE,
+                                        step = 2f,
+                                        format = { "${it.toInt()} dp" },
+                                        onChange = onMarginBottomChange
+                                    )
+                                    InsetHairline(startIndent = 0.dp)
+                                    SettingSlider(
+                                        label = stringResource(R.string.label_margin_left),
+                                        value = currentMarginLeft.coerceIn(ReaderThemeSettings.HORIZONTAL_MARGIN_RANGE),
+                                        range = ReaderThemeSettings.HORIZONTAL_MARGIN_RANGE,
+                                        step = 2f,
+                                        format = { "${it.toInt()} dp" },
+                                        onChange = onMarginLeftChange
+                                    )
+                                    InsetHairline(startIndent = 0.dp)
+                                    SettingSlider(
+                                        label = stringResource(R.string.label_margin_right),
+                                        value = currentMarginRight.coerceIn(ReaderThemeSettings.HORIZONTAL_MARGIN_RANGE),
+                                        range = ReaderThemeSettings.HORIZONTAL_MARGIN_RANGE,
+                                        step = 2f,
+                                        format = { "${it.toInt()} dp" },
+                                        onChange = onMarginRightChange
+                                    )
+                                }
                             }
-                            Spacer(Modifier.height(2.dp))
-                            PillSlider(
-                                adaptiveWidthDuringDrag = true,
-                                enabled = activeSlider == null || activeSlider == "mask",
-                                onDragStateChange = { dragging ->
-                                    if (dragging) {
-                                        if (activeSlider == null) { activeSlider = "mask"; true } else false
-                                    } else {
-                                        if (activeSlider == "mask") activeSlider = null
-                                        true
+                            if (supportsWritingMode || supportsChineseConversion) {
+                                SectionLabel(stringResource(R.string.reader_aa_section_writing))
+                                AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                                    Column(Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
+                                        if (supportsWritingMode) {
+                                            Text(
+                                                stringResource(R.string.reader_writing_mode),
+                                                fontSize = AppType.Footnote,
+                                                color = LightTextSecondary
+                                            )
+                                            Spacer(Modifier.height(8.dp))
+                                            MochiSegmentedControl(
+                                                selectedIndex = if (
+                                                    currentWritingMode == ReaderWritingMode.VERTICAL_RL
+                                                ) {
+                                                    1
+                                                } else {
+                                                    0
+                                                },
+                                                onSelect = { index ->
+                                                    onWritingModeChange(
+                                                        if (index == 0) {
+                                                            ReaderWritingMode.HORIZONTAL
+                                                        } else {
+                                                            ReaderWritingMode.VERTICAL_RL
+                                                        }
+                                                    )
+                                                },
+                                                items = persistentListOf(
+                                                    stringResource(R.string.reader_writing_horizontal),
+                                                    stringResource(R.string.reader_writing_vertical)
+                                                ),
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
+                                        if (supportsWritingMode && supportsChineseConversion) {
+                                            Spacer(Modifier.height(12.dp))
+                                            InsetHairline(startIndent = 0.dp)
+                                            Spacer(Modifier.height(12.dp))
+                                        }
+                                        if (supportsChineseConversion) {
+                                            Text(
+                                                stringResource(R.string.chinese_convert_label),
+                                                fontSize = AppType.Footnote,
+                                                color = LightTextSecondary
+                                            )
+                                            Spacer(Modifier.height(8.dp))
+                                            val chineseModes = listOf("original", "simplified", "traditional")
+                                            MochiSegmentedControl(
+                                                selectedIndex = chineseModes.indexOf(currentChineseMode)
+                                                    .coerceAtLeast(0),
+                                                onSelect = { index ->
+                                                    onChineseModeChange(chineseModes.getOrElse(index) { "original" })
+                                                },
+                                                items = persistentListOf(
+                                                    stringResource(R.string.chinese_original),
+                                                    stringResource(R.string.chinese_simplified),
+                                                    stringResource(R.string.chinese_traditional)
+                                                ),
+                                                modifier = Modifier.fillMaxWidth()
+                                            )
+                                        }
                                     }
-                                },
-                                value = (currentDarkMaskOpacity * 100f).coerceIn(0f, 80f),
-                                onValueChange = { onDarkMaskOpacityChange(it / 100f) },
-                                valueRange = 0f..80f,
-                                step = 1f,
-                                onDragValueChange = { onDarkMaskOpacityPreview(it / 100f) },
-                                modifier = Modifier.fillMaxWidth().testTag("reader-mask-slider")
-                            )
-                        }
-                    )
-
-                    Spacer(Modifier.height(14.dp))
-                    InsetHairline()
-
-                    // ② 背景圆卡：冷白 / 浅灰 / OLED 纯黑。
-                    Spacer(Modifier.height(14.dp))
-                    Text(
-                        stringResource(R.string.reader_bg_section_title),
-                        fontSize = AppType.Footnote,
-                        color = LightTextSecondary,
-                        modifier = Modifier.padding(horizontal = 24.dp)
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    val grayLabel = stringResource(R.string.reader_bg_light_gray)
-                    val oledLabel = stringResource(R.string.reader_bg_oled_black)
-                    val grayPreset = customBackgrounds.firstOrNull {
-                        it.type == ReaderBackgroundType.COLOR && it.value.equals("#FFF2F2F7", ignoreCase = true)
-                    }
-                    val oledPreset = customBackgrounds.firstOrNull {
-                        it.type == ReaderBackgroundType.COLOR && it.value.equals("#FF000000", ignoreCase = true)
-                    }
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                        horizontalArrangement = Arrangement.spacedBy(20.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        BackgroundCircleCard(
-                            label = stringResource(R.string.reader_bg_cool_white),
-                            swatch = Color(0xFFFBFBFC),
-                            isSelected = currentBackgroundSelection == ReaderThemeSuites.DAY_ID,
-                            onClick = { onBackgroundSelect(ReaderThemeSuites.DAY_ID) }
-                        )
-                        BackgroundCircleCard(
-                            label = grayLabel,
-                            swatch = Color(LIGHT_GRAY_BACKGROUND_ARGB),
-                            isSelected = grayPreset != null && currentBackgroundSelection == grayPreset.selectionKey,
-                            onClick = {
-                                if (grayPreset != null) onBackgroundSelect(grayPreset.selectionKey)
-                                else onAddBackgroundColor(LIGHT_GRAY_BACKGROUND_ARGB, grayLabel)
+                                }
                             }
-                        )
-                        BackgroundCircleCard(
-                            label = oledLabel,
-                            swatch = Color(OLED_BACKGROUND_ARGB),
-                            isSelected = oledPreset != null && currentBackgroundSelection == oledPreset.selectionKey,
-                            onClick = {
-                                if (oledPreset != null) onBackgroundSelect(oledPreset.selectionKey)
-                                else onAddBackgroundColor(OLED_BACKGROUND_ARGB, oledLabel)
+                            if (!supportsBookLayout) {
+                                Spacer(Modifier.height(12.dp))
+                                AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                                    AaSwitchRow(
+                                        title = stringResource(R.string.optimize_layout),
+                                        subtitle = stringResource(R.string.optimize_layout_hint),
+                                        checked = currentOptimizeLayout,
+                                        onCheckedChange = onOptimizeLayoutChange
+                                    )
+                                }
                             }
-                        )
-                    }
-
-                    Spacer(Modifier.height(14.dp))
-                    InsetHairline()
-                    Spacer(Modifier.height(14.dp))
-
-                    // ③ 主题与翻页：显示模式 / 翻页效果 / 版式（书页原版 or 重排）。
-                    Text(
-                        stringResource(R.string.reader_theme_and_turning),
-                        fontSize = AppType.Footnote,
-                        color = LightTextSecondary,
-                        modifier = Modifier.padding(horizontal = 24.dp)
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    if (supportsBookLayout) {
-                        MochiSegmentedControl(
-                            selectedIndex = if (currentRenderMode == EpubRenderMode.READER_LAYOUT) 1 else 0,
-                            onSelect = { index ->
-                                onRenderModeChange(if (index == 0) EpubRenderMode.BOOK_LAYOUT else EpubRenderMode.READER_LAYOUT)
-                            },
-                            items = persistentListOf(
-                                stringResource(R.string.epub_book_layout),
-                                stringResource(R.string.epub_reader_layout)
-                            ),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = stringResource(
-                                if (currentRenderMode == EpubRenderMode.BOOK_LAYOUT) R.string.epub_book_layout_hint
-                                else R.string.epub_reader_layout_hint
-                            ),
-                            modifier = Modifier.padding(horizontal = 24.dp),
-                            fontSize = AppType.Caption,
-                            color = LightTextSecondary
-                        )
-                        Spacer(Modifier.height(12.dp))
-                    }
-                    if (!eInkModeEnabled) {
-                        val displayModes = listOf("day", "night", "auto")
-                        MochiSegmentedControl(
-                            selectedIndex = displayModes.indexOf(currentDisplayMode).coerceAtLeast(2),
-                            onSelect = { index -> onDisplayModeChange(displayModes.getOrElse(index) { "auto" }) },
-                            items = persistentListOf(
-                                stringResource(R.string.display_mode_day_short),
-                                stringResource(R.string.display_mode_night_short),
-                                stringResource(R.string.display_mode_auto_short)
-                            ),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
-                        )
-                        Spacer(Modifier.height(10.dp))
-                    }
-                    if (supportsPageTransitions) {
-                        val transitions: List<Pair<String, String>> = when {
-                            eInkModeEnabled -> listOf(
-                                "none" to stringResource(R.string.transition_none),
-                                "fade" to stringResource(R.string.page_animation_fade_short),
-                                "wave" to stringResource(R.string.page_animation_wave_short)
-                            )
-                            currentWritingMode == ReaderWritingMode.VERTICAL_RL -> listOf(
-                                "none" to stringResource(R.string.transition_none),
-                                "slide" to stringResource(R.string.page_animation_slide_short),
-                                "fade" to stringResource(R.string.page_animation_fade_short),
-                                "curl" to stringResource(R.string.page_animation_curl_short),
-                                "wave" to stringResource(R.string.page_animation_wave_short)
-                            )
-                            else -> listOf(
-                                "none" to stringResource(R.string.transition_none),
-                                "slide" to stringResource(R.string.page_animation_slide_short),
-                                "continuous" to stringResource(R.string.page_turn_continuous_short),
-                                "scroll" to stringResource(R.string.page_animation_scroll_short),
-                                "fade" to stringResource(R.string.page_animation_fade_short),
-                                "curl" to stringResource(R.string.page_animation_curl_short),
-                                "wave" to stringResource(R.string.page_animation_wave_short)
-                            )
                         }
-                        MochiSegmentedControl(
-                            selectedIndex = transitions.indexOfFirst { it.first == currentPageTransition }.coerceAtLeast(0),
-                            onSelect = { index -> onPageTransitionChange(transitions.getOrElse(index) { "none" to "" }.first) },
-                            items = transitions.map { it.second }.toImmutableList(),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
-                        )
-                    }
-
-                    Spacer(Modifier.height(14.dp))
-                    InsetHairline()
-                    Spacer(Modifier.height(6.dp))
-
-                    // ④ 更多排版…（同窗展开：主题套装 / 书写模式 / 简繁 / 主题包 / 高级设置）
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 52.dp)
-                            .pressClickable { showMore = !showMore }
-                            .padding(horizontal = 24.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                stringResource(R.string.reader_more_typesetting),
-                                fontSize = AppType.Body,
-                                color = AppColors.TextPrimary
-                            )
-                            Text(
-                                stringResource(R.string.reader_more_typesetting_hint),
-                                fontSize = AppType.Caption,
-                                color = LightTextSecondary,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        ControlIcon(
-                            imageVector = if (showMore) AppIcons.CaretUp else AppIcons.CaretDown,
-                            contentDescription = null,
-                            tint = LightTextSecondary,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-
-                    AnimatedVisibility(
-                        visible = showMore,
-                        enter = if (eInkModeEnabled) EnterTransition.None
-                        else expandVertically(tween(220)) + fadeIn(tween(160)),
-                        exit = if (eInkModeEnabled) ExitTransition.None
-                        else shrinkVertically(tween(180)) + fadeOut(tween(100))
-                    ) {
-                        Column(Modifier.fillMaxWidth()) {
-                            InsetHairline()
-                            Spacer(Modifier.height(12.dp))
+                        2 -> {
+                            Spacer(Modifier.height(6.dp))
+                            SectionLabel(stringResource(R.string.reader_bg_section_title))
+                            AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                                val grayLabel = stringResource(R.string.reader_bg_light_gray)
+                                val oledLabel = stringResource(R.string.reader_bg_oled_black)
+                                val grayPreset = customBackgrounds.firstOrNull {
+                                    it.type == ReaderBackgroundType.COLOR &&
+                                        it.value.equals("#FFF2F2F7", ignoreCase = true)
+                                }
+                                val oledPreset = customBackgrounds.firstOrNull {
+                                    it.type == ReaderBackgroundType.COLOR &&
+                                        it.value.equals("#FF000000", ignoreCase = true)
+                                }
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    BackgroundCircleCard(
+                                        label = stringResource(R.string.reader_bg_cool_white),
+                                        swatch = Color(0xFFFBFBFC),
+                                        isSelected = currentBackgroundSelection == ReaderThemeSuites.DAY_ID,
+                                        onClick = { onBackgroundSelect(ReaderThemeSuites.DAY_ID) }
+                                    )
+                                    BackgroundCircleCard(
+                                        label = grayLabel,
+                                        swatch = Color(LIGHT_GRAY_BACKGROUND_ARGB),
+                                        isSelected = grayPreset != null &&
+                                            currentBackgroundSelection == grayPreset.selectionKey,
+                                        onClick = {
+                                            if (grayPreset != null) onBackgroundSelect(grayPreset.selectionKey)
+                                            else onAddBackgroundColor(LIGHT_GRAY_BACKGROUND_ARGB, grayLabel)
+                                        }
+                                    )
+                                    BackgroundCircleCard(
+                                        label = oledLabel,
+                                        swatch = Color(OLED_BACKGROUND_ARGB),
+                                        isSelected = oledPreset != null &&
+                                            currentBackgroundSelection == oledPreset.selectionKey,
+                                        onClick = {
+                                            if (oledPreset != null) onBackgroundSelect(oledPreset.selectionKey)
+                                            else onAddBackgroundColor(OLED_BACKGROUND_ARGB, oledLabel)
+                                        }
+                                    )
+                                }
+                            }
+                            if (!eInkModeEnabled) {
+                                SectionLabel(stringResource(R.string.reader_aa_section_display))
+                                AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                                    val displayModes = listOf("day", "night", "auto")
+                                    MochiSegmentedControl(
+                                        selectedIndex = displayModes.indexOf(currentDisplayMode).coerceAtLeast(2),
+                                        onSelect = { index ->
+                                            onDisplayModeChange(displayModes.getOrElse(index) { "auto" })
+                                        },
+                                        items = persistentListOf(
+                                            stringResource(R.string.display_mode_day_short),
+                                            stringResource(R.string.display_mode_night_short),
+                                            stringResource(R.string.display_mode_auto_short)
+                                        ),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                                    )
+                                }
+                            }
+                            SectionLabel(stringResource(R.string.reader_theme_suites))
                             ThemeSuiteSection(
                                 suites = readerThemeSuites.filter {
                                     ReaderThemeSuites.supportsLayout(it, suiteSelectorLayout)
@@ -895,151 +1092,176 @@ fun ThemeSettingsSheet(
                                 onBookScopedChange = onThemeSuiteBookScopedChange,
                                 onButtonContrastChange = onReaderButtonContrastChange
                             )
-                            if (supportsWritingMode) {
-                                Spacer(Modifier.height(14.dp))
-                                InsetHairline()
-                                Spacer(Modifier.height(12.dp))
-                                SectionLabel(stringResource(R.string.reader_writing_mode))
-                                MochiSegmentedControl(
-                                    selectedIndex = if (currentWritingMode == ReaderWritingMode.VERTICAL_RL) 1 else 0,
-                                    onSelect = { index ->
-                                        onWritingModeChange(if (index == 0) ReaderWritingMode.HORIZONTAL else ReaderWritingMode.VERTICAL_RL)
-                                    },
-                                    items = persistentListOf(
-                                        stringResource(R.string.reader_writing_horizontal),
-                                        stringResource(R.string.reader_writing_vertical)
-                                    ),
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
-                                )
+                            Spacer(Modifier.height(12.dp))
+                            AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    MochiButton(
+                                        onClick = onImportThemeBundle,
+                                        style = MochiButtonStyle.Tonal,
+                                        minHeight = 44.dp,
+                                        modifier = Modifier.weight(1f),
+                                        contentPadding = PaddingValues(horizontal = 10.dp)
+                                    ) {
+                                        ControlIcon(
+                                            AppIcons.UploadSimple,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                            tint = AppColors.TextPrimary
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            stringResource(R.string.theme_bundle_import),
+                                            fontSize = AppType.Footnote,
+                                            color = AppColors.TextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                    MochiButton(
+                                        onClick = { showExportConfirm = true },
+                                        style = MochiButtonStyle.Tonal,
+                                        minHeight = 44.dp,
+                                        modifier = Modifier.weight(1f),
+                                        contentPadding = PaddingValues(horizontal = 10.dp)
+                                    ) {
+                                        ControlIcon(
+                                            AppIcons.DownloadSimple,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp),
+                                            tint = AppColors.TextPrimary
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            stringResource(R.string.theme_bundle_export),
+                                            fontSize = AppType.Footnote,
+                                            color = AppColors.TextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
                             }
-                            if (supportsChineseConversion) {
-                                Spacer(Modifier.height(14.dp))
-                                InsetHairline()
-                                Spacer(Modifier.height(12.dp))
-                                SectionLabel(stringResource(R.string.chinese_convert_label))
-                                val chineseModes = listOf("original", "simplified", "traditional")
-                                MochiSegmentedControl(
-                                    selectedIndex = chineseModes.indexOf(currentChineseMode).coerceAtLeast(0),
-                                    onSelect = { index -> onChineseModeChange(chineseModes.getOrElse(index) { "original" }) },
-                                    items = persistentListOf(
-                                        stringResource(R.string.chinese_original),
-                                        stringResource(R.string.chinese_simplified),
-                                        stringResource(R.string.chinese_traditional)
-                                    ),
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
-                                )
+                        }
+                        else -> {
+                            Spacer(Modifier.height(6.dp))
+                            if (supportsPageTransitions) {
+                                SectionLabel(stringResource(R.string.reader_aa_section_page_turn))
+                                AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                                    val transitions: List<Pair<String, String>> = when {
+                                        eInkModeEnabled -> listOf(
+                                            "none" to stringResource(R.string.transition_none),
+                                            "fade" to stringResource(R.string.page_animation_fade_short),
+                                            "wave" to stringResource(R.string.page_animation_wave_short)
+                                        )
+                                        currentWritingMode == ReaderWritingMode.VERTICAL_RL -> listOf(
+                                            "none" to stringResource(R.string.transition_none),
+                                            "slide" to stringResource(R.string.page_animation_slide_short),
+                                            "fade" to stringResource(R.string.page_animation_fade_short),
+                                            "curl" to stringResource(R.string.page_animation_curl_short),
+                                            "wave" to stringResource(R.string.page_animation_wave_short)
+                                        )
+                                        else -> listOf(
+                                            "none" to stringResource(R.string.transition_none),
+                                            "slide" to stringResource(R.string.page_animation_slide_short),
+                                            "continuous" to stringResource(R.string.page_turn_continuous_short),
+                                            "scroll" to stringResource(R.string.page_animation_scroll_short),
+                                            "fade" to stringResource(R.string.page_animation_fade_short),
+                                            "curl" to stringResource(R.string.page_animation_curl_short),
+                                            "wave" to stringResource(R.string.page_animation_wave_short)
+                                        )
+                                    }
+                                    MochiSegmentedControl(
+                                        selectedIndex = transitions.indexOfFirst { it.first == currentPageTransition }
+                                            .coerceAtLeast(0),
+                                        onSelect = { index ->
+                                            onPageTransitionChange(
+                                                transitions.getOrElse(index) { "none" to "" }.first
+                                            )
+                                        },
+                                        items = transitions.map { it.second }.toImmutableList(),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 14.dp, vertical = 12.dp)
+                                    )
+                                }
                             }
-                            // 低频阅读增强（逐行导读 / 自动阅读 / 仿生阅读）与替换规则从 `…` 主菜单收进这里，
-                            // 贯彻苹果渐进式披露：不删功能，只降一级曝光。
                             if (lineGuideAvailable || autoReadingAvailable || bionicReadingAvailable ||
-                                replacementRulesAvailable) {
-                                Spacer(Modifier.height(14.dp))
-                                InsetHairline()
-                                Spacer(Modifier.height(12.dp))
+                                replacementRulesAvailable
+                            ) {
                                 SectionLabel(stringResource(R.string.reader_auxiliary_reading))
-                                if (lineGuideAvailable) {
-                                    AuxiliaryReadingToggleRow(
-                                        title = stringResource(R.string.line_guide),
-                                        checked = currentLineGuideEnabled,
-                                        onToggle = onLineGuideToggle
-                                    )
-                                }
-                                if (autoReadingAvailable) {
-                                    AuxiliaryReadingToggleRow(
-                                        title = stringResource(R.string.auto_reading),
-                                        checked = autoReadingActive,
-                                        onToggle = onAutoReadingToggle
-                                    )
-                                }
-                                if (bionicReadingAvailable) {
-                                    AuxiliaryReadingToggleRow(
-                                        title = stringResource(R.string.bionic_reading),
-                                        checked = currentBionicReadingEnabled,
-                                        onToggle = { onBionicReadingEnabledChange(!currentBionicReadingEnabled) }
-                                    )
-                                }
-                                if (replacementRulesAvailable) {
-                                    SheetActionRow(
-                                        title = stringResource(R.string.replacement_title),
-                                        modifier = Modifier.padding(horizontal = 24.dp),
-                                        onClick = onOpenReplacementRules,
-                                        trailing = {
-                                            ControlIcon(
-                                                AppIcons.CaretRight,
-                                                contentDescription = null,
-                                                tint = LightTextSecondary,
-                                                modifier = Modifier.size(16.dp)
+                                AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                                    Column(Modifier.padding(vertical = 4.dp)) {
+                                        val moreAfterLineGuide = autoReadingAvailable || bionicReadingAvailable ||
+                                            replacementRulesAvailable
+                                        val moreAfterAuto = bionicReadingAvailable || replacementRulesAvailable
+                                        if (lineGuideAvailable) {
+                                            AuxiliaryReadingToggleRow(
+                                                title = stringResource(R.string.line_guide),
+                                                checked = currentLineGuideEnabled,
+                                                onToggle = onLineGuideToggle
+                                            )
+                                            if (moreAfterLineGuide) InsetHairline(startIndent = 14.dp)
+                                        }
+                                        if (autoReadingAvailable) {
+                                            AuxiliaryReadingToggleRow(
+                                                title = stringResource(R.string.auto_reading),
+                                                checked = autoReadingActive,
+                                                onToggle = onAutoReadingToggle
+                                            )
+                                            if (moreAfterAuto) InsetHairline(startIndent = 14.dp)
+                                        }
+                                        if (bionicReadingAvailable) {
+                                            AuxiliaryReadingToggleRow(
+                                                title = stringResource(R.string.bionic_reading),
+                                                checked = currentBionicReadingEnabled,
+                                                onToggle = { onBionicReadingEnabledChange(!currentBionicReadingEnabled) }
+                                            )
+                                            if (replacementRulesAvailable) InsetHairline(startIndent = 14.dp)
+                                        }
+                                        if (replacementRulesAvailable) {
+                                            SheetActionRow(
+                                                title = stringResource(R.string.replacement_title),
+                                                modifier = Modifier.padding(horizontal = 14.dp),
+                                                onClick = onOpenReplacementRules,
+                                                trailing = {
+                                                    ControlIcon(
+                                                        AppIcons.CaretRight,
+                                                        contentDescription = null,
+                                                        tint = LightTextSecondary,
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                }
                                             )
                                         }
-                                    )
-                                }
-                            }
-                            if (!supportsBookLayout) {
-                                Spacer(Modifier.height(14.dp))
-                                InsetHairline(startIndent = 24.dp)
-                                Row(
-                                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Column(Modifier.weight(1f)) {
-                                        Text(stringResource(R.string.optimize_layout), fontSize = AppType.Body,
-                                            color = AppColors.TextPrimary)
-                                        Text(stringResource(R.string.optimize_layout_hint), fontSize = AppType.Caption,
-                                            color = LightTextSecondary)
                                     }
-                                    MochiSwitch(checked = currentOptimizeLayout, onCheckedChange = onOptimizeLayoutChange)
                                 }
                             }
-                            Spacer(Modifier.height(8.dp))
-                            InsetHairline()
-                            Spacer(Modifier.height(6.dp))
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                MochiButton(
-                                    onClick = onImportThemeBundle,
-                                    style = MochiButtonStyle.Tonal,
-                                    minHeight = 44.dp,
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 10.dp)
-                                ) {
-                                    ControlIcon(AppIcons.UploadSimple, contentDescription = null, modifier = Modifier.size(16.dp),
-                                        tint = AppColors.TextPrimary)
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(stringResource(R.string.theme_bundle_import), fontSize = AppType.Footnote,
-                                        color = AppColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
-                                MochiButton(
-                                    onClick = { showExportConfirm = true },
-                                    style = MochiButtonStyle.Tonal,
-                                    minHeight = 44.dp,
-                                    modifier = Modifier.weight(1f),
-                                    contentPadding = PaddingValues(horizontal = 10.dp)
-                                ) {
-                                    ControlIcon(AppIcons.DownloadSimple, contentDescription = null, modifier = Modifier.size(16.dp),
-                                        tint = AppColors.TextPrimary)
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(stringResource(R.string.theme_bundle_export), fontSize = AppType.Footnote,
-                                        color = AppColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                }
+                            Spacer(Modifier.height(12.dp))
+                            AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
+                                SheetActionRow(
+                                    title = stringResource(R.string.advanced_settings),
+                                    subtitle = stringResource(R.string.reader_advanced_typesetting_hint),
+                                    modifier = Modifier.padding(horizontal = 14.dp),
+                                    onClick = { if (!requestClose) onOpenAdvanced() },
+                                    trailing = {
+                                        ControlIcon(
+                                            AppIcons.CaretRight,
+                                            contentDescription = null,
+                                            tint = LightTextSecondary,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                )
                             }
-                            Spacer(Modifier.height(10.dp))
-                            InsetHairline()
-                            SheetActionRow(
-                                title = stringResource(R.string.advanced_settings),
-                                subtitle = stringResource(R.string.reader_advanced_typesetting_hint),
-                                modifier = Modifier.padding(horizontal = 24.dp),
-                                onClick = { if (!requestClose) onOpenAdvanced() },
-                                trailing = {
-                                    ControlIcon(AppIcons.CaretRight, contentDescription = null,
-                                        tint = LightTextSecondary, modifier = Modifier.size(16.dp))
-                                }
-                            )
                         }
                     }
                 }
+            }
         }
+    }
 
     if (showFontSizeDialog) {
         SliderValueInputDialog(
@@ -1089,12 +1311,317 @@ fun ThemeSettingsSheet(
 }
 
 @Composable
+private fun AaGroupCard(
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(AppRoundedCornerShape(16.dp))
+            .background(AppColors.CardBg),
+        content = content
+    )
+}
+
+@Composable
+private fun AaStepButton(
+    label: String,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Box(
+        modifier = modifier
+            .heightIn(min = 44.dp)
+            .clip(AppRoundedCornerShape(12.dp))
+            .background(AppColors.BgGray)
+            .semantics { this.contentDescription = contentDescription }
+            .pressClickable(onClickLabel = contentDescription, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = label,
+            fontSize = AppType.Subhead,
+            fontWeight = FontWeight.SemiBold,
+            color = AppColors.TextPrimary,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun AaSwitchRow(
+    title: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 14.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(text = title, fontSize = AppType.Subhead, color = AppColors.TextPrimary)
+            if (subtitle != null) {
+                Spacer(Modifier.height(2.dp))
+                Text(text = subtitle, fontSize = AppType.Caption, color = LightTextSecondary)
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        MochiSwitch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+private class AaSliderDragState {
+    var gestureChecked = false
+    var gestureAccepted = true
+    var hasPending = false
+    var pending = 0f
+}
+
+/**
+ * Aa 面板专用的细轨圆球滑块封装：交互语义与 [PillSlider] 完全一致（拖动预览 / 松手提交一次 /
+ * 多滑块手势归属），视觉由 [ThinTrackBallSlider] 绘制 4dp 细轨 + 22dp 白色圆球拇指。
+ */
+@Composable
+private fun AaPanelSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    modifier: Modifier = Modifier,
+    step: Float = 0.1f,
+    onDragValueChange: ((Float) -> Unit)? = null,
+    onInteractionChange: ((Boolean) -> Unit)? = null,
+    onDragStateChange: ((Boolean) -> Boolean)? = null,
+    activeTrackColor: Color? = null,
+    inactiveTrackColor: Color? = null,
+    enabled: Boolean = true
+) {
+    val drag = remember { AaSliderDragState() }
+    val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f && it.isFinite() }
+    val steps = if (step > 0f && span != null) {
+        (((span / step).roundToInt()) - 1).coerceAtLeast(0)
+    } else {
+        0
+    }
+    fun normalize(raw: Float): Float {
+        if (step <= 0f || span == null) return raw.coerceIn(valueRange.start, valueRange.endInclusive)
+        val snapped = valueRange.start + ((raw - valueRange.start) / step).roundToInt() * step
+        return (snapped * 10_000f).roundToInt() / 10_000f
+    }
+    ThinTrackBallSlider(
+        value = value,
+        onValueChange = { raw ->
+            if (!drag.gestureChecked) {
+                drag.gestureChecked = true
+                drag.gestureAccepted = onDragStateChange?.invoke(true) ?: true
+            }
+            if (drag.gestureAccepted) {
+                val next = normalize(raw)
+                drag.pending = next
+                drag.hasPending = true
+                if (onDragValueChange != null) {
+                    onDragValueChange(next)
+                    onInteractionChange?.invoke(true)
+                } else {
+                    onValueChange(next)
+                    drag.hasPending = false
+                }
+            }
+        },
+        modifier = modifier,
+        enabled = enabled,
+        valueRange = valueRange,
+        steps = steps,
+        activeTrackColor = activeTrackColor,
+        inactiveTrackColor = inactiveTrackColor,
+        onValueChangeFinished = {
+            val accepted = drag.gestureAccepted
+            drag.gestureChecked = false
+            drag.gestureAccepted = true
+            if (accepted) {
+                onInteractionChange?.invoke(false)
+                if (drag.hasPending) {
+                    drag.hasPending = false
+                    onValueChange(drag.pending)
+                }
+            }
+            onDragStateChange?.invoke(false)
+        }
+    )
+}
+
+@Composable
+private fun ThinTrackBallSlider(
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    valueRange: ClosedFloatingPointRange<Float>,
+    steps: Int,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    activeTrackColor: Color? = null,
+    inactiveTrackColor: Color? = null,
+    onValueChangeFinished: (() -> Unit)? = null
+) {
+    val zeroSpan = valueRange.start.isNaN() || valueRange.endInclusive.isNaN() ||
+        valueRange.endInclusive <= valueRange.start
+    val safeStart = if (valueRange.start.isNaN()) 0f else valueRange.start
+    val safeRange = if (zeroSpan) safeStart..safeStart else valueRange
+    val span = if (zeroSpan) 1f else valueRange.endInclusive - valueRange.start
+    val cleanValue = when {
+        zeroSpan -> safeStart
+        value.isNaN() -> safeStart
+        else -> value.coerceIn(valueRange.start, valueRange.endInclusive)
+    }
+    val rawFraction = if (zeroSpan) 0f else (cleanValue - valueRange.start) / span
+    val fraction = if (rawFraction.isNaN()) 0f else rawFraction.coerceIn(0f, 1f)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val density = LocalDensity.current
+    val thumbPx = with(density) { 22.dp.toPx() }
+    val scope = rememberCoroutineScope()
+    val pressScale = remember { Animatable(1f) }
+    val currentFraction by rememberUpdatedState(fraction)
+    val currentZeroSpan by rememberUpdatedState(zeroSpan)
+    val currentOnChange by rememberUpdatedState(onValueChange)
+    val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
+    val range by rememberUpdatedState(valueRange)
+    val currentSteps by rememberUpdatedState(steps)
+    val isEInk = LocalEInkMode.current
+    val resolvedActiveTrack = activeTrackColor ?: if (isEInk) AppColors.TextPrimary else AppColors.Accent
+    val resolvedInactiveTrack = inactiveTrackColor ?: AppColors.Divider
+    val thumbFill = Color.White
+    val thumbStroke = AppColors.Divider
+    val thumbShadow = Color.Black.copy(alpha = 0.10f)
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(44.dp)
+            .semantics {
+                progressBarRangeInfo = ProgressBarRangeInfo(cleanValue, safeRange, steps.coerceAtLeast(0))
+                if (!enabled || zeroSpan) {
+                    disabled()
+                } else {
+                    setProgress { v ->
+                        val r = range
+                        val length = r.endInclusive - r.start
+                        if (!v.isFinite() || !length.isFinite() || length <= 0f) return@setProgress false
+                        val requested = v.coerceIn(r.start, r.endInclusive)
+                        val next = if (currentSteps <= 0) {
+                            requested
+                        } else {
+                            val k = currentSteps + 1
+                            val snapped = (requested - r.start) / length * k
+                            r.start + snapped.roundToInt().coerceIn(0, k) / k.toFloat() * length
+                        }.coerceIn(r.start, r.endInclusive)
+                        if (cleanValue == next) return@setProgress false
+                        currentOnChange(next)
+                        currentOnFinished?.invoke()
+                        true
+                    }
+                }
+            }
+            .pointerInput(enabled, rtl, thumbPx) {
+                if (!enabled) return@pointerInput
+                val dirSign = if (rtl) -1f else 1f
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    scope.launch { pressScale.animateTo(1.10f, spring(dampingRatio = 0.7f, stiffness = 900f)) }
+                    val travel = (size.width - thumbPx).coerceAtLeast(1f)
+                    var raw = currentFraction
+                    var startedDrag = false
+                    try {
+                        val dragChange = awaitTouchSlopOrCancellation(down.id) { change, over ->
+                            if (abs(over.x) >= abs(over.y)) {
+                                change.consume()
+                                raw += over.x * dirSign / travel
+                            }
+                        }
+                        if (dragChange != null) {
+                            startedDrag = true
+                            fun apply(newRaw: Float) {
+                                raw = newRaw
+                                val clamped = raw.coerceIn(0f, 1f)
+                                if (currentZeroSpan) return
+                                val curRange = range
+                                val n = currentSteps
+                                val f = if (n > 0) {
+                                    val k = n + 1
+                                    (clamped * k).roundToInt().coerceIn(0, k) / k.toFloat()
+                                } else {
+                                    clamped
+                                }
+                                currentOnChange(curRange.start + f * (curRange.endInclusive - curRange.start))
+                            }
+                            apply(raw)
+                            drag(dragChange.id) { c ->
+                                apply(raw + (c.position.x - c.previousPosition.x) * dirSign / travel)
+                                c.consume()
+                            }
+                        }
+                    } finally {
+                        if (startedDrag) currentOnFinished?.invoke()
+                        scope.launch { pressScale.animateTo(1f, spring(dampingRatio = 0.75f, stiffness = 800f)) }
+                    }
+                }
+            }
+            .drawBehind {
+                val alpha = if (enabled) 1f else 0.35f
+                val cy = size.height / 2f
+                val isRtl = layoutDirection == LayoutDirection.Rtl
+                val baseRadius = thumbPx / 2f
+                val thumbRadius = baseRadius * pressScale.value
+                val trackH = 4.dp.toPx()
+                val left = baseRadius
+                val right = size.width - baseRadius
+                val tx = if (isRtl) right - (right - left) * fraction else left + (right - left) * fraction
+                val trackStart = Offset(trackH / 2f, cy)
+                val trackEnd = Offset(size.width - trackH / 2f, cy)
+                drawLine(
+                    color = resolvedInactiveTrack.copy(alpha = alpha),
+                    start = trackStart,
+                    end = trackEnd,
+                    strokeWidth = trackH,
+                    cap = StrokeCap.Round
+                )
+                if (tx > trackH) {
+                    drawLine(
+                        color = resolvedActiveTrack.copy(alpha = alpha),
+                        start = trackStart,
+                        end = Offset(tx.coerceAtMost(size.width - trackH / 2f), cy),
+                        strokeWidth = trackH,
+                        cap = StrokeCap.Round
+                    )
+                }
+                drawCircle(
+                    color = thumbShadow.copy(alpha = thumbShadow.alpha * alpha),
+                    radius = thumbRadius + 1.dp.toPx(),
+                    center = Offset(tx, cy + 1.dp.toPx())
+                )
+                drawCircle(color = thumbFill.copy(alpha = alpha), radius = thumbRadius, center = Offset(tx, cy))
+                drawCircle(
+                    color = thumbStroke.copy(alpha = alpha),
+                    radius = thumbRadius,
+                    center = Offset(tx, cy),
+                    style = Stroke(width = 0.5.dp.toPx())
+                )
+            }
+    )
+}
+
+@Composable
 private fun SectionLabel(text: String) {
     Text(
         text,
         fontSize = AppType.Footnote,
+        fontWeight = FontWeight.Medium,
         color = LightTextSecondary,
-        modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp)
+        modifier = Modifier.padding(start = 30.dp, end = 16.dp, top = 14.dp, bottom = 6.dp)
     )
 }
 
@@ -1109,12 +1636,12 @@ private fun AuxiliaryReadingToggleRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = title,
-            fontSize = AppType.Body,
+            fontSize = AppType.Subhead,
             color = AppColors.TextPrimary,
             modifier = Modifier.weight(1f)
         )
@@ -1205,17 +1732,16 @@ private fun ThemeSuiteSection(
         suites.mapNotNullTo(this) { it.customName?.trim()?.lowercase() }
     }
 
-    SectionLabel(stringResource(R.string.reader_theme_suites))
     if (eInkModeEnabled) {
         Text(
             stringResource(R.string.e_ink_reader_fixed_theme_hint),
             fontSize = AppType.Caption,
             color = LightTextSecondary,
-            modifier = Modifier.padding(horizontal = 24.dp)
+            modifier = Modifier.padding(horizontal = 16.dp)
         )
     } else {
         LazyRow(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(suites, key = ReaderThemeSuite::id) { suite ->
@@ -1250,21 +1776,18 @@ private fun ThemeSuiteSection(
             }
         }
         Spacer(Modifier.height(10.dp))
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(stringResource(R.string.reader_theme_suite_apply_to_book), fontSize = AppType.BodySmall,
-                color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
-            MochiSwitch(checked = bookScoped, onCheckedChange = onBookScopedChange)
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 24.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(stringResource(R.string.reader_increase_button_contrast), fontSize = AppType.BodySmall,
-                color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
-            MochiSwitch(checked = buttonContrastEnabled, onCheckedChange = onButtonContrastChange)
+        AaGroupCard(Modifier.padding(horizontal = 16.dp)) {
+            AaSwitchRow(
+                title = stringResource(R.string.reader_theme_suite_apply_to_book),
+                checked = bookScoped,
+                onCheckedChange = onBookScopedChange
+            )
+            InsetHairline(startIndent = 14.dp)
+            AaSwitchRow(
+                title = stringResource(R.string.reader_increase_button_contrast),
+                checked = buttonContrastEnabled,
+                onCheckedChange = onButtonContrastChange
+            )
         }
     }
 
@@ -1986,10 +2509,10 @@ fun AdvancedSettingsSheet(
                         .testTag("reader-advanced-settings-tabs")
                 )
             }
-            // 拖拽中的滑块在浮层上层复用 PillSlider 绘制悬浮轨道；此时面板内容淡出以露出背后预览。
+            // 拖拽中的滑块在浮层上层复用细轨圆球滑块绘制悬浮轨道；此时面板内容淡出以露出背后预览。
             marginPreview?.let { preview ->
                 val density = LocalDensity.current
-                PillSlider(
+                AaPanelSlider(
                     value = preview.value,
                     onValueChange = {},
                     valueRange = preview.range,
@@ -3674,16 +4197,15 @@ internal fun SettingSlider(
             )
         }
     }
-    PillSlider(
+    AaPanelSlider(
         value = sliderValue,
         onValueChange = { sliderValue = it; onChange(it) },
         valueRange = range,
         step = step,
-        activeColor = sliderActiveColor,
-        inactiveColor = sliderInactiveColor,
-        forceNonGlass = forceNonGlass,
         onDragValueChange = { sliderValue = it; onPreview?.invoke(it) },
         onInteractionChange = onInteractionChange,
+        activeTrackColor = sliderActiveColor,
+        inactiveTrackColor = sliderInactiveColor,
         modifier = sliderModifier
     )
 
@@ -3757,9 +4279,9 @@ private fun FontSelector(
         add(FontSelectorItem.AddButton)
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        items.chunked(2).forEach { rowItems ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.chunked(4).forEach { rowItems ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 rowItems.forEach { item ->
                     when (item) {
                         is FontSelectorItem.Fixed -> {
@@ -3787,12 +4309,10 @@ private fun FontSelector(
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .heightIn(min = 48.dp)
-                                    .clip(AppRoundedCornerShape(12.dp))
-                                    .background(LightBgGray)
-                                    .then(
-                                        if (isSelected) Modifier.border(1.dp, AppColors.TextPrimary, AppRoundedCornerShape(12.dp))
-                                        else Modifier
+                                    .heightIn(min = 52.dp)
+                                    .clip(AppRoundedCornerShape(14.dp))
+                                    .background(
+                                        if (isSelected) AccentColor.copy(alpha = 0.12f) else LightBgGray
                                     )
                                     .pointerInput(preset.id, isDeleteArmed) {
                                         detectTapGestures(
@@ -3813,12 +4333,12 @@ private fun FontSelector(
                                 val label = preset.displayName(stringResource(R.string.custom_font_numbered_name, item.index + 1))
                                 Text(
                                     label,
-                                    fontSize = if (label.codePointCount(0, label.length) > 4) 12.sp else 14.sp,
+                                    fontSize = if (label.codePointCount(0, label.length) > 4) 12.sp else 13.sp,
                                     fontFamily = fontFamily,
                                     maxLines = 1,
                                     softWrap = false,
                                     overflow = TextOverflow.Ellipsis,
-                                    color = if (isSelected) AppColors.TextPrimary else LightTextSecondary
+                                    color = if (isSelected) AccentColor else AppColors.TextPrimary
                                 )
                                 if (isDeleteArmed) {
                                     Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = 0.48f)),
@@ -3831,8 +4351,8 @@ private fun FontSelector(
                         FontSelectorItem.AddButton -> Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 48.dp)
-                                .clip(AppRoundedCornerShape(12.dp))
+                                .heightIn(min = 52.dp)
+                                .clip(AppRoundedCornerShape(14.dp))
                                 .background(LightBgGray)
                                 .pressClickable(onClickLabel = addLabel) {
                                     deleteArmedId = null
@@ -3844,7 +4364,7 @@ private fun FontSelector(
                         }
                     }
                 }
-                repeat(2 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                repeat(4 - rowItems.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -3943,13 +4463,9 @@ internal fun FontButton(
 ) {
     Box(
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(AppRoundedCornerShape(12.dp))
-            .then(
-                if (isSelected) Modifier.border(1.dp, AppColors.TextPrimary, AppRoundedCornerShape(12.dp))
-                else Modifier
-            )
-            .background(LightBgGray)
+            .heightIn(min = 52.dp)
+            .clip(AppRoundedCornerShape(14.dp))
+            .background(if (isSelected) AccentColor.copy(alpha = 0.12f) else LightBgGray)
             .pressClickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -3958,7 +4474,7 @@ internal fun FontButton(
             fontSize = AppType.BodySmall,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
             fontFamily = fontFamily,
-            color = AppColors.TextPrimary
+            color = if (isSelected) AccentColor else AppColors.TextPrimary
         )
     }
 }
