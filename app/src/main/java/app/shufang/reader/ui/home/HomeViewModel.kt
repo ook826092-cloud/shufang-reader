@@ -1000,23 +1000,33 @@ class HomeViewModel @Inject constructor(
         targetFolderId: String? = null,
         markdownZipEntry: String? = null
     ) {
-        importDocumentsAsync(
-            context = context,
-            documents = uris.mapNotNull { uri ->
-                val name = FileUtils.getBookImportName(context, uri) ?: return@mapNotNull null
-                BookDocument(
-                    uri = uri,
-                    name = name,
-                    sourceDocumentKey = authorizedStorageManager.documentKey(uri),
-                    sourceLastModified = authorizedStorageManager.queryLastModified(context, uri),
-                    sourceSize = runCatching { app.shufang.reader.util.BookFileAccess.size(context, uri.toString()) }.getOrDefault(0L),
-                    markdownZipEntry = markdownZipEntry
-                )
-            },
-            copyIntoApp = true,
-            targetFolderId = targetFolderId,
-            groupByAuthorizedSource = false
-        )
+        if (uris.isEmpty()) return
+        val selectedUris = uris.toList()
+        viewModelScope.launch {
+            // ContentResolver 查询（名称 / 最后修改时间 / 大小）切到 IO，避免批量导入时阻塞主线程。
+            val documents = withContext(Dispatchers.IO) {
+                selectedUris.mapNotNull { uri ->
+                    val name = FileUtils.getBookImportName(context, uri) ?: return@mapNotNull null
+                    BookDocument(
+                        uri = uri,
+                        name = name,
+                        sourceDocumentKey = authorizedStorageManager.documentKey(uri),
+                        sourceLastModified = authorizedStorageManager.queryLastModified(context, uri),
+                        sourceSize = runCatching {
+                            app.shufang.reader.util.BookFileAccess.size(context, uri.toString())
+                        }.getOrDefault(0L),
+                        markdownZipEntry = markdownZipEntry
+                    )
+                }
+            }
+            importDocumentsAsync(
+                context = context,
+                documents = documents,
+                copyIntoApp = true,
+                targetFolderId = targetFolderId,
+                groupByAuthorizedSource = false
+            )
+        }
     }
 
     fun importAuthorizedBooks(

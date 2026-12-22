@@ -19,8 +19,8 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONArray
@@ -55,6 +56,7 @@ class DictionaryRepository @Inject constructor(
     private val importMutex = Mutex()
     private val locks = ConcurrentHashMap<String, Mutex>()
     private val ready = CompletableDeferred<Unit>()
+    private val reconcileSignal = Channel<Unit>(Channel.CONFLATED)
     private val started = AtomicBoolean(false)
     private var clearing = false
     private val downloads = context.getSystemService(DownloadManager::class.java)
@@ -136,14 +138,31 @@ class DictionaryRepository @Inject constructor(
                 if (error is CancellationException) throw error
                 return@launch
             }
+            reconcileSignal.trySend(Unit)
             while (true) {
-                try {
-                    if (mutex.withLock { tasks.isNotEmpty() }) reconcileDownloads()
-                } catch (error: Exception) {
-                    if (error is CancellationException) throw error
-                    mutex.withLock { state.value = state.value.copy(error = "下载状态暂时不可用，将自动重试") }
-                }
-                delay(1500)
+                reconcileSignal.receive()
+                drainReconcileRequests()
+            }
+        }
+    }
+
+    /** 仅在确有下载任务时按需轮询（退避至多 60 秒）；空闲时挂起在 Channel 上零唤醒。 */
+    private suspend fun drainReconcileRequests() {
+        var backoffMs = INITIAL_RECONCILE_INTERVAL_MS
+        while (true) {
+            val pending = try {
+                if (!mutex.withLock { tasks.isNotEmpty() }) false else reconcileDownloads()
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                mutex.withLock { state.value = state.value.copy(error = "下载状态暂时不可用，将自动重试") }
+                true
+            }
+            if (!pending) return
+            val signaled = withTimeoutOrNull(backoffMs) { reconcileSignal.receive() } != null
+            backoffMs = if (signaled) {
+                INITIAL_RECONCILE_INTERVAL_MS
+            } else {
+                (backoffMs * 2).coerceAtMost(MAX_RECONCILE_INTERVAL_MS)
             }
         }
     }
@@ -249,6 +268,7 @@ class DictionaryRepository @Inject constructor(
             progress[descriptor.id] = DictionaryDownload(DictionaryDownloadPhase.DOWNLOADING, total = descriptor.sizeBytes)
             publish()
             enqueueReconcile()
+            reconcileSignal.trySend(Unit)
         }
     }
 
@@ -598,6 +618,8 @@ class DictionaryRepository @Inject constructor(
     }
     companion object {
         const val CATALOG_URL = "https://raw.githubusercontent.com/huangder/Lumi_Books/main/docs/dictionaries/catalog.json"
+        private const val INITIAL_RECONCILE_INTERVAL_MS = 1_500L
+        private const val MAX_RECONCILE_INTERVAL_MS = 60_000L
     }
 }
 

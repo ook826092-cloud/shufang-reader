@@ -22,6 +22,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -44,6 +45,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -65,6 +67,8 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -85,6 +89,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -111,6 +116,8 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiSegmentedControl
 import javax.inject.Inject
 import kotlin.math.roundToInt
@@ -231,8 +238,12 @@ private fun CoverSearchScreen(
     var showSuccess by remember { mutableStateOf(false) }
     var queryText by remember { mutableStateOf(bookTitle) }
     var selectedEngine by remember { mutableStateOf(CoverSearchEngine.BING) }
+    var loadFailed by remember { mutableStateOf(false) }
+    var rendererGone by remember { mutableStateOf(false) }
+    var reloadToken by remember { mutableIntStateOf(0) }
+    var lastUrl by remember { mutableStateOf(CoverSearchEngine.BING.buildImageSearchUrl("$bookTitle $querySuffix")) }
 
-    val webViewHolder = remember(context, isDark) {
+    val webViewHolder = remember(context, isDark, reloadToken) {
         val webViewTheme = if (isDark) {
             R.style.Theme_EBookReader_WebView_Dark
         } else {
@@ -267,6 +278,8 @@ private fun CoverSearchScreen(
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 isLoading = true
+                loadFailed = false
+                lastUrl = url
             }
 
             override fun onPageFinished(view: WebView, url: String) {
@@ -277,9 +290,19 @@ private fun CoverSearchScreen(
                 }
             }
 
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (request.isForMainFrame) {
+                    isLoading = false
+                    loadFailed = true
+                }
+            }
+
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 isLoading = false
                 capturing = false
+                rendererGone = true
+                loadFailed = true
+                runCatching { view.destroy() }
                 return true
             }
         }
@@ -288,12 +311,29 @@ private fun CoverSearchScreen(
                 pageProgress = newProgress
             }
         }
-        view.loadUrl(selectedEngine.buildImageSearchUrl("$bookTitle $querySuffix"))
+        view.loadUrl(lastUrl)
         WebViewHolder(view)
     }
     val webView = webViewHolder.value
     DisposableEffect(webView) {
-        onDispose { webView.destroy() }
+        onDispose { runCatching { webView.destroy() } }
+    }
+
+    fun reloadPage() {
+        rendererGone = false
+        loadFailed = false
+        isLoading = true
+        pageProgress = 0
+        reloadToken++
+    }
+
+    fun openUrl(url: String) {
+        lastUrl = url
+        if (rendererGone) {
+            reloadPage()
+        } else {
+            webView.loadUrl(url)
+        }
     }
 
     LaunchedEffect(cropMode, containerSize) {
@@ -332,7 +372,7 @@ private fun CoverSearchScreen(
     }
 
     val confirmCrop = confirm@{
-        if (capturing || showSuccess) return@confirm
+        if (capturing || showSuccess || loadFailed) return@confirm
         val currentFrame = cropFrame ?: return@confirm
         val currentBook = book
         val activity = context.findActivity() ?: return@confirm
@@ -366,7 +406,7 @@ private fun CoverSearchScreen(
     BackHandler {
         when {
             cropMode -> cropMode = false
-            webView.canGoBack() -> webView.goBack()
+            !rendererGone && webView.canGoBack() -> webView.goBack()
             else -> onExit()
         }
     }
@@ -387,9 +427,9 @@ private fun CoverSearchScreen(
             onSearch = {
                 keyboardController?.hide()
                 val trimmed = queryText.trim()
-                if (trimmed.isNotEmpty()) webView.loadUrl(selectedEngine.buildImageSearchUrl(trimmed))
+                if (trimmed.isNotEmpty()) openUrl(selectedEngine.buildImageSearchUrl(trimmed))
             },
-            onReload = { webView.reload() }
+            onReload = { reloadPage() }
         )
         Box(
             modifier = Modifier
@@ -404,10 +444,14 @@ private fun CoverSearchScreen(
                     areaOriginInRoot = coordinates.positionInRoot()
                 }
         ) {
-            AndroidView(
-                factory = { webView },
-                modifier = Modifier.fillMaxSize()
-            )
+            if (!rendererGone) {
+                key(reloadToken) {
+                    AndroidView(
+                        factory = { webView },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
 
             if (isLoading && !capturing) {
                 val fraction = (pageProgress / 100f).coerceIn(0f, 1f)
@@ -435,6 +479,39 @@ private fun CoverSearchScreen(
                 modifier = Modifier.fillMaxSize()
             )
 
+            if (loadFailed) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(AppColors.BgGray)
+                        .padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (rendererGone) R.string.cover_search_render_failed else R.string.web_search_load_failed
+                        ),
+                        color = AppColors.TextPrimary,
+                        fontSize = 15.sp,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    MochiButton(
+                        onClick = { reloadPage() },
+                        style = MochiButtonStyle.Tonal,
+                        minHeight = 44.dp,
+                        contentPadding = PaddingValues(horizontal = 16.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.retry),
+                            color = AppColors.TextPrimary,
+                            fontSize = 15.sp
+                        )
+                    }
+                }
+            }
+
             if (showSuccess) {
                 Box(
                     modifier = Modifier
@@ -457,12 +534,12 @@ private fun CoverSearchScreen(
             CoverSearchBottomBar(
                 selectedEngine = selectedEngine,
                 cropMode = cropMode,
-                showConfirm = cropMode && !showSuccess,
+                showConfirm = cropMode && !showSuccess && !loadFailed,
                 onEngineSelected = { engine ->
                     selectedEngine = engine
                     keyboardController?.hide()
                     queryText.trim().takeIf { it.isNotEmpty() }?.let { query ->
-                        webView.loadUrl(engine.buildImageSearchUrl(query))
+                        openUrl(engine.buildImageSearchUrl(query))
                     }
                 },
                 onToggleCrop = {
