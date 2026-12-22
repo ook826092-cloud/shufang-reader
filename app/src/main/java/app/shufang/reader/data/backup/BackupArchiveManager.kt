@@ -5,6 +5,8 @@ import android.net.Uri
 import android.os.StatFs
 import app.shufang.reader.BuildConfig
 import app.shufang.reader.edition.EditionAppThemeBackup
+import app.shufang.reader.shufang.feature.encryptedbackup.EncryptedBackupCodec
+import app.shufang.reader.shufang.feature.encryptedbackup.EncryptedBackupException
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -22,7 +24,6 @@ import java.nio.file.Files
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.zip.ZipEntry
-import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -39,6 +40,15 @@ class BackupArchiveManager @Inject constructor(
 
     suspend fun create(outputUri: Uri): BackupArchiveResult = operations.withLock {
         writeArchive(outputUri, null)
+    }
+
+    /** 导出 AES-256 加密备份 ZIP；[password] 在返回前会被清零，绝不落盘或写入元数据。 */
+    suspend fun createEncrypted(outputUri: Uri, password: CharArray): BackupArchiveResult = operations.withLock {
+        try {
+            writeEncryptedArchive(outputUri, password)
+        } finally {
+            password.fill('\u0000')
+        }
     }
 
     internal suspend fun createScheduled(outputUri: Uri): Pair<BackupArchiveResult, String> = operations.withLock {
@@ -62,11 +72,40 @@ class BackupArchiveManager @Inject constructor(
         checksum: MessageDigest?,
         bundle: PortableSnapshotBundle
     ): BackupArchiveResult {
-        val entries = mutableListOf<ArchiveEntryMetadata>()
         val rawOutput = context.contentResolver.openOutputStream(outputUri, "wt")
             ?: error("Unable to open backup destination")
         val counting = CountingOutputStream(if (checksum != null) DigestOutputStream(rawOutput, checksum) else rawOutput)
-        ZipOutputStream(counting.buffered()).use { zip ->
+        val entryCount = counting.buffered().use { output -> writePlainZip(output, bundle) }
+        app.shufang.reader.reading.journal.ReadingJournalSettings.recordBackup(context)
+        return BackupArchiveResult(counting.count, entryCount)
+    }
+
+    /** 先写明文 ZIP 到私有缓存暂存文件，再由 [EncryptedBackupCodec] 逐条 AES-256 加密输出到用户所选 Uri。 */
+    private suspend fun writeEncryptedArchive(outputUri: Uri, password: CharArray): BackupArchiveResult =
+        withContext(Dispatchers.IO) {
+            val staging = Files.createTempDirectory(context.cacheDir.toPath(), "backup_theme_").toFile()
+            try {
+                val themeFiles = EditionAppThemeBackup.capture(context, staging)
+                val bundle = snapshotManager.capture(appThemeFiles = themeFiles)
+                val plainZip = File(staging, "backup_plain.zip")
+                plainZip.outputStream().buffered().use { output -> writePlainZip(output, bundle) }
+                val rawOutput = context.contentResolver.openOutputStream(outputUri, "wt")
+                    ?: error("Unable to open backup destination")
+                val counting = CountingOutputStream(rawOutput)
+                val entryCount = counting.buffered().use { output ->
+                    EncryptedBackupCodec.encryptZip(plainZip, output, password)
+                }
+                app.shufang.reader.reading.journal.ReadingJournalSettings.recordBackup(context)
+                BackupArchiveResult(counting.count, entryCount)
+            } finally {
+                staging.deleteRecursively()
+            }
+        }
+
+    @Suppress("NestedBlockDepth")
+    private suspend fun writePlainZip(output: OutputStream, bundle: PortableSnapshotBundle): Int {
+        val entries = mutableListOf<ArchiveEntryMetadata>()
+        ZipOutputStream(output).use { zip ->
             val stateBytes = bundle.snapshot.toJson().toByteArray(Charsets.UTF_8)
             entries += zip.writeBytes(STATE_PATH, stateBytes)
             for (source in bundle.assetSources.values.distinctBy { it.asset.archivePath }.sortedBy { it.asset.archivePath }) {
@@ -101,18 +140,23 @@ class BackupArchiveManager @Inject constructor(
             }.toString().toByteArray(Charsets.UTF_8)
             zip.writeBytes(MANIFEST_PATH, manifest)
         }
-        app.shufang.reader.reading.journal.ReadingJournalSettings.recordBackup(context)
-        return BackupArchiveResult(counting.count, entries.size)
+        return entries.size
     }
 
-    suspend fun restore(inputUri: Uri): BackupArchiveResult = operations.withLock { restoreArchive(inputUri) }
+    /** 恢复备份：[password] 为 null 时仅支持明文，加密备份抛 [EncryptedBackupException.PasswordRequired]。 */
+    suspend fun restore(inputUri: Uri, password: CharArray? = null): BackupArchiveResult = operations.withLock {
+        try {
+            restoreArchive(inputUri, password)
+        } finally {
+            password?.fill('\u0000')
+        }
+    }
 
-    private suspend fun restoreArchive(inputUri: Uri): BackupArchiveResult = withContext(Dispatchers.IO) {
+    private suspend fun restoreArchive(inputUri: Uri, password: CharArray?): BackupArchiveResult = withContext(Dispatchers.IO) {
         val workDir = File(context.cacheDir, "backup_restore_${UUID.randomUUID()}")
         val archive = File(workDir, "backup.zip")
         val extracted = File(workDir, "extracted")
         workDir.mkdirs()
-        extracted.mkdirs()
         try {
             context.contentResolver.openInputStream(inputUri)?.use { input ->
                 archive.outputStream().buffered().use { input.copyTo(it) }
@@ -120,7 +164,14 @@ class BackupArchiveManager @Inject constructor(
             check(archive.length() > 0L) { "Backup is empty" }
             val freeBytes = StatFs(workDir.absolutePath).availableBytes
             check(freeBytes > archive.length() + MIN_FREE_SPACE_BYTES) { "Not enough free space to restore backup" }
-            extractSafely(archive, extracted, freeBytes - MIN_FREE_SPACE_BYTES)
+            val encrypted = EncryptedBackupCodec.isEncrypted(archive)
+            if (encrypted && (password == null || password.isEmpty())) throw EncryptedBackupException.PasswordRequired()
+            EncryptedBackupCodec.extractZip(
+                zipFile = archive,
+                targetDir = extracted,
+                password = if (encrypted) password else null,
+                maxUncompressedBytes = freeBytes - MIN_FREE_SPACE_BYTES
+            )
             val manifestFile = File(extracted, MANIFEST_PATH)
             if (!manifestFile.isFile) {
                 val legacy = legacyBackupImporter.convert(extracted)
@@ -153,35 +204,6 @@ class BackupArchiveManager @Inject constructor(
             BackupArchiveResult(archive.length(), listed.length())
         } finally {
             workDir.deleteRecursively()
-        }
-    }
-
-    private fun extractSafely(archive: File, targetDir: File, maxUncompressedBytes: Long) {
-        var total = 0L
-        var count = 0
-        ZipInputStream(archive.inputStream().buffered()).use { zip ->
-            var entry = zip.nextEntry
-            while (entry != null) {
-                require(++count <= MAX_ENTRY_COUNT) { "Backup contains too many entries" }
-                val target = safeTarget(targetDir, entry.name)
-                if (entry.isDirectory) {
-                    target.mkdirs()
-                } else {
-                    target.parentFile?.mkdirs()
-                    target.outputStream().buffered().use { output ->
-                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
-                        while (true) {
-                            val read = zip.read(buffer)
-                            if (read < 0) break
-                            total += read
-                            require(total <= maxUncompressedBytes) { "Backup is larger than available storage" }
-                            output.write(buffer, 0, read)
-                        }
-                    }
-                }
-                zip.closeEntry()
-                entry = zip.nextEntry
-            }
         }
     }
 
@@ -232,7 +254,6 @@ class BackupArchiveManager @Inject constructor(
         private const val FORMAT_VERSION = 1
         private const val MANIFEST_PATH = "backup-manifest.json"
         private const val STATE_PATH = "state.json"
-        private const val MAX_ENTRY_COUNT = 100_000
         private const val MIN_FREE_SPACE_BYTES = 32L * 1024L * 1024L
     }
 }
