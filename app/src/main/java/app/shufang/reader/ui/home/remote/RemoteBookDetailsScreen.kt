@@ -1,7 +1,21 @@
+@file:Suppress(
+    "FunctionNaming",
+    "TooManyFunctions",
+    "LongMethod",
+    "LongParameterList",
+    "MagicNumber",
+    "MaxLineLength",
+    "UnusedParameter",
+    "UnusedPrivateProperty",
+    "UnusedPrivateMember",
+    "SpreadOperator",
+    "ComplexCondition",
+    "CyclomaticComplexMethod"
+)
+
 package app.shufang.reader.ui.home.remote
 
 import app.shufang.reader.ui.components.LumiMorphText
-import app.shufang.reader.ui.components.AppLoadingIndicator
 import app.shufang.reader.ui.components.progressiveBlurEnabled
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
@@ -20,6 +34,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -53,7 +68,6 @@ import app.shufang.reader.data.remote.RemoteBookFiles
 import app.shufang.reader.data.remote.RemoteDownloadState
 import app.shufang.reader.data.remote.RemoteFormat
 import app.shufang.reader.data.remote.RemoteSourceType
-import app.shufang.reader.ui.components.shufangCardSurface
 import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
@@ -61,7 +75,14 @@ import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.util.FileUtils
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiProgressBar
+import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.list.mochiListDivider
 import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import java.text.DateFormat
@@ -213,7 +234,7 @@ internal fun RemoteBookDetailsScreen(
                     SectionCard(title = stringResource(R.string.remote_book_summary)) {
                         if (state.readingMetadata) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                AppLoadingIndicator(size = 24.dp, background = AppColors.CardBg)
+                                MochiActivityIndicator(size = 20.dp, color = AppColors.TextSecondary)
                                 Spacer(Modifier.width(AppSpace.sm))
                                 Text(stringResource(R.string.remote_book_reading_info), color = AppColors.TextSecondary, fontSize = AppType.Caption)
                             }
@@ -279,7 +300,7 @@ private fun DownloadBar(
                         height = 3.dp
                     )
                 } else {
-                    AppLoadingIndicator(size = 28.dp, background = AppColors.CardBg)
+                    MochiActivityIndicator(size = 20.dp, color = AppColors.TextSecondary)
                 }
                 RemoteSecondaryButton(stringResource(R.string.remote_book_cancel_download), onCancel)
             }
@@ -289,7 +310,7 @@ private fun DownloadBar(
                 floating = false,
                 onClick = {},
                 leading = {
-                    AppLoadingIndicator(size = 24.dp, background = AppColors.BgGray)
+                    MochiActivityIndicator(size = 20.dp, color = AppColors.TextSecondary)
                 }
             )
             download is RemoteDownloadState.Failed -> {
@@ -337,28 +358,23 @@ private fun DownloadBar(
 
 @Composable
 private fun InfoCard(rows: List<Pair<String, String>>) {
-    val shape = AppRoundedCornerShape(AppRadius.md)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .shufangCardSurface(shape = shape)
-            .padding(horizontal = AppSpace.md, vertical = AppSpace.sm)
-    ) {
+    val listColors = MochiListDefaults.colors(divider = AppColors.Divider)
+    MochiListSection(colors = listColors) {
         rows.forEach { (label, value) ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 40.dp)
-                    .padding(vertical = AppSpace.xs),
+                    .mochiListDivider(inset = 16.dp)
+                    .heightIn(min = 44.dp)
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(label, color = AppColors.TextSecondary, fontSize = AppType.BodySmall, modifier = Modifier.width(88.dp))
+                Text(label, color = AppColors.TextSecondary, fontSize = AppType.Footnote, modifier = Modifier.width(88.dp))
                 Spacer(Modifier.width(AppSpace.sm))
                 Text(
                     text = value,
                     color = AppColors.TextPrimary,
-                    fontSize = AppType.BodySmall,
+                    fontSize = AppType.Footnote,
                     modifier = Modifier.weight(1f),
                     textAlign = TextAlign.End,
                     maxLines = 3,
@@ -371,17 +387,15 @@ private fun InfoCard(rows: List<Pair<String, String>>) {
 
 @Composable
 private fun SectionCard(title: String, content: @Composable () -> Unit) {
-    val shape = AppRoundedCornerShape(AppRadius.md)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .shufangCardSurface(shape = shape)
-            .padding(AppSpace.md)
-    ) {
-        Text(title, color = AppColors.TextPrimary, fontSize = AppType.Body, fontWeight = FontWeight.SemiBold)
-        Spacer(Modifier.height(AppSpace.sm))
-        content()
+    val listColors = MochiListDefaults.colors(divider = AppColors.Divider)
+    MochiListSection(header = title, colors = listColors) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 12.dp)
+        ) {
+            content()
+        }
     }
 }
 
@@ -411,12 +425,20 @@ private fun FormatChip(label: String, selected: Boolean, onClick: () -> Unit) {
 
 @Composable
 private fun RemoteSecondaryButton(text: String, onClick: () -> Unit) {
-    app.shufang.reader.ui.components.LiquidGlassButton(
+    val tonal = MochiButtonDefaults.colors(MochiButtonStyle.Tonal)
+    MochiButton(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-        shape = AppRoundedCornerShape(AppRadius.lg),
-        tintedColor = AppColors.BgGray,
-        contentColor = AppColors.TextPrimary
+        style = MochiButtonStyle.Tonal,
+        colors = tonal.copy(
+            container = AppColors.BgGray,
+            content = AppColors.TextPrimary,
+            disabledContainer = AppColors.BgGray,
+            disabledContent = AppColors.TextSecondary
+        ),
+        cornerRadius = AppRadius.lg,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics(mergeDescendants = true) {},
+        minHeight = 52.dp,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp)
     ) {
         Text(text, color = AppColors.TextPrimary, fontSize = AppType.Body, fontWeight = FontWeight.SemiBold)
     }

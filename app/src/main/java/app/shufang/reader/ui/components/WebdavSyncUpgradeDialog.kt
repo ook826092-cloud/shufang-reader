@@ -1,36 +1,32 @@
+@file:Suppress("FunctionNaming")
+
 package app.shufang.reader.ui.components
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 
 @Composable
 fun WebdavSyncUpgradeDialog(onOpenSync: () -> Unit, onDismiss: () -> Unit) {
-    LiquidGlassAlertDialog(
+    MochiDialog(
+        visible = true,
         onDismissRequest = onDismiss,
-        titleText = stringResource(R.string.webdav_identity_upgrade_title),
-        text = {
-            Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState())) {
-                Text(stringResource(R.string.webdav_identity_upgrade_message))
-            }
-        },
-        actions = listOf(
-            AppDialogAction(
-                text = stringResource(R.string.webdav_identity_upgrade_open),
-                onClick = onOpenSync,
-                role = AppDialogActionRole.Primary
+        title = stringResource(R.string.webdav_identity_upgrade_title),
+        message = stringResource(R.string.webdav_identity_upgrade_message),
+        actions = persistentListOf(
+            MochiDialogAction(
+                label = stringResource(R.string.webdav_identity_upgrade_open),
+                role = MochiDialogActionRole.Primary,
+                onClick = onOpenSync
             ),
-            AppDialogAction(
-                text = stringResource(R.string.webdav_identity_upgrade_later),
-                onClick = onDismiss,
-                role = AppDialogActionRole.Cancel
+            MochiDialogAction(
+                label = stringResource(R.string.webdav_identity_upgrade_later),
+                role = MochiDialogActionRole.Cancel,
+                onClick = onDismiss
             )
         )
     )

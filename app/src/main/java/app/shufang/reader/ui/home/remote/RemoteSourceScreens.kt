@@ -1,22 +1,24 @@
+@file:Suppress(
+    "FunctionNaming",
+    "TooManyFunctions",
+    "LongMethod",
+    "LongParameterList",
+    "MagicNumber",
+    "MaxLineLength",
+    "UnusedParameter",
+    "UnusedPrivateProperty",
+    "UnusedPrivateMember",
+    "SpreadOperator",
+    "ComplexCondition",
+    "CyclomaticComplexMethod"
+)
+
 package app.shufang.reader.ui.home.remote
 
 import app.shufang.reader.ui.components.AppToastBus
 
-import app.shufang.reader.ui.components.AppLoadingIndicator
-import app.shufang.reader.ui.components.progressiveBlurEnabled
-import app.shufang.reader.ui.theme.LocalEInkMode
-import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
-import app.shufang.reader.ui.theme.LocalReduceTransparency
-
-import app.shufang.reader.ui.icons.ControlIcon
-
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.getValue
-import app.shufang.reader.ui.components.LocalCollapsingPageTopInset
 import app.shufang.reader.ui.components.CollapsingPageScaffold
-
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
+import app.shufang.reader.ui.components.LocalCollapsingPageTopInset
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -36,56 +38,68 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
 import app.shufang.reader.data.remote.RemoteErrorKind
 import app.shufang.reader.data.remote.RemoteSource
 import app.shufang.reader.data.remote.RemoteSourceType
-import app.shufang.reader.ui.components.LiquidGlassAlertDialog
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.SwipeRevealItem
+import app.shufang.reader.ui.components.AppBottomSheet
+import app.shufang.reader.ui.components.DisclosureChevron
 import app.shufang.reader.ui.components.RequestLocalNetworkPermission
-import app.shufang.reader.ui.components.shufangCardSurface
+import app.shufang.reader.ui.components.SwipeRevealItem
+import app.shufang.reader.ui.components.progressiveBlurEnabled
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.LocalAppTheme
+import app.shufang.reader.ui.theme.LocalEInkMode
+import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
+import app.shufang.reader.ui.theme.LocalReduceTransparency
 import com.kyant.backdrop.backdrops.layerBackdrop
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import app.shufang.reader.ui.components.AppBottomSheet
-import app.shufang.reader.ui.components.DisclosureChevron
-import app.shufang.reader.ui.components.EmptyState
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.basic.MochiEmptyState
 import ui.feice.mochi.basic.MochiIconButton
+import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.list.mochiListDivider
+import ui.feice.mochi.list.mochiListSection
+import ui.feice.mochi.list.rows
+
+private val RemoteSourceRowDividerInset = 52.dp
 
 @Composable
 internal fun RemoteSourceListScreen(
@@ -105,26 +119,29 @@ internal fun RemoteSourceListScreen(
             title = stringResource(if (type == RemoteSourceType.WEBDAV) R.string.remote_library_webdav_title else R.string.remote_library_opds_title),
             onBack = onBack
         ) {
+            val listColors = MochiListDefaults.colors(divider = AppColors.Divider)
             LazyColumn(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(
-                    start = AppSpace.lg,
-                    end = AppSpace.lg,
+                    start = AppSpace.md,
+                    end = AppSpace.md,
                     top = LocalCollapsingPageTopInset.current + AppSpace.sm,
                     bottom = 128.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(AppSpace.sm)
+                )
             ) {
                 if (sources.isEmpty()) {
                     item(key = "empty") { RemoteSourcesEmptyCard(type = type) }
-                }
-                items(sources, key = { it.id }) { source ->
-                    RemoteSourceRow(
-                        source = source,
-                        onOpen = { onOpen(source) },
-                        onEdit = { onEdit(source) },
-                        onDelete = { pendingDelete = source }
-                    )
+                } else {
+                    mochiListSection(key = "sources", colors = listColors) {
+                        rows(sources, key = { it.id }) { source ->
+                            RemoteSourceRow(
+                                source = source,
+                                onOpen = { onOpen(source) },
+                                onEdit = { onEdit(source) },
+                                onDelete = { pendingDelete = source }
+                            )
+                        }
+                    }
                 }
                 if (type == RemoteSourceType.OPDS) {
                     item(key = "feedback_hint") {
@@ -132,32 +149,39 @@ internal fun RemoteSourceListScreen(
                             text = stringResource(R.string.remote_library_feedback_hint),
                             color = AppColors.TextSecondary,
                             fontSize = AppType.Caption,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                            textAlign = TextAlign.Center,
                             maxLines = 1,
                             softWrap = false,
                             overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth().padding(top = AppSpace.xs).padding(horizontal = AppSpace.xs)
+                            modifier = Modifier.fillMaxWidth().padding(top = AppSpace.md).padding(horizontal = AppSpace.xs)
                         )
                     }
                 }
             }
         }
         Row(
-            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = AppSpace.lg, bottom = AppSpace.sm),
+            modifier = Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = AppSpace.md, bottom = AppSpace.sm),
             horizontalArrangement = Arrangement.spacedBy(AppSpace.sm),
             verticalAlignment = Alignment.Top
         ) {
+            val filledColors = MochiButtonDefaults.colors(MochiButtonStyle.Filled)
             if (type == RemoteSourceType.OPDS) {
                 Column(
                     modifier = Modifier.widthIn(max = 180.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    LiquidGlassButton(
+                    MochiButton(
                         onClick = onFeedback,
-                        modifier = Modifier.fillMaxWidth().height(56.dp),
-                        shape = AppRoundedCornerShape(AppRadius.full),
-                        tintedColor = AppColors.Accent,
-                        contentColor = AppColors.OnAccent
+                        style = MochiButtonStyle.Filled,
+                        colors = filledColors.copy(
+                            container = AppColors.Accent,
+                            content = AppColors.OnAccent,
+                            disabledContainer = AppColors.BgGray,
+                            disabledContent = AppColors.TextSecondary
+                        ),
+                        modifier = Modifier.fillMaxWidth().height(56.dp).semantics(mergeDescendants = true) {},
+                        minHeight = 56.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
                     ) {
                         ControlIcon(AppIcons.Bug, contentDescription = null, tint = AppColors.OnAccent, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(AppSpace.xs))
@@ -173,40 +197,49 @@ internal fun RemoteSourceListScreen(
                     }
                 }
             }
-            LiquidGlassIconButton(
-                imageVector = AppIcons.Plus,
-                contentDescription = stringResource(R.string.remote_library_add),
+            MochiIconButton(
                 onClick = onAdd,
-                size = 56.dp,
-                iconSize = 24.dp,
-                contentColor = AppColors.OnAccent,
-                normalContainerColor = AppColors.Accent,
-                liquidContainerColor = AppColors.Accent,
-                liquidScrimColor = AppColors.Accent.copy(alpha = 0.58f)
-            )
+                modifier = Modifier.semantics(mergeDescendants = true) {},
+                style = MochiButtonStyle.Filled,
+                colors = filledColors.copy(
+                    container = AppColors.Accent,
+                    content = AppColors.OnAccent,
+                    disabledContainer = AppColors.BgGray,
+                    disabledContent = AppColors.TextSecondary
+                ),
+                size = 56.dp
+            ) {
+                ControlIcon(
+                    imageVector = AppIcons.Plus,
+                    contentDescription = stringResource(R.string.remote_library_add),
+                    tint = AppColors.OnAccent,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
     }
     pendingDelete?.let { source ->
-        LiquidGlassAlertDialog(
+        MochiDialog(
+            visible = true,
             onDismissRequest = { pendingDelete = null },
-            titleText = stringResource(R.string.remote_library_delete),
-            text = { Text(stringResource(R.string.remote_library_delete_confirm, source.name)) },
-            actions = listOf(
-                AppDialogAction(
-                    text = stringResource(R.string.delete),
+            title = stringResource(R.string.remote_library_delete),
+            message = stringResource(R.string.remote_library_delete_confirm, source.name),
+            actions = persistentListOf(
+                MochiDialogAction(
+                    label = stringResource(R.string.delete),
+                    role = MochiDialogActionRole.Destructive,
                     onClick = {
                         pendingDelete = null
                         onDelete(source)
-                    },
-                    role = AppDialogActionRole.Destructive,
-                    tintedColor = AppColors.Destructive
+                    }
                 ),
-                AppDialogAction(
-                    text = stringResource(R.string.cancel),
-                    onClick = { pendingDelete = null },
-                    role = AppDialogActionRole.Cancel
+                MochiDialogAction(
+                    label = stringResource(R.string.cancel),
+                    role = MochiDialogActionRole.Cancel,
+                    onClick = { pendingDelete = null }
                 )
-            ))
+            )
+        )
     }
 }
 
@@ -217,72 +250,67 @@ private fun RemoteSourceRow(
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val shape = AppRoundedCornerShape(AppRadius.lg)
-    SwipeRevealItem(onEdit = onEdit, onDelete = onDelete, onClick = onOpen) {
+    SwipeRevealItem(
+        onEdit = onEdit,
+        onDelete = onDelete,
+        onClick = onOpen,
+        modifier = Modifier.mochiListDivider(inset = RemoteSourceRowDividerInset)
+    ) {
         Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).shufangCardSurface(shape = shape)
-                .padding(start = AppSpace.md, top = AppSpace.sm, bottom = AppSpace.sm, end = AppSpace.md),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 64.dp)
+                .padding(start = AppSpace.md, top = 10.dp, bottom = 10.dp, end = AppSpace.md),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
+            ControlIcon(
                 imageVector = if (source.type == RemoteSourceType.WEBDAV) AppIcons.Cloud else AppIcons.Globe,
-                contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(24.dp)
+                contentDescription = null,
+                tint = AppColors.Accent,
+                modifier = Modifier.size(24.dp)
             )
-            Spacer(Modifier.width(AppSpace.md))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(source.name, color = AppColors.TextPrimary, fontSize = AppType.Body, fontWeight = FontWeight.SemiBold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(source.url, color = AppColors.TextSecondary, fontSize = AppType.Caption,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = source.name,
+                    color = AppColors.TextPrimary,
+                    fontSize = AppType.Body,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = source.url,
+                    color = AppColors.TextSecondary,
+                    fontSize = AppType.Footnote,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
             DisclosureChevron()
         }
     }
 }
 
-/** First-run card: what this page is for, so an empty list never looks broken. */
+/** First-run placeholder: what this page is for, so an empty list never looks broken. */
 @Composable
 private fun RemoteSourcesEmptyCard(type: RemoteSourceType) {
-    val shape = AppRoundedCornerShape(AppRadius.lg)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .shufangCardSurface(shape = shape)
-            .padding(horizontal = AppSpace.md, vertical = AppSpace.lg),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(AppSpace.sm)
-    ) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(androidx.compose.foundation.shape.CircleShape)
-                .background(AppColors.Accent.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
+    MochiEmptyState(
+        title = stringResource(R.string.remote_library_empty),
+        message = stringResource(
+            if (type == RemoteSourceType.WEBDAV) R.string.remote_library_empty_detail_webdav
+            else R.string.remote_library_empty_detail_opds
+        ),
+        icon = {
+            ControlIcon(
                 imageVector = if (type == RemoteSourceType.WEBDAV) AppIcons.Cloud else AppIcons.Globe,
                 contentDescription = null,
                 tint = AppColors.Accent,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(32.dp)
             )
-        }
-        Text(
-            text = stringResource(R.string.remote_library_empty),
-            color = AppColors.TextPrimary,
-            fontSize = AppType.Body,
-            fontWeight = FontWeight.SemiBold
-        )
-        Text(
-            text = stringResource(
-                if (type == RemoteSourceType.WEBDAV) R.string.remote_library_empty_detail_webdav
-                else R.string.remote_library_empty_detail_opds
-            ),
-            color = AppColors.TextSecondary,
-            fontSize = AppType.Caption,
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-        )
-    }
+        },
+        modifier = Modifier.fillMaxWidth()
+    )
 }
 
 @Composable
@@ -292,17 +320,41 @@ internal fun RemoteEmptyState(
     onAction: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    EmptyState(
-        message = message,
-        modifier = modifier.fillMaxWidth().padding(vertical = AppSpace.xl * 2),
-        actionLabel = actionLabel,
-        onAction = onAction
+    val action: (@Composable () -> Unit)? = if (actionLabel != null && onAction != null) {
+        {
+            val filled = MochiButtonDefaults.colors(MochiButtonStyle.Filled)
+            MochiButton(
+                onClick = onAction,
+                style = MochiButtonStyle.Filled,
+                colors = filled.copy(
+                    container = AppColors.Accent,
+                    content = AppColors.OnAccent,
+                    disabledContainer = AppColors.BgGray,
+                    disabledContent = AppColors.TextSecondary
+                ),
+                minHeight = 44.dp,
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 0.dp)
+            ) {
+                Text(
+                    text = actionLabel,
+                    color = AppColors.OnAccent,
+                    fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1
+                )
+            }
+        }
+    } else null
+    MochiEmptyState(
+        title = message,
+        modifier = modifier.fillMaxWidth(),
+        action = action
     )
 }
 
 /**
  * Add / edit a source. The connection is tested before saving so a broken address never lands
- * in the list. Field styling matches the WebDAV sync settings form.
+ * in the list. Fields use the mochi-compose iOS text field, grouped in one white card.
  */
 @Composable
 internal fun RemoteSourceFormScreen(
@@ -321,7 +373,6 @@ internal fun RemoteSourceFormScreen(
     var url by rememberSaveable { mutableStateOf(existing?.url.orEmpty()) }
     var username by rememberSaveable { mutableStateOf(existing?.username.orEmpty()) }
     var password by rememberSaveable { mutableStateOf("") }
-    var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var testing by remember { mutableStateOf(false) }
     var showLegalNotice by rememberSaveable { mutableStateOf(false) }
     var confirmationSeconds by rememberSaveable { mutableStateOf(5) }
@@ -398,96 +449,86 @@ internal fun RemoteSourceFormScreen(
                     .then(if (progressiveBlur) Modifier.layerBackdrop(blurBackdrop) else Modifier)
                     .verticalScroll(rememberScrollState())
                     .padding(top = LocalCollapsingPageTopInset.current)
-                    .padding(horizontal = AppSpace.lg, vertical = AppSpace.sm),
+                    .padding(horizontal = AppSpace.md, vertical = AppSpace.sm),
                 verticalArrangement = Arrangement.spacedBy(AppSpace.md)
             ) {
-                val cardShape = AppRoundedCornerShape(AppRadius.md)
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(cardShape)
-                        .shufangCardSurface(shape = cardShape)
-                        .padding(AppSpace.md),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    if (type == RemoteSourceType.WEBDAV && existing == null) {
-                        LiquidGlassButton(
-                            onClick = {
-                                scope.launch {
-                                    loadSyncAccount()?.let { (syncUrl, syncUser, syncPassword) ->
-                                        url = syncUrl
-                                        username = syncUser
-                                        if (syncPassword != null) password = syncPassword
-                                        urlError = false
+                val listColors = MochiListDefaults.colors(divider = AppColors.Divider)
+                MochiListSection(colors = listColors) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(AppSpace.md),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        if (type == RemoteSourceType.WEBDAV && existing == null) {
+                            val tonal = MochiButtonDefaults.colors(MochiButtonStyle.Tonal)
+                            MochiButton(
+                                onClick = {
+                                    scope.launch {
+                                        loadSyncAccount()?.let { (syncUrl, syncUser, syncPassword) ->
+                                            url = syncUrl
+                                            username = syncUser
+                                            if (syncPassword != null) password = syncPassword
+                                            urlError = false
+                                        }
                                     }
-                                }
-                            },
-                            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            shape = AppRoundedCornerShape(AppRadius.lg),
-                            tintedColor = AppColors.BgGray,
-                            contentColor = AppColors.TextPrimary
-                        ) {
-                            ControlIcon(AppIcons.Cloud, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(AppSpace.sm))
-                            Text(
-                                text = stringResource(R.string.remote_library_use_sync_account),
-                                color = AppColors.TextPrimary,
-                                fontSize = AppType.BodySmall,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                    }
-                    RemoteTextField(
-                        label = stringResource(R.string.remote_library_name_label),
-                        value = name,
-                        onValueChange = { name = it },
-                        placeholder = stringResource(R.string.remote_library_name_hint)
-                    )
-                    RemoteTextField(
-                        label = stringResource(R.string.remote_library_url_label),
-                        value = url,
-                        onValueChange = { url = it; urlError = false },
-                        placeholder = urlPlaceholder,
-                        isError = urlError,
-                        supportingText = if (urlError) stringResource(R.string.remote_error_invalid_url) else null,
-                        keyboardType = KeyboardType.Uri
-                    )
-                    RemoteTextField(
-                        label = stringResource(R.string.remote_library_username_label),
-                        value = username,
-                        onValueChange = { username = it },
-                        keyboardType = KeyboardType.Email
-                    )
-                    RemoteTextField(
-                        label = stringResource(R.string.remote_library_password_label),
-                        value = password,
-                        onValueChange = { password = it },
-                        keyboardType = KeyboardType.Password,
-                        imeAction = ImeAction.Done,
-                        onImeAction = ::submit,
-                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
-                        supportingText = if (hasSavedPassword && password.isEmpty()) {
-                            stringResource(R.string.remote_library_password_saved)
-                        } else null,
-                        trailingContent = {
-                            MochiIconButton(
-                                onClick = { passwordVisible = !passwordVisible },
-                                style = MochiButtonStyle.Text,
-                                size = 44.dp
+                                },
+                                style = MochiButtonStyle.Tonal,
+                                colors = tonal.copy(
+                                    container = AppColors.BgGray,
+                                    content = AppColors.TextPrimary,
+                                    disabledContainer = AppColors.BgGray,
+                                    disabledContent = AppColors.TextSecondary
+                                ),
+                                cornerRadius = 14.dp,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {},
+                                minHeight = 48.dp,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
                             ) {
-                                ControlIcon(
-                                    imageVector = if (passwordVisible) AppIcons.EyeSlash else AppIcons.Eye,
-                                    contentDescription = stringResource(
-                                        if (passwordVisible) R.string.webdav_hide_password else R.string.webdav_show_password
-                                    ),
-                                    tint = AppColors.TextSecondary,
-                                    modifier = Modifier.size(20.dp)
+                                ControlIcon(AppIcons.Cloud, contentDescription = null, tint = AppColors.Accent, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(AppSpace.sm))
+                                Text(
+                                    text = stringResource(R.string.remote_library_use_sync_account),
+                                    color = AppColors.TextPrimary,
+                                    fontSize = AppType.BodySmall,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                         }
-                    )
-                    if (isHttp && (password.isNotEmpty() || hasSavedPassword)) {
-                        RemoteInlineNotice(stringResource(R.string.remote_library_http_warning))
+                        RemoteTextField(
+                            label = stringResource(R.string.remote_library_name_label),
+                            value = name,
+                            onValueChange = { name = it },
+                            placeholder = stringResource(R.string.remote_library_name_hint)
+                        )
+                        RemoteTextField(
+                            label = stringResource(R.string.remote_library_url_label),
+                            value = url,
+                            onValueChange = { url = it; urlError = false },
+                            placeholder = urlPlaceholder,
+                            isError = urlError,
+                            supportingText = if (urlError) stringResource(R.string.remote_error_invalid_url) else null,
+                            keyboardType = KeyboardType.Uri
+                        )
+                        RemoteTextField(
+                            label = stringResource(R.string.remote_library_username_label),
+                            value = username,
+                            onValueChange = { username = it },
+                            keyboardType = KeyboardType.Email
+                        )
+                        RemoteTextField(
+                            label = stringResource(R.string.remote_library_password_label),
+                            value = password,
+                            onValueChange = { password = it },
+                            keyboardType = KeyboardType.Password,
+                            imeAction = ImeAction.Done,
+                            onImeAction = ::submit,
+                            supportingText = if (hasSavedPassword && password.isEmpty()) {
+                                stringResource(R.string.remote_library_password_saved)
+                            } else null,
+                            secure = true
+                        )
+                        if (isHttp && (password.isNotEmpty() || hasSavedPassword)) {
+                            RemoteInlineNotice(stringResource(R.string.remote_library_http_warning))
+                        }
                     }
                 }
                 error?.let { kind -> RemoteInlineNotice(stringResource(kind.messageRes()), isError = true) }
@@ -508,7 +549,7 @@ internal fun RemoteSourceFormScreen(
                 onClick = ::submit,
                 leading = if (testing) {
                     {
-                        AppLoadingIndicator(size = 24.dp, background = AppColors.BgGray)
+                        MochiActivityIndicator(size = 20.dp, color = AppColors.TextSecondary)
                     }
                 } else null
             )
@@ -522,7 +563,6 @@ internal fun RemoteSourceFormScreen(
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RemoteLibraryLegalSheet(
     confirmationSeconds: Int,
@@ -530,7 +570,7 @@ private fun RemoteLibraryLegalSheet(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    val content: @Composable () -> Unit = {
+    AppBottomSheet(onDismissRequest = onDismiss) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -550,12 +590,21 @@ private fun RemoteLibraryLegalSheet(
                 color = AppColors.TextSecondary,
                 fontSize = AppType.BodySmall
             )
-            LiquidGlassButton(
+            val filled = MochiButtonDefaults.colors(MochiButtonStyle.Filled)
+            val tonal = MochiButtonDefaults.colors(MochiButtonStyle.Tonal)
+            MochiButton(
                 onClick = onConfirm,
                 enabled = enabled,
-                tintedColor = AppColors.Accent,
-                shape = AppRoundedCornerShape(25.dp),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+                style = MochiButtonStyle.Filled,
+                colors = filled.copy(
+                    container = AppColors.Accent,
+                    content = Color.White,
+                    disabledContainer = AppColors.BgGray,
+                    disabledContent = AppColors.TextSecondary
+                ),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).semantics(mergeDescendants = true) {},
+                minHeight = 50.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
             ) {
                 Text(
                     text = if (confirmationSeconds > 0) {
@@ -571,11 +620,18 @@ private fun RemoteLibraryLegalSheet(
                     overflow = TextOverflow.Ellipsis
                 )
             }
-            LiquidGlassButton(
+            MochiButton(
                 onClick = onDismiss,
-                shape = AppRoundedCornerShape(25.dp),
-                tintedColor = AppColors.BgGray,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp)
+                style = MochiButtonStyle.Tonal,
+                colors = tonal.copy(
+                    container = AppColors.BgGray,
+                    content = AppColors.TextPrimary,
+                    disabledContainer = AppColors.BgGray,
+                    disabledContent = AppColors.TextSecondary
+                ),
+                modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).semantics(mergeDescendants = true) {},
+                minHeight = 50.dp,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
             ) {
                 Text(
                     text = stringResource(R.string.cancel),
@@ -586,8 +642,6 @@ private fun RemoteLibraryLegalSheet(
             }
         }
     }
-
-    AppBottomSheet(onDismissRequest = onDismiss) { content() }
 }
 
 @Composable
@@ -604,7 +658,7 @@ internal fun RemoteInlineNotice(text: String, isError: Boolean = false) {
             .padding(horizontal = AppSpace.md, vertical = AppSpace.sm),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
+        ControlIcon(
             imageVector = if (isError) AppIcons.Warning else AppIcons.Info,
             contentDescription = null,
             tint = if (isError) AppColors.Destructive else AppColors.Accent,

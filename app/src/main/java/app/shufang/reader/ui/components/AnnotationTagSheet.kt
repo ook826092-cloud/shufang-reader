@@ -1,7 +1,21 @@
+@file:Suppress(
+    "FunctionNaming",
+    "TooManyFunctions",
+    "LongMethod",
+    "LongParameterList",
+    "MagicNumber",
+    "MaxLineLength",
+    "UnusedParameter",
+    "UnusedPrivateProperty",
+    "UnusedPrivateMember",
+    "SpreadOperator",
+    "ComplexCondition",
+    "CyclomaticComplexMethod",
+    "InstanceOfCheckForException"
+)
+
 package app.shufang.reader.ui.components
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -11,16 +25,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.material3.Icon
+import app.shufang.reader.ui.bookshelf.shelfPress
+import app.shufang.reader.ui.icons.ControlIcon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,12 +41,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
@@ -44,18 +60,26 @@ import app.shufang.reader.data.local.entity.TagGroupEntity
 import app.shufang.reader.edition.EditionTagManagementButton
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppRadius
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.ui.theme.LocalEInkMode
-import app.shufang.reader.ui.animation.VisualMotion
 import com.kyant.backdrop.Backdrop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
-import app.shufang.reader.ui.theme.AppPresentation
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.rememberMochiSheetState
+import ui.feice.mochi.list.LocalMochiListItemSpacing
+import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.list.mochiListDivider
+import ui.feice.mochi.list.mochiListSection
+import ui.feice.mochi.list.rows
 
 private const val SHORT_TAG_LIST_MAX = 6
 private const val COMPACT_DETENT_MIN_SCREEN_HEIGHT_DP = 600
@@ -229,71 +253,67 @@ fun AnnotationTagSheet(
                 ) { currentPage ->
                 val visibleNames = if (!categorized || managementOnly) names
                     else names.filter { effectiveGroup(it) == currentPage.groupId }
-                LazyColumn(Modifier.fillMaxWidth().testTag("annotation-tag-choices"),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val listColors = MochiListDefaults.colors(divider = AppColors.Divider)
+                CompositionLocalProvider(LocalMochiListItemSpacing provides 10.dp) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().testTag("annotation-tag-choices"),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
                     when {
                         currentPage.secondary -> {
                             item(key = "tag-operation", contentType = "operation") {
-                                Column(Modifier.fillMaxWidth().clip(AppRoundedCornerShape(AppRadius.lg))
-                                    .animateItem(fadeInSpec = if (motionEnabled) VisualMotion.tween(180) else snap(),
-                                        placementSpec = if (motionEnabled) VisualMotion.tween(220) else snap(),
-                                        fadeOutSpec = if (motionEnabled) VisualMotion.tween(140) else snap())
-                                    .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).padding(16.dp)) {
-                                    Text(stringResource(R.string.annotation_tag_global_hint),
-                                        color = AppColors.TextSecondary, fontSize = AppType.BodySmall)
-                                    if (currentPage.renameKey != null) {
-                                        Spacer(Modifier.height(12.dp))
-                                        AnnotationTagNameField(renameText, { renameText = it }, stringResource(R.string.annotation_tag_new), enabled = !isCreating)
+                                MochiListSection(colors = listColors) {
+                                    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                                        Text(stringResource(R.string.annotation_tag_global_hint),
+                                            color = AppColors.TextSecondary, fontSize = AppType.BodySmall)
+                                        if (currentPage.renameKey != null) {
+                                            Spacer(Modifier.height(12.dp))
+                                            AnnotationTagNameField(renameText, { renameText = it }, stringResource(R.string.annotation_tag_new), enabled = !isCreating)
+                                        }
                                     }
                                 }
                             }
                         }
                         currentPage.categories -> {
-                            items(listOf<String?>(null) + groups.map { it.id }, key = { "group:${it ?: "unclassified"}" }) { id ->
-                                val members = names.filter { effectiveGroup(it) == id }
-                                Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)
-                                    .animateItem(fadeInSpec = if (motionEnabled) VisualMotion.tween(180) else snap(),
-                                        placementSpec = if (motionEnabled) VisualMotion.tween(220) else snap(),
-                                        fadeOutSpec = if (motionEnabled) VisualMotion.tween(140) else snap())
-                                    .clip(AppRoundedCornerShape(AppRadius.lg))
-                                    .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).clickable {
-                                    groupId = id; groupOpen = true; newName = ""
-                                }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(AppIcons.Folder, null, tint = AppColors.TextSecondary, modifier = Modifier.size(22.dp))
-                                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                                        Text(groupNames[id] ?: stringResource(R.string.tag_picker_uncategorized), color = AppColors.TextPrimary, fontSize = AppType.Body)
-                                        Text(stringResource(R.string.tag_picker_group_count, members.size, members.count { it in chosen }), color = AppColors.TextSecondary, fontSize = AppType.Caption)
+                            mochiListSection(key = "tag-groups", colors = listColors) {
+                                rows(listOf<String?>(null) + groups.map { it.id }, key = { "group:${it ?: "unclassified"}" }) { id ->
+                                    val members = names.filter { effectiveGroup(it) == id }
+                                    val interaction = remember { MutableInteractionSource() }
+                                    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                                        .mochiListDivider(inset = 16.dp)
+                                        .shelfPress(interaction, pressedScale = 0.985f, label = "tagGroupRow")
+                                        .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
+                                            groupId = id; groupOpen = true; newName = ""
+                                        }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        ControlIcon(AppIcons.Folder, contentDescription = null, tint = AppColors.TextSecondary, modifier = Modifier.size(22.dp))
+                                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                                            Text(groupNames[id] ?: stringResource(R.string.tag_picker_uncategorized), color = AppColors.TextPrimary, fontSize = AppType.Body)
+                                            Text(stringResource(R.string.tag_picker_group_count, members.size, members.count { it in chosen }), color = AppColors.TextSecondary, fontSize = AppType.Caption)
+                                        }
+                                        DisclosureChevron()
                                     }
-                                    DisclosureChevron()
                                 }
                             }
                         }
                         else -> {
-                            items(visibleNames, key = { "tag:$it" }, contentType = { "tag" }) { name ->
-                                AnnotationTagChoice(catalogByKey[name]?.name ?: name, name in chosen, managementOnly,
-                                    onChecked = { checked -> chosen = if (checked) chosen + name else chosen - name },
-                                    onRename = if (onRename != null || repository != null) ({ renaming = name; renameText = catalogByKey[name]?.name ?: name }) else null,
-                                    onDelete = if (onDelete != null || repository != null) ({ deleting = name }) else null,
-                                    modifier = Modifier.animateItem(fadeInSpec = if (motionEnabled) VisualMotion.tween(180) else snap(),
-                                        placementSpec = if (motionEnabled) VisualMotion.tween(220) else snap(),
-                                        fadeOutSpec = if (motionEnabled) VisualMotion.tween(140) else snap()))
+                            mochiListSection(key = "tag-choices", colors = listColors) {
+                                rows(visibleNames, key = { "tag:$it" }) { name ->
+                                    AnnotationTagChoice(catalogByKey[name]?.name ?: name, name in chosen, managementOnly,
+                                        onChecked = { checked -> chosen = if (checked) chosen + name else chosen - name },
+                                        onRename = if (onRename != null || repository != null) ({ renaming = name; renameText = catalogByKey[name]?.name ?: name }) else null,
+                                        onDelete = if (onDelete != null || repository != null) ({ deleting = name }) else null)
+                                }
                             }
                             if (!managementOnly || onCreate != null) {
                                 item(key = "tag-create", contentType = "create") {
-                                    Row(Modifier.fillMaxWidth().padding(top = 8.dp)
-                                        .animateItem(fadeInSpec = if (motionEnabled) VisualMotion.tween(180) else snap(),
-                                            placementSpec = if (motionEnabled) VisualMotion.tween(220) else snap(),
-                                            fadeOutSpec = if (motionEnabled) VisualMotion.tween(140) else snap()),
+                                    Row(Modifier.fillMaxWidth().padding(top = 4.dp),
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         verticalAlignment = Alignment.CenterVertically) {
                                         AnnotationTagNameField(newName, { newName = it }, stringResource(R.string.annotation_tag_new),
                                             modifier = Modifier.weight(1f), enabled = !isCreating && pendingSave == null)
-                                        LiquidGlassIconButton(
-                                            imageVector = AppIcons.Plus,
-                                            contentDescription = stringResource(R.string.annotation_tag_add),
-                                            size = 44.dp, iconSize = 20.dp,
-                                            contentColor = AppColors.Accent,
-                                            enabled = newName.isNotBlank() && !isCreating && pendingSave == null,
+                                        val canAdd = newName.isNotBlank() && !isCreating && pendingSave == null
+                                        val textColors = MochiButtonDefaults.colors(MochiButtonStyle.Text)
+                                        MochiIconButton(
                                             onClick = {
                                                 val name = newName.trim()
                                                 isCreating = true
@@ -316,8 +336,23 @@ fun AnnotationTagSheet(
                                                         isCreating = false
                                                     }
                                                 }
-                                            }
-                                        )
+                                            },
+                                            enabled = canAdd,
+                                            modifier = Modifier.semantics(mergeDescendants = true) {},
+                                            style = MochiButtonStyle.Text,
+                                            colors = textColors.copy(
+                                                content = AppColors.Accent,
+                                                disabledContent = AppColors.TextSecondary
+                                            ),
+                                            size = 44.dp
+                                        ) {
+                                            ControlIcon(
+                                                imageVector = AppIcons.Plus,
+                                                contentDescription = stringResource(R.string.annotation_tag_add),
+                                                modifier = Modifier.size(20.dp),
+                                                tint = if (canAdd) AppColors.Accent else AppColors.TextSecondary
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -325,15 +360,38 @@ fun AnnotationTagSheet(
                     }
                 }
                 }
+                }
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    LiquidGlassTextButton(stringResource(R.string.cancel), close, Modifier.weight(1f),
-                        enabled = pendingSave == null && !isCreating)
-                    LiquidGlassTextButton(
-                        text = stringResource(if (deleting != null) R.string.delete else R.string.confirm),
-                        modifier = Modifier.weight(1f),
-                        tintedColor = if (deleting != null) AppColors.Destructive else AppColors.Accent,
-                        enabled = pendingSave == null && !isCreating && (renaming == null || renameText.isNotBlank()),
+                    val cancelEnabled = pendingSave == null && !isCreating
+                    val confirmEnabled = cancelEnabled && (renaming == null || renameText.isNotBlank())
+                    val confirmContainer = if (deleting != null) AppColors.Destructive else AppColors.Accent
+                    val confirmContent = if (deleting != null) Color.White else AppColors.OnAccent
+                    val cancelColors = MochiButtonDefaults.colors(MochiButtonStyle.Text)
+                    val filledColors = MochiButtonDefaults.colors(MochiButtonStyle.Filled)
+                    MochiButton(
+                        onClick = close,
+                        enabled = cancelEnabled,
+                        style = MochiButtonStyle.Text,
+                        colors = cancelColors.copy(
+                            content = AppColors.TextPrimary,
+                            disabledContent = AppColors.TextSecondary
+                        ),
+                        cornerRadius = 16.dp,
+                        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                        minHeight = 50.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cancel),
+                            color = if (cancelEnabled) AppColors.TextPrimary else AppColors.TextSecondary,
+                            fontSize = AppType.BodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    MochiButton(
                         onClick = {
                             val old = renaming
                             val removed = deleting
@@ -398,8 +456,29 @@ fun AnnotationTagSheet(
                                     }
                                 }
                             }
-                        }
-                    )
+                        },
+                        enabled = confirmEnabled,
+                        style = MochiButtonStyle.Filled,
+                        colors = filledColors.copy(
+                            container = confirmContainer,
+                            content = confirmContent,
+                            disabledContainer = AppColors.BgGray,
+                            disabledContent = AppColors.TextSecondary
+                        ),
+                        cornerRadius = 16.dp,
+                        modifier = Modifier.weight(1f).semantics(mergeDescendants = true) {},
+                        minHeight = 50.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
+                    ) {
+                        Text(
+                            text = stringResource(if (deleting != null) R.string.delete else R.string.confirm),
+                            color = if (confirmEnabled) confirmContent else AppColors.TextSecondary,
+                            fontSize = AppType.BodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 }
             }
@@ -421,27 +500,45 @@ private fun AnnotationTagChoice(
         if (onRename != null) add(renameLabel)
         if (onDelete != null) add(deleteLabel)
     }, extraWidth = 66.dp)
-    Row(modifier.fillMaxWidth().heightIn(min = 64.dp).clip(AppRoundedCornerShape(AppRadius.lg))
-        .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.lg)).padding(start = 12.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically,
+    val interaction = remember { MutableInteractionSource() }
+    Row(modifier.fillMaxWidth().heightIn(min = 64.dp).mochiListDivider(inset = 16.dp)
+        .padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.weight(1f).heightIn(min = 56.dp).clip(AppRoundedCornerShape(12.dp))
-            .then(if (managementOnly) Modifier else Modifier.toggleable(checked, role = Role.Checkbox, onValueChange = onChecked))
+            .shelfPress(interaction, pressedScale = 0.985f, label = "annotationTagChoice")
+            .then(if (managementOnly) Modifier else Modifier.toggleable(
+                checked, interactionSource = interaction, indication = null, role = Role.Checkbox, onValueChange = onChecked))
             .padding(vertical = 8.dp, horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             if (!managementOnly) TagSelectionIndicator(checked)
             Text(name, modifier = Modifier.weight(1f), color = AppColors.TextPrimary,
                 fontSize = AppType.BodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
-        if (onRename != null || onDelete != null) LiquidGlassIconButton(
-            imageVector = AppIcons.DotsThreeVertical,
-            contentDescription = stringResource(R.string.annotation_tag_manage), size = 44.dp, iconSize = 20.dp,
-            modifier = Modifier.liquidGlassMenuAnchor(sourceId).onGloballyPositioned { bounds = it.boundsInRoot() },
-            onClick = { host?.toggle(LiquidGlassMenuSpec(bounds, menuWidth, sourceId = sourceId, keepTriggerInteractive = false,
-                items = buildList {
-                    onRename?.let { add(LiquidGlassMenuItem(renameLabel, icon = AppIcons.PencilSimple, onClick = it)) }
-                    onDelete?.let { add(LiquidGlassMenuItem(deleteLabel, icon = AppIcons.Trash, destructive = true, onClick = it)) }
-                })) }
-        )
+        if (onRename != null || onDelete != null) {
+            val textColors = MochiButtonDefaults.colors(MochiButtonStyle.Text)
+            MochiIconButton(
+                onClick = { host?.toggle(LiquidGlassMenuSpec(bounds, menuWidth, sourceId = sourceId, keepTriggerInteractive = false,
+                    items = buildList {
+                        onRename?.let { add(LiquidGlassMenuItem(renameLabel, icon = AppIcons.PencilSimple, onClick = it)) }
+                        onDelete?.let { add(LiquidGlassMenuItem(deleteLabel, icon = AppIcons.Trash, destructive = true, onClick = it)) }
+                    })) },
+                modifier = Modifier.liquidGlassMenuAnchor(sourceId).onGloballyPositioned { bounds = it.boundsInRoot() }
+                    .semantics(mergeDescendants = true) {},
+                style = MochiButtonStyle.Text,
+                colors = textColors.copy(
+                    content = AppColors.TextSecondary,
+                    disabledContent = AppColors.TextSecondary
+                ),
+                size = 44.dp
+            ) {
+                ControlIcon(
+                    imageVector = AppIcons.DotsThreeVertical,
+                    contentDescription = stringResource(R.string.annotation_tag_manage),
+                    modifier = Modifier.size(20.dp),
+                    tint = AppColors.TextSecondary
+                )
+            }
+        }
     }
 }
 
