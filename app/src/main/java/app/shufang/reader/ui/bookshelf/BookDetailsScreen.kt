@@ -85,6 +85,7 @@ import app.shufang.reader.shufang.ui.HardcoverBookCover
 import app.shufang.reader.ui.bookshare.BookShareActivity
 import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.ui.components.CloudAwareBookDeleteDialog
+import app.shufang.reader.ui.components.CoverAmbientGlow
 import app.shufang.reader.ui.components.activityDurationText
 import app.shufang.reader.ui.components.formatReadingProgressPercent
 import app.shufang.reader.ui.home.HomeViewModel
@@ -183,6 +184,11 @@ fun BookDetailsScreen(
     }
 
     Box(modifier.fillMaxSize().background(AppColors.PageBg)) {
+        // iOS 27：书籍详情页顶部封面吸色极淡氛围光晕（从精装书封主色渐变至纯白 / 纯黑）。
+        CoverAmbientGlow(
+            coverPath = book.coverPath,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize().navigationBarsPadding(),

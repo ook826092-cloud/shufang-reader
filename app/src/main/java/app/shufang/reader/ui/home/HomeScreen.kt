@@ -72,6 +72,7 @@ import app.shufang.reader.ui.animation.OverscrollBounce
 import app.shufang.reader.ui.animation.OverscrollBounceState
 import app.shufang.reader.ui.animation.mainTabEntrance
 import app.shufang.reader.ui.animation.pagePushToolbarItem
+import app.shufang.reader.ui.components.CoverAmbientGlow
 import app.shufang.reader.ui.components.MainTabHeader
 import app.shufang.reader.ui.components.MainTabTitle
 import app.shufang.reader.ui.icons.AppIcons
@@ -131,6 +132,9 @@ fun HomeScreen(
     val lastReadBook = readingOverview.lastRead
     // The most recent book already headlines the Continue-reading card; don't repeat it here.
     val recentBooks = remember(readingOverview.recent) { homeRecentBooks(readingOverview.recent) }
+    // 主页顶部极淡氛围光晕：优先取「继续阅读」当前书封，其次取最近读过第一本带封面的书。
+    val homeGlowCoverPath = lastReadBook?.coverPath?.takeIf { it.isNotBlank() }
+        ?: recentBooks.firstOrNull { !it.coverPath.isNullOrBlank() }?.coverPath
     val toReadCount = readingOverview.toReadCount
     val openToRead = app.shufang.reader.edition.rememberToReadHomeAction()
     val avatarClick: () -> Unit = {
@@ -182,6 +186,11 @@ fun HomeScreen(
             .testTag(HOME_SCREEN_TAG)
     ) {
         Box(Modifier.matchParentSize().background(colors.canvas))
+        // iOS 27：封面吸色极淡氛围光晕（8%~14% 透明度 → 纯白 / 纯黑），铺在顶栏与「继续阅读」卡背后。
+        CoverAmbientGlow(
+            coverPath = homeGlowCoverPath,
+            modifier = Modifier.align(Alignment.TopCenter)
+        )
         val availableWidth = maxWidth
         val contentWidth = if (useWideLayout) minOf(availableWidth, 840.dp) else availableWidth
         val centeredMargin = (availableWidth - contentWidth) / 2
