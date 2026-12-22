@@ -1,3 +1,5 @@
+@file:Suppress("FunctionNaming", "MagicNumber")
+
 package app.shufang.reader.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
@@ -25,9 +27,6 @@ import app.shufang.reader.R
 import app.shufang.reader.replacement.ReplacementError
 import app.shufang.reader.replacement.ReplacementProgram
 import app.shufang.reader.replacement.ReplacementRule
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
-import app.shufang.reader.ui.components.LiquidGlassAlertDialog
 import app.shufang.reader.ui.components.ShufangTextField
 import app.shufang.reader.ui.reader.ReplacementRuleFields
 import app.shufang.reader.ui.theme.AppColors
@@ -35,7 +34,11 @@ import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.util.parser.TxtTocDialect
 import app.shufang.reader.util.parser.TxtTocRule
 import app.shufang.reader.util.parser.TxtTocRuleCompiler
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 
 @Composable
 internal fun ReplacementRuleManagementEditor(
@@ -131,26 +134,36 @@ private fun RuleManagementEditorDialog(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var saving by remember { mutableStateOf(false) }
-    LiquidGlassAlertDialog(
+    MochiDialog(
+        visible = true,
         onDismissRequest = { if (!saving) onDismiss() },
-        titleText = stringResource(R.string.edit),
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                fields(saving)
-            }
-        },
-        actions = listOf(
-            AppDialogAction(stringResource(R.string.save), {
-                saving = true
-                scope.launch {
-                    if (saveRuleChange(context, onSave)) onDismiss()
-                    saving = false
+        title = stringResource(R.string.edit),
+        actions = persistentListOf(
+            MochiDialogAction(
+                label = stringResource(R.string.cancel),
+                role = MochiDialogActionRole.Cancel,
+                enabled = !saving,
+                onClick = onDismiss
+            ),
+            MochiDialogAction(
+                label = stringResource(R.string.save),
+                role = MochiDialogActionRole.Primary,
+                enabled = canSave && !saving,
+                onClick = {
+                    saving = true
+                    scope.launch {
+                        if (saveRuleChange(context, onSave)) onDismiss()
+                        saving = false
+                    }
                 }
-            }, enabled = canSave && !saving),
-            AppDialogAction(stringResource(R.string.cancel), onDismiss, AppDialogActionRole.Cancel, enabled = !saving)
+            )
         )
-    )
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            fields(saving)
+        }
+    }
 }

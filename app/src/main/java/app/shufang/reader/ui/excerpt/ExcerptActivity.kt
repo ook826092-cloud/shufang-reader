@@ -1,4 +1,4 @@
-@file:Suppress("UnusedParameter")
+@file:Suppress("UnusedParameter", "FunctionNaming", "MagicNumber")
 
 package app.shufang.reader.ui.excerpt
 
@@ -31,17 +31,11 @@ import app.shufang.reader.data.local.DataStoreManager
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.domain.model.Bookmark
 import app.shufang.reader.domain.model.Note
-import app.shufang.reader.ui.components.LiquidGlassColumnSheetContainer
-import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
-import app.shufang.reader.ui.components.animateBottomSheetIn
-import app.shufang.reader.ui.components.animateBottomSheetOut
-import app.shufang.reader.ui.components.materialBottomSheetMotion
 import app.shufang.reader.ui.theme.*
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.rememberMochiSheetState
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
@@ -148,13 +142,10 @@ class ExcerptActivity : ComponentActivity() {
                         finish()
                     }
                 }
-                app.shufang.reader.ui.components.LiquidGlassDialogHost(backdrop = null) {
-                    Box(Modifier.fillMaxSize()) {
-                        Box(Modifier.matchParentSize()
-                            .background(AppColors.WindowBg))
-                        app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop(null) {
-                            request?.let { ExcerptPreview(it, onClose = { finishWithPush() }, modifier = Modifier.fillMaxSize(), presentation = ExcerptPresentation.FULLSCREEN) }
-                        }
+                Box(Modifier.fillMaxSize().background(AppColors.WindowBg)) {
+                    request?.let {
+                        ExcerptPreview(it, onClose = { finishWithPush() }, modifier = Modifier.fillMaxSize(),
+                            presentation = ExcerptPresentation.FULLSCREEN)
                     }
                 }
             }

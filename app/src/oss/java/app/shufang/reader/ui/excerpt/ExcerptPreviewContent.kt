@@ -1,3 +1,11 @@
+@file:Suppress(
+    "FunctionNaming",
+    "MagicNumber",
+    "LongMethod",
+    "CyclomaticComplexMethod",
+    "ComplexCondition"
+)
+
 package app.shufang.reader.ui.excerpt
 
 import android.Manifest
@@ -27,7 +35,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,7 +47,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.shufang.reader.R
@@ -48,7 +58,12 @@ import app.shufang.reader.ui.animation.ShufangMotion
 import app.shufang.reader.ui.animation.VisualMotion.tween
 import app.shufang.reader.ui.components.*
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.*
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -191,7 +206,7 @@ internal fun ExcerptPreviewContent(
                     }
                 } else if (renderState.value.failed || tileFailed) {
                     Text(stringResource(R.string.excerpt_failed), color = AppColors.TextSecondary, fontSize = AppType.BodySmall)
-                } else CircularProgressIndicator(color = AppColors.TextPrimary, modifier = Modifier.size(AppSpace.xl))
+                } else MochiActivityIndicator(size = AppSpace.xl, color = AppColors.TextPrimary)
             }
             if (document?.isLongImageFallback == true) {
                 Text(stringResource(R.string.excerpt_long_image), color = AppColors.TextSecondary, fontSize = AppType.Caption,
@@ -216,7 +231,7 @@ internal fun ExcerptPreviewContent(
                 verticalAlignment = Alignment.CenterVertically) {
                 ExcerptAction(AppIcons.DownloadSimple, stringResource(R.string.excerpt_save), document != null && !busy) { requestExport(false) }
                 ExcerptAction(AppIcons.ShareNetwork, stringResource(R.string.excerpt_share), document != null && !busy) { requestExport(true) }
-                if (busy) CircularProgressIndicator(Modifier.size(AppSpace.md), color = AppColors.TextPrimary)
+                if (busy) MochiActivityIndicator(size = AppSpace.md, color = AppColors.TextPrimary)
             }
         }
     }
@@ -260,13 +275,28 @@ private fun ExcerptChoice(label: String, selected: Boolean, enabled: Boolean, ta
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ExcerptAction(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit) {
-    TooltipBox(positionProvider = TooltipDefaults.rememberPlainTooltipPositionProvider(),
-        tooltip = { PlainTooltip { Text(label) } }, state = rememberTooltipState()) {
-        LiquidGlassIconButton(icon, label, onClick, enabled = enabled,
-            size = AppSpace.xl + AppSpace.md, iconSize = AppSpace.lg, normalContainerColor = AppColors.BgGray)
+    val tonal = MochiButtonDefaults.colors(MochiButtonStyle.Tonal)
+    MochiIconButton(
+        onClick = onClick,
+        enabled = enabled,
+        style = MochiButtonStyle.Tonal,
+        colors = tonal.copy(
+            container = AppColors.BgGray,
+            content = AppColors.TextPrimary,
+            disabledContainer = AppColors.BgGray,
+            disabledContent = AppColors.TextSecondary
+        ),
+        size = 48.dp,
+        modifier = Modifier.semantics(mergeDescendants = true) {}
+    ) {
+        ControlIcon(
+            imageVector = icon,
+            contentDescription = label,
+            modifier = Modifier.size(24.dp),
+            tint = AppColors.TextPrimary
+        )
     }
 }
 

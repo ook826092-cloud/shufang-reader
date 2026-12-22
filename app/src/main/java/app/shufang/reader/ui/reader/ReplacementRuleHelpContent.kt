@@ -1,3 +1,5 @@
+@file:Suppress("FunctionNaming", "MagicNumber")
+
 package app.shufang.reader.ui.reader
 
 import android.content.ClipData
@@ -10,7 +12,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -32,10 +33,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassSegmentedControl
 import app.shufang.reader.ui.settings.DetailPage
 import app.shufang.reader.ui.theme.*
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
 
 @Composable
 internal fun ReplacementRuleHelpPage(onBack: () -> Unit) {
@@ -101,19 +103,21 @@ private fun ReplacementTutorial() {
     HelpSection(R.string.replacement_help_escape_title, R.string.replacement_help_escape_body)
     HelpSection(R.string.replacement_help_examples_title, R.string.replacement_help_examples_body)
     ReplacementHelpExamples.forEach { example ->
-        Surface(shape = AppRoundedCornerShape(AppRadius.lg), color = AppColors.BgGray) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                HelpHeading(stringResource(example.title))
-                HelpCode(stringResource(R.string.replacement_find), stringResource(example.find))
-                HelpCode(stringResource(R.string.replacement_value), when {
-                    example.space -> stringResource(R.string.replacement_help_one_space)
-                    example.value == null -> stringResource(R.string.replacement_help_empty)
-                    else -> stringResource(example.value)
-                })
-                HelpCode(stringResource(R.string.replacement_before_label), stringResource(example.before))
-                HelpCode(stringResource(R.string.replacement_after_label), stringResource(example.after))
-                HelpBody(stringResource(example.body))
-            }
+        Column(
+            Modifier.fillMaxWidth().clip(AppRoundedCornerShape(AppRadius.lg))
+                .background(AppColors.BgGray).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            HelpHeading(stringResource(example.title))
+            HelpCode(stringResource(R.string.replacement_find), stringResource(example.find))
+            HelpCode(stringResource(R.string.replacement_value), when {
+                example.space -> stringResource(R.string.replacement_help_one_space)
+                example.value == null -> stringResource(R.string.replacement_help_empty)
+                else -> stringResource(example.value)
+            })
+            HelpCode(stringResource(R.string.replacement_before_label), stringResource(example.before))
+            HelpCode(stringResource(R.string.replacement_after_label), stringResource(example.after))
+            HelpBody(stringResource(example.body))
         }
     }
     HelpSection(R.string.replacement_help_groups_title, R.string.replacement_help_groups_body)
@@ -131,23 +135,31 @@ private fun ReplacementAiGuide() {
         context.resources.openRawResource(R.raw.replacement_regex_ai_prompt).bufferedReader().use { it.readText() }
     }
     var copied by remember { mutableStateOf(false) }
-    LiquidGlassButton(
+    val filled = MochiButtonDefaults.colors(MochiButtonStyle.Filled)
+    MochiButton(
         onClick = {
             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             clipboard.setPrimaryClip(ClipData.newPlainText(resources.getString(R.string.replacement_help_tab_ai), prompt))
             copied = true
         },
-        tintedColor = AppColors.Accent,
-        modifier = Modifier.fillMaxWidth()
+        style = MochiButtonStyle.Filled,
+        colors = filled.copy(container = AppColors.Accent, content = AppColors.OnAccent),
+        cornerRadius = 14.dp,
+        minHeight = 48.dp,
+        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}
     ) {
-        app.shufang.reader.ui.components.LumiMorphText(stringResource(if (copied) R.string.replacement_help_ai_copied else R.string.replacement_help_ai_copy),
-            color = AppColors.OnAccent, fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold)
+        app.shufang.reader.ui.components.LumiMorphText(
+            stringResource(if (copied) R.string.replacement_help_ai_copied else R.string.replacement_help_ai_copy),
+            color = AppColors.OnAccent, fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold
+        )
     }
-    Surface(shape = AppRoundedCornerShape(AppRadius.lg), color = AppColors.BgGray) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            HelpHeading(stringResource(R.string.replacement_help_ai_prompt_title))
-            SelectionContainer { HelpBody(prompt) }
-        }
+    Column(
+        Modifier.fillMaxWidth().clip(AppRoundedCornerShape(AppRadius.lg))
+            .background(AppColors.BgGray).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        HelpHeading(stringResource(R.string.replacement_help_ai_prompt_title))
+        SelectionContainer { HelpBody(prompt) }
     }
     HelpSection(R.string.replacement_help_ai_apply_title, R.string.replacement_help_ai_apply_body)
 }
