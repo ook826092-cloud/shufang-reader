@@ -113,8 +113,12 @@ import app.shufang.reader.ui.theme.KaiTi
 import app.shufang.reader.ui.theme.resolveAppFontFamily
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 import top.yukonga.miuix.kmp.theme.LocalContentColor as MiuixContentColor
+
+private const val INITIAL_REVEAL_TIMEOUT_MS = 3_000L
 
 @Composable
 fun TxtEditorScreen(
@@ -194,41 +198,54 @@ fun TxtEditorScreen(
         val range = uiState.initialRevealRange ?: return@LaunchedEffect
         val host = editorHostRef ?: return@LaunchedEffect
         val editText = editTextRef ?: return@LaunchedEffect
-        if (range.first < 0) return@LaunchedEffect
         try {
+            if (range.first < 0) return@LaunchedEffect
             initialRevealVisible = false
             initialRevealAlpha.snapTo(0f)
 
             // The keyboard and OEM EditText can both relayout after the text is first applied.
-            // Keep the reveal request alive until the native viewport has settled.
-            delay(240)
-            var stableSamples = 0
-            var previousHostHeight = -1
-            var previousEditorHeight = -1
-            while (stableSamples < 5) {
-                val textReady = editText.text.isNotEmpty() && range.last < editText.text.length
-                val layoutReady = editText.layout != null && host.height > 0 && editText.height > 0
-                if (textReady && layoutReady &&
-                    host.height == previousHostHeight && editText.height == previousEditorHeight
-                ) {
-                    stableSamples++
-                } else {
-                    stableSamples = 0
+            // Keep the reveal request alive until the native viewport has settled, but bound the
+            // wait so deleted text / a missing layout can never poll forever.
+            var revealedRange: IntRange? = null
+            withTimeoutOrNull(INITIAL_REVEAL_TIMEOUT_MS) {
+                delay(240)
+                var stableSamples = 0
+                var previousHostHeight = -1
+                var previousEditorHeight = -1
+                while (stableSamples < 5) {
+                    val textReady = editText.text.isNotEmpty()
+                    val layoutReady = editText.layout != null && host.height > 0 && editText.height > 0
+                    if (textReady && layoutReady &&
+                        host.height == previousHostHeight && editText.height == previousEditorHeight
+                    ) {
+                        stableSamples++
+                    } else {
+                        stableSamples = 0
+                    }
+                    previousHostHeight = host.height
+                    previousEditorHeight = editText.height
+                    delay(64)
                 }
-                previousHostHeight = host.height
-                previousEditorHeight = editText.height
-                delay(64)
-            }
 
-            var positioned = false
-            while (!positioned) {
-                positioned = revealEditorRange(host, editText, range)
-                delay(48)
-                positioned = positioned && isEditorRangeVisible(host, editText, range)
+                var positioned = false
+                while (!positioned) {
+                    val textLength = editText.text.length
+                    if (textLength > 0) {
+                        val start = range.first.coerceIn(0, textLength - 1)
+                        val clamped = start..range.last.coerceIn(start, textLength - 1)
+                        positioned = revealEditorRange(host, editText, clamped)
+                        delay(48)
+                        positioned = positioned && isEditorRangeVisible(host, editText, clamped)
+                        if (positioned) revealedRange = clamped
+                    } else {
+                        delay(48)
+                    }
+                }
             }
+            val targetRange = revealedRange ?: return@LaunchedEffect
             initialRevealVisible = true
             repeat(2) { flashIndex ->
-                revealEditorRange(host, editText, range)
+                revealEditorRange(host, editText, targetRange)
                 initialRevealAlpha.animateTo(
                     targetValue = 1f,
                     animationSpec = tween(650, easing = FastOutSlowInEasing)
@@ -242,8 +259,12 @@ fun TxtEditorScreen(
             }
         } finally {
             initialRevealVisible = false
+            // 取消（换章节 / 离开编辑器）时把 initialRevealRange 留给下一次 LaunchedEffect 处理；
+            // 其余所有出口（含 3 秒超时）都必须消费掉它，避免反复重试。
+            if (coroutineContext.isActive) {
+                viewModel.consumeInitialReveal()
+            }
         }
-        viewModel.consumeInitialReveal()
     }
 
     LaunchedEffect(

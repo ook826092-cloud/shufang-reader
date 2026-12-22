@@ -97,12 +97,15 @@ import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import app.shufang.reader.util.epub.BookRenderSession
 import java.io.File
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 import org.json.JSONObject
 import ui.feice.mochi.basic.MochiActivityIndicator
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.effect.glow.mochiPressIndication
 import ui.feice.mochi.shape.MochiRoundedRectangle
+
+private const val FOLIATE_LOAD_TIMEOUT_MS = 10_000L
 
 /**
  * M3 #50：foliate-js 实验备用渲染内核的独立阅读屏。
@@ -200,6 +203,7 @@ fun FoliateReaderScreen(
     val tocEmptyLabel = stringResource(R.string.reader_engine_foliate_toc_empty)
     val unsupportedWebViewLabel = stringResource(R.string.reader_engine_foliate_unsupported_webview)
     val rendererGoneLabel = stringResource(R.string.reader_engine_foliate_renderer_gone)
+    val loadTimeoutLabel = stringResource(R.string.reader_engine_foliate_timeout)
     val disabledToast = stringResource(R.string.reader_engine_foliate_disabled_toast)
 
     fun handleEvent(type: String, payload: JSONObject) {
@@ -261,6 +265,15 @@ fun FoliateReaderScreen(
     }
 
     val effectiveError = errorMessage ?: if (!webMessageSupported) unsupportedWebViewLabel else null
+
+    // 兜底：Ready 消息丢失 / 解析卡住时，10 秒后转入可重试 / 可回退的错误态，绝不让遮罩永久转圈。
+    LaunchedEffect(bookId, reloadToken, opened) {
+        if (opened || rendererGone) return@LaunchedEffect
+        delay(FOLIATE_LOAD_TIMEOUT_MS)
+        if (!opened && errorMessage == null && !rendererGone) {
+            errorMessage = loadTimeoutLabel
+        }
+    }
 
     BackHandler {
         when {

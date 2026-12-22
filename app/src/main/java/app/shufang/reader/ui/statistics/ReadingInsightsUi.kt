@@ -80,6 +80,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.*
+import ui.feice.mochi.basic.MochiActivityIndicator
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiEmptyState
 
@@ -466,51 +467,71 @@ internal data class DayBook(val book: Book, val activity: ActivityDuration, val 
 @HiltViewModel
 internal class ReadingDayViewModel @Inject constructor(private val repository: ReadingRepository, private val books: BookRepository) : ViewModel() {
     private val query = MutableStateFlow<Pair<LocalDate, String?>?>(null)
-    val entries = query.filterNotNull().flatMapLatest { (date, bookId) ->
+    val entries: StateFlow<List<DayBook>?> = query.filterNotNull().flatMapLatest { (date, bookId) ->
         val zone = ZoneId.systemDefault()
         val period = StatisticsPeriod(date, date)
-        if (bookId != null) return@flatMapLatest combine(repository.getBookDailyActivity(bookId), books.getAllBooks(),
-            repository.getNotesByBookId(bookId), repository.getBookmarksByBookId(bookId)) { days, library, notes, bookmarks ->
-            val context = currentCoroutineContext()
-            context.ensureActive()
-            val book = library.firstOrNull { it.id == bookId }
-            val day = days.firstOrNull { readingLocalDate(it.date) == date }
-            val dayNotes = notes.filterIndexed { index, note ->
-                if (index % 128 == 0) context.ensureActive()
-                java.time.Instant.ofEpochMilli(note.createdAt).atZone(zone).toLocalDate() == date
+        val source: Flow<List<DayBook>> = if (bookId != null) {
+            combine(repository.getBookDailyActivity(bookId), books.getAllBooks(),
+                repository.getNotesByBookId(bookId), repository.getBookmarksByBookId(bookId)) { days, library, notes, bookmarks ->
+                val context = currentCoroutineContext()
+                context.ensureActive()
+                val book = library.firstOrNull { it.id == bookId }
+                val day = days.firstOrNull { readingLocalDate(it.date) == date }
+                val dayNotes = notes.filterIndexed { index, note ->
+                    if (index % 128 == 0) context.ensureActive()
+                    java.time.Instant.ofEpochMilli(note.createdAt).atZone(zone).toLocalDate() == date
+                }
+                val dayBookmarks = bookmarks.filterIndexed { index, mark ->
+                    if (index % 128 == 0) context.ensureActive()
+                    java.time.Instant.ofEpochMilli(mark.createdAt).atZone(zone).toLocalDate() == date
+                }
+                context.ensureActive()
+                if (book == null || (day == null && dayNotes.isEmpty() && dayBookmarks.isEmpty())) {
+                    emptyList()
+                } else {
+                    listOf(
+                        DayBook(
+                            book,
+                            ActivityDuration(day?.readingDuration ?: 0, day?.listeningDuration ?: 0),
+                            summarizeAnnotations(dayNotes, dayBookmarks)
+                        )
+                    )
+                }
             }
-            val dayBookmarks = bookmarks.filterIndexed { index, mark ->
-                if (index % 128 == 0) context.ensureActive()
-                java.time.Instant.ofEpochMilli(mark.createdAt).atZone(zone).toLocalDate() == date
+        } else {
+            combine(
+                repository.getRecordsByDate(date.readingDate()),
+                books.getAllBooks(),
+                repository.observeTextNotesCreatedBetween(period.startMillis(zone), period.endMillis(zone)),
+                repository.observeBookmarksCreatedBetween(period.startMillis(zone), period.endMillis(zone))
+            ) { records, library, notes, bookmarks ->
+                val context = currentCoroutineContext()
+                context.ensureActive()
+                val totals = records.groupBy { it.bookId }
+                val notesByBook = notes.groupBy { it.bookId }
+                val bookmarksByBook = bookmarks.groupBy { it.bookId }
+                val result = library.mapIndexedNotNull { index, book ->
+                    if (index % 128 == 0) context.ensureActive()
+                    if (book.isHidden || (bookId != null && book.id != bookId)) return@mapIndexedNotNull null
+                    val bookRecords = totals[book.id].orEmpty()
+                    val bookNotes = notesByBook[book.id].orEmpty()
+                    val bookBookmarks = bookmarksByBook[book.id].orEmpty()
+                    if (bookRecords.isEmpty() && bookNotes.isEmpty() && bookBookmarks.isEmpty()) return@mapIndexedNotNull null
+                    DayBook(book, ActivityDuration(bookRecords.sumOf { it.duration }, bookRecords.sumOf { it.listeningDuration }),
+                        summarizeAnnotations(bookNotes, bookBookmarks))
+                }
+                context.ensureActive()
+                result
+                    .sortedByDescending { it.activity.totalDuration }
             }
-            context.ensureActive()
-            if (book == null || (day == null && dayNotes.isEmpty() && dayBookmarks.isEmpty())) emptyList()
-            else listOf(DayBook(book, ActivityDuration(day?.readingDuration ?: 0, day?.listeningDuration ?: 0), summarizeAnnotations(dayNotes, dayBookmarks)))
-        }.onStart { emit(emptyList()) }
-        combine(repository.getRecordsByDate(date.readingDate()), books.getAllBooks(),
-            repository.observeTextNotesCreatedBetween(period.startMillis(zone), period.endMillis(zone)),
-            repository.observeBookmarksCreatedBetween(period.startMillis(zone), period.endMillis(zone))) { records, library, notes, bookmarks ->
-            val context = currentCoroutineContext()
-            context.ensureActive()
-            val totals = records.groupBy { it.bookId }
-            val notesByBook = notes.groupBy { it.bookId }
-            val bookmarksByBook = bookmarks.groupBy { it.bookId }
-            val result = library.mapIndexedNotNull { index, book ->
-                if (index % 128 == 0) context.ensureActive()
-                if (book.isHidden || (bookId != null && book.id != bookId)) return@mapIndexedNotNull null
-                val bookRecords = totals[book.id].orEmpty()
-                val bookNotes = notesByBook[book.id].orEmpty()
-                val bookBookmarks = bookmarksByBook[book.id].orEmpty()
-                if (bookRecords.isEmpty() && bookNotes.isEmpty() && bookBookmarks.isEmpty()) return@mapIndexedNotNull null
-                DayBook(book, ActivityDuration(bookRecords.sumOf { it.duration }, bookRecords.sumOf { it.listeningDuration }),
-                    summarizeAnnotations(bookNotes, bookBookmarks))
-            }
-            context.ensureActive()
-            result
-                .sortedByDescending { it.activity.totalDuration }
-        }.onStart { emit(emptyList()) }
+        }
+        // 首次真实发射前先发 null（加载态），不再用空列表冒充「这一天没有阅读记录」。
+        flow<List<DayBook>?> {
+            emit(null)
+            emitAll(source)
+        }
     }.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     fun load(date: LocalDate, bookId: String?) { query.value = date to bookId }
 }
 
@@ -546,8 +567,6 @@ internal class ReadingDayViewModel @Inject constructor(private val repository: R
     LaunchedEffect(date, bookId) { model.load(date, bookId) }
     val entries by model.entries.collectAsStateWithLifecycle()
     val context = LocalContext.current
-    val reading = entries.sumOf { it.activity.readingDuration }
-    val listening = entries.sumOf { it.activity.listeningDuration }
     // 收起时先播完半弹层退场动画，再由 onDismissFinished 通知外层卸载。
     var sheetShown by remember { mutableStateOf(true) }
     // 紧凑自适应高度半弹层（miuix OverlayBottomSheet）：内容多高就占多高，最高到状态栏下沿；
@@ -564,7 +583,18 @@ internal class ReadingDayViewModel @Inject constructor(private val repository: R
         }
     ) {
         ProvideInsightsMotion {
-            if (entries.isEmpty()) {
+            val dayEntries = entries
+            if (dayEntries == null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    MochiActivityIndicator(size = 24.dp, color = AppColors.TextSecondary)
+                }
+            } else if (dayEntries.isEmpty()) {
                 Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp)) {
                     MochiEmptyState(
                         title = stringResource(R.string.insights_day_empty_title),
@@ -575,6 +605,8 @@ internal class ReadingDayViewModel @Inject constructor(private val repository: R
                     )
                 }
             } else {
+                val reading = dayEntries.sumOf { it.activity.readingDuration }
+                val listening = dayEntries.sumOf { it.activity.listeningDuration }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -592,7 +624,7 @@ internal class ReadingDayViewModel @Inject constructor(private val repository: R
                             fontSize = AppType.Footnote
                         )
                     }
-                    entries.forEachIndexed { index, entry ->
+                    dayEntries.forEachIndexed { index, entry ->
                         key(entry.book.id) {
                             InsightsAppear(index) {
                                 ReadingDayEntryCard(

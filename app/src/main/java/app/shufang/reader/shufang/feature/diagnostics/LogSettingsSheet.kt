@@ -8,7 +8,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +30,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
@@ -41,14 +39,19 @@ import app.shufang.reader.shufang.feature.diagnostics.perf.sharePerfReportFile
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButton
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButtonStyle
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixCard
-import app.shufang.reader.shufang.ui.miuix.ShufangMiuixDialog
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixDivider
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixDropdown
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixSwitchRow
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
+import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.basic.MochiDialogColors
+import ui.feice.mochi.basic.MochiDialogDefaults
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiSheetHeader
@@ -270,43 +273,49 @@ private fun MiuixSettingDropdownRow(
     )
 }
 
+/**
+ * 日志中心弹窗配色：与 [LogCenterPalette] 的纯白 / 冷灰 / OLED 黑保持一致。
+ * mochi [MochiDialog] 走 DecorView 同层 OverlayHost，天然绘制在 [MochiSheet] 之上，
+ * 不会再被日志设置 Sheet 的遮罩盖住。
+ */
+@Composable
+internal fun logCenterDialogColors(palette: LogCenterPalette): MochiDialogColors =
+    MochiDialogDefaults.colors(
+        container = palette.card,
+        title = palette.textPrimary,
+        message = palette.textSecondary,
+        scrim = palette.scrim,
+        button = palette.bgGray,
+        buttonContent = palette.textPrimary,
+        primary = palette.pillButton,
+        onPrimary = palette.onPillButton,
+        destructive = palette.danger
+    )
+
 @Composable
 internal fun ConfirmClearDialog(
+    visible: Boolean,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
-    modifier: Modifier = Modifier
+    palette: LogCenterPalette
 ) {
-    ShufangMiuixTheme {
-        ShufangMiuixDialog(
-            show = true,
-            onDismissRequest = onDismiss,
-            title = stringResource(R.string.log_clear_title),
-            summary = stringResource(R.string.log_clear_message),
-            modifier = modifier
-        ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                ShufangMiuixButton(
-                    text = stringResource(R.string.cancel),
-                    onClick = onDismiss,
-                    modifier = Modifier.weight(1f),
-                    style = ShufangMiuixButtonStyle.Secondary,
-                    minHeight = 44.dp,
-                    cornerRadius = 12.dp
-                )
-                ShufangMiuixButton(
-                    text = stringResource(R.string.log_clear_confirm),
-                    onClick = onConfirm,
-                    modifier = Modifier.weight(1f),
-                    style = ShufangMiuixButtonStyle.Destructive,
-                    minHeight = 44.dp,
-                    cornerRadius = 12.dp
-                )
-            }
-        }
-    }
+    MochiDialog(
+        visible = visible,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.log_clear_title),
+        message = stringResource(R.string.log_clear_message),
+        actions = persistentListOf(
+            MochiDialogAction(
+                label = stringResource(R.string.cancel),
+                role = MochiDialogActionRole.Cancel,
+                onClick = onDismiss
+            ),
+            MochiDialogAction(
+                label = stringResource(R.string.log_clear_confirm),
+                role = MochiDialogActionRole.Destructive,
+                onClick = onConfirm
+            )
+        ),
+        colors = logCenterDialogColors(palette)
+    )
 }

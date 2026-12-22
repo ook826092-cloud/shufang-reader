@@ -18,6 +18,7 @@ import android.graphics.Bitmap
 import android.webkit.RenderProcessGoneDetail
 import android.view.ContextThemeWrapper
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -45,6 +46,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebSettingsCompat
@@ -63,6 +65,8 @@ import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import kotlinx.collections.immutable.toImmutableList
 import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiProgressBar
 import ui.feice.mochi.basic.MochiSheet
@@ -96,7 +100,11 @@ internal fun NetworkSearchSheet(
     var selectedEngine by remember { mutableStateOf(CoverSearchEngine.BING) }
     var pageProgress by remember { mutableIntStateOf(100) }
     var isLoading by remember { mutableStateOf(false) }
-    val webView = remember(context, isDark) { // lgtm[java/android/websettings-allow-content-access]
+    var loadFailed by remember { mutableStateOf(false) }
+    var rendererGone by remember { mutableStateOf(false) }
+    var reloadToken by remember { mutableIntStateOf(0) }
+    var lastUrl by remember { mutableStateOf(selectedEngine.buildWebSearchUrl(initialQuery)) }
+    val webView = remember(context, isDark, reloadToken) { // lgtm[java/android/websettings-allow-content-access]
         val webViewTheme = if (isDark) R.style.Theme_EBookReader_WebView_Dark
         else R.style.Theme_EBookReader_WebView_Light
         WebView(ContextThemeWrapper(context, webViewTheme)).apply { // lgtm[java/android/websettings-allow-content-access]
@@ -123,6 +131,9 @@ internal fun NetworkSearchSheet(
             }
             webViewClient = object : WebViewClient() {
                 override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                    isLoading = false
+                    loadFailed = true
+                    rendererGone = true
                     destroy()
                     return true
                 }
@@ -132,6 +143,8 @@ internal fun NetworkSearchSheet(
 
                 override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                     isLoading = true
+                    loadFailed = false
+                    lastUrl = url
                 }
 
                 override fun onPageFinished(view: WebView, url: String) {
@@ -141,16 +154,44 @@ internal fun NetworkSearchSheet(
                         engine.queryFromUrl(url)?.let { query = it }
                     }
                 }
+
+                override fun onReceivedError(
+                    view: WebView,
+                    request: WebResourceRequest,
+                    error: WebResourceError
+                ) {
+                    if (request.isForMainFrame) {
+                        isLoading = false
+                        loadFailed = true
+                    }
+                }
             }
             webChromeClient = object : WebChromeClient() {
                 override fun onProgressChanged(view: WebView, newProgress: Int) {
                     pageProgress = newProgress
                 }
             }
-            loadUrl(selectedEngine.buildWebSearchUrl(initialQuery))
+            loadUrl(lastUrl)
         }
     }
-    DisposableEffect(webView) { onDispose { webView.destroy() } }
+    DisposableEffect(webView) { onDispose { runCatching { webView.destroy() } } }
+
+    fun reloadWebView() {
+        rendererGone = false
+        loadFailed = false
+        isLoading = true
+        pageProgress = 0
+        reloadToken++
+    }
+
+    fun openUrl(url: String) {
+        lastUrl = url
+        if (rendererGone) {
+            reloadWebView()
+        } else {
+            webView.loadUrl(url)
+        }
+    }
 
     fun submitQuery() {
         val value = query.trim()
@@ -164,11 +205,11 @@ internal fun NetworkSearchSheet(
             looksLikeHost -> "https://$value"
             else -> selectedEngine.buildWebSearchUrl(value)
         }
-        webView.loadUrl(url)
+        openUrl(url)
     }
 
     fun goBackOrDismiss() {
-        if (webView.canGoBack()) webView.goBack() else sheetState.hide()
+        if (!rendererGone && webView.canGoBack()) webView.goBack() else sheetState.hide()
     }
 
     val engineLabels = mapOf(
@@ -240,7 +281,9 @@ internal fun NetworkSearchSheet(
                     SheetCircleButton(
                         icon = AppIcons.ArrowClockwise,
                         contentDescription = stringResource(R.string.reload_page),
-                        onClick = { webView.reload() }
+                        onClick = {
+                            if (rendererGone) reloadWebView() else webView.reload()
+                        }
                     )
                 }
                 Spacer(Modifier.height(10.dp))
@@ -252,7 +295,12 @@ internal fun NetworkSearchSheet(
                         .background(AppColors.BgGray)
                         .border(0.5.dp, AppColors.Divider, AppRoundedCornerShape(14.dp))
                 ) {
-                    AndroidView(factory = { webView }, modifier = Modifier.fillMaxSize())
+                    key(reloadToken) {
+                        AndroidView(
+                            factory = { webView },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                     if (isLoading) {
                         MochiProgressBar(
                             progress = pageProgress / 100f,
@@ -261,6 +309,36 @@ internal fun NetworkSearchSheet(
                             trackColor = Color.Transparent,
                             height = 3.dp
                         )
+                    }
+                    if (loadFailed) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(AppColors.BgGray)
+                                .padding(24.dp),
+                            verticalArrangement = Arrangement.Center,
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = stringResource(R.string.web_search_load_failed),
+                                color = AppColors.TextPrimary,
+                                fontSize = AppType.BodySmall,
+                                textAlign = TextAlign.Center
+                            )
+                            Spacer(Modifier.height(12.dp))
+                            MochiButton(
+                                onClick = { reloadWebView() },
+                                style = MochiButtonStyle.Tonal,
+                                minHeight = 44.dp,
+                                contentPadding = PaddingValues(horizontal = 16.dp)
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.retry),
+                                    color = AppColors.TextPrimary,
+                                    fontSize = AppType.BodySmall
+                                )
+                            }
+                        }
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -272,7 +350,7 @@ internal fun NetworkSearchSheet(
                         val value = query.trim()
                         if (value.isNotEmpty()) {
                             keyboardController?.hide()
-                            webView.loadUrl(engine.buildWebSearchUrl(value))
+                            openUrl(engine.buildWebSearchUrl(value))
                         }
                     },
                     items = engines.map { engineLabels.getValue(it) }.toImmutableList(),

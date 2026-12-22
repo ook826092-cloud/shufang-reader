@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -146,7 +148,9 @@ internal fun SettingsSearchLayout(
                         .windowInsetsPadding(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
                         )
-                        .windowInsetsPadding(keyboardInsets.only(WindowInsetsSides.Bottom))
+                        .windowInsetsPadding(
+                            keyboardInsets.union(WindowInsets.navigationBars).only(WindowInsetsSides.Bottom)
+                        )
                 ) {
                     Column(
                         modifier = Modifier
