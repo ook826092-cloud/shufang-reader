@@ -13,4 +13,5 @@
     <string name="reader_engine_foliate_toc_empty">本书没有可用目录</string>
     <string name="reader_engine_foliate_unsupported_webview">当前系统 WebView 不支持消息桥接，无法启用备用内核</string>
     <string name="reader_engine_foliate_renderer_gone">备用内核渲染进程已退出，请重试或改用默认内核</string>
+    <string name="reader_engine_foliate_timeout">备用内核加载超时，请重试或改用默认内核</string>
 </resources>

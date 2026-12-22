@@ -49,7 +49,7 @@ class BookReadingArchiveScreenTest {
                 ReadingDaySheet(today, model = model, onDismiss = {})
             }
         }
-        compose.waitUntil(10_000) { model.entries.value.isNotEmpty() }
+        compose.waitUntil(10_000) { model.entries.value.orEmpty().isNotEmpty() }
         compose.onNodeWithText(context.getString(R.string.insights_check_in)).performClick()
         val intent = shadowOf(context).nextStartedActivity
         assertEquals(BookShareActivity::class.java.name, intent.component!!.className)

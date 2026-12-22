@@ -1,16 +1,14 @@
+@file:Suppress("FunctionNaming")
 package app.shufang.reader.shufang.feature.diagnostics
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -18,17 +16,23 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 
 /**
  * 导出卡片：默认开启「分享/导出时自动脱敏」；关闭后立即展示未脱敏警示，
@@ -140,91 +144,38 @@ internal fun ExportCard(
 
 @Composable
 internal fun ConfirmUnredactedExportDialog(
-    format: LogExportFormat,
+    visible: Boolean,
+    format: LogExportFormat?,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
-    palette: LogCenterPalette,
-    modifier: Modifier = Modifier
+    palette: LogCenterPalette
 ) {
-    BackHandler(onBack = onDismiss)
-    Box(modifier = modifier.fillMaxSize()) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(palette.scrim)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDismiss
-                )
-        )
-        Column(
-            modifier = Modifier
-                .align(Alignment.Center)
-                .fillMaxWidth()
-                .padding(horizontal = 36.dp)
-                .clip(RoundedCornerShape(18.dp))
-                .background(palette.card)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {}
-                )
-                .padding(horizontal = 18.dp, vertical = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = stringResource(R.string.ui_tail_log_export_unredacted_title),
-                color = palette.textPrimary,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.SemiBold
-            )
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = stringResource(R.string.ui_tail_log_export_unredacted_message, format.displayName),
-                color = palette.textSecondary,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(16.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(42.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.bgGray)
-                        .clickable(onClick = onDismiss),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.cancel),
-                        color = palette.textPrimary,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(42.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(palette.danger)
-                        .clickable(onClick = onConfirm),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(R.string.ui_tail_log_export_continue),
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-        }
+    // 关闭动画期间 format 会先变为 null，保留上一次的格式让退场文案不闪烁。
+    var lastFormat by remember { mutableStateOf(format) }
+    LaunchedEffect(format) { if (format != null) lastFormat = format }
+    val shownFormat = format ?: lastFormat
+    val message = if (shownFormat != null) {
+        stringResource(R.string.ui_tail_log_export_unredacted_message, shownFormat.displayName)
+    } else {
+        null
     }
+    MochiDialog(
+        visible = visible,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.ui_tail_log_export_unredacted_title),
+        message = message,
+        actions = persistentListOf(
+            MochiDialogAction(
+                label = stringResource(R.string.cancel),
+                role = MochiDialogActionRole.Cancel,
+                onClick = onDismiss
+            ),
+            MochiDialogAction(
+                label = stringResource(R.string.ui_tail_log_export_continue),
+                role = MochiDialogActionRole.Destructive,
+                onClick = onConfirm
+            )
+        ),
+        colors = logCenterDialogColors(palette)
+    )
 }

@@ -1337,8 +1337,17 @@ fun MainNavGraph(
     ) {
     // Modified by 随身书房 (2026-12-20): MochiTabBar 官方液态玻璃需要一个真实的背景源，
     // 否则 backdrop == null 时会退回纯色 fallback（用户看到的死白不透明一块）。
-    // 这里给页面内容盒挂上 mochiBackdropSource，让底栏玻璃实时采样背后页面。
+    // 2026-12-22：mochiBackdropSource 不再常驻整棵 NavHost——只在底栏可见且未开 e-ink /
+    // 减少透明时挂载录制；其余时刻交还主题根的按需录制（菜单展开时才录，平时零开销）。
     val mochiDockBackdrop = rememberMochiBackdrop(background = AppColors.WindowBg)
+    val heroTabTransition = bookReaderTransition.usesHeroTransition
+    val heroBackdropVisible = heroTabTransition &&
+        bookReaderTransition.phase != BookReaderTransitionPhase.Reader
+    val homeBarShown = (heroBackdropVisible || tabBarVisible) &&
+        !bookshelfContextMenuVisible && !bookshelfOverlayActive
+    val dockBackdropActive = homeBarShown && !eInkMode && !reduceTransparency
+    val inheritedMochiBackdrop = LocalShufangMochiBackdrop.current
+    val inheritedMenuBackdropState = LocalShufangMenuBackdropState.current
     LiquidGlassMenuHost(
         modifier = Modifier.fillMaxSize(),
         backdrop = null
@@ -1375,16 +1384,24 @@ fun MainNavGraph(
                             Modifier
                         }
                     )
-                    .then(Modifier.mochiBackdropSource(mochiDockBackdrop))
+                    .then(
+                        if (dockBackdropActive) {
+                            Modifier.mochiBackdropSource(mochiDockBackdrop)
+                        } else {
+                            Modifier
+                        }
+                    )
             ) {
-            // 2026-12-22：此 Box 已常驻录制 mochiDockBackdrop，直接把同一份背景源提供给页面内所有
-            // mochi 液态玻璃弹出菜单（并关闭主题根的按需录制，避免双重录制）。
+            // 底栏可见时，把底栏同款背景源提供给页面内所有 mochi 液态玻璃弹出菜单，并关闭主题根
+            // 的按需录制避免双重录制；底栏不可见 / e-ink / 减少透明时恢复主题根的按需录制。
             // 无环说明：菜单面板在 DecorView 下的兄弟 OverlayHost 里合成（不在本录制层内），只有锚点
             // 会画进本 Box；锚点已由 MochiMenuAnchorContent 屏蔽为 LocalMochiBackdrop = null，
             // 因此 mochiDockBackdrop 的录制层 L 内不会出现 drawLayer(L) 自引用（证明见 MochiMenuBackdrop.kt）。
             CompositionLocalProvider(
-                LocalShufangMochiBackdrop provides mochiDockBackdrop,
-                LocalShufangMenuBackdropState provides null
+                LocalShufangMochiBackdrop provides
+                    if (dockBackdropActive) mochiDockBackdrop else inheritedMochiBackdrop,
+                LocalShufangMenuBackdropState provides
+                    if (dockBackdropActive) null else inheritedMenuBackdropState
             ) {
             NavHost(
                 navController = navController,
@@ -1911,9 +1928,6 @@ fun MainNavGraph(
         }
 
 
-        val heroTabTransition = bookReaderTransition.usesHeroTransition
-        val heroBackdropVisible = heroTabTransition &&
-            bookReaderTransition.phase != BookReaderTransitionPhase.Reader
         // Keep the bar in the same full-screen backdrop transform; the moving window occludes it.
         Box(
             modifier = Modifier
@@ -1944,8 +1958,6 @@ fun MainNavGraph(
                 requestOpenBook(bookId, null, "", animated = false, resumeListening = true)
             }
         }
-        val homeBarShown = (heroBackdropVisible || tabBarVisible) &&
-            !bookshelfContextMenuVisible && !bookshelfOverlayActive
         LaunchedEffect(homeBarShown) {
             if (!homeBarShown) statisticsMenu.close()
         }

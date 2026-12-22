@@ -38,7 +38,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import androidx.core.content.FileProvider
 import app.shufang.reader.R
 import app.shufang.reader.shufang.feature.diagnostics.perf.PerfMonitorController
@@ -232,31 +231,32 @@ fun LogCenterScreen(
             )
         }
 
-        if (confirmClearOpen) {
-            ConfirmClearDialog(
-                onDismiss = { confirmClearOpen = false },
-                onConfirm = {
-                    confirmClearOpen = false
-                    settingsOpen = false
-                    onClearAll()
-                },
-                modifier = Modifier.zIndex(3f)
-            )
-        }
+        // 确认框统一走 mochi MochiDialog（DecorView 同层 OverlayHost）：
+        // 先把确认框挂到日志设置 MochiSheet 之上；旧 miuix OverlayDialog / 页面内手搓 Box
+        // 都被 mochi OverlayHost 压住，点下去像没反应、关掉 Sheet 后才幽灵弹出。
+        ConfirmClearDialog(
+            visible = confirmClearOpen,
+            onDismiss = { confirmClearOpen = false },
+            onConfirm = {
+                confirmClearOpen = false
+                settingsOpen = false
+                onClearAll()
+            },
+            palette = palette
+        )
 
-        val pendingFormat = pendingUnredactedFormat
-        if (pendingFormat != null) {
-            ConfirmUnredactedExportDialog(
-                format = pendingFormat,
-                onDismiss = { pendingUnredactedFormat = null },
-                onConfirm = {
+        ConfirmUnredactedExportDialog(
+            visible = pendingUnredactedFormat != null,
+            format = pendingUnredactedFormat,
+            onDismiss = { pendingUnredactedFormat = null },
+            onConfirm = {
+                pendingUnredactedFormat?.let { format ->
                     pendingUnredactedFormat = null
-                    onExport(pendingFormat)
-                },
-                palette = palette,
-                modifier = Modifier.zIndex(4f)
-            )
-        }
+                    onExport(format)
+                }
+            },
+            palette = palette
+        )
     }
 }
 
