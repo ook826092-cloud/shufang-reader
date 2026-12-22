@@ -3,7 +3,6 @@ package app.shufang.reader.ui.components
 import app.shufang.reader.ui.theme.LocalReduceTransparency
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -15,26 +14,12 @@ import app.shufang.reader.ui.theme.AppSurfaceRole
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppFeaturedCard
 import app.shufang.reader.ui.theme.LocalAppPageGroup
-import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
-import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
 import app.shufang.reader.ui.theme.LocalShufangBackgroundBackdrop
 import app.shufang.reader.ui.theme.cardOutline
 import app.shufang.reader.ui.theme.themedControls
 import com.kyant.backdrop.drawBackdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.effects.blur
-
-@Composable
-internal fun ShufangCardWithControlBackdrop(
-    modifier: Modifier,
-    shape: Shape,
-    content: @Composable (Modifier) -> Unit
-) {
-    val surface = Modifier.shufangCardSurface(shape = shape)
-    content(modifier.then(surface))
-}
 
 @Composable
 fun Modifier.shufangCardSurface(

@@ -1,7 +1,6 @@
 package app.shufang.reader.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -31,8 +30,9 @@ import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalEInkMode
 
 /**
- * Building blocks of the inset grouped list (as in iOS Settings): one card shape, shadow and
- * page margin, dividers inset from the leading edge only, and a direction-aware chevron.
+ * Building blocks of the inset grouped list (as in iOS Settings): one card shape, optional card
+ * outline token and page margin, dividers inset from the leading edge only, and a direction-aware
+ * chevron.
  */
 @Composable
 internal fun GroupedCard(
@@ -40,15 +40,13 @@ internal fun GroupedCard(
     horizontalPadding: Dp = AppSpace.page,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    val shape = AppRoundedCornerShape(AppRadius.lg)
-    val frame = modifier.fillMaxWidth().padding(horizontal = horizontalPadding)
-        // M2-A：白卡片 + 0.5dp 细分隔线，零阴影。
-        .clip(shape)
-        .background(AppColors.CardBg, shape)
-        .border(0.5.dp, AppColors.Divider, shape)
-    ShufangCardWithControlBackdrop(frame, shape) { contentModifier ->
-        Column(contentModifier.fillMaxWidth(), content = content)
-    }
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding)
+            .shufangGroupedSurface(),
+        content = content
+    )
 }
 
 /** Section caption above a [GroupedCard], aligned with the text inside its rows. */
@@ -146,7 +144,7 @@ internal fun DisclosureChevron(modifier: Modifier = Modifier) {
     )
 }
 
-/** The [GroupedCard] surface as a modifier (hairline outline, clip, card colour) for custom cards. */
+/** The [GroupedCard] surface as a modifier (optional outline, clip, card colour) for custom cards. */
 @Composable
 internal fun Modifier.shufangGroupedSurface(radius: Dp = AppRadius.lg): Modifier {
     val shape = AppRoundedCornerShape(radius)
