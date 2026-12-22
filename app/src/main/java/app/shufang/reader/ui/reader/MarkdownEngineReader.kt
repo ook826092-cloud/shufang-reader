@@ -748,6 +748,15 @@ internal fun MarkdownEngineReader(
         webView.setBackgroundColor(if (dark) Color.BLACK else Color.WHITE)
     }
 
+    // 2026-12-22 P0 真机热修：如果 md-engine 在 3.5 秒内既没触发 onReady 也没报 onError，
+    // 绝不让用户无限转圈卡死——自动记录进 LogCenter 并切回原生 MarkdownNativeReader 渲染。
+    LaunchedEffect(viewedKey) {
+        kotlinx.coroutines.delay(3_500L)
+        if (!openedOnce) {
+            callbacksState.value.onError("md-engine 打开超时（3.5s 未收到 onReady），自动切回原生渲染")
+        }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
         key(webView) {
             AndroidView(
