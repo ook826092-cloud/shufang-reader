@@ -1102,10 +1102,11 @@ private fun SectionLabel(text: String) {
 private fun AuxiliaryReadingToggleRow(
     title: String,
     checked: Boolean,
-    onToggle: () -> Unit
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
             .padding(horizontal = 24.dp),
