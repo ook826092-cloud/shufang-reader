@@ -1800,6 +1800,16 @@
     <string name="stats_day_label">%1$d日</string>
     <string name="log_tab_requests">请求日志</string>
     <string name="log_tab_errors">应用报错</string>
+    <string name="log_tab_daily">按天日志</string>
+    <string name="log_daily_empty_title">暂无按天日志</string>
+    <string name="log_daily_empty_hint">开启日志记录后，会按本地日期生成 shufang-YYYY-MM-DD.txt，自动保留最近 7 天</string>
+    <string name="log_daily_tail_caption">最近 %1$d 行（最新在前）</string>
+    <string name="log_daily_loading">正在读取日志尾部…</string>
+    <string name="log_daily_preview_empty">该文件暂无内容</string>
+    <string name="log_daily_part_label">分片 %1$d</string>
+    <string name="log_daily_cleanup_action">清理过期按天日志</string>
+    <string name="log_daily_cleanup_done">已清理 %1$d 个过期日志文件</string>
+    <string name="log_daily_cleanup_none">没有需要清理的过期日志</string>
     <string name="log_export_failed">导出失败</string>
     <string name="log_refresh">刷新</string>
     <string name="log_settings_title">日志设置</string>

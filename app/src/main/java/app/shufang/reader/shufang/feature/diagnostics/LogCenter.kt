@@ -79,7 +79,14 @@ data class LogCenterUiState(
     val stats: LogEngineStats = LogEngineStats(),
     val isLoading: Boolean = false,
     val lastExportPath: String? = null,
-    val message: String? = null
+    val message: String? = null,
+    /** 按天 `.txt` 归档文件（日期、分片号升序）。 */
+    val dailyFiles: List<DailyLogFile> = emptyList(),
+    /** 当前展开预览的按天文件名。 */
+    val dailyPreviewFile: String? = null,
+    /** 预览文件的最近 N 行，最新在前（尾部倒序流式读取）。 */
+    val dailyPreviewLines: List<String> = emptyList(),
+    val dailyPreviewLoading: Boolean = false
 )
 
 /**
@@ -99,6 +106,7 @@ class LogCenterController(
 ) {
     companion object {
         const val MAX_UI_ENTRIES: Int = 300
+        const val DAILY_PREVIEW_MAX_LINES: Int = 200
     }
 
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
@@ -112,6 +120,7 @@ class LogCenterController(
 
     /** 重新读取引擎数据（后台线程，回主线程更新状态）。 */
     fun refresh() {
+        val previewName = state.dailyPreviewFile
         state = state.copy(isLoading = true)
         scope.launch {
             val stats = engine.stats()
@@ -121,13 +130,62 @@ class LogCenterController(
             val errors = engine.readAll(LogChannel.ERROR, MAX_UI_ENTRIES)
                 .mapNotNull { ErrorLogEntry.fromJsonLine(it) }
                 .asReversed()
+            val dailyFiles = engine.dailyFiles()
+            val previewTarget = previewName?.let { name -> dailyFiles.firstOrNull { it.name == name } }
+            val previewLines = previewTarget?.let {
+                engine.readDailyTail(it.name, DAILY_PREVIEW_MAX_LINES)
+            }.orEmpty()
             withContext(mainDispatcher) {
                 state = state.copy(
                     requests = requests,
                     errors = errors,
                     stats = stats,
+                    dailyFiles = dailyFiles,
+                    dailyPreviewFile = previewTarget?.name,
+                    dailyPreviewLines = previewLines,
+                    dailyPreviewLoading = false,
                     isLoading = false
                 )
+            }
+        }
+    }
+
+    /** 展开某个按天日志文件的尾部预览（最近 [maxLines] 行，最新在前）。 */
+    fun loadDailyTail(fileName: String, maxLines: Int = DAILY_PREVIEW_MAX_LINES) {
+        state = state.copy(
+            dailyPreviewFile = fileName,
+            dailyPreviewLines = emptyList(),
+            dailyPreviewLoading = true
+        )
+        scope.launch {
+            val target = engine.dailyFiles().firstOrNull { it.name == fileName }
+            val lines = target?.let { engine.readDailyTail(it.name, maxLines) }.orEmpty()
+            withContext(mainDispatcher) {
+                state = state.copy(
+                    dailyPreviewFile = target?.name,
+                    dailyPreviewLines = lines,
+                    dailyPreviewLoading = false
+                )
+            }
+        }
+    }
+
+    /** 清理超过保留天数的按天日志文件，后台完成后在主线程回调删除数量。 */
+    fun cleanupExpiredDailyLogs(onDone: (Int) -> Unit = {}) {
+        val previewName = state.dailyPreviewFile
+        scope.launch {
+            val removed = engine.cleanupExpiredDailyLogs()
+            val dailyFiles = engine.dailyFiles()
+            val target = previewName?.let { name -> dailyFiles.firstOrNull { it.name == name } }
+            val lines = target?.let { engine.readDailyTail(it.name, DAILY_PREVIEW_MAX_LINES) }.orEmpty()
+            withContext(mainDispatcher) {
+                state = state.copy(
+                    dailyFiles = dailyFiles,
+                    dailyPreviewFile = target?.name,
+                    dailyPreviewLines = lines,
+                    dailyPreviewLoading = false
+                )
+                onDone(removed)
             }
         }
     }
