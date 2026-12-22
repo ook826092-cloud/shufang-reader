@@ -67,6 +67,47 @@ internal fun visibleTocEntries(
     }
 }
 
+/**
+ * 倒序展示目录时保持「父项 + 子项」层级块内部顺序不变，只反转同级块的先后。
+ * 平级目录（所有条目同级）即整表倒序，带卷的目录则整卷倒序。
+ */
+internal fun reverseTocBlocks(entries: List<TocVisibleEntry>): List<TocVisibleEntry> {
+    if (entries.size <= 1) return entries
+    val blocks = mutableListOf<MutableList<TocVisibleEntry>>()
+    var blockRootLevel = Int.MIN_VALUE
+    entries.forEach { item ->
+        val level = item.entry.level.coerceAtLeast(1)
+        if (blocks.isEmpty() || level <= blockRootLevel) {
+            blocks += mutableListOf(item)
+            blockRootLevel = level
+        } else {
+            blocks.last().add(item)
+        }
+    }
+    return blocks.asReversed().flatten()
+}
+
+/**
+ * 目录抽屉的展示序列：搜索时跨折叠层级匹配全部条目，否则使用可见折叠结果；
+ * 两种模式均可按 [descending] 倒序展示。
+ */
+internal fun tocDisplayEntries(
+    entries: List<TocEntry>,
+    visibleEntries: List<TocVisibleEntry>,
+    query: String,
+    descending: Boolean
+): List<TocVisibleEntry> {
+    val trimmed = query.trim()
+    val base = if (trimmed.isEmpty()) {
+        visibleEntries
+    } else {
+        entries.mapIndexedNotNull { index, entry ->
+            if (entry.title.contains(trimmed, ignoreCase = true)) TocVisibleEntry(index, entry) else null
+        }
+    }
+    return if (descending) reverseTocBlocks(base) else base
+}
+
 internal fun currentTocVisibleIndex(
     entries: List<TocEntry>,
     visibleEntries: List<TocVisibleEntry>,

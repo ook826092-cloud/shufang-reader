@@ -617,6 +617,11 @@
     <string name="reader_toc_return_to_current">返回当前章节</string>
     <string name="reader_toc_group_collapse">折叠该卷</string>
     <string name="reader_toc_group_expand">展开该卷</string>
+    <string name="reader_toc_search_placeholder">搜索章节</string>
+    <string name="reader_toc_search_empty">未找到匹配章节</string>
+    <string name="reader_toc_empty">暂无目录</string>
+    <string name="reader_toc_sort_asc">正序</string>
+    <string name="reader_toc_sort_desc">倒序</string>
     <string name="reader_previous_chapter">上一章</string>
     <string name="reader_next_chapter">下一章</string>
     <string name="reader_close">关闭</string>

@@ -296,6 +296,12 @@ import app.shufang.reader.ui.components.LocalLiquidGlassContrastEnabled
 import app.shufang.reader.ui.components.LiquidGlassMenuItem
 import app.shufang.reader.ui.components.MochiGlassMenuItem
 import app.shufang.reader.ui.components.MochiGlassPopupMenu
+import app.shufang.reader.ui.components.MochiJoinedCapsuleItem
+import app.shufang.reader.ui.components.MochiJoinedGlassCapsule
+import app.shufang.reader.shufang.ui.HardcoverBookCover
+import app.shufang.reader.shufang.ui.ShufangCoverAspectRatio
+import app.shufang.reader.ui.animation.bookCoverMemoryCacheKey
+import ui.feice.mochi.basic.MochiSearchBar
 import app.shufang.reader.shufang.feature.pageflip.PageFlip
 import app.shufang.reader.shufang.feature.pageflip.PageFlipEntry
 import app.shufang.reader.shufang.feature.pageflip.PageFlipGridScreen
@@ -1419,6 +1425,7 @@ private fun ReaderScreenContent(
     val replacementBookLayoutNotes by viewModel.replacementBookLayoutNotes.collectAsState()
     val hasReplacementRules = replacementRules.enabled && replacementRules.rules.any { it.enabled }
     val notes = remember(storedNotes) { storedNotes.filterNot { isEpubComicInk(it.type) } }
+    val drawerNotes = remember(storedNotes) { storedNotes.filterNot { it.isInkStroke } }
     val readerNotes by viewModel.readerNotes.collectAsState()
     val highlightRules by viewModel.highlightRules.collectAsState()
     val highlightSettings by viewModel.highlightSettings.collectAsState()
@@ -4875,6 +4882,65 @@ private fun ReaderScreenContent(
         }
     }
 
+    // 目录抽屉与笔记面板共用的笔记跳转逻辑（只维护一份，避免两处漂移）。
+    val onNoteJump: (app.shufang.reader.domain.model.Note) -> Unit = noteClick@ { note ->
+        if (note.isStale) {
+            AppToastBus.show(resources.getString(R.string.markdown_original_changed))
+            return@noteClick
+        }
+        val timeMachineFrom = captureReaderLocation()
+        recordTimeMachineJump(
+            timeMachineFrom,
+            ReadingPosition(
+                chapterIndex = note.chapterIndex,
+                pageIndex = 0,
+                characterOffset = note.startPosition,
+                locatorJson = note.startLocatorJson
+            )
+        )
+        beginManualReaderNavigation()
+        if (isBookLayout) {
+            scope.launch {
+                val displayed = viewModel.displayedEpubNote(note) ?: return@launch
+                val chapterTextLength = viewModel.getChapterTextLength(note.chapterIndex).coerceAtLeast(1)
+                val chapterHref = epubSession?.chapterHref(note.chapterIndex).orEmpty()
+                val locatorJson = displayed.startLocatorJson
+                    ?.takeIf { isEpubLocatorForChapter(it, chapterHref) }
+                    ?: createEpubFallbackLocator(
+                        href = chapterHref,
+                        charOffset = displayed.startPosition,
+                        chapterTextLength = chapterTextLength,
+                        exact = displayed.selectedText,
+                        chapterText = viewModel.getChapterText(note.chapterIndex)
+                    )
+                epubSearchRequest = null
+                epubPageRequest = null
+                epubLocatorRequest = null
+                navigateEpub(
+                    EpubNavigationOrigin.NOTE,
+                    note.chapterIndex,
+                    locatorJson?.let { EpubNavigationDestination.Locator(it) }
+                        ?: EpubNavigationDestination.ChapterStart,
+                    true
+                )
+            }
+        } else if (isContinuousScrollMode) {
+            scope.launch {
+                val resolved = viewModel.resolveReaderNoteForNavigation(note) ?: return@launch
+                continuousScrollRequests.value = ContinuousScrollRequest(
+                    resolved.chapterIndex, characterOffset = resolved.startPosition
+                )
+            }
+        } else {
+            scope.launch {
+                val resolved = viewModel.resolveReaderNoteForNavigation(note) ?: return@launch
+                readViewRef.value?.jumpToCharacter(resolved.chapterIndex, resolved.startPosition)
+            }
+        }
+        showNotesList = false
+        requestCloseNotesList = false
+    }
+
     // Keep each sheet outside the menu host lambda: capturing every sheet callback
     // here creates near-limit DEX methods and excessive compiler data-flow analysis.
     val readerCatalogSheet: @Composable () -> Unit = {
@@ -4888,6 +4954,15 @@ private fun ReaderScreenContent(
         currentAnchor = uiState.currentTocAnchor,
         bookmarks = bookmarks,
         chapterTitles = uiState.chapterTitles,
+        bookTitle = uiState.book?.title.orEmpty(),
+        bookAuthor = uiState.book?.author.orEmpty(),
+        bookCoverPath = uiState.book?.coverPath,
+        bookId = uiState.book?.id ?: bookId,
+        notes = drawerNotes,
+        onNoteClick = onNoteJump,
+        onShareNote = { note -> showExcerpt(note.selectedText, note.note, note.chapterIndex) },
+        onEditNoteTags = annotationTagState::edit,
+        onDeleteNote = { note -> viewModel.deleteNote(note) },
         onChapterSelected = { entry ->
             val timeMachineFrom = captureReaderLocation()
             scope.launch {
@@ -6518,64 +6593,8 @@ private fun ReaderScreenContent(
         visible = showNotesList,
         requestClose = requestCloseNotesList,
         glassBackdrop = activeReaderGlassBackdrop,
-        notes = viewModel.notes.collectAsState().value.let { all -> remember(all) { all.filterNot { it.isInkStroke } } },
-        onNoteClick = noteClick@ { note ->
-            if (note.isStale) {
-                AppToastBus.show(resources.getString(R.string.markdown_original_changed))
-                return@noteClick
-            }
-            val timeMachineFrom = captureReaderLocation()
-            recordTimeMachineJump(
-                timeMachineFrom,
-                ReadingPosition(
-                    chapterIndex = note.chapterIndex,
-                    pageIndex = 0,
-                    characterOffset = note.startPosition,
-                    locatorJson = note.startLocatorJson
-                )
-            )
-            beginManualReaderNavigation()
-            if (isBookLayout) {
-                scope.launch {
-                val displayed = viewModel.displayedEpubNote(note) ?: return@launch
-                val chapterTextLength = viewModel.getChapterTextLength(note.chapterIndex).coerceAtLeast(1)
-                val chapterHref = epubSession?.chapterHref(note.chapterIndex).orEmpty()
-                val locatorJson = displayed.startLocatorJson
-                    ?.takeIf { isEpubLocatorForChapter(it, chapterHref) }
-                    ?: createEpubFallbackLocator(
-                        href = chapterHref,
-                        charOffset = displayed.startPosition,
-                        chapterTextLength = chapterTextLength,
-                        exact = displayed.selectedText,
-                        chapterText = viewModel.getChapterText(note.chapterIndex)
-                    )
-                epubSearchRequest = null
-                epubPageRequest = null
-                epubLocatorRequest = null
-                navigateEpub(
-                    EpubNavigationOrigin.NOTE,
-                    note.chapterIndex,
-                    locatorJson?.let { EpubNavigationDestination.Locator(it) }
-                        ?: EpubNavigationDestination.ChapterStart,
-                    true
-                )
-                }
-            } else if (isContinuousScrollMode) {
-                scope.launch {
-                    val resolved = viewModel.resolveReaderNoteForNavigation(note) ?: return@launch
-                    continuousScrollRequests.value = ContinuousScrollRequest(
-                        resolved.chapterIndex, characterOffset = resolved.startPosition
-                    )
-                }
-            } else {
-                scope.launch {
-                    val resolved = viewModel.resolveReaderNoteForNavigation(note) ?: return@launch
-                    readViewRef.value?.jumpToCharacter(resolved.chapterIndex, resolved.startPosition)
-                }
-            }
-            showNotesList = false
-            requestCloseNotesList = false
-        },
+        notes = drawerNotes,
+        onNoteClick = onNoteJump,
         onEditTags = annotationTagState::edit,
         onShareNote = { note -> showExcerpt(note.selectedText, note.note, note.chapterIndex) },
         onDeleteNote = { note -> viewModel.deleteNote(note) },
@@ -10585,6 +10604,7 @@ internal fun updateContinuousAnnotations(
 }
 
 @SuppressLint("ComposeParameterOrder")
+@Suppress("LongMethod", "CyclomaticComplexMethod", "FunctionNaming", "MagicNumber", "NestedBlockDepth")
 @Composable
 private fun TocSheet(
     visible: Boolean,
@@ -10595,6 +10615,12 @@ private fun TocSheet(
     bookmarks: List<app.shufang.reader.domain.model.Bookmark> = emptyList(),
     chapterTitles: List<String> = emptyList(),
     glassBackdrop: Backdrop? = null,
+    bookTitle: String = "",
+    bookAuthor: String = "",
+    bookCoverPath: String? = null,
+    bookId: String = "",
+    notes: List<app.shufang.reader.domain.model.Note> = emptyList(),
+    usePageLabels: Boolean = false,
     onChapterSelected: (app.shufang.reader.util.parser.TocEntry) -> Unit,
     onBookmarkClick: (app.shufang.reader.domain.model.Bookmark) -> Unit = {},
     onShareBookmark: (app.shufang.reader.domain.model.Bookmark) -> Unit = {},
@@ -10603,6 +10629,10 @@ private fun TocSheet(
     onEditBookmarkRemark: (app.shufang.reader.domain.model.Bookmark, String, List<String>) -> Unit = { _, _, _ -> },
     onCreateTag: (suspend (String) -> Unit)? = null,
     onEditBookmarkTags: (app.shufang.reader.domain.model.Bookmark) -> Unit,
+    onNoteClick: (app.shufang.reader.domain.model.Note) -> Unit = {},
+    onShareNote: (app.shufang.reader.domain.model.Note) -> Unit = {},
+    onEditNoteTags: (app.shufang.reader.domain.model.Note) -> Unit = {},
+    onDeleteNote: (app.shufang.reader.domain.model.Note) -> Unit = {},
     /** 目录头部四宫格入口：关闭目录后直达页面总览。 */
     onOpenPageFlip: (() -> Unit)? = null,
     onDismiss: () -> Unit
@@ -10622,36 +10652,36 @@ private fun TocSheet(
     val visibleEntries = remember(tocEntries, foldGroups, collapsedGroups) {
         visibleTocEntries(tocEntries, foldGroups, collapsedGroups)
     }
+    val chapterOrdinals = remember(tocEntries) {
+        buildMap {
+            var ordinal = 0
+            tocEntries.forEachIndexed { index, entry ->
+                if (!entry.isGroup || entry.chapterIndex >= 0) {
+                    ordinal += 1
+                    put(index, ordinal)
+                }
+            }
+        }
+    }
     val currentSourceIndex = remember(tocEntries, currentChapter, currentAnchor) {
         if (currentAnchor != null) tocEntries.indexOfFirst { it.chapterIndex == currentChapter && it.anchor == currentAnchor }
         else tocEntries.indexOfFirst { it.chapterIndex == currentChapter }
     }
-
-    val currentEntryIndex = remember(
-        tocEntries,
-        visibleEntries,
-        foldGroups,
-        collapsedGroups,
-        currentChapter,
-        currentAnchor
-    ) {
-        currentTocVisibleIndex(
-            entries = tocEntries,
-            visibleEntries = visibleEntries,
-            foldGroups = foldGroups,
-            collapsedGroups = collapsedGroups,
-            currentChapter = currentChapter,
-            currentAnchor = currentAnchor
-        )
+    var activeSection by remember { mutableStateOf("toc") }
+    var tocQuery by remember { mutableStateOf("") }
+    var sortDescending by remember { mutableStateOf(false) }
+    val searchingToc = tocQuery.isNotBlank()
+    val displayEntries = remember(tocEntries, visibleEntries, tocQuery, sortDescending) {
+        tocDisplayEntries(tocEntries, visibleEntries, tocQuery, sortDescending)
+    }
+    val currentDisplayIndex = remember(displayEntries, currentSourceIndex) {
+        displayEntries.indexOfFirst { it.sourceIndex == currentSourceIndex }
     }
     val tocListState = rememberLazyListState(
-        initialFirstVisibleItemIndex = currentEntryIndex.coerceAtLeast(0)
+        initialFirstVisibleItemIndex = currentDisplayIndex.coerceAtLeast(0)
     )
-    val currentDirectVisibleIndex = remember(visibleEntries, currentSourceIndex) {
-        visibleEntries.indexOfFirst { it.sourceIndex == currentSourceIndex }
-    }
     val bookmarkListState = rememberLazyListState()
-    var activeSection by remember { mutableStateOf("toc") }
+    val noteListState = rememberLazyListState()
     var editingRemark by remember { mutableStateOf<app.shufang.reader.domain.model.Bookmark?>(null) }
     var remarkText by remember { mutableStateOf("") }
     var remarkTags by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -10661,18 +10691,25 @@ private fun TocSheet(
                 .thenBy { it.position }
         )
     }
+    val sortedNotes = remember(notes) {
+        notes.sortedWith(
+            compareBy<app.shufang.reader.domain.model.Note> { it.chapterIndex }
+                .thenBy { it.startPosition }
+                .thenBy { it.createdAt }
+        )
+    }
     val motionEnabled = LocalMotionEnabled.current
     val showReturnToCurrent by remember(
         tocListState,
         currentSourceIndex,
-        currentDirectVisibleIndex,
+        currentDisplayIndex,
         activeSection
     ) {
         derivedStateOf {
             if (activeSection != "toc" || currentSourceIndex < 0) return@derivedStateOf false
             val layout = tocListState.layoutInfo
             !isTocItemVisible(
-                itemIndex = currentDirectVisibleIndex,
+                itemIndex = currentDisplayIndex,
                 viewportStartOffset = layout.viewportStartOffset,
                 viewportEndOffset = layout.viewportEndOffset,
                 visibleItems = layout.visibleItemsInfo.map {
@@ -10685,12 +10722,12 @@ private fun TocSheet(
     // Center the reading position only when this sheet instance opens. Folding changes the
     // visible index, but the tapped group header must remain the visual anchor.
     LaunchedEffect(tocListState) {
-        if (currentEntryIndex < 0) return@LaunchedEffect
+        if (currentDisplayIndex < 0) return@LaunchedEffect
         snapshotFlow { tocListState.layoutInfo.viewportSize.height }
             .first { it > 0 }
 
         val currentItem = tocListState.layoutInfo.visibleItemsInfo
-            .firstOrNull { it.index == currentEntryIndex }
+            .firstOrNull { it.index == currentDisplayIndex }
             ?: return@LaunchedEffect
         val layoutInfo = tocListState.layoutInfo
         val centeredItemOffset = layoutInfo.viewportStartOffset +
@@ -10708,6 +10745,9 @@ private fun TocSheet(
     var pendingJumpBookmark by remember {
         mutableStateOf<app.shufang.reader.domain.model.Bookmark?>(null)
     }
+    var pendingJumpNote by remember {
+        mutableStateOf<app.shufang.reader.domain.model.Note?>(null)
+    }
 
     // 监听 requestClose 状态，触发关闭
     LaunchedEffect(requestClose) {
@@ -10724,6 +10764,8 @@ private fun TocSheet(
             pendingJumpEntry = null
             pendingJumpBookmark?.let(onBookmarkClick)
             pendingJumpBookmark = null
+            pendingJumpNote?.let(onNoteClick)
+            pendingJumpNote = null
             if (pendingOpenPageFlip) {
                 pendingOpenPageFlip = false
                 onOpenPageFlip?.invoke()
@@ -10732,8 +10774,8 @@ private fun TocSheet(
         }
     }
 
-    // M2 UI 尾巴：目录抽屉统一走 mochi-compose MochiSheet（顶圆底方、grabber、
-    // 弹簧吸附与预测性返回），不再保留上游 LiquidGlass 容器。
+    // iOS 27 极简目录抽屉：书封缩略图 + 书名作者 + 圆形玻璃 ×；MochiSheet 负责顶圆底方、
+    // grabber、弹簧吸附与预测性返回。全部采用 mochi-compose 与冷白/OLED 底色。
     MochiSheet(
         state = sheetState,
         onDismiss = { if (!isClosing) isClosing = true },
@@ -10745,329 +10787,342 @@ private fun TocSheet(
                 .fillMaxWidth()
                 .weight(1f)
                 .navigationBarsPadding()
-                .padding(start = 24.dp, top = 8.dp, end = 24.dp)
+                .padding(start = 20.dp, top = 4.dp, end = 20.dp)
         ) {
-            // M2：iOS 面板头部（44dp 圆钮 + 居中标题）+ 胶囊分段（目录 / 书签）。
-            ui.feice.mochi.basic.MochiSheetHeader(
-                title = stringResource(R.string.reader_toc),
-                navigationIcon = {
-                    ui.feice.mochi.basic.MochiBarIconButton(onClick = { isClosing = true }) {
-                        ControlIcon(AppIcons.X, stringResource(R.string.reader_close), modifier = Modifier.size(20.dp))
-                    }
+            TocSheetHeader(
+                bookId = bookId,
+                bookTitle = bookTitle,
+                bookAuthor = bookAuthor,
+                bookCoverPath = bookCoverPath,
+                onClose = { if (!isClosing) isClosing = true }
+            )
+
+            Spacer(Modifier.height(14.dp))
+
+            TocSheetTabs(
+                selectedIndex = when (activeSection) {
+                    "bookmark" -> 1
+                    "note" -> 2
+                    else -> 0
                 },
-                actions = {
-                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        if (onOpenPageFlip != null) {
-                            ui.feice.mochi.basic.MochiBarIconButton(onClick = {
-                                pendingOpenPageFlip = true
-                                isClosing = true
-                            }) {
-                                ControlIcon(
-                                    AppIcons.SquaresFour,
-                                    stringResource(R.string.page_flip_title),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-                        ui.feice.mochi.basic.MochiBarIconButton(onClick = {
-                            val target = if (activeSection == "toc") visibleEntries else sortedBookmarks
-                            if (target.isNotEmpty()) {
-                                val state = if (activeSection == "toc") tocListState else bookmarkListState
-                                scope.launch { state.scrollToItem(0) }
-                            }
-                        }) {
-                            ControlIcon(AppIcons.AlignTop, stringResource(R.string.reader_toc_scroll_to_top), modifier = Modifier.size(18.dp))
-                        }
-                        ui.feice.mochi.basic.MochiBarIconButton(onClick = {
-                            if (activeSection == "toc") {
-                                if (visibleEntries.isNotEmpty()) scope.launch { tocListState.scrollToItem(visibleEntries.lastIndex) }
-                            } else if (sortedBookmarks.isNotEmpty()) {
-                                scope.launch { bookmarkListState.scrollToItem(sortedBookmarks.lastIndex) }
-                            }
-                        }) {
-                            ControlIcon(AppIcons.AlignBottom, stringResource(R.string.reader_toc_scroll_to_bottom), modifier = Modifier.size(18.dp))
-                        }
+                tocCount = chapterOrdinals.size,
+                bookmarkCount = sortedBookmarks.size,
+                noteCount = sortedNotes.size,
+                onSelect = { index ->
+                    activeSection = when (index) {
+                        1 -> "bookmark"
+                        2 -> "note"
+                        else -> "toc"
                     }
                 }
             )
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(14.dp))
 
-            ui.feice.mochi.basic.MochiSegmentedControl(
-                selectedIndex = if (activeSection == "toc") 0 else 1,
-                onSelect = { index -> activeSection = if (index == 0) "toc" else "bookmark" },
-                items = persistentListOf(stringResource(R.string.reader_toc), stringResource(R.string.tab_bookmark)),
-                modifier = Modifier.fillMaxWidth()
-            )
+            when (activeSection) {
+                "toc" -> {
+                    TocSearchToolbar(
+                        query = tocQuery,
+                        onQueryChange = { value ->
+                            tocQuery = value
+                            scope.launch { tocListState.scrollToItem(0) }
+                        },
+                        sortDescending = sortDescending,
+                        onToggleSort = {
+                            sortDescending = !sortDescending
+                            scope.launch { tocListState.scrollToItem(0) }
+                        },
+                        pageFlipAvailable = onOpenPageFlip != null,
+                        onOpenPageFlip = {
+                            pendingOpenPageFlip = true
+                            isClosing = true
+                        }
+                    )
 
-            Spacer(Modifier.height(16.dp))
-
-            if (activeSection == "toc") {
-                Box(Modifier.weight(1f)) {
-                    // 目录列表（支持层级：可折叠分组标题 + 缩进章节）
-                    LazyColumn(
-                        state = tocListState,
-                        modifier = Modifier
-                            .fillMaxSize(),
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp)
-                    ) {
-                        items(
-                            count = visibleEntries.size,
-                            key = { index -> visibleEntries[index].sourceIndex }
-                        ) { index ->
-                            val (originalIndex, entry) = visibleEntries[index]
-
-                            if (entry.isGroup || originalIndex in foldGroups) {
-                                // 有子级条目的父项：箭头折叠/展开后代条目；
-                                // 父项本身指向真实章节时，点标题仍可跳转
-                                val isFoldable = originalIndex in foldGroups
-                                val collapsed = originalIndex in collapsedGroups
-                                val isCurrent =
-                                    (entry.chapterIndex >= 0 && originalIndex == currentSourceIndex) ||
-                                        (collapsed && currentSourceIndex > originalIndex &&
-                                            currentSourceIndex < (foldGroups[originalIndex] ?: originalIndex + 1))
-                                val arrowRotation by animateFloatAsState(
-                                    targetValue = if (collapsed) -90f else 0f,
-                                    animationSpec = tween(160),
-                                    label = "tocGroupArrow"
+                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                        if (displayEntries.isEmpty()) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = stringResource(
+                                        if (searchingToc) R.string.reader_toc_search_empty
+                                        else R.string.reader_toc_empty
+                                    ),
+                                    fontSize = AppType.BodySmall,
+                                    color = LightTextSecondary
                                 )
-                                val toggleCollapse = {
-                                    collapsedGroups = if (collapsed) collapsedGroups - originalIndex
-                                    else collapsedGroups + originalIndex
-                                }
-                                val groupIndent = ((entry.level - 1).coerceAtLeast(0) * 20).dp
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .animateItem(
-                                            fadeInSpec = tween(180),
-                                            placementSpec = tween(220, easing = FastOutSlowInEasing),
-                                            fadeOutSpec = tween(140)
+                            }
+                        } else {
+                            LazyColumn(
+                                state = tocListState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(bottom = 88.dp)
+                            ) {
+                                items(
+                                    count = displayEntries.size,
+                                    key = { index -> displayEntries[index].sourceIndex }
+                                ) { index ->
+                                    val (originalIndex, entry) = displayEntries[index]
+                                    val isGroupRow = entry.isGroup || originalIndex in foldGroups
+                                    val indent = ((entry.level - 1).coerceAtLeast(0) * 20).dp
+
+                                    if (isGroupRow) {
+                                        val isFoldable = originalIndex in foldGroups && !searchingToc
+                                        val collapsed = originalIndex in collapsedGroups
+                                        val isCurrent =
+                                            (entry.chapterIndex >= 0 && originalIndex == currentSourceIndex) ||
+                                                (collapsed && currentSourceIndex > originalIndex &&
+                                                    currentSourceIndex < (foldGroups[originalIndex] ?: originalIndex + 1))
+                                        val arrowRotation by animateFloatAsState(
+                                            targetValue = if (collapsed) -90f else 0f,
+                                            animationSpec = tween(160),
+                                            label = "tocGroupArrow"
                                         )
-                                        .clip(AppRoundedCornerShape(8.dp))
-                                        .then(
-                                            if (entry.chapterIndex >= 0 || isFoldable) {
-                                                Modifier.clickable(
-                                                    indication = null,
-                                                    interactionSource = remember { MutableInteractionSource() }
-                                                ) {
-                                                    if (entry.chapterIndex >= 0) {
-                                                        pendingJumpEntry = entry
-                                                        isClosing = true
-                                                    } else {
-                                                        toggleCollapse()
-                                                    }
+                                        val toggleCollapse = {
+                                            collapsedGroups = if (collapsed) collapsedGroups - originalIndex
+                                            else collapsedGroups + originalIndex
+                                        }
+                                        TocGroupRow(
+                                            title = entry.title,
+                                            isCurrent = isCurrent,
+                                            isFoldable = isFoldable,
+                                            collapsed = collapsed,
+                                            arrowRotation = arrowRotation,
+                                            startPadding = 4.dp + indent,
+                                            modifier = Modifier.animateItem(
+                                                fadeInSpec = tween(180),
+                                                placementSpec = tween(220, easing = FastOutSlowInEasing),
+                                                fadeOutSpec = tween(140)
+                                            ),
+                                            onToggleCollapse = toggleCollapse,
+                                            onClick = {
+                                                if (entry.chapterIndex >= 0) {
+                                                    pendingJumpEntry = entry
+                                                    isClosing = true
+                                                } else if (isFoldable) {
+                                                    toggleCollapse()
                                                 }
-                                            } else {
-                                                Modifier
                                             }
                                         )
-                                        .padding(
-                                            start = 4.dp + groupIndent,
-                                            top = if (index > 0) 16.dp else 4.dp,
-                                            bottom = 4.dp,
-                                            end = 4.dp
-                                        )
-                                ) {
-                                    if (isFoldable) {
-                                        ui.feice.mochi.basic.MochiBarIconButton(
-                                            onClick = toggleCollapse,
-                                            modifier = Modifier.size(40.dp)
-                                        ) {
-                                            ControlIcon(
-                                                imageVector = AppIcons.CaretDown,
-                                                contentDescription = if (collapsed) stringResource(R.string.reader_toc_group_expand)
-                                                else stringResource(R.string.reader_toc_group_collapse),
-                                                tint = LightTextSecondary,
-                                                modifier = Modifier.graphicsLayer { rotationZ = arrowRotation }
-                                            )
-                                        }
                                     } else {
-                                        Spacer(Modifier.size(40.dp))
-                                    }
-                                    Text(
-                                        text = entry.title,
-                                        fontSize = AppType.Subhead,
-                                        fontWeight = FontWeight.Bold,
-                                        color = if (isCurrent) AccentColor else LightTextSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            } else {
-                                // 实际章节：可点击，根据 level 缩进
-                                val isCurrent = originalIndex == currentSourceIndex
-                                val indent = ((entry.level - 1) * 20).dp
-
-                                val chapterDivider = AppColors.Divider
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .animateItem(
-                                            fadeInSpec = tween(180),
-                                            placementSpec = tween(220, easing = FastOutSlowInEasing),
-                                            fadeOutSpec = tween(140)
-                                        )
-                                        .background(if (isCurrent) AccentColor.copy(alpha = 0.06f) else Color.Transparent)
-                                ) {
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .heightIn(min = 52.dp)
-                                            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
+                                        TocChapterRow(
+                                            title = entry.title.ifBlank {
+                                                stringResource(R.string.reader_chapter_fallback, entry.chapterIndex + 1)
+                                            },
+                                            ordinal = chapterOrdinals[originalIndex] ?: (originalIndex + 1),
+                                            isCurrent = originalIndex == currentSourceIndex,
+                                            startPadding = indent,
+                                            modifier = Modifier.animateItem(
+                                                fadeInSpec = tween(180),
+                                                placementSpec = tween(220, easing = FastOutSlowInEasing),
+                                                fadeOutSpec = tween(140)
+                                            ),
+                                            onClick = {
                                                 if (entry.chapterIndex >= 0) {
                                                     pendingJumpEntry = entry
                                                     isClosing = true
                                                 }
                                             }
-                                            .padding(start = 16.dp + indent, end = 4.dp, top = 8.dp, bottom = 8.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Text(
-                                            text = entry.title.ifBlank { stringResource(R.string.reader_chapter_fallback, entry.chapterIndex + 1) },
-                                            fontSize = 16.sp,
-                                            fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
-                                            color = if (isCurrent) AccentColor else AppColors.TextPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.weight(1f)
                                         )
-                                        if (entry.chapterIndex >= 0) {
-                                            Spacer(Modifier.width(8.dp))
-                                            Text(
-                                                text = stringResource(R.string.reader_chapter_fallback, entry.chapterIndex + 1),
-                                                fontSize = 13.sp,
-                                                color = LightTextSecondary,
-                                                maxLines = 1
-                                            )
-                                        }
-                                        Spacer(Modifier.width(4.dp))
-                                        ControlIcon(AppIcons.CaretRight, null, Modifier.size(14.dp), LightTextSecondary)
-                                    }
-                                    Box(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(start = 16.dp + indent)
-                                            .height(0.5.dp)
-                                            .background(chapterDivider)
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    DraggableScrollbar(
-                        listState = tocListState,
-                        itemCount = visibleEntries.size,
-                        hintText = { fraction ->
-                            if (visibleEntries.isEmpty()) return@DraggableScrollbar null
-                            val idx = (fraction * (visibleEntries.size - 1))
-                                .toInt()
-                                .coerceIn(0, visibleEntries.lastIndex)
-                            val entry = visibleEntries[idx].entry
-                            val title = entry.title.ifBlank {
-                                stringResource(R.string.reader_chapter_fallback, entry.chapterIndex + 1)
-                            }
-                            "$title · ${(fraction * 100).toInt()}%"
-                        },
-                        modifier = Modifier
-                            .fillMaxSize()
-                    )
-
-                    TocReturnToCurrentButton(
-                        visible = showReturnToCurrent,
-                        motionEnabled = motionEnabled,
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(end = 16.dp, bottom = 24.dp),
-                        onClick = {
-                            if (currentSourceIndex >= 0) {
-                                scope.launch {
-                                    val nextCollapsed = collapsedGroups - collapsedTocAncestors(
-                                        currentSourceIndex, foldGroups, collapsedGroups
-                                    )
-                                    collapsedGroups = nextCollapsed
-                                    val targetIndex = visibleTocEntries(
-                                        tocEntries, foldGroups, nextCollapsed
-                                    ).indexOfFirst { it.sourceIndex == currentSourceIndex }
-                                    if (targetIndex >= 0) {
-                                        withFrameNanos { }
-                                        tocListState.scrollToItem(targetIndex)
-                                        withFrameNanos { }
-                                        val layout = tocListState.layoutInfo
-                                        val targetItem = layout.visibleItemsInfo
-                                            .firstOrNull { it.index == targetIndex }
-                                        if (targetItem != null) {
-                                            val centeredOffset = layout.viewportStartOffset +
-                                                (layout.viewportEndOffset - layout.viewportStartOffset - targetItem.size) / 2
-                                            tocListState.scrollBy(
-                                                (targetItem.offset - centeredOffset).toFloat()
-                                            )
-                                        }
                                     }
                                 }
-                            }
-                        }
-                    )
-                }
-            } else {
-                Box(Modifier.weight(1f)) {
-                    if (sortedBookmarks.isEmpty()) {
-                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Text(
-                                text = stringResource(R.string.no_bookmarks_yet),
-                                fontSize = AppType.BodySmall,
-                                color = LightTextSecondary
-                            )
-                        }
-                    } else {
-                        LazyColumn(
-                            state = bookmarkListState,
-                            modifier = Modifier
-                                .fillMaxSize(),
-                            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp)
-                        ) {
-                            items(sortedBookmarks.size, key = { sortedBookmarks[it].id }) { idx ->
-                                val bm = sortedBookmarks[idx]
-                                TocBookmarkItem(
-                                    bookmark = bm,
-                                    onEditTags = { onEditBookmarkTags(bm) },
-                                    chapterTitle = chapterTitles.getOrNull(bm.chapterIndex).orEmpty(),
-                                    onClick = {
-                                        pendingJumpBookmark = bm
-                                        isClosing = true
-                                    },
-                                    onEditRemark = {
-                                        editingRemark = bm
-                                        remarkText = bm.remark
-                                        remarkTags = bm.tags
-                                    },
-                                    onShare = { onShareBookmark(bm) },
-                                    onDelete = { onDeleteBookmark(bm) }
-                                )
-
                             }
                         }
 
                         DraggableScrollbar(
-                            listState = bookmarkListState,
-                            itemCount = sortedBookmarks.size,
+                            listState = tocListState,
+                            itemCount = displayEntries.size,
                             hintText = { fraction ->
-                                if (sortedBookmarks.isEmpty()) return@DraggableScrollbar null
-                                val idx = (fraction * (sortedBookmarks.size - 1))
+                                if (displayEntries.isEmpty()) return@DraggableScrollbar null
+                                val idx = (fraction * (displayEntries.size - 1))
                                     .toInt()
-                                    .coerceIn(0, sortedBookmarks.lastIndex)
-                                val bm = sortedBookmarks[idx]
-                                val chapterLabel = chapterTitles
-                                    .getOrNull(bm.chapterIndex)
-                                    ?.takeIf { it.isNotBlank() }
-                                    ?: stringResource(R.string.chapter_number, bm.chapterIndex + 1)
-                                "${bm.title} · $chapterLabel · ${(fraction * 100).toInt()}%"
+                                    .coerceIn(0, displayEntries.lastIndex)
+                                val entry = displayEntries[idx].entry
+                                val title = entry.title.ifBlank {
+                                    stringResource(R.string.reader_chapter_fallback, entry.chapterIndex + 1)
+                                }
+                                "$title · ${(fraction * 100).toInt()}%"
                             },
-                            modifier = Modifier
-                                .fillMaxSize()
+                            modifier = Modifier.fillMaxSize()
                         )
+
+                        if (displayEntries.isNotEmpty()) {
+                            MochiJoinedGlassCapsule(
+                                items = persistentListOf(
+                                    MochiJoinedCapsuleItem(
+                                        icon = AppIcons.AlignTop,
+                                        contentDescription = stringResource(R.string.reader_toc_scroll_to_top),
+                                        onClick = { scope.launch { tocListState.scrollToItem(0) } }
+                                    ),
+                                    MochiJoinedCapsuleItem(
+                                        icon = AppIcons.AlignBottom,
+                                        contentDescription = stringResource(R.string.reader_toc_scroll_to_bottom),
+                                        onClick = {
+                                            scope.launch { tocListState.scrollToItem(displayEntries.lastIndex) }
+                                        }
+                                    )
+                                ),
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(start = 4.dp, bottom = 24.dp)
+                            )
+                        }
+
+                        TocReturnToCurrentButton(
+                            visible = showReturnToCurrent,
+                            motionEnabled = motionEnabled,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 4.dp, bottom = 24.dp),
+                            onClick = {
+                                if (currentSourceIndex >= 0) {
+                                    scope.launch {
+                                        val nextCollapsed = collapsedGroups - collapsedTocAncestors(
+                                            currentSourceIndex, foldGroups, collapsedGroups
+                                        )
+                                        collapsedGroups = nextCollapsed
+                                        if (tocQuery.isNotEmpty()) tocQuery = ""
+                                        val nextDisplay = tocDisplayEntries(
+                                            tocEntries,
+                                            visibleTocEntries(tocEntries, foldGroups, nextCollapsed),
+                                            "",
+                                            sortDescending
+                                        )
+                                        val targetIndex = nextDisplay.indexOfFirst {
+                                            it.sourceIndex == currentSourceIndex
+                                        }
+                                        if (targetIndex >= 0) {
+                                            withFrameNanos { }
+                                            withFrameNanos { }
+                                            tocListState.scrollToItem(targetIndex)
+                                            withFrameNanos { }
+                                            val layout = tocListState.layoutInfo
+                                            val targetItem = layout.visibleItemsInfo
+                                                .firstOrNull { it.index == targetIndex }
+                                            if (targetItem != null) {
+                                                val centeredOffset = layout.viewportStartOffset +
+                                                    (layout.viewportEndOffset -
+                                                        layout.viewportStartOffset - targetItem.size) / 2
+                                                tocListState.scrollBy(
+                                                    (targetItem.offset - centeredOffset).toFloat()
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        )
+                    }
+                }
+                "bookmark" -> {
+                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                        if (sortedBookmarks.isEmpty()) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = stringResource(R.string.no_bookmarks_yet),
+                                    fontSize = AppType.BodySmall,
+                                    color = LightTextSecondary
+                                )
+                            }
+                        } else {
+                            LazyColumn(
+                                state = bookmarkListState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(bottom = 24.dp)
+                            ) {
+                                items(sortedBookmarks.size, key = { sortedBookmarks[it].id }) { idx ->
+                                    val bm = sortedBookmarks[idx]
+                                    TocBookmarkItem(
+                                        bookmark = bm,
+                                        onEditTags = { onEditBookmarkTags(bm) },
+                                        chapterTitle = chapterTitles.getOrNull(bm.chapterIndex).orEmpty(),
+                                        onClick = {
+                                            pendingJumpBookmark = bm
+                                            isClosing = true
+                                        },
+                                        onEditRemark = {
+                                            editingRemark = bm
+                                            remarkText = bm.remark
+                                            remarkTags = bm.tags
+                                        },
+                                        onShare = { onShareBookmark(bm) },
+                                        onDelete = { onDeleteBookmark(bm) }
+                                    )
+                                }
+                            }
+
+                            DraggableScrollbar(
+                                listState = bookmarkListState,
+                                itemCount = sortedBookmarks.size,
+                                hintText = { fraction ->
+                                    if (sortedBookmarks.isEmpty()) return@DraggableScrollbar null
+                                    val idx = (fraction * (sortedBookmarks.size - 1))
+                                        .toInt()
+                                        .coerceIn(0, sortedBookmarks.lastIndex)
+                                    val bm = sortedBookmarks[idx]
+                                    val chapterLabel = chapterTitles
+                                        .getOrNull(bm.chapterIndex)
+                                        ?.takeIf { it.isNotBlank() }
+                                        ?: stringResource(R.string.chapter_number, bm.chapterIndex + 1)
+                                    "${bm.title} · $chapterLabel · ${(fraction * 100).toInt()}%"
+                                },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                    }
+                }
+                else -> {
+                    Box(Modifier.fillMaxWidth().weight(1f)) {
+                        if (sortedNotes.isEmpty()) {
+                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = stringResource(R.string.no_notes),
+                                    fontSize = AppType.BodySmall,
+                                    color = LightTextSecondary
+                                )
+                            }
+                        } else {
+                            LazyColumn(
+                                state = noteListState,
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(bottom = 24.dp)
+                            ) {
+                                items(sortedNotes.size, key = { sortedNotes[it].id }) { idx ->
+                                    val note = sortedNotes[idx]
+                                    TocNoteItem(
+                                        note = note,
+                                        usePageLabels = usePageLabels,
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = tween(180),
+                                            placementSpec = tween(220, easing = FastOutSlowInEasing),
+                                            fadeOutSpec = tween(140)
+                                        ),
+                                        onClick = {
+                                            pendingJumpNote = note
+                                            isClosing = true
+                                        },
+                                        onShare = { onShareNote(note) },
+                                        onEditTags = { onEditNoteTags(note) },
+                                        onDelete = { onDeleteNote(note) }
+                                    )
+                                }
+                            }
+
+                            DraggableScrollbar(
+                                listState = noteListState,
+                                itemCount = sortedNotes.size,
+                                hintText = { fraction ->
+                                    if (sortedNotes.isEmpty()) return@DraggableScrollbar null
+                                    val idx = (fraction * (sortedNotes.size - 1))
+                                        .toInt()
+                                        .coerceIn(0, sortedNotes.lastIndex)
+                                    val note = sortedNotes[idx]
+                                    val snippet = note.selectedText.ifBlank { note.note }
+                                        .replace('\n', ' ').take(24)
+                                    "$snippet · ${(fraction * 100).toInt()}%"
+                                },
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
                 }
             }
@@ -11090,7 +11145,347 @@ private fun TocSheet(
     )
 }
 
+@SuppressLint("ComposeParameterOrder")
+@Suppress("FunctionNaming", "MagicNumber", "LongMethod", "NestedBlockDepth")
 @Composable
+private fun TocSheetHeader(
+    bookId: String,
+    bookTitle: String,
+    bookAuthor: String,
+    bookCoverPath: String?,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val coverModel = remember(bookId, bookCoverPath) {
+        bookCoverPath?.takeIf { it.isNotBlank() }?.let { path ->
+            coil3.request.ImageRequest.Builder(context)
+                .data(path)
+                .memoryCacheKey(bookCoverMemoryCacheKey(bookId, path))
+                .build()
+        }
+    }
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        HardcoverBookCover(
+            title = bookTitle,
+            coverModel = coverModel,
+            author = bookAuthor.takeIf { it.isNotBlank() },
+            contentDescription = stringResource(R.string.shelf_cover_description, bookTitle),
+            compactFallback = true,
+            modifier = Modifier
+                .width(46.dp)
+                .aspectRatio(ShufangCoverAspectRatio)
+        )
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = bookTitle,
+                fontSize = 19.sp,
+                fontWeight = FontWeight.Bold,
+                color = AppColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (bookAuthor.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = bookAuthor,
+                    fontSize = AppType.Subhead,
+                    color = LightTextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        ui.feice.mochi.basic.MochiBarIconButton(
+            onClick = onClose,
+            modifier = Modifier.size(44.dp)
+        ) {
+            ControlIcon(
+                imageVector = AppIcons.X,
+                contentDescription = stringResource(R.string.reader_close),
+                tint = AppColors.TextPrimary,
+                modifier = Modifier.size(18.dp)
+            )
+        }
+    }
+}
+
+@Suppress("FunctionNaming")
+@Composable
+private fun TocSheetTabs(
+    selectedIndex: Int,
+    tocCount: Int,
+    bookmarkCount: Int,
+    noteCount: Int,
+    modifier: Modifier = Modifier,
+    onSelect: (Int) -> Unit
+) {
+    ui.feice.mochi.basic.MochiSegmentedControl(
+        selectedIndex = selectedIndex,
+        onSelect = onSelect,
+        items = persistentListOf(
+            "${stringResource(R.string.reader_toc)} $tocCount",
+            "${stringResource(R.string.tab_bookmark)} $bookmarkCount",
+            "${stringResource(R.string.tab_notes)} $noteCount"
+        ),
+        modifier = modifier.fillMaxWidth()
+    )
+}
+
+@SuppressLint("ComposeParameterOrder")
+@Suppress("FunctionNaming", "MagicNumber", "LongMethod", "NestedBlockDepth")
+@Composable
+private fun TocSearchToolbar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    sortDescending: Boolean,
+    onToggleSort: () -> Unit,
+    pageFlipAvailable: Boolean,
+    onOpenPageFlip: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth().padding(bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        MochiSearchBar(
+            query = query,
+            onQueryChange = onQueryChange,
+            placeholder = stringResource(R.string.reader_toc_search_placeholder),
+            modifier = Modifier.weight(1f)
+        )
+        MochiJoinedGlassCapsule(
+            items = buildList {
+                add(
+                    MochiJoinedCapsuleItem(
+                        icon = AppIcons.ArrowsDownUp,
+                        contentDescription = stringResource(
+                            if (sortDescending) R.string.reader_toc_sort_asc
+                            else R.string.reader_toc_sort_desc
+                        ),
+                        onClick = onToggleSort
+                    )
+                )
+                if (pageFlipAvailable) {
+                    add(
+                        MochiJoinedCapsuleItem(
+                            icon = AppIcons.SquaresFour,
+                            contentDescription = stringResource(R.string.page_flip_title),
+                            onClick = onOpenPageFlip
+                        )
+                    )
+                }
+            }
+        )
+    }
+}
+
+@SuppressLint("ComposeParameterOrder")
+@Suppress("FunctionNaming", "MagicNumber", "LongMethod", "NestedBlockDepth")
+@Composable
+private fun TocGroupRow(
+    title: String,
+    isCurrent: Boolean,
+    isFoldable: Boolean,
+    collapsed: Boolean,
+    arrowRotation: Float,
+    startPadding: androidx.compose.ui.unit.Dp,
+    onToggleCollapse: () -> Unit,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .readerPress(interaction, pressedScale = ReaderChromeTokens.RowPressedScale)
+            .clip(AppRoundedCornerShape(14.dp))
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .padding(start = startPadding, end = 8.dp, top = if (isFoldable) 2.dp else 12.dp, bottom = 2.dp)
+    ) {
+        if (isFoldable) {
+            ui.feice.mochi.basic.MochiBarIconButton(
+                onClick = onToggleCollapse,
+                modifier = Modifier.size(44.dp)
+            ) {
+                ControlIcon(
+                    imageVector = AppIcons.CaretDown,
+                    contentDescription = stringResource(
+                        if (collapsed) R.string.reader_toc_group_expand
+                        else R.string.reader_toc_group_collapse
+                    ),
+                    tint = LightTextSecondary,
+                    modifier = Modifier
+                        .size(16.dp)
+                        .graphicsLayer { rotationZ = arrowRotation }
+                )
+            }
+        }
+        Text(
+            text = title,
+            fontSize = AppType.Subhead,
+            fontWeight = FontWeight.Bold,
+            color = if (isCurrent) AccentColor else LightTextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@SuppressLint("ComposeParameterOrder")
+@Suppress("FunctionNaming", "MagicNumber", "LongMethod", "NestedBlockDepth")
+@Composable
+private fun TocChapterRow(
+    title: String,
+    ordinal: Int,
+    isCurrent: Boolean,
+    startPadding: androidx.compose.ui.unit.Dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val accent = AccentColor
+    val capsuleColor = accent.copy(alpha = if (LocalIsDarkTheme.current) 0.22f else 0.10f)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .readerPress(interaction, pressedScale = ReaderChromeTokens.RowPressedScale)
+            .clip(AppRoundedCornerShape(14.dp))
+            .background(if (isCurrent) capsuleColor else Color.Transparent)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .padding(start = 14.dp + startPadding, end = 14.dp, top = 8.dp, bottom = 8.dp)
+    ) {
+        Box(Modifier.width(30.dp), contentAlignment = Alignment.CenterStart) {
+            if (isCurrent) {
+                ControlIcon(
+                    imageVector = AppIcons.ListBullets,
+                    contentDescription = null,
+                    tint = accent,
+                    modifier = Modifier.size(18.dp)
+                )
+            } else {
+                Text(
+                    text = ordinal.toString().padStart(2, '0'),
+                    fontSize = 13.sp,
+                    fontFamily = FontFamily.Monospace,
+                    color = LightTextSecondary,
+                    maxLines = 1
+                )
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text = title,
+            fontSize = 16.sp,
+            fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (isCurrent) accent else AppColors.TextPrimary,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@SuppressLint("ComposeParameterOrder")
+@Suppress("FunctionNaming", "MagicNumber", "LongMethod", "NestedBlockDepth")
+@Composable
+private fun TocNoteItem(
+    note: app.shufang.reader.domain.model.Note,
+    usePageLabels: Boolean,
+    onClick: () -> Unit,
+    onShare: () -> Unit,
+    onEditTags: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val accent = AccentColor
+    val highlightColor = remember(note.color) {
+        try {
+            Color(android.graphics.Color.parseColor(resolveReaderHighlightColor(note.color)))
+        } catch (_: Exception) {
+            Color(0xFFFFEB3B)
+        }
+    }
+    val primaryText = note.selectedText.ifBlank { note.note }.replace('\n', ' ')
+    val secondaryText = if (note.selectedText.isNotBlank() && note.note.isNotBlank()) note.note else ""
+    SwipeRevealItem(
+        onShare = onShare,
+        onEditTags = onEditTags,
+        onDelete = onDelete,
+        onClick = onClick,
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(22.dp)
+                    .clip(AppRoundedCornerShape(2.dp))
+                    .background(highlightColor)
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = primaryText,
+                    fontSize = AppType.BodySmall,
+                    color = AppColors.TextPrimary,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                NotePhotoStrip(note.photos)
+                if (secondaryText.isNotBlank()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = secondaryText,
+                        fontSize = AppType.Footnote,
+                        color = LightTextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (note.isStale) {
+                    Text(
+                        text = stringResource(R.string.markdown_original_changed),
+                        fontSize = AppType.Caption,
+                        color = accent
+                    )
+                }
+                AnnotationTagChips(note.tags, modifier = Modifier.padding(top = 6.dp), bleedEnd = 16.dp)
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = if (usePageLabels) {
+                        stringResource(R.string.pdf_page_number, note.chapterIndex + 1)
+                    } else {
+                        stringResource(R.string.reader_chapter_fallback, note.chapterIndex + 1)
+                    },
+                    fontSize = AppType.Caption,
+                    color = accent,
+                    maxLines = 1
+                )
+            }
+            Spacer(Modifier.width(6.dp))
+            ControlIcon(AppIcons.CaretRight, null, Modifier.size(14.dp), LightTextSecondary)
+        }
+    }
+}
+
 internal fun TocReturnToCurrentButton(
     visible: Boolean,
     motionEnabled: Boolean,
@@ -11445,20 +11840,10 @@ private fun TocBookmarkItem(
         onDelete = onDelete,
         onClick = onClick
     ) {
-        val bookmarkDivider = AppColors.Divider
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .drawBehind {
-                    val stroke = 0.5.dp.toPx()
-                    drawLine(
-                        color = bookmarkDivider,
-                        start = androidx.compose.ui.geometry.Offset(0f, size.height - stroke / 2f),
-                        end = androidx.compose.ui.geometry.Offset(size.width, size.height - stroke / 2f),
-                        strokeWidth = stroke
-                    )
-                }
-                .padding(start = 4.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
+                .padding(start = 4.dp, top = 14.dp, bottom = 14.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
