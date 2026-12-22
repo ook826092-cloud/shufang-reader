@@ -589,7 +589,12 @@ fun MainNavGraph(
     val tabBarBlur = remember { app.shufang.reader.ui.animation.QuantizedBlur() }
     var bookshelfSearchActive by remember { mutableStateOf(false) }
     var dockSearchActive by remember { mutableStateOf(false) }
-    var tabReselectToken by remember { mutableIntStateOf(0) }
+    // 2026-12-23：主 Tab 重按回顶补齐全部 4 个 Tab —— 每个 Tab 独立令牌，
+    // 只让被重按的那一页 animateScrollToItem(0)，不会因分页预组合把其余 Tab 一起拉回顶部。
+    var homeReselectToken by remember { mutableIntStateOf(0) }
+    var bookshelfReselectToken by remember { mutableIntStateOf(0) }
+    var webReselectToken by remember { mutableIntStateOf(0) }
+    var statisticsReselectToken by remember { mutableIntStateOf(0) }
     var dockSearchQuery by remember { mutableStateOf("") }
     var bookshelfSearchRequest by remember { mutableStateOf<String?>(null) }
     var bookshelfSearchToken by remember { mutableStateOf(0L) }
@@ -1837,7 +1842,7 @@ fun MainNavGraph(
                                                 renderReadingGoalSheet = false,
                                                 viewModel = homeViewModel,
                                                 listState = homeListState,
-                                                reselectToken = tabReselectToken,
+                                                reselectToken = homeReselectToken,
                                                 onStartupContentDrawn = startupDraw
                                             )
                                         }
@@ -1875,7 +1880,8 @@ fun MainNavGraph(
                                                 viewModel = homeViewModel,
                                                 onStartupContentDrawn = startupDraw,
                                                 searchRequestToken = bookshelfSearchToken,
-                                                requestedSearchQuery = bookshelfSearchRequest
+                                                requestedSearchQuery = bookshelfSearchRequest,
+                                                reselectToken = bookshelfReselectToken
                                             )
                                         }
                                         else -> {
@@ -1891,13 +1897,15 @@ fun MainNavGraph(
                                                 WebBookmarksScreen(
                                                     modifier = Modifier
                                                         .fillMaxSize()
-                                                        .then(wbDraw)
+                                                        .then(wbDraw),
+                                                    reselectToken = webReselectToken
                                                 )
                                             } else {
                                                 StatisticsScreen(
                                                     viewModel = statisticsViewModel,
                                                     onStartupContentDrawn = startupDraw,
-                                                    onMessage = { transientMessage = it }
+                                                    onMessage = { transientMessage = it },
+                                                    reselectToken = statisticsReselectToken
                                                 )
                                             }
                                         }
@@ -2059,7 +2067,14 @@ fun MainNavGraph(
                         selectTab(tab.ordinal)
                     },
                     onReselect = { tab ->
-                        if (tab.ordinal == selectedTab) tabReselectToken++
+                        if (tab.ordinal == selectedTab) {
+                            when (tab) {
+                                ShufangDockTab.HOME -> homeReselectToken++
+                                ShufangDockTab.BOOKSHELF -> bookshelfReselectToken++
+                                ShufangDockTab.FAVORITES -> webReselectToken++
+                                ShufangDockTab.STATISTICS -> statisticsReselectToken++
+                            }
+                        }
                     },
                     searchActive = dockSearchActive,
                     searchQuery = dockSearchQuery,

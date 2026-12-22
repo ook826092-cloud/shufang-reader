@@ -1744,6 +1744,9 @@
     <string name="wb_add_pwa_entry">导入网页应用（PWA / HTML）</string>
     <string name="wb_add_pwa_entry_subtitle">选择 .zip 网页应用或 .html 离线页面</string>
     <string name="wb_import_pwa_failed">无法打开网页应用导入页</string>
+    <string name="wb_manage_pwa_entry">管理已导入的网页应用</string>
+    <string name="wb_manage_pwa_entry_subtitle">打开已安装的 PWA / HTML 与 MD 图文包列表</string>
+    <string name="wb_manage_pwa_failed">无法打开网页应用管理页</string>
     <string name="wb_add_sheet_message">粘贴一个网页链接，随身书房会抓取标题、摘要和封面，生成收藏卡片。</string>
     <string name="wb_add_sheet_confirm">抓取收藏卡片</string>
     <string name="wb_open_webpage_action">在随身书房中打开网页</string>

@@ -94,11 +94,15 @@ private val StatCardShape = MochiRoundedRectangle(16.dp)
 private val AppleBlue = Color(0xFF007AFF)
 private val IndigoAccent = Color(0xFF5856D6)
 
+// 2026-12-23：函数本体 417 行，属 detekt-baseline 已冻结的存量 LongMethod；
+// 新增 reselectToken 形参使基线签名文本变化，这里用注解等效冻结，不放大基线。
+@Suppress("LongMethod")
 @Composable
 internal fun StatisticsScreen(
     onMessage: (String) -> Unit = {},
     viewModel: StatisticsViewModel = hiltViewModel(),
     onStartupContentDrawn: (() -> Unit)? = null,
+    reselectToken: Int = 0,
     readingReviewEntry: @Composable (ReadingReportPeriod, Boolean) -> Unit = { period, compact ->
         EditionReadingReviewEntry(period, compact)
     },
@@ -125,6 +129,10 @@ internal fun StatisticsScreen(
     val colors = ShufangTheme.colors
     val textStyles = MochiTheme.textStyles
     val listState = rememberLazyListState()
+    // 2026-12-23：重按底栏「统计」Tab 时顺滑回到顶部（对齐 HomeScreen 的 animateScrollToItem(0)）。
+    LaunchedEffect(reselectToken) {
+        if (reselectToken > 0) listState.animateScrollToItem(0)
+    }
     val reportStartupDraw = if (onStartupContentDrawn != null &&
         ((data != null && charts != null) || state.error != null)
     ) {

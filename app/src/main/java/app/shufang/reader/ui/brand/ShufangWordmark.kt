@@ -85,7 +85,8 @@ fun ShufangWordmark(
                 fontWeight = FontWeight.Black,
                 fontSize = nameSize,
                 lineHeight = nameSize,
-                letterSpacing = (-0.035f).em,
+                // 中文书名字标不做负字距挤压（Apple HIG：CJK 字距归零）。
+                letterSpacing = 0.em,
                 color = colors.ink,
                 lineHeightStyle = TightLines
             ),

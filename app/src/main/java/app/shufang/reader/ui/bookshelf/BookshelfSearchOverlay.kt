@@ -82,8 +82,8 @@ import app.shufang.reader.R
 import app.shufang.reader.data.sync.BookDownloadState
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.ui.components.LiquidGlassSurface
-import app.shufang.reader.ui.components.ios26GlassBase
-import app.shufang.reader.ui.components.ios26GlassHighlight
+import app.shufang.reader.ui.components.ios26ChromeGlassBase
+import app.shufang.reader.ui.components.ios26ChromeGlassHighlight
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
@@ -107,8 +107,8 @@ internal fun BookshelfSearchLauncher(
     val searchLabel = stringResource(R.string.library_search_placeholder)
     LiquidGlassSurface(
         shape = CircleShape,
-        fallbackColor = ios26GlassBase(),
-        contentScrimColor = ios26GlassHighlight(),
+        fallbackColor = ios26ChromeGlassBase(),
+        contentScrimColor = ios26ChromeGlassHighlight(),
         forceGlass = true,
         controlEdge = true,
         onClick = onClick,
