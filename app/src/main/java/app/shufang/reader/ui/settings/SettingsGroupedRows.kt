@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
 import app.shufang.reader.ui.components.DisclosureChevron
 import app.shufang.reader.ui.components.PillSlider
+import app.shufang.reader.ui.components.MochiMenuAnchorContent
 import app.shufang.reader.ui.components.ProvideMochiMenuBackdrop
 import app.shufang.reader.ui.components.SettingsIconTile
 import app.shufang.reader.ui.components.SettingsIconTileGap
@@ -406,20 +407,23 @@ internal fun DropdownSettingRow(
                 buttonMinHeight = 44.dp,
                 buttonCornerRadius = 10.dp
             ) {
-                Text(
-                    text = selectedLabel,
-                    fontSize = AppType.Subhead,
-                    color = AppColors.TextSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.width(4.dp))
-                ControlIcon(
-                    AppIcons.CaretDown,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = AppColors.TextSecondary.copy(alpha = 0.7f)
-                )
+                // 按钮内容画在页面录制层内，强制 LocalMochiBackdrop = null（见 MochiMenuBackdrop.kt 无环证明）。
+                MochiMenuAnchorContent {
+                    Text(
+                        text = selectedLabel,
+                        fontSize = AppType.Subhead,
+                        color = AppColors.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    ControlIcon(
+                        AppIcons.CaretDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = AppColors.TextSecondary.copy(alpha = 0.7f)
+                    )
+                }
             }
         }
     }

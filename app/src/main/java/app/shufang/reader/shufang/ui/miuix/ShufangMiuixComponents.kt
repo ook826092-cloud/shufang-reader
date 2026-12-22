@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.shufang.design.ShufangTheme
+import app.shufang.reader.ui.components.MochiMenuAnchorContent
 import app.shufang.reader.ui.components.ProvideMochiMenuBackdrop
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
@@ -439,39 +440,42 @@ fun ShufangMiuixDropdown(
             buttonMinHeight = 56.dp,
             buttonCornerRadius = 16.dp
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(insideMargin),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = title,
-                        fontSize = 16.sp,
-                        color = if (enabled) colors.textPrimary else colors.textSecondary.copy(alpha = 0.5f)
-                    )
-                    if (!summary.isNullOrBlank()) {
+            // 按钮内容画在页面录制层内，强制 LocalMochiBackdrop = null（见 MochiMenuBackdrop.kt 无环证明）。
+            MochiMenuAnchorContent {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(insideMargin),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(Modifier.weight(1f)) {
                         Text(
-                            text = summary,
-                            fontSize = 13.sp,
-                            color = colors.textSecondary
+                            text = title,
+                            fontSize = 16.sp,
+                            color = if (enabled) colors.textPrimary else colors.textSecondary.copy(alpha = 0.5f)
                         )
+                        if (!summary.isNullOrBlank()) {
+                            Text(
+                                text = summary,
+                                fontSize = 13.sp,
+                                color = colors.textSecondary
+                            )
+                        }
                     }
+                    Text(
+                        text = items.getOrNull(selectedIndex).orEmpty(),
+                        fontSize = 14.sp,
+                        color = colors.textSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 140.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    ControlIcon(
+                        imageVector = AppIcons.CaretDown,
+                        contentDescription = null,
+                        modifier = Modifier.size(14.dp),
+                        tint = colors.textSecondary
+                    )
                 }
-                Text(
-                    text = items.getOrNull(selectedIndex).orEmpty(),
-                    fontSize = 14.sp,
-                    color = colors.textSecondary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 140.dp)
-                )
-                Spacer(Modifier.width(4.dp))
-                ControlIcon(
-                    imageVector = AppIcons.CaretDown,
-                    contentDescription = null,
-                    modifier = Modifier.size(14.dp),
-                    tint = colors.textSecondary
-                )
             }
         }
     }
