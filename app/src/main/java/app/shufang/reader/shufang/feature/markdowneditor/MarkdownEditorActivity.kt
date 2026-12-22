@@ -20,7 +20,6 @@ import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.effectiveAppTheme
 import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
 import dagger.hilt.android.AndroidEntryPoint
-import java.util.UUID
 import javax.inject.Inject
 
 /** 原生 Markdown 编辑器页面宿主：编辑 / 只读预览切换、SAF 打开保存、自动草稿与导出。 */
@@ -46,7 +45,11 @@ class MarkdownEditorActivity : ComponentActivity() {
         val initialText = intent.getStringExtra(MarkdownEditorLauncher.EXTRA_INITIAL_TEXT)
         val initialTitle = intent.getStringExtra(MarkdownEditorLauncher.EXTRA_TITLE)
         val initialDraftKey = intent.getStringExtra(MarkdownEditorLauncher.EXTRA_DRAFT_KEY)
-            ?: if (initialUri != null) "uri:$initialUri" else "new:${UUID.randomUUID()}"
+            ?: if (initialUri != null) {
+                MarkdownDraftPolicy.draftKeyForUri(initialUri.toString())
+            } else {
+                MarkdownDraftPolicy.NEW_DOCUMENT_DRAFT_KEY
+            }
         val returnResult = intent.getBooleanExtra(MarkdownEditorLauncher.EXTRA_RETURN_RESULT, false)
         val addToLibrary = intent.getBooleanExtra(MarkdownEditorLauncher.EXTRA_ADD_TO_LIBRARY, false)
 
@@ -128,7 +131,9 @@ class MarkdownEditorActivity : ComponentActivity() {
                     uri = uri,
                     name = savedName,
                     persistSourceUri = false,
-                    titleOverride = title.takeIf { it.isNotBlank() }
+                    titleOverride = title.takeIf { it.isNotBlank() },
+                    assetSourceDirectory = MarkdownEditorAssetStore(this)
+                        .directoryFor(MarkdownEditorAssetStore.assetKeyFor(uri))
                 )
             ),
             copyIntoApp = true,

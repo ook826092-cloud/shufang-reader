@@ -62,12 +62,18 @@ import app.shufang.reader.ui.reader.WebViewHolder
 import app.shufang.reader.ui.reader.configureEpubWebViewSettings
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.util.markdown.MarkdownEngineAssetPathHandler
+import app.shufang.reader.util.markdown.MarkdownEnginePolicy
 import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileInputStream
 import org.json.JSONObject
 
 private const val PREVIEW_ASSET_DOMAIN = "appassets.androidplatform.net"
 private const val PREVIEW_BRIDGE_NAME = "MdEditorPreviewBridge"
-private val PREVIEW_PAGE_URL = "https://$PREVIEW_ASSET_DOMAIN/assets/md_engine/reader.html"
+private const val PREVIEW_ENGINE_PREFIX = "/assets/md_engine/"
+private const val PREVIEW_EDITOR_ASSETS_PREFIX = "/assets/md_editor_assets/"
+private val PREVIEW_PAGE_URL = "https://$PREVIEW_ASSET_DOMAIN${PREVIEW_ENGINE_PREFIX}reader.html"
+private val PREVIEW_EDITOR_ASSET_BASE_URL = "https://$PREVIEW_ASSET_DOMAIN$PREVIEW_EDITOR_ASSETS_PREFIX"
 private val PREVIEW_ALLOWED_ORIGINS = setOf("https://$PREVIEW_ASSET_DOMAIN")
 
 /**
@@ -114,15 +120,19 @@ true;
 internal fun MarkdownPreviewPane(
     markdown: String,
     isDark: Boolean,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    assetRootDirectory: File? = null
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val mainHandler = remember { Handler(Looper.getMainLooper()) }
     val currentMarkdown = rememberUpdatedState(markdown)
     val currentDark = rememberUpdatedState(isDark)
+    val currentAssetBase = remember(assetRootDirectory?.absolutePath) {
+        if (assetRootDirectory != null) PREVIEW_EDITOR_ASSET_BASE_URL else null
+    }
     var loadFailed by remember { mutableStateOf(false) }
-    val webViewHolder = remember {
+    val webViewHolder = remember(assetRootDirectory?.absolutePath) {
         val view = WebView(context)
         val settings = view.getSettings()
         // 复用仓库共享安全配置；再直接关闭 content:// 与 file://（CodeQL 数据流需与构造同链）
@@ -130,7 +140,7 @@ internal fun MarkdownPreviewPane(
         settings.setAllowFileAccess(false)
         configureEpubWebViewSettings(view)
         applyReadOnlyPreviewTweaks(view, isDark)
-        val assetLoader = buildPreviewAssetLoader(context)
+        val assetLoader = buildPreviewAssetLoader(context, assetRootDirectory)
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(
                 view,
@@ -164,7 +174,10 @@ internal fun MarkdownPreviewPane(
             override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                 val url = request.url
                 val trustedHost = url.host.equals(PREVIEW_ASSET_DOMAIN, ignoreCase = true)
-                if (!trustedHost || !url.path.orEmpty().startsWith("/assets/md_engine/")) {
+                val path = url.path.orEmpty()
+                val allowedPath = path.startsWith(PREVIEW_ENGINE_PREFIX) ||
+                    path.startsWith(PREVIEW_EDITOR_ASSETS_PREFIX)
+                if (!trustedHost || !allowedPath) {
                     return blockedResponse(403, "Forbidden")
                 }
                 return assetLoader.shouldInterceptRequest(url) ?: blockedResponse(404, "Not Found")
@@ -177,7 +190,11 @@ internal fun MarkdownPreviewPane(
             override fun onPageFinished(view: WebView, url: String?) {
                 view.evaluateJavascript(PREVIEW_READONLY_CSS_JS, null)
                 view.evaluateJavascript(PREVIEW_BRIDGE_SHIM, null)
-                val payload = buildPreviewOpenPayload(currentMarkdown.value, currentDark.value)
+                val payload = buildPreviewOpenPayload(
+                    currentMarkdown.value,
+                    currentDark.value,
+                    currentAssetBase
+                )
                 view.evaluateJavascript(
                     "window.__shufangMd && window.__shufangMd.invoke('open', ${JSONObject.quote(payload)})",
                     null
@@ -268,11 +285,45 @@ private fun applyReadOnlyPreviewTweaks(view: WebView, isDark: Boolean) {
     CookieManager.getInstance().setAcceptThirdPartyCookies(view, false)
 }
 
-/** 仅暴露 APK 内 `assets/md_engine/` 下的文件，其余路径一律 404；彻底离线。 */
-private fun buildPreviewAssetLoader(context: Context): WebViewAssetLoader = WebViewAssetLoader.Builder()
-    .setDomain(PREVIEW_ASSET_DOMAIN)
-    .addPathHandler("/assets/md_engine/", MarkdownEngineAssetPathHandler(context))
-    .build()
+/**
+ * 仅暴露 APK 内 `assets/md_engine/` 与当前文稿资源目录 `assets/md_editor_assets/` 下的文件，
+ * 其余路径一律 404；彻底离线。具体路径 Handler 必须注册在宽泛前缀之前。
+ */
+private fun buildPreviewAssetLoader(context: Context, assetRootDirectory: File?): WebViewAssetLoader =
+    WebViewAssetLoader.Builder()
+        .setDomain(PREVIEW_ASSET_DOMAIN)
+        .addPathHandler(PREVIEW_EDITOR_ASSETS_PREFIX, EditorAssetsPathHandler(assetRootDirectory))
+        .addPathHandler(PREVIEW_ENGINE_PREFIX, MarkdownEngineAssetPathHandler(context))
+        .build()
+
+/**
+ * 当前文稿附件资源 Handler：只放行资源目录内的静态图片（规范路径防穿越 + 扩展名白名单 +
+ * 动态 SVG 拦截 + 32MB 上限），其余一律返回 null → 404。
+ */
+private class EditorAssetsPathHandler(private val rootDir: File?) : WebViewAssetLoader.PathHandler {
+    override fun handle(path: String): WebResourceResponse? {
+        val decoded = Uri.decode(path.substringBefore('?').substringBefore('#'))
+        val relative = MarkdownAssetNames.normalizeRelativePath(decoded) ?: return null
+        val root = rootDir?.let { runCatching { it.canonicalFile }.getOrNull() } ?: return null
+        if (!root.isDirectory) return null
+        val file = runCatching { File(root, relative).canonicalFile }.getOrNull() ?: return null
+        if (!file.toPath().startsWith(root.toPath()) || !file.isFile) return null
+        if (file.length() <= 0L || file.length() > MarkdownEditorAssetStore.MAX_ASSET_BYTES) return null
+        val mime = MarkdownEnginePolicy.mimeTypeFor(relative) ?: return null
+        if (relative.substringAfterLast('.', "").equals("svg", ignoreCase = true)) {
+            if (file.length() > MarkdownEnginePolicy.MAX_SVG_BYTES) return null
+            val text = runCatching { file.readText(Charsets.UTF_8) }.getOrNull() ?: return null
+            if (MarkdownEnginePolicy.isDynamicSvg(text)) return null
+        }
+        return WebResourceResponse(mime, null, FileInputStream(file)).apply {
+            responseHeaders = mapOf(
+                "X-Content-Type-Options" to "nosniff",
+                "Cache-Control" to "private, max-age=60",
+                "Content-Security-Policy" to "default-src 'none'; style-src 'unsafe-inline'"
+            )
+        }
+    }
+}
 
 private fun logPreviewLoadFailure(message: String) {
     android.util.Log.w("MarkdownPreview", message)

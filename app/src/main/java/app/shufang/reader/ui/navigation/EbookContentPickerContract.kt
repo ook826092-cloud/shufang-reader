@@ -38,14 +38,16 @@ internal class EbookContentPickerContract : ActivityResultContract<Unit, List<Ur
     }
 
     companion object {
-        /** 电子书与文档常见 MIME 类型；TYPE 保持 "*" 斜杠 "*" 以兼容仅按扩展名识别的电子书文件。 */
+        /**
+         * 电子书与文档常见 MIME 类型；TYPE 保持 "*" 斜杠 "*" 以兼容仅按扩展名识别的电子书文件。
+         * 网页应用 / HTML 已改由「网页」Tab 的 + 弹层导入，不再在书架选择器里提供 text/html。
+         */
         private val EBOOK_MIME_TYPES = arrayOf(
             "application/epub+zip",
             "application/pdf",
             "text/plain",
             "text/markdown",
             "application/x-fictionbook+xml",
-            "text/html",
             "application/vnd.comicbook+zip",
             "application/x-mobipocket-ebook",
             "application/vnd.amazon.ebook",

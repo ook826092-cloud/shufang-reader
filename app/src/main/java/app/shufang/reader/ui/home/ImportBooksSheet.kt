@@ -243,7 +243,6 @@ fun ImportBooksActionSheet(
     authorizedDirectoryUris: List<String>,
     onDismiss: () -> Unit,
     onSelectFiles: () -> Unit,
-    onImportPwaPackages: () -> Unit,
     onAuthorizeDirectory: () -> Unit,
     onOpenFolderBooks: () -> Unit,
     onImportWebdav: () -> Unit,
@@ -301,7 +300,6 @@ fun ImportBooksActionSheet(
                                 onClick = {
                                     when (entry.id) {
                                         ImportSheetEntryId.SELECT_FILES -> onSelectFiles()
-                                        ImportSheetEntryId.PWA_PACKAGES -> onImportPwaPackages()
                                         ImportSheetEntryId.AUTHORIZE_DIRECTORY -> onAuthorizeDirectory()
                                         ImportSheetEntryId.FOLDER_BOOKS -> onOpenFolderBooks()
                                         ImportSheetEntryId.WEBDAV -> onImportWebdav()
@@ -485,7 +483,6 @@ private fun ImportSheetFrame(
 private fun importEntryIcon(id: ImportSheetEntryId): androidx.compose.ui.graphics.vector.ImageVector =
     when (id) {
         ImportSheetEntryId.SELECT_FILES -> AppIcons.BookOpen
-        ImportSheetEntryId.PWA_PACKAGES -> AppIcons.Globe
         ImportSheetEntryId.AUTHORIZE_DIRECTORY -> AppIcons.FolderPlus
         ImportSheetEntryId.FOLDER_BOOKS -> AppIcons.FolderOpen
         ImportSheetEntryId.WEBDAV -> AppIcons.Cloud

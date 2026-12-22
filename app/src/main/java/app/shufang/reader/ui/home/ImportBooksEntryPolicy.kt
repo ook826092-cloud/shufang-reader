@@ -6,7 +6,6 @@ import app.shufang.reader.R
 /** 「导入」中频弹层的入口标识（渲染与回调按此分发）。 */
 enum class ImportSheetEntryId {
     SELECT_FILES,
-    PWA_PACKAGES,
     AUTHORIZE_DIRECTORY,
     FOLDER_BOOKS,
     WEBDAV,
@@ -30,7 +29,7 @@ data class ImportSheetSection(
 
 /**
  * 「导入」中频弹层的单一入口清单：把新建 / 编辑 Markdown 文档提到最醒目的第一组，
- * 其后再列 6 个导入方式（含网页迷你应用 / 图文包直达，与「选择文件」的自动识别互为双保险）。
+ * 其后再列 5 个书籍导入方式（网页应用 / PWA 已搬到「网页」Tab 的 + 弹层，不在此出现）。
  * 纯逻辑清单，顺序与文案资源由 JVM 单测锁定。
  */
 object ImportBooksEntryPolicy {
@@ -48,7 +47,6 @@ object ImportBooksEntryPolicy {
             headerRes = null,
             entries = listOf(
                 ImportSheetEntry(ImportSheetEntryId.SELECT_FILES, R.string.import_select_files),
-                ImportSheetEntry(ImportSheetEntryId.PWA_PACKAGES, R.string.import_pwa_packages),
                 ImportSheetEntry(ImportSheetEntryId.AUTHORIZE_DIRECTORY, R.string.import_authorize_directory),
                 ImportSheetEntry(ImportSheetEntryId.FOLDER_BOOKS, R.string.import_select_folder_books),
                 ImportSheetEntry(ImportSheetEntryId.WEBDAV, R.string.import_webdav),

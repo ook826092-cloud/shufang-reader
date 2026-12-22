@@ -1,33 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 网页迷你应用 / PWA 容器（Issue #38） -->
-    <string name="pwa_home_title">网页迷你应用</string>
+    <!-- 网页应用 / PWA 容器（Issue #38） -->
+    <string name="pwa_home_title">网页应用</string>
     <string name="pwa_home_loading">正在读取…</string>
-    <string name="pwa_home_section_pwa">网页迷你应用</string>
-    <string name="pwa_home_section_mdpack">Markdown 图文包</string>
+    <string name="pwa_home_section_pwa">网页应用（PWA / HTML）</string>
+    <string name="pwa_home_section_mdpack">MD 图文包（.zip）</string>
     <string name="pwa_home_import">导入</string>
     <string name="pwa_home_importing">正在导入…</string>
-    <string name="pwa_home_empty_title">还没有导入迷你应用</string>
-    <string name="pwa_home_empty_desc">导入 .zip 网页应用、单个 .html 页面或含图片的 Markdown 压缩包，即可离线打开。</string>
+    <string name="pwa_home_empty_title">还没有导入网页应用</string>
+    <string name="pwa_home_empty_desc">导入 .zip 网页应用、单个 .html 页面，或含 Markdown 与本地图片的 MD 图文包（.zip），即可离线打开。</string>
     <string name="pwa_home_empty_action">选择文件</string>
     <string name="pwa_home_meta_pwa">本地网页应用 · 离线</string>
-    <string name="pwa_home_meta_mdpack">Markdown 图文包 · %1$d 篇</string>
+    <string name="pwa_home_meta_mdpack">MD 图文包 · %1$d 篇</string>
     <string name="pwa_home_delete_title">删除「%1$s」？</string>
     <string name="pwa_home_delete_message">将删除已解压的全部本地文件，不可恢复。</string>
     <string name="pwa_home_delete_done">已删除</string>
     <string name="pwa_home_imported_pwa">已导入网页应用「%1$s」</string>
-    <string name="pwa_home_imported_mdpack">已导入图文包「%1$s」</string>
-    <string name="pwa_home_import_empty">压缩包里既没有网页迷你应用，也没有 Markdown 文档</string>
+    <string name="pwa_home_imported_mdpack">已导入 MD 图文包「%1$s」</string>
+    <string name="pwa_home_import_empty">压缩包里既没有网页应用，也没有 Markdown 文档</string>
     <string name="pwa_home_import_unsafe">压缩包包含不安全的路径或符号链接，已拒绝</string>
     <string name="pwa_home_import_too_large">压缩包超过大小或文件数上限</string>
     <string name="pwa_home_import_no_entry">压缩包里找不到入口页面（请在根目录放 index.html）</string>
     <string name="pwa_home_import_unsupported">只支持 .zip 或 .html 文件</string>
     <string name="pwa_home_import_failed">导入失败，请检查文件是否完整</string>
     <string name="pwa_home_missing">找不到这个项目的文件</string>
-    <string name="pwa_home_mdpack_title">Markdown 图文包</string>
+    <string name="pwa_home_mdpack_title">MD 图文包</string>
     <string name="pwa_home_mdpack_files">包内文档</string>
 
-    <!-- 全屏网页迷你应用容器 -->
+    <!-- 全屏网页应用容器 -->
     <string name="pwa_container_close">关闭</string>
     <string name="pwa_container_refresh">刷新</string>
     <string name="pwa_container_loading">正在启动应用…</string>

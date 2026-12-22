@@ -137,8 +137,8 @@ internal data class BookshelfSortPreferences(
     val order: List<String>
 )
 
-/** Where the bookshelf was last left: encoded filter and folder (null is the root). */
-internal data class BookshelfLocation(val filter: String, val folderId: String?)
+/** Where the bookshelf was last left: folder (null is the root). */
+internal data class BookshelfLocation(val folderId: String?)
 
 data class StoredNotesExportTemplate(
     val header: String,
@@ -591,7 +591,6 @@ class DataStoreManager @Inject constructor(
         private val BOOKSHELF_LAYOUT_MODE = intPreferencesKey("bookshelf_layout_mode")
         private val BOOKSHELF_SORT_MODE = stringPreferencesKey("bookshelf_sort_mode")
         private val BOOKSHELF_CUSTOM_ORDER = stringPreferencesKey("bookshelf_custom_order")
-        private val BOOKSHELF_LAST_FILTER = stringPreferencesKey("bookshelf_last_filter")
         private val BOOKSHELF_LAST_FOLDER_ID = stringPreferencesKey("bookshelf_last_folder_id")
         private val IMPORT_BOOKS_LAYOUT_MODE = intPreferencesKey("import_books_layout_mode")
         private val FOLDER_BOOKS_LAYOUT_MODE = intPreferencesKey("folder_books_layout_mode")
@@ -1364,17 +1363,12 @@ class DataStoreManager @Inject constructor(
         BookshelfSortPreferences(mode, order)
     }.distinctUntilChanged()
 
-    /** Last bookshelf filter and folder; local to this device, never synced. */
+    /** Last bookshelf folder; local to this device, never synced. */
     internal val bookshelfLocation: Flow<BookshelfLocation> = context.dataStore.data.map { preferences ->
         BookshelfLocation(
-            filter = preferences[BOOKSHELF_LAST_FILTER] ?: "all",
             folderId = preferences[BOOKSHELF_LAST_FOLDER_ID]?.takeIf { it.isNotEmpty() }
         )
     }.distinctUntilChanged()
-
-    suspend fun saveBookshelfFilter(filter: String) {
-        context.dataStore.edit { it[BOOKSHELF_LAST_FILTER] = filter }
-    }
 
     suspend fun saveBookshelfFolder(folderId: String?) {
         context.dataStore.edit { preferences ->

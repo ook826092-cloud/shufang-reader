@@ -9,7 +9,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 锁定「导入」弹层的入口顺序 / 分组 / 文案资源：Markdown 新建/打开提到第一组，6 项导入紧随其后。 */
+/** 锁定「导入」弹层的入口顺序 / 分组 / 文案资源：Markdown 新建/打开提到第一组，5 项书籍导入紧随其后（PWA 已搬到「网页」Tab）。 */
 class ImportBooksEntryPolicyTest {
 
     @Test
@@ -19,7 +19,6 @@ class ImportBooksEntryPolicyTest {
                 ImportSheetEntryId.MARKDOWN_NEW,
                 ImportSheetEntryId.MARKDOWN_OPEN,
                 ImportSheetEntryId.SELECT_FILES,
-                ImportSheetEntryId.PWA_PACKAGES,
                 ImportSheetEntryId.AUTHORIZE_DIRECTORY,
                 ImportSheetEntryId.FOLDER_BOOKS,
                 ImportSheetEntryId.WEBDAV,
@@ -36,7 +35,6 @@ class ImportBooksEntryPolicyTest {
                 R.string.import_markdown_new,
                 R.string.import_markdown_open,
                 R.string.import_select_files,
-                R.string.import_pwa_packages,
                 R.string.import_authorize_directory,
                 R.string.import_select_folder_books,
                 R.string.import_webdav,
@@ -59,7 +57,17 @@ class ImportBooksEntryPolicyTest {
         val importSection = ImportBooksEntryPolicy.sections.last()
         assertEquals(ImportSheetSectionId.IMPORT, importSection.id)
         assertNull(importSection.headerRes)
-        assertEquals(6, importSection.entries.size)
+        assertEquals(5, importSection.entries.size)
+    }
+
+    @Test
+    fun pwaPackagesEntryNoLongerLivesInTheBookshelfImportSheet() {
+        assertTrue(ImportBooksEntryPolicy.entries.none { it.id.name == "PWA_PACKAGES" })
+        assertTrue(
+            ImportBooksEntryPolicy.entries.any {
+                it.id == ImportSheetEntryId.SELECT_FILES && it.labelRes == R.string.import_select_files
+            }
+        )
     }
 
     @Test

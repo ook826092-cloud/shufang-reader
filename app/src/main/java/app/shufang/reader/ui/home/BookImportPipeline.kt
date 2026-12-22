@@ -75,7 +75,9 @@ class BookImportPipeline @Inject constructor(
         /** The original download name when a destination adds a collision suffix. */
         val metadataFileName: String = name,
         /** Main Markdown entry inside a `.zip` package when the user picked one explicitly. */
-        val markdownZipEntry: String? = null
+        val markdownZipEntry: String? = null,
+        /** 编辑器附件资源目录：当 SAF 源旁拿不到相对图片时用于补齐 Markdown 快照资源。 */
+        val assetSourceDirectory: File? = null
     )
 
     enum class Status { IMPORTED, DUPLICATE, UNSUPPORTED, FAILED }
@@ -203,7 +205,8 @@ class BookImportPipeline @Inject constructor(
                 }
                 val markdownSnapshot = if (format == BookFormat.MARKDOWN) {
                     MarkdownSnapshotStore.createWithMetadata(
-                        context, bookId, readableLocation, document.sourceDirectoryDocumentUri, zipEntry = zipEntry
+                        context, bookId, readableLocation, document.sourceDirectoryDocumentUri, zipEntry = zipEntry,
+                        fallbackAssetDirectory = document.assetSourceDirectory
                     )
                 } else null
                 val location = when {

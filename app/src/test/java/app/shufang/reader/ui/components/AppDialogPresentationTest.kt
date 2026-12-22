@@ -183,7 +183,7 @@ class AppDialogPresentationTest {
                     if (showing.value) ImportBooksActionSheet(
                         isPreparing = preparing.value, authorizedDirectoryUris = emptyList(),
                         onDismiss = { cancellations++; showing.value = false },
-                        onSelectFiles = { selections++ }, onImportPwaPackages = {}, onAuthorizeDirectory = {},
+                        onSelectFiles = { selections++ }, onAuthorizeDirectory = {},
                         onOpenFolderBooks = {}, onImportWebdav = {}, onImportOpds = {},
                         onCreateMarkdown = { markdownCreates++ }, onOpenMarkdown = { markdownOpens++ }
                     )

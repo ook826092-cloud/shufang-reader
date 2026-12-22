@@ -9,7 +9,7 @@ import android.content.Intent
 
 /**
  * 入口统一从这里进：
- * - [openHome]：书架「+」导入弹层「网页迷你应用 / 图文包」入口（列表 / 删除）；
+ * - [openHome]：「网页」Tab 的 + 弹层「导入网页应用（PWA / HTML）」入口（列表 / 删除 / 导入）；
  * - [containerIntent]：全屏沙箱 WebView 容器；
  * - [mdPackIntent]：Markdown 图文包目录页；
  * - [mdViewerIntent]：图文包内单篇 `.md` 离线阅览（`MarkdownEngineReader`）。
@@ -18,7 +18,7 @@ object PwaLauncher {
     const val EXTRA_PWA_ID: String = "pwa_id"
     const val EXTRA_MD_PACK_ID: String = "md_pack_id"
     const val EXTRA_MD_PATH: String = "md_pack_md_path"
-    /** 从书架主导入弹层进入时直接拉起文件选择器（少一击）。 */
+    /** 从「网页」Tab 的 + 弹层进入时直接拉起文件选择器（少一击）。 */
     const val EXTRA_START_IMPORT: String = "pwa_start_import"
 
     fun homeIntent(context: Context): Intent = Intent(context, PwaHomeActivity::class.java)
