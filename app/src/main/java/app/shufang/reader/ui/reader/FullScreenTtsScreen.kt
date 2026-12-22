@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyLayoutScrollScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -50,6 +49,7 @@ import app.shufang.reader.ui.animation.VisualMotion.spring
 import app.shufang.reader.ui.animation.VisualMotion.tween
 import app.shufang.reader.ui.components.*
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.bookshelf.loadCoverSwatches
 import app.shufang.reader.ui.theme.*
 import app.shufang.reader.util.ReaderBackgroundBlurTransformation
@@ -58,6 +58,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.*
+import ui.feice.mochi.basic.MochiBarIconButton
 
 internal data class ListeningScreenState(
     val title: String = "", val author: String = "", val cover: String? = null, val pdf: Boolean = false,
@@ -142,11 +143,8 @@ internal fun FullScreenTtsScreen(
         dark -> ReaderChromePalette.TtsDarkBackground
         else -> ReaderChromePalette.TtsLightBackground
     }
-    val backgroundTint = if (dark) {
-        Brush.verticalGradient(listOf(ReaderChromePalette.TtsDarkTintTop, ReaderChromePalette.TtsDarkTintBottom))
-    } else {
-        Brush.verticalGradient(listOf(ReaderChromePalette.TtsLightTintTop, ReaderChromePalette.TtsLightTintBottom))
-    }
+    // 磨砂遮罩统一用实色半透明（MochiGradientBackground 红线：背景不画渐变，层次交给主题底色）。
+    val backgroundTint = if (dark) ReaderChromePalette.TtsDarkTintBottom else ReaderChromePalette.TtsLightTintBottom
     val scope = rememberCoroutineScope()
     val motion = remember { ListeningMotion(entered || !animated) }
     var transition by remember { mutableStateOf<Job?>(null) }
@@ -389,19 +387,17 @@ internal fun FullScreenTtsScreen(
                         Icon(AppIcons.SkipForwardFilled, null, Modifier.size(28.dp), tint = foreground)
                     }
                 }
-                Box(Modifier.align(Alignment.TopCenter).then(layer(0))) {
-                    ListeningPressControl(stringResource(R.string.tts_full_close), !closing, animated, foreground,
-                        onClick = ::close) { Box(Modifier.size(35.dp, 5.dp).clip(RoundedCornerShape(3.dp)).background(foreground.copy(.5f))) }
-                }
-                Row(Modifier.align(Alignment.TopEnd).offset(x = -xInset - w * .03f, y = h * .02f).then(layer(0))) {
-                    ListeningPressControl(stringResource(if (state.subtitles) R.string.tts_full_cover else R.string.tts_full_subtitles),
-                        !closing, animated, foreground, onClick = { touch(); actions.toggleMode() }) {
-                        Box(Modifier.size(36.dp).clip(CircleShape)
-                            .background(foreground.copy(alpha = 0.12f))
-                            .border(ReaderChromeTokens.Hairline, foreground.copy(alpha = 0.16f), CircleShape),
-                            contentAlignment = Alignment.Center) {
-                            Icon(painterResource(R.drawable.ic_listening_lyrics), null, Modifier.size(20.dp), tint = foreground)
-                        }
+                // Apple Books / Music iOS 26 顶栏：左右两颗 44dp MochiBarIconButton 玻璃圆钮。
+                Row(Modifier.align(Alignment.TopCenter).width(w).then(layer(0)),
+                    horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    MochiBarIconButton(onClick = ::close, enabled = !closing) {
+                        ControlIcon(AppIcons.CaretDown, stringResource(R.string.tts_full_close),
+                            modifier = Modifier.size(20.dp), tint = foreground)
+                    }
+                    MochiBarIconButton(onClick = { touch(); actions.toggleMode() }, enabled = !closing) {
+                        Icon(painterResource(R.drawable.ic_listening_lyrics),
+                            stringResource(if (state.subtitles) R.string.tts_full_cover else R.string.tts_full_subtitles),
+                            Modifier.size(20.dp), tint = foreground)
                     }
                 }
             }
