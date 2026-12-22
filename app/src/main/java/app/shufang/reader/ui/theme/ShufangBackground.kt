@@ -37,6 +37,12 @@ fun ShufangBackgroundHost(
         CustomBackgroundHost(customBackground, modifier, backgroundBackdrop, content)
         return
     }
+    // 2026-12-23（R6-P0 评估结论）：默认纯色画布分支刻意不提供 backdrop。
+    // - 主 Tab 顶栏位于静态画布之上，下面没有滚动内容可采样，录一个 layer 只会得到纯色；
+    // - 主 Tab 内容在底栏可见时已处于 mochiBackdropSource(mochiDockBackdrop) 录制层内，
+    //   再叠一层 backdrop 只会多出每帧 RenderEffect 开销与嵌套录制风险；
+    // - 顶栏 / 目录工具条改走无 backdrop 的静态清透冷灰玻璃 ios26ChromeGlassBase()
+    //   + ios26ChromeGlassHighlight() + controlEdge 0.5dp 棱边，保持 MochiMenuAnchorContent 无环守卫不动。
     Box(modifier.background(AppColors.WindowBg), content = content)
 }
 

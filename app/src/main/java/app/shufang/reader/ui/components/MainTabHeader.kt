@@ -95,8 +95,8 @@ internal fun MainTabTitle(text: String, modifier: Modifier = Modifier, color: an
 }
 
 /**
- * 主 Tab 顶栏统一的 44dp 通透浅玻璃圆钮（与书架 #108 同款管线）：[LiquidGlassSurface]
- * 半透明白 + 顶部高光渐变 + 0.5dp 光学棱边，替代 mochi 玻璃在无页面背景源时回落的死灰实底。
+ * 主 Tab 顶栏统一的 44dp 通透冷灰浅玻璃圆钮（与书架 #108 同款管线）：[LiquidGlassSurface]
+ * 冷灰半透明底 + 顶部高光渐变 + 0.5dp 光学棱边，替代 mochi 玻璃在无页面背景源时回落的死灰实底。
  * 只读 kyant backdrop，不触碰 MochiMenuAnchorContent 无环守卫。
  */
 @Composable
@@ -109,8 +109,8 @@ internal fun MainTabGlassButtonSurface(
 ) {
     LiquidGlassSurface(
         shape = CircleShape,
-        fallbackColor = ios26GlassBase(),
-        contentScrimColor = ios26GlassHighlight(),
+        fallbackColor = ios26ChromeGlassBase(),
+        contentScrimColor = ios26ChromeGlassHighlight(),
         forceGlass = true,
         controlEdge = true,
         enabled = enabled,
@@ -144,7 +144,7 @@ internal fun MainTabGlassIconButton(
 }
 
 /**
- * 主 Tab 顶栏通透浅玻璃搜索栏：与书架搜索胶囊同款半透明白 + 顶部高光 + 0.5dp 棱边，
+ * 主 Tab 顶栏通透冷灰浅玻璃搜索栏：与书架搜索胶囊同款冷灰半透明底 + 顶部高光 + 0.5dp 棱边，
  * 内部 BasicTextField 负责真实输入、搜索键与一键清除。
  */
 @Composable
@@ -160,8 +160,8 @@ internal fun MainTabGlassSearchBar(
     val currentOnSearch by rememberUpdatedState(onSearch)
     LiquidGlassSurface(
         shape = CircleShape,
-        fallbackColor = ios26GlassBase(),
-        contentScrimColor = ios26GlassHighlight(),
+        fallbackColor = ios26ChromeGlassBase(),
+        contentScrimColor = ios26ChromeGlassHighlight(),
         forceGlass = true,
         controlEdge = true,
         modifier = modifier.fillMaxWidth().height(44.dp),

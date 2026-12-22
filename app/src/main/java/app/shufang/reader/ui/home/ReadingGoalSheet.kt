@@ -55,6 +55,7 @@ import ui.feice.mochi.basic.rememberMochiSheetState
 import ui.feice.mochi.theme.MochiTheme
 
 private val GoalOptions = listOf(15, 30, 45, 60, 90, 120)
+private const val GOAL_GRID_COLUMNS = 3
 private val GoalCardCorner = 16.dp
 
 @Composable
@@ -213,18 +214,24 @@ fun ReadingGoalSheet(
                     color = colors.textPrimary
                 )
                 Spacer(Modifier.height(12.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    GoalOptions.forEach { minutes ->
-                        Box(Modifier.weight(1f)) {
-                            MochiChip(
-                                label = minutes.toString(),
-                                selected = selectedGoal == minutes,
-                                onClick = { selectedGoal = minutes },
-                                modifier = Modifier.fillMaxWidth()
-                            )
+                // 2026-12-23：6 个预设时长改 3×2 网格，每格约 92dp 宽（旧版六格等分一行每格仅 ~42dp，
+                // MochiChip 内边距 14dp×2 + 「120」三位数字必被截断）；两行等宽排布肉眼清爽且热区充足。
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GoalOptions.chunked(GOAL_GRID_COLUMNS).forEach { rowOptions ->
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            rowOptions.forEach { minutes ->
+                                Box(Modifier.weight(1f)) {
+                                    MochiChip(
+                                        label = minutes.toString(),
+                                        selected = selectedGoal == minutes,
+                                        onClick = { selectedGoal = minutes },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
                         }
                     }
                 }

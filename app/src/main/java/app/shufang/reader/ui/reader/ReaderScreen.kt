@@ -290,6 +290,9 @@ import app.shufang.reader.ui.animation.cardPressEffect
 import app.shufang.reader.ui.components.ConfigurableBackHandler
 import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
 import app.shufang.reader.ui.components.LiquidGlassSurface
+import app.shufang.reader.ui.components.MainTabGlassSearchBar
+import app.shufang.reader.ui.components.ios26ChromeGlassBase
+import app.shufang.reader.ui.components.ios26ChromeGlassHighlight
 import app.shufang.reader.ui.components.ShufangTextField
 import androidx.compose.ui.text.font.FontFamily
 import app.shufang.reader.ui.components.LocalLiquidGlassContrastEnabled
@@ -301,7 +304,6 @@ import app.shufang.reader.ui.components.MochiJoinedGlassCapsule
 import app.shufang.reader.shufang.ui.HardcoverBookCover
 import app.shufang.reader.shufang.ui.ShufangCoverAspectRatio
 import app.shufang.reader.ui.animation.bookCoverMemoryCacheKey
-import ui.feice.mochi.basic.MochiSearchBar
 import app.shufang.reader.shufang.feature.pageflip.PageFlip
 import app.shufang.reader.shufang.feature.pageflip.PageFlipEntry
 import app.shufang.reader.shufang.feature.pageflip.PageFlipGridScreen
@@ -11223,17 +11225,46 @@ private fun TocSheetHeader(
             }
         }
         Spacer(Modifier.width(10.dp))
-        ui.feice.mochi.basic.MochiBarIconButton(
+        TocGlassIconButton(
+            icon = AppIcons.X,
+            contentDescription = stringResource(R.string.reader_close),
             onClick = onClose,
-            modifier = Modifier.size(44.dp)
-        ) {
-            ControlIcon(
-                imageVector = AppIcons.X,
-                contentDescription = stringResource(R.string.reader_close),
-                tint = AppColors.TextPrimary,
-                modifier = Modifier.size(18.dp)
-            )
-        }
+            iconSize = 18.dp
+        )
+    }
+}
+
+/**
+ * 2026-12-23：TocSheet 顶栏 / 搜索行统一材质 —— 与主 Tab 顶栏同款「清透冷灰浅玻璃」
+ * （[LiquidGlassSurface] + ios26ChromeGlassBase/Highlight + controlEdge 0.5dp 控制棱边）。
+ * MochiSheet 在独立 Overlay 窗口里没有 bar 玻璃背景源，mochi 自己会回落成不透明纯白圆；
+ * 这里只用自绘玻璃管线，不读取也不提供 mochi 背景源。
+ */
+@Composable
+private fun TocGlassIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 18.dp
+) {
+    LiquidGlassSurface(
+        shape = CircleShape,
+        fallbackColor = ios26ChromeGlassBase(),
+        contentScrimColor = ios26ChromeGlassHighlight(),
+        forceGlass = true,
+        controlEdge = true,
+        onClick = onClick,
+        pressFeedbackEnabled = true,
+        modifier = modifier.size(44.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        ControlIcon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = AppColors.TextPrimary,
+            modifier = Modifier.size(iconSize)
+        )
     }
 }
 
@@ -11277,7 +11308,7 @@ private fun TocSearchToolbar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        MochiSearchBar(
+        MainTabGlassSearchBar(
             query = query,
             onQueryChange = onQueryChange,
             placeholder = stringResource(R.string.reader_toc_search_placeholder),

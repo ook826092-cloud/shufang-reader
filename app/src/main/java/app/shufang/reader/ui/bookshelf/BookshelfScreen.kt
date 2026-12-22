@@ -9,6 +9,7 @@
 
 package app.shufang.reader.ui.bookshelf
 
+import android.annotation.SuppressLint
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -60,6 +61,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -145,6 +147,9 @@ import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.basic.MochiTextField
 
+// 2026-12-23：存量签名已由 lint-baseline 冻结，新增 reselectToken 形参使基线文本变化；
+// 不重排既有公开参数顺序（避免破坏调用方阅读与 diff），用 @SuppressLint 等效冻结。
+@SuppressLint("ComposeParameterOrder")
 @Composable
 fun BookshelfScreen(
     initialLayoutMode: Int? = null,
@@ -165,7 +170,9 @@ fun BookshelfScreen(
     onStartupContentDrawn: (() -> Unit)? = null,
     /** Dock 搜索提交时自增，用于从主页直接呼出书架搜索并带入关键词。 */
     searchRequestToken: Long = 0L,
-    requestedSearchQuery: String? = null
+    requestedSearchQuery: String? = null,
+    /** 2026-12-23：重按底栏「书架」Tab 时自增，退回根目录并让列表 / 书封网格顺滑回顶。 */
+    reselectToken: Int = 0
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val effectiveLayoutMode = BookshelfLayout.conventional(
@@ -479,6 +486,21 @@ fun BookshelfScreen(
             val parentId = folderPath(uiState.folders, currentFolderId).lastOrNull()?.parentId
             folderNavigationForward = false
             currentFolderId = parentId
+        }
+    }
+    // 2026-12-23：重按底栏「书架」Tab —— 若在子文件夹内先退回根目录（iOS 惯例），再通知集合回顶。
+    var collectionScrollToken by remember { mutableIntStateOf(0) }
+    LaunchedEffect(reselectToken) {
+        if (reselectToken > 0) {
+            if (currentFolderId != null) {
+                isEditing = false
+                selectedBookIds = emptySet()
+                expandedListBookId = null
+                expandedListFolderId = null
+                folderNavigationForward = false
+                currentFolderId = null
+            }
+            collectionScrollToken++
         }
     }
     LaunchedEffect(effectiveLayoutMode) {
@@ -866,6 +888,7 @@ fun BookshelfScreen(
                             onToggleHidden = { book -> requestHideBooks(setOf(book.id)) },
                             onArchive = { book -> viewModel.archiveBook(book.id) },
                             onToggleReadStatus = { book -> viewModel.updateBook(book.toggleReadStatus()) },
+                            reselectToken = collectionScrollToken,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .graphicsLayer {
@@ -1709,6 +1732,8 @@ private fun EditBookInfoDialog(
 
 // ─── 书架集合（列表 / 无字网格 / 紧凑 3 列，全部共用同一套 Apple 组件） ───
 
+// 同上：[BookshelfScreen] 的集合列表，参数顺序已存量冻结，仅尾部新增 reselectToken。
+@SuppressLint("ComposeParameterOrder")
 @Composable
 internal fun BookshelfCollection(
     layoutMode: Int,
@@ -1759,6 +1784,7 @@ internal fun BookshelfCollection(
     onToggleReadStatus: (Book) -> Unit = {},
     onReorder: ((List<String>) -> Unit)? = null,
     overlayTopPadding: (() -> Dp)? = null,
+    reselectToken: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val targetMode = BookshelfLayout.normalize(layoutMode)
@@ -1773,6 +1799,15 @@ internal fun BookshelfCollection(
     }
     val listState = rememberLazyListState()
     val gridState = rememberLazyGridState()
+    // 2026-12-23：底栏重按「书架」Tab 时，当前布局的列表 / 书封网格顺滑回到第 0 项。
+    LaunchedEffect(reselectToken) {
+        if (reselectToken > 0) {
+            when (renderedMode) {
+                BookshelfLayout.List -> listState.animateScrollToItem(0)
+                else -> gridState.animateScrollToItem(0)
+            }
+        }
+    }
     val reorderMotion = LocalMotionEnabled.current && !LocalEInkMode.current
     val listReorder = rememberLazyListReorderState<Book>(listState, listReorderKey)
     val gridColumns = if (renderedMode == BookshelfLayout.CompactGrid) 3 else 2

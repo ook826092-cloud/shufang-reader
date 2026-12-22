@@ -24,8 +24,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
@@ -88,6 +90,7 @@ private val CardShape = MochiRoundedRectangle(16.dp)
 @Composable
 fun WebBookmarksScreen(
     modifier: Modifier = Modifier,
+    reselectToken: Int = 0,
     viewModel: WebBookmarksViewModel = hiltViewModel()
 ) {
     val colors = ShufangTheme.colors
@@ -115,6 +118,11 @@ fun WebBookmarksScreen(
     var segment by remember { mutableStateOf(0) }
     var addSheetVisible by remember { mutableStateOf(false) }
     var linkInput by remember { mutableStateOf("") }
+    val gridState = rememberLazyGridState()
+    // 2026-12-23：重按底栏「网页」Tab 时顺滑回到顶部（对齐 HomeScreen 的 animateScrollToItem(0)）。
+    LaunchedEffect(reselectToken) {
+        if (reselectToken > 0) gridState.animateScrollToItem(0)
+    }
     val openUrl: (String) -> Unit = { url ->
         if (browser != null) browser.open(url) else AppBrowser.open(context, url)
     }
@@ -161,6 +169,7 @@ fun WebBookmarksScreen(
                     bookmarks = visible,
                     favorites = favorites,
                     clippingIds = clippingIds,
+                    gridState = gridState,
                     onOpen = { bookmark ->
                         viewModel.markOpened(bookmark.id)
                         openUrl(bookmark.url)
@@ -185,7 +194,11 @@ fun WebBookmarksScreen(
             show = addSheetVisible,
             linkInput = linkInput,
             onLinkChange = { linkInput = it },
-            onDismiss = { addSheetVisible = false },
+            onDismiss = {
+                // 2026-12-23：取消 / 关闭 / 遮罩 / 返回时一并清空输入，下次打开不残留旧链接。
+                addSheetVisible = false
+                linkInput = ""
+            },
             onConfirm = {
                 val input = linkInput.trim()
                 if (input.isNotEmpty()) {
@@ -196,12 +209,30 @@ fun WebBookmarksScreen(
             },
             onImportPwa = {
                 addSheetVisible = false
+                linkInput = ""
                 runCatching {
                     context.startActivity(PwaLauncher.importIntent(context))
                 }.onFailure {
                     scope.launch {
                         toastState.show(
                             title = resources.getString(R.string.wb_import_pwa_failed),
+                            durationMillis = 2400
+                        )
+                    }
+                }
+            },
+            onManagePwa = {
+                // 2026-12-23：找回失联的「网页应用（PWA / 图文包）管理页」入口（R6-P0）。
+                // 之前全仓只调 importIntent（一进去就弹文件选择器），
+                // 已安装的 PWA / 图文包没有固定入口可回。
+                addSheetVisible = false
+                linkInput = ""
+                runCatching {
+                    context.startActivity(PwaLauncher.homeIntent(context))
+                }.onFailure {
+                    scope.launch {
+                        toastState.show(
+                            title = resources.getString(R.string.wb_manage_pwa_failed),
                             durationMillis = 2400
                         )
                     }
@@ -377,6 +408,7 @@ private fun BookmarkGrid(
     bookmarks: List<WebBookmarkEntity>,
     favorites: Set<Long>,
     clippingIds: Set<Long>,
+    gridState: LazyGridState,
     onOpen: (WebBookmarkEntity) -> Unit,
     onFavorite: (Long) -> Unit,
     onRefresh: (Long) -> Unit,
@@ -390,6 +422,7 @@ private fun BookmarkGrid(
     val bottomContentPadding = rememberDockContentBottomPadding()
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
+        state = gridState,
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 2.dp, bottom = bottomContentPadding),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -443,7 +476,8 @@ private fun AddLinkSheet(
     onLinkChange: (String) -> Unit,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
-    onImportPwa: () -> Unit
+    onImportPwa: () -> Unit,
+    onManagePwa: () -> Unit
 ) {
     val colors = ShufangTheme.colors
     val textStyles = MochiTheme.textStyles
@@ -464,7 +498,8 @@ private fun AddLinkSheet(
         onDismissFinished = onDismiss,
         title = stringResource(R.string.wb_add_sheet_title),
         startAction = {
-            MochiBarIconButton(onClick = onDismiss) {
+            // 走本地影子开关先播收起动画，动画结束（onDismissFinished → onDismiss）再清空输入并卸载。
+            MochiBarIconButton(onClick = { sheetShown = false }) {
                 ControlIcon(AppIcons.X, stringResource(R.string.close), Modifier.size(20.dp), colors.textPrimary)
             }
         }
@@ -500,6 +535,22 @@ private fun AddLinkSheet(
                     onClick = {
                         sheetShown = false
                         onImportPwa()
+                    }
+                )
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 64.dp)
+                        .height(0.5.dp)
+                        .background(colors.separator)
+                )
+                WebAddEntryRow(
+                    icon = AppIcons.SquaresFour,
+                    title = stringResource(R.string.wb_manage_pwa_entry),
+                    subtitle = stringResource(R.string.wb_manage_pwa_entry_subtitle),
+                    onClick = {
+                        sheetShown = false
+                        onManagePwa()
                     }
                 )
             }

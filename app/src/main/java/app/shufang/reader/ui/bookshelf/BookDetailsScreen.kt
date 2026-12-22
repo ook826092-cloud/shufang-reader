@@ -453,7 +453,7 @@ private fun CoverStage(
             fontSize = 26.sp,
             lineHeight = 32.sp,
             fontWeight = FontWeight.Bold,
-            letterSpacing = (-0.3).sp,
+            letterSpacing = 0.sp,
             color = AppColors.TextPrimary,
             textAlign = TextAlign.Center,
             maxLines = 3,
