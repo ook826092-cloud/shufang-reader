@@ -57,6 +57,9 @@ import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.rememberMochiSheetState
 
+private const val SHORT_TAG_LIST_MAX = 6
+private const val COMPACT_DETENT_MIN_SCREEN_HEIGHT_DP = 600
+
 private data class TagSheetPage(
     val categories: Boolean,
     val groupId: String?,
@@ -133,8 +136,10 @@ fun AnnotationTagSheet(
     val compactHeight = screenHeight < 480
     var pendingSave by remember { mutableStateOf<List<String>?>(null) }
     val secondary = renaming != null || deleting != null
+    val largeCatalog = names.size > SHORT_TAG_LIST_MAX || screenHeight < COMPACT_DETENT_MIN_SCREEN_HEIGHT_DP
+    val forcedPage = compactHeight || managementOnly || inCategories
     val sheetDetents = remember {
-        if (compactHeight || managementOnly || inCategories || names.size > 6 || screenHeight < 600) {
+        if (forcedPage || largeCatalog) {
             listOf(MochiSheetDetent.Large)
         } else {
             listOf(MochiSheetDetent.Medium)

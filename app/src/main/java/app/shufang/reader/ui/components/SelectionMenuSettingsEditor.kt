@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -289,8 +290,8 @@ fun SelectionMenuSettingsDialog(
     currentItems: SelectionMenuSettings,
     onDismiss: () -> Unit,
     onSave: (SelectionMenuSettings) -> Unit,
-    backdrop: Backdrop? = null
-) {
+    @Suppress("UnusedParameter") backdrop: Backdrop? = null
+): Unit {
     if (!visible) return
     // Leaving composition while hidden resets the draft, so each opening starts from the saved settings.
     var draft by remember { mutableStateOf(currentItems) }
@@ -312,7 +313,7 @@ fun SelectionMenuSettingsDialog(
     MochiSheet(
         state = sheetState,
         onDismiss = {
-            when (val result = pendingOutcome) {
+            when (pendingOutcome) {
                 SheetOutcome.Save -> currentOnSave(draft)
                 SheetOutcome.Discard -> currentOnDismiss()
                 null -> currentOnDismiss()
