@@ -379,13 +379,11 @@ internal val InsightsCardRadius = 22.dp
 // Controls
 // ---------------------------------------------------------------------------------------------
 
-/**
- * Segmented tabs shared by the scope selector and the page-level toggles. Glass uses the shared
- * Liquid Glass control (sampling the provided sibling backdrop); other themes slide a raised pill.
- */
+/** Segmented tabs shared by the scope selector and the page-level toggles. */
+@Suppress("FunctionNaming")
 @Composable internal fun InsightSegmented(labels: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier, glass: Boolean = true, enabled: Boolean = true, height: Dp = shufangSegmentHeight()) =
-    ShufangSegmentedControl(labels, selectedIndex, onSelect, modifier, glass, enabled, height)
+    modifier: Modifier = Modifier, enabled: Boolean = true, height: Dp = shufangSegmentHeight()) =
+    ShufangSegmentedControl(labels, selectedIndex, onSelect, modifier, enabled, height)
 
 /** Period changes retain the shared date characters. */
 @Composable internal fun InsightsPeriodHeader(label: String, subtitle: String?, canPrevious: Boolean, canNext: Boolean,

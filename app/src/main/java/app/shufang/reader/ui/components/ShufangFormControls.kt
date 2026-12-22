@@ -1,5 +1,3 @@
-@file:Suppress("UnusedParameter")
-
 package app.shufang.reader.ui.components
 
 import androidx.compose.animation.animateColorAsState
@@ -13,8 +11,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.selected
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -32,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -46,7 +41,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.ui.animation.ShimmerBox
 import app.shufang.reader.ui.animation.VisualMotion
-import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.*
 import ui.feice.mochi.basic.MochiActivityIndicator
 
@@ -185,29 +179,6 @@ internal fun ShufangActionRow(
     titleColor = if (destructive) AppColors.Destructive else AppColors.TextPrimary,
     value = value, showChevron = !external && !destructive, enabled = enabled, onClick = onClick)
 
-/** Single-choice row with an animated trailing checkmark (iOS list selection). */
-@Composable
-internal fun ShufangCheckRow(
-    title: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    icon: ImageVector? = null,
-    enabled: Boolean = true
-) {
-    val motion = LocalMotionEnabled.current && !LocalEInkMode.current
-    val shown by animateFloatAsState(if (selected) 1f else 0f,
-        if (motion) VisualMotion.spring(dampingRatio = .6f, stiffness = 600f) else snap(), label = "checkRow")
-    ShufangRow(title, modifier.semantics { this.selected = selected }, subtitle, icon, enabled = enabled,
-        role = Role.RadioButton, onClick = onClick) {
-        Box(Modifier.size(22.dp), Alignment.Center) {
-            Icon(AppIcons.Check, null, tint = if (LocalEInkMode.current) Color.Black else AppColors.Accent,
-                modifier = Modifier.size(20.dp).graphicsLayer { alpha = shown; scaleX = .6f + .4f * shown; scaleY = .6f + .4f * shown })
-        }
-    }
-}
-
 /** Footnote under a grouped card (iOS section footer). */
 @Composable
 internal fun GroupedSectionFooter(text: String, modifier: Modifier = Modifier) {
@@ -220,6 +191,7 @@ internal fun GroupedSectionFooter(text: String, modifier: Modifier = Modifier) {
 // =============================================================================================
 
 /** Round animated check (iOS-style) used for multi-select. Replaces Material Checkbox. */
+@Suppress("FunctionNaming")
 @Composable
 internal fun ShufangCheckbox(
     checked: Boolean,
@@ -227,9 +199,7 @@ internal fun ShufangCheckbox(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     size: Dp = 22.dp,
-    role: Role = Role.Checkbox,
-    /** Accepted for drop-in migration from Material Checkbox; Shufang controls use theme colours. */
-    @Suppress("UNUSED_PARAMETER") colors: Any? = null
+    role: Role = Role.Checkbox
 ) {
     val eInk = LocalEInkMode.current
     val motion = LocalMotionEnabled.current && !eInk
@@ -257,9 +227,9 @@ internal fun ShufangCheckbox(
 }
 
 /** Single-choice indicator with the same look; announces as a radio button. */
+@Suppress("FunctionNaming")
 @Composable
-internal fun ShufangRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true,
-    @Suppress("UNUSED_PARAMETER") colors: Any? = null) =
+internal fun ShufangRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: Modifier = Modifier, enabled: Boolean = true) =
     ShufangCheckbox(selected, onClick?.let { click -> { _: Boolean -> click() } }, modifier, enabled, role = Role.RadioButton)
 
 // =============================================================================================
@@ -268,8 +238,9 @@ internal fun ShufangRadio(selected: Boolean, onClick: (() -> Unit)?, modifier: M
 
 /**
  * Filled, rounded text field (iOS inset style) with a small label above. Parameter names mirror
- * Material's OutlinedTextField so call sites migrate by renaming; [shape] is accepted and ignored.
+ * Material's OutlinedTextField so call sites migrate by renaming.
  */
+@Suppress("FunctionNaming", "CyclomaticComplexMethod")
 @Composable
 internal fun ShufangTextField(
     value: String,
@@ -289,8 +260,7 @@ internal fun ShufangTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
     visualTransformation: VisualTransformation = VisualTransformation.None,
-    textStyle: TextStyle? = null,
-    @Suppress("UNUSED_PARAMETER") shape: Shape? = null
+    textStyle: TextStyle? = null
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -358,31 +328,24 @@ internal fun ShufangTextField(
 @Composable internal fun shufangSegmentHeight(): Dp = (40f * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)).dp
 
 /**
- * App-wide segmented control. Liquid glass uses the shared glass control (sampling the provided
- * sibling backdrop); other themes use the Shufang track: grey 20dp track, white 18dp pill with a soft
- * shadow that is never clipped. Tabs announce [Role.Tab] + selected.
+ * App-wide segmented control: grey 20dp track with a white 18dp sliding pill.
+ * Tabs announce [Role.Tab] + selected.
  */
+@Suppress("FunctionNaming")
 @Composable
 internal fun ShufangSegmentedControl(
     labels: List<String>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
-    glass: Boolean = true,
     enabled: Boolean = true,
     height: Dp = shufangSegmentHeight()
 ) {
-    ShufangSegmentedTrack(labels, selectedIndex, onSelect, modifier.fillMaxWidth(), enabled, height)
-}
-
-@Composable
-internal fun ShufangSegmentedTrack(labels: List<String>, selectedIndex: Int, onSelect: (Int) -> Unit,
-    modifier: Modifier = Modifier, enabled: Boolean = true, height: Dp = shufangSegmentHeight()) {
     val motionEnabled = LocalMotionEnabled.current
     val eInk = LocalEInkMode.current
     val trackShape = AppRoundedCornerShape(20.dp)
     val pillShape = AppRoundedCornerShape(18.dp)
-    BoxWithConstraints(modifier.height(height)
+    BoxWithConstraints(modifier.fillMaxWidth().height(height)
         .then(if (eInk) Modifier.border(1.dp, Color.Black, trackShape) else Modifier.background(AppColors.BgGray, trackShape))
         .padding(2.dp)) {
         val segmentWidth = maxWidth / labels.size.coerceAtLeast(1)
@@ -412,7 +375,7 @@ internal fun ShufangSegmentedTrack(labels: List<String>, selectedIndex: Int, onS
 }
 
 // =============================================================================================
-// Loading and inline errors
+// Loading and skeletons
 // =============================================================================================
 
 /** Skeleton rows while a list loads (shimmer with motion, flat blocks otherwise). */
@@ -438,41 +401,6 @@ internal fun ShufangLoading(modifier: Modifier = Modifier, caption: String? = nu
     }
 }
 
-/** Inline error/notice banner that stays until resolved, with an optional retry action. */
-@Composable
-internal fun ShufangInlineBanner(
-    message: String,
-    modifier: Modifier = Modifier,
-    destructive: Boolean = true,
-    actionLabel: String? = null,
-    onAction: (() -> Unit)? = null
-) {
-    val eInk = LocalEInkMode.current
-    val tone = if (eInk) Color.Black else if (destructive) AppColors.Destructive else AppColors.Accent
-    val shape = AppRoundedCornerShape(AppRadius.md)
-    Row(modifier.fillMaxWidth().clip(shape)
-        .then(if (eInk) Modifier.border(1.dp, Color.Black, shape) else Modifier.background(tone.copy(alpha = .1f)))
-        .padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (destructive) AppIcons.Warning else AppIcons.Info, null, tint = tone, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(10.dp))
-        Text(message, color = AppColors.TextPrimary, fontSize = AppType.Footnote, modifier = Modifier.weight(1f))
-        if (actionLabel != null && onAction != null) {
-            Spacer(Modifier.width(8.dp))
-            // 文字动作保持原字号，外层 44dp 透明命中盒保证足够热区。
-            Box(
-                modifier = Modifier
-                    .clip(AppRoundedCornerShape(AppRadius.sm))
-                    .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
-                    .lumiRowClickable(onClick = onAction)
-                    .padding(horizontal = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(actionLabel, color = tone, fontSize = AppType.Footnote, fontWeight = FontWeight.SemiBold)
-            }
-        }
-    }
-}
-
 /**
  * Conditional section that expands/fades instead of popping (instant on e-ink / reduced motion).
  * Drop-in for `if (visible) { … }` inside a Column.
@@ -488,17 +416,4 @@ internal fun ShufangReveal(visible: Boolean, modifier: Modifier = Modifier, cont
         exit = if (motion) androidx.compose.animation.shrinkVertically(VisualMotion.tween(200)) +
             androidx.compose.animation.fadeOut(VisualMotion.tween(120)) else androidx.compose.animation.ExitTransition.None
     ) { Column(content = content) }
-}
-
-/**
- * The same iOS press tint as [lumiRowClickable], for rows that need their own clickable
- * (combinedClickable for long-press, selectable, …): pass the row's interaction source.
- */
-@Composable
-internal fun Modifier.shufangPressTint(interaction: MutableInteractionSource): Modifier {
-    val pressed by interaction.collectIsPressedAsState()
-    val motion = LocalMotionEnabled.current && !LocalEInkMode.current
-    val target = if (pressed) AppColors.TextPrimary.copy(alpha = if (LocalEInkMode.current) .14f else .07f) else Color.Transparent
-    val tint by animateColorAsState(target, if (!motion) snap() else tween(if (pressed) 40 else 260), label = "pressTint")
-    return this.drawBehind { if (tint.alpha > 0f) drawRect(tint) }
 }

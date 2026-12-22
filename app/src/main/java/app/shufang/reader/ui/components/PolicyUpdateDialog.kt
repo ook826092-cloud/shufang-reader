@@ -1,13 +1,6 @@
 package app.shufang.reader.ui.components
 
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
-import app.shufang.reader.ui.icons.directionalIcon
-import app.shufang.reader.ui.icons.AppIcons
-
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,22 +11,27 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.directionalIcon
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.AppType
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.shape.MochiRoundedRectangle
 
 @Composable
 fun PolicyUpdateDialog(
@@ -51,109 +49,64 @@ fun PolicyUpdateDialog(
         hasTermsUpdate -> stringResource(R.string.policy_update_terms_title)
         else -> stringResource(R.string.policy_update_privacy_title)
     }
-
-    LiquidGlassAlertDialog(
+    MochiDialog(
+        visible = true,
         onDismissRequest = { },
-        titleText = title,
-        text = {
-            Column(modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    text = stringResource(R.string.policy_update_prompt),
-                    fontSize = AppType.BodySmall,
-                    lineHeight = 21.sp,
-                    color = AppColors.TextSecondary
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                if (hasTermsUpdate) {
-                    PolicyUpdateItem(
-                        title = stringResource(R.string.terms_of_service),
-                        version = termsVersion,
-                        subtitle = stringResource(R.string.policy_update_terms_subtitle),
-                        iconContent = {
-                            Icon(
-                                imageVector = AppIcons.FileText,
-                                contentDescription = null,
-                                tint = AppColors.Accent
-                            )
-                        },
-                        onClick = onViewTerms
-                    )
-                }
-
-                if (hasTermsUpdate && hasPrivacyUpdate) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
-
-                if (hasPrivacyUpdate) {
-                    PolicyUpdateItem(
-                        title = stringResource(R.string.privacy_policy),
-                        version = privacyVersion,
-                        subtitle = stringResource(R.string.policy_update_privacy_subtitle),
-                        iconContent = {
-                            Icon(
-                                imageVector = AppIcons.ShieldCheck,
-                                contentDescription = null,
-                                tint = AppColors.Accent
-                            )
-                        },
-                        onClick = onViewPrivacy
-                    )
-                }
-            }
-        },
-        actions = listOf(
-            AppDialogAction(
-                text = stringResource(R.string.policy_update_accept),
-                onClick = onAccept,
-                role = AppDialogActionRole.Primary,
-                tintedColor = AppColors.Accent
+        title = title,
+        message = stringResource(R.string.policy_update_prompt),
+        actions = persistentListOf(
+            MochiDialogAction(
+                label = stringResource(R.string.policy_update_accept),
+                role = MochiDialogActionRole.Primary,
+                onClick = onAccept
             ),
-            AppDialogAction(
-                text = stringResource(R.string.policy_update_decline),
-                onClick = onDecline,
-                role = AppDialogActionRole.Cancel,
-                contentColor = AppColors.TextSecondary
+            MochiDialogAction(
+                label = stringResource(R.string.policy_update_decline),
+                role = MochiDialogActionRole.Cancel,
+                onClick = onDecline
             )
         ),
-        // Keep policy text readable over page artwork while retaining the glass lens.
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.80f)
-    )
+        dismissOnOutsideTap = false,
+        dismissOnBack = false
+    ) {
+        if (hasTermsUpdate) {
+            PolicyUpdateItem(
+                title = stringResource(R.string.terms_of_service),
+                version = termsVersion,
+                subtitle = stringResource(R.string.policy_update_terms_subtitle),
+                icon = AppIcons.FileText,
+                onClick = onViewTerms
+            )
+        }
+        if (hasPrivacyUpdate) {
+            PolicyUpdateItem(
+                title = stringResource(R.string.privacy_policy),
+                version = privacyVersion,
+                subtitle = stringResource(R.string.policy_update_privacy_subtitle),
+                icon = AppIcons.ShieldCheck,
+                onClick = onViewPrivacy
+            )
+        }
+    }
 }
 
+@Suppress("FunctionNaming")
 @Composable
 private fun PolicyUpdateItem(
     title: String,
     version: Int,
     subtitle: String,
-    iconContent: @Composable () -> Unit,
+    icon: ImageVector,
     onClick: () -> Unit
 ) {
-    val shape = AppRoundedCornerShape(18.dp)
-
-    PolicyUpdateItemContent(
-        title = title,
-        version = version,
-        subtitle = subtitle,
-        iconContent = iconContent,
+    val shape = MochiRoundedRectangle(18.dp)
+    Row(
         modifier = Modifier
             .fillMaxWidth()
+            .clip(shape)
             .background(AppColors.BgGray.copy(alpha = 0.72f), shape)
-            .clickable(onClick = onClick)
-    )
-}
-
-@Composable
-private fun PolicyUpdateItemContent(
-    title: String,
-    version: Int,
-    subtitle: String,
-    iconContent: @Composable () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            .lumiRowClickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -162,12 +115,10 @@ private fun PolicyUpdateItemContent(
                 .background(AppColors.Accent.copy(alpha = 0.12f), CircleShape),
             contentAlignment = Alignment.Center
         ) {
-            iconContent()
+            Icon(imageVector = icon, contentDescription = null, tint = AppColors.Accent)
         }
-
-        Spacer(modifier = Modifier.width(12.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
@@ -175,18 +126,18 @@ private fun PolicyUpdateItemContent(
                     fontWeight = FontWeight.SemiBold,
                     color = AppColors.TextPrimary
                 )
-                Spacer(modifier = Modifier.width(8.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(
                     text = "v$version",
                     modifier = Modifier
-                        .background(AppColors.Accent.copy(alpha = 0.12f), AppRoundedCornerShape(8.dp))
+                        .background(AppColors.Accent.copy(alpha = 0.12f), MochiRoundedRectangle(8.dp))
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                     fontSize = AppType.Caption2,
                     fontWeight = FontWeight.SemiBold,
                     color = AppColors.Accent
                 )
             }
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
                 text = subtitle,
                 fontSize = AppType.Caption,
@@ -195,8 +146,7 @@ private fun PolicyUpdateItemContent(
                 overflow = TextOverflow.Ellipsis
             )
         }
-
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(Modifier.width(8.dp))
         Icon(
             imageVector = directionalIcon(AppIcons.ArrowRight, AppIcons.ArrowLeft),
             contentDescription = stringResource(R.string.policy_update_view_content),

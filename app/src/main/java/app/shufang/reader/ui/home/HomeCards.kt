@@ -2,16 +2,15 @@
 
 package app.shufang.reader.ui.home
 
-// Rewritten by 随身书房 (2026-12-21): M2.2 主页 Apple Books / iOS HIG 全量重塑 ——
-// 纯白分组卡 + 0.5dp 细线（浅色 #E5E5EA / OLED #38383A），零脏阴影、零无意义描边；
-// 复用 mochi-compose 的 MochiSurface / MochiProgressRing / MochiButton / MochiEmptyState。
-// 原 shufang/ui/components/ShufangHomeCards.kt（吸色 Hero 卡 + 手绘半圆仪表 + 之前读过小卡）已删除。
+// 主页 Apple Books / iOS HIG 卡片：纯白分组卡 + 主题细线，零脏阴影、零手搓描边；
+// 复用 mochi-compose 的 MochiSurface / MochiProgressBar / MochiProgressRing / MochiEmptyState / MochiButton。
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -27,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -41,7 +39,6 @@ import app.shufang.reader.domain.model.Book
 import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.shufang.ui.CoverFallbackTone
 import app.shufang.reader.shufang.ui.HardcoverBookCover
-import app.shufang.reader.shufang.ui.ShufangUiTokens
 import app.shufang.reader.ui.animation.bookCoverMemoryCacheKey
 import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.icons.AppIcons
@@ -49,6 +46,7 @@ import app.shufang.reader.ui.icons.ControlIcon
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiEmptyState
+import ui.feice.mochi.basic.MochiProgressBar
 import ui.feice.mochi.basic.MochiProgressRing
 import ui.feice.mochi.basic.MochiSurface
 import ui.feice.mochi.shape.MochiCapsule
@@ -61,10 +59,6 @@ import kotlin.math.roundToInt
 private val HomeCardShape = MochiRoundedRectangle(16.dp)
 private val HomePillShape = MochiCapsule
 private val HomeRecentShape = MochiRoundedRectangle(8.dp)
-
-/** iOS 分组卡细线：浅色 #E5E5EA、OLED #38383A。 */
-private val HomeHairlineLight = Color(0xFFE5E5EA)
-private val HomeHairlineDark = Color(0xFF38383A)
 
 internal const val HOME_RECENT_BOOKS_LIMIT = 8
 internal const val HOME_TOP_BAR_COLLAPSE_DP = 48f
@@ -85,12 +79,6 @@ internal fun shouldCollapseHomeTopBar(firstVisibleItemIndex: Int, firstVisibleIt
     thresholdPx > 0f && (firstVisibleItemIndex > 0 || firstVisibleItemScrollOffset > thresholdPx)
 
 @Composable
-private fun hairlineColor(): Color {
-    val colors = ShufangTheme.colors
-    return if (colors.isDark) HomeHairlineDark else HomeHairlineLight
-}
-
-@Composable
 private fun rememberCoverModel(book: Book): Any? {
     val context = LocalContext.current
     return remember(book.id, book.coverPath) {
@@ -101,6 +89,26 @@ private fun rememberCoverModel(book: Book): Any? {
                 .crossfade(false)
                 .build()
         }
+    }
+}
+
+/** 纯白分组卡 + 0.5dp 主题细线；可点整卡带 mochi 按压回弹，无嵌套热区。 */
+@Composable
+private fun HomeCardSurface(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val colors = ShufangTheme.colors
+    MochiSurface(
+        onClick = onClick,
+        shape = HomeCardShape,
+        color = colors.card,
+        contentColor = colors.textPrimary,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(Modifier.fillMaxWidth(), content = content)
+        Box(Modifier.matchParentSize().border(0.5.dp, colors.separator, HomeCardShape))
     }
 }
 
@@ -117,21 +125,14 @@ internal fun HomeContinueCard(
 ) {
     val colors = ShufangTheme.colors
     val textStyles = MochiTheme.textStyles
-    val hairline = hairlineColor()
     val coverModel = rememberCoverModel(book)
     val progress = book.readingProgress.coerceIn(0f, 1f)
     val percent = (progress * 100f + 0.5f).toInt().coerceIn(0, 100)
     val continueLabel = stringResource(R.string.home_continue_reading)
     val progressLabel = stringResource(R.string.home_read_percent, percent)
-    val accent = ShufangUiTokens.accentBlue(colors.isDark)
+    val accent = colors.accent
 
-    MochiSurface(
-        onClick = onClick,
-        shape = HomeCardShape,
-        color = colors.card,
-        contentColor = colors.textPrimary,
-        modifier = modifier.fillMaxWidth()
-    ) {
+    HomeCardSurface(onClick = onClick, modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -166,19 +167,13 @@ internal fun HomeContinueCard(
                     )
                 }
                 Spacer(Modifier.height(14.dp))
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(3.dp)
-                        .background(colors.separator, HomePillShape)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(progress)
-                            .height(3.dp)
-                            .background(accent, HomePillShape)
-                    )
-                }
+                MochiProgressBar(
+                    progress = progress,
+                    modifier = Modifier.fillMaxWidth(),
+                    color = accent,
+                    trackColor = colors.separator,
+                    height = 3.dp
+                )
                 Spacer(Modifier.height(6.dp))
                 Text(
                     text = progressLabel,
@@ -211,7 +206,6 @@ internal fun HomeContinueCard(
                 }
             }
         }
-        Box(Modifier.matchParentSize().border(0.5.dp, hairline, HomeCardShape))
     }
 }
 
@@ -281,25 +275,18 @@ internal fun HomeReadingGoalCard(
 ) {
     val colors = ShufangTheme.colors
     val textStyles = MochiTheme.textStyles
-    val hairline = hairlineColor()
     val todayMinutes = (todayReadingTime / 60_000L).toInt().coerceAtLeast(0)
     val hasGoal = dailyGoal > 0
     val progress = readingGoalProgress(todayReadingTime, dailyGoal)
     val percent = (progress * 100f).roundToInt()
-    val accent = ShufangUiTokens.accentBlue(colors.isDark)
+    val accent = colors.accent
     val caption = if (hasGoal) {
         stringResource(R.string.home_goal_caption, todayMinutes, dailyGoal)
     } else {
         stringResource(R.string.home_goal_caption_no_goal, todayMinutes)
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(HomeCardShape)
-            .background(colors.card)
-            .border(0.5.dp, hairline, HomeCardShape)
-    ) {
+    HomeCardSurface(modifier = modifier) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically
@@ -329,7 +316,7 @@ internal fun HomeReadingGoalCard(
                 size = 72.dp,
                 strokeWidth = 7.dp,
                 color = accent,
-                trackColor = hairline,
+                trackColor = colors.separator,
                 content = {
                     Text(
                         text = if (hasGoal) "$percent%" else "—",
@@ -339,14 +326,14 @@ internal fun HomeReadingGoalCard(
                 }
             )
         }
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(hairline))
+        Box(Modifier.fillMaxWidth().height(0.5.dp).background(colors.separator))
         if (weeklyData.isNotEmpty()) {
             WeeklyCheckInRow(
                 weeklyData = weeklyData,
                 dailyGoal = dailyGoal,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 14.dp)
             )
-            Box(Modifier.fillMaxWidth().height(0.5.dp).background(hairline))
+            Box(Modifier.fillMaxWidth().height(0.5.dp).background(colors.separator))
         }
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
@@ -407,7 +394,8 @@ private fun WeeklyCheckInRow(
     val todayIndex = Calendar.getInstance().get(Calendar.DAY_OF_WEEK) - 1 // 0=周日
     val hasGoal = dailyGoal > 0
     val goalMs = dailyGoal * 60_000L
-    val accent = ShufangUiTokens.accentBlue(colors.isDark)
+    val accent = colors.accent
+    val shape = CircleShape
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -416,7 +404,6 @@ private fun WeeklyCheckInRow(
         weeklyData.forEachIndexed { index, data ->
             val isToday = index == todayIndex
             val goalMet = if (hasGoal) data.duration >= goalMs else data.duration > 0L
-            val shape = CircleShape
             val chipModifier = when {
                 goalMet -> Modifier.clip(shape).background(colors.pillButton)
                 isToday && hasGoal -> Modifier.clip(shape).background(colors.groupedBackground)
@@ -452,14 +439,7 @@ internal fun HomeEmptyLibraryCard(
 ) {
     val colors = ShufangTheme.colors
     val textStyles = MochiTheme.textStyles
-    val hairline = hairlineColor()
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .clip(HomeCardShape)
-            .background(colors.card)
-            .border(0.5.dp, hairline, HomeCardShape)
-    ) {
+    HomeCardSurface(modifier = modifier) {
         MochiEmptyState(
             title = stringResource(R.string.home_empty_library),
             message = stringResource(R.string.home_manage_hint),
@@ -481,7 +461,7 @@ internal fun HomeEmptyLibraryCard(
                     Text(
                         text = stringResource(R.string.import_books),
                         style = textStyles.labelLarge,
-                        color = colors.onPillButton,
+                        color = MochiTheme.colorScheme.onPrimary,
                         maxLines = 1
                     )
                 }

@@ -103,7 +103,7 @@ internal class BookArchiveViewModel @Inject constructor(private val repository: 
                 { direction = -1; month = month.minusMonths(1) },
                 { direction = 1; if (month < YearMonth.now()) month = month.plusMonths(1) }, glass = false)
             InsightSegmented(listOf(stringResource(R.string.insights_calendar), stringResource(R.string.insights_day_list)),
-                if (list) 1 else 0, { list = it == 1 }, glass = false)
+                if (list) 1 else 0, { list = it == 1 })
             val body: @Composable (Pair<YearMonth, Boolean>) -> Unit = { (shownMonth, shownList) ->
                 if (!shownList) Box(Modifier.fillMaxWidth()) {
                     ActivityCalendar(StatisticsPeriod(shownMonth.atDay(1), shownMonth.atEndOfMonth()), state.daily,
