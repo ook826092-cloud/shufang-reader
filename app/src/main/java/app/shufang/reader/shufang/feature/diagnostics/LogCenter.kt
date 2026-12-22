@@ -20,6 +20,7 @@ import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.uuid.Uuid
 
 /**
@@ -110,6 +111,8 @@ class LogCenterController(
     }
 
     private val scope = CoroutineScope(SupervisorJob() + ioDispatcher)
+    private val refreshGeneration = AtomicLong(0L)
+    private val previewGeneration = AtomicLong(0L)
 
     var state by mutableStateOf(LogCenterUiState(settings = settingsStore?.load() ?: LogCenterSettings()))
         private set
@@ -118,8 +121,10 @@ class LogCenterController(
         refresh()
     }
 
-    /** 重新读取引擎数据（后台线程，回主线程更新状态）。 */
+    /** 重新读取引擎数据（后台线程，回主线程更新状态）；慢的旧请求完成时不得覆盖更新的状态。 */
     fun refresh() {
+        val generation = refreshGeneration.incrementAndGet()
+        val previewGenerationAtStart = previewGeneration.get()
         val previewName = state.dailyPreviewFile
         state = state.copy(isLoading = true)
         scope.launch {
@@ -136,22 +141,34 @@ class LogCenterController(
                 engine.readDailyTail(it.name, DAILY_PREVIEW_MAX_LINES)
             }.orEmpty()
             withContext(mainDispatcher) {
-                state = state.copy(
-                    requests = requests,
-                    errors = errors,
-                    stats = stats,
-                    dailyFiles = dailyFiles,
-                    dailyPreviewFile = previewTarget?.name,
-                    dailyPreviewLines = previewLines,
-                    dailyPreviewLoading = false,
-                    isLoading = false
-                )
+                if (generation != refreshGeneration.get()) return@withContext
+                if (previewGenerationAtStart == previewGeneration.get()) {
+                    state = state.copy(
+                        requests = requests,
+                        errors = errors,
+                        stats = stats,
+                        dailyFiles = dailyFiles,
+                        dailyPreviewFile = previewTarget?.name,
+                        dailyPreviewLines = previewLines,
+                        dailyPreviewLoading = false,
+                        isLoading = false
+                    )
+                } else {
+                    state = state.copy(
+                        requests = requests,
+                        errors = errors,
+                        stats = stats,
+                        dailyFiles = dailyFiles,
+                        isLoading = false
+                    )
+                }
             }
         }
     }
 
     /** 展开某个按天日志文件的尾部预览（最近 [maxLines] 行，最新在前）。 */
     fun loadDailyTail(fileName: String, maxLines: Int = DAILY_PREVIEW_MAX_LINES) {
+        val generation = previewGeneration.incrementAndGet()
         state = state.copy(
             dailyPreviewFile = fileName,
             dailyPreviewLines = emptyList(),
@@ -161,6 +178,7 @@ class LogCenterController(
             val target = engine.dailyFiles().firstOrNull { it.name == fileName }
             val lines = target?.let { engine.readDailyTail(it.name, maxLines) }.orEmpty()
             withContext(mainDispatcher) {
+                if (generation != previewGeneration.get()) return@withContext
                 state = state.copy(
                     dailyPreviewFile = target?.name,
                     dailyPreviewLines = lines,
@@ -172,6 +190,8 @@ class LogCenterController(
 
     /** 清理超过保留天数的按天日志文件，后台完成后在主线程回调删除数量。 */
     fun cleanupExpiredDailyLogs(onDone: (Int) -> Unit = {}) {
+        val generation = refreshGeneration.incrementAndGet()
+        val previewGenerationAtStart = previewGeneration.get()
         val previewName = state.dailyPreviewFile
         scope.launch {
             val removed = engine.cleanupExpiredDailyLogs()
@@ -179,12 +199,19 @@ class LogCenterController(
             val target = previewName?.let { name -> dailyFiles.firstOrNull { it.name == name } }
             val lines = target?.let { engine.readDailyTail(it.name, DAILY_PREVIEW_MAX_LINES) }.orEmpty()
             withContext(mainDispatcher) {
-                state = state.copy(
-                    dailyFiles = dailyFiles,
-                    dailyPreviewFile = target?.name,
-                    dailyPreviewLines = lines,
-                    dailyPreviewLoading = false
-                )
+                if (generation == refreshGeneration.get()) {
+                    val previewIsCurrent = previewGenerationAtStart == previewGeneration.get()
+                    state = if (previewIsCurrent) {
+                        state.copy(
+                            dailyFiles = dailyFiles,
+                            dailyPreviewFile = target?.name,
+                            dailyPreviewLines = lines,
+                            dailyPreviewLoading = false
+                        )
+                    } else {
+                        state.copy(dailyFiles = dailyFiles)
+                    }
+                }
                 onDone(removed)
             }
         }

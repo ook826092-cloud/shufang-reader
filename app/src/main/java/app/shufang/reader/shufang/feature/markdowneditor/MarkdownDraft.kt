@@ -4,6 +4,10 @@ package app.shufang.reader.shufang.feature.markdowneditor
 
 import android.content.Context
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import org.json.JSONException
 import org.json.JSONObject
@@ -109,16 +113,42 @@ class MarkdownDraftStore(private val directory: File) {
     fun fileFor(documentKey: String): File = File(directory, keyToken(documentKey) + FILE_SUFFIX)
 
     fun save(draft: MarkdownDraft): Boolean {
+        if (!directory.isDirectory && !directory.mkdirs()) return false
+        val target = fileFor(draft.documentKey)
+        val temp = File(directory, target.name + TEMP_SUFFIX)
+        return try {
+            writeSynced(temp, MarkdownDraftCodec.encode(draft))
+            replaceAtomically(temp, target)
+        } catch (_: Exception) {
+            false
+        } finally {
+            if (temp.exists()) temp.delete()
+        }
+    }
+
+    private fun writeSynced(file: File, text: String) {
+        FileOutputStream(file).use { output ->
+            output.write(text.toByteArray(Charsets.UTF_8))
+            output.fd.sync()
+        }
+    }
+
+    /** 同目录原子替换目标文件；失败时旧草稿保持原样，绝不预先删除旧文件。 */
+    private fun replaceAtomically(temp: File, target: File): Boolean {
+        try {
+            Files.move(
+                temp.toPath(),
+                target.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE
+            )
+            return true
+        } catch (_: IOException) {
+            // 文件系统不支持原子移动时回退到普通替换（仍不预先删除旧草稿）。
+        }
         return runCatching {
-            if (!directory.isDirectory && !directory.mkdirs()) return false
-            val target = fileFor(draft.documentKey)
-            val temp = File(directory, target.name + TEMP_SUFFIX)
-            temp.writeText(MarkdownDraftCodec.encode(draft), Charsets.UTF_8)
-            if (target.exists()) target.delete()
-            val renamed = temp.renameTo(target)
-            if (!renamed) temp.delete()
-            renamed
-        }.getOrDefault(false)
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+        }.isSuccess
     }
 
     fun load(documentKey: String): MarkdownDraft? {

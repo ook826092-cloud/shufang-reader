@@ -88,6 +88,23 @@ class MarkdownDraftTest {
     }
 
     @Test
+    fun storeReplacesDraftAtomicallyWithoutLeavingTempFiles() {
+        val dir = Files.createTempDirectory("md-draft-atomic-test").toFile()
+        try {
+            val store = MarkdownDraftStore(dir)
+            val first = sampleDraft(text = "第一版")
+            val second = first.copy(text = "第二版")
+            assertTrue(store.save(first))
+            assertTrue(store.save(second))
+            assertEquals(second, store.load(first.documentKey))
+            val tempFiles = dir.listFiles().orEmpty().filter { it.name.endsWith(".tmp") }
+            assertTrue(tempFiles.isEmpty())
+        } finally {
+            dir.deleteRecursively()
+        }
+    }
+
+    @Test
     fun storeReturnsNullForCorruptFile() {
         val dir = Files.createTempDirectory("md-draft-corrupt-test").toFile()
         try {
