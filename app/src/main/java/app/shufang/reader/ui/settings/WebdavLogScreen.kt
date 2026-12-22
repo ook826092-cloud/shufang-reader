@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -41,12 +41,16 @@ import app.shufang.reader.data.sync.WebdavLogLevel
 import app.shufang.reader.data.sync.WebdavSyncLogStore
 import app.shufang.reader.data.sync.WebdavSyncRun
 import app.shufang.reader.data.sync.WebdavSyncTrigger
-import app.shufang.reader.ui.components.ShufangCircleIconButton
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.list.mochiListDivider
 import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -81,11 +85,9 @@ internal fun WebdavLogScreen(runs: List<WebdavSyncRun>?, onBack: () -> Unit) {
             null
         } else {
             {
-                ShufangCircleIconButton(
-                    imageVector = AppIcons.ShareNetwork,
-                    contentDescription = shareLabel,
+                MochiBarIconButton(
                     onClick = {
-                        val text = runs.joinToString("\n\n") { run ->
+                        val items = runs.joinToString("\n\n") { run ->
                             formatRunForSharing(
                                 run,
                                 dateFormat,
@@ -93,10 +95,17 @@ internal fun WebdavLogScreen(runs: List<WebdavSyncRun>?, onBack: () -> Unit) {
                                 if (run.trigger == WebdavSyncTrigger.AUTO) autoLabel else manualLabel
                             )
                         }
-                        shareText(context, logTitle, shareLabel, text)
+                        shareText(context, logTitle, shareLabel, items)
                     },
-                    size = 44.dp
-                )
+                    modifier = Modifier.semantics(mergeDescendants = true) {}
+                ) {
+                    ControlIcon(
+                        imageVector = AppIcons.ShareNetwork,
+                        contentDescription = shareLabel,
+                        modifier = Modifier.size(20.dp),
+                        tint = AppColors.TextPrimary
+                    )
+                }
             }
         },
         lazyContent = {
@@ -148,7 +157,8 @@ private fun WebdavLogRunCard(
         false -> Triple(stringResource(R.string.webdav_logs_result_failed), AppColors.Destructive, AppIcons.Warning)
         null -> Triple(stringResource(R.string.webdav_logs_result_unfinished), AppColors.TextSecondary, AppIcons.Info)
     }
-    DetailCard(modifier = modifier.padding(bottom = 12.dp)) {
+    val listColors = MochiListDefaults.colors(divider = AppColors.Divider)
+    MochiListSection(modifier = modifier.padding(bottom = 12.dp), colors = listColors) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -171,15 +181,15 @@ private fun WebdavLogRunCard(
                     .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(statusIcon, null, tint = statusColor, modifier = Modifier.size(14.dp))
+                ControlIcon(statusIcon, contentDescription = null, tint = statusColor, modifier = Modifier.size(14.dp))
                 Spacer(Modifier.width(4.dp))
                 Text(statusLabel, fontSize = AppType.Caption, color = statusColor, fontWeight = FontWeight.SemiBold)
             }
         }
-        SettingsDivider(inset = 0.dp)
         Column(
             Modifier
                 .fillMaxWidth()
+                .mochiListDivider(inset = 0.dp)
                 .padding(horizontal = SettingsRowHorizontalPadding, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {

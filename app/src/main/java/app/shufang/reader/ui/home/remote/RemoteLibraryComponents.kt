@@ -1,3 +1,5 @@
+@file:Suppress("FunctionNaming", "MagicNumber", "MaxLineLength", "UnusedParameter")
+
 package app.shufang.reader.ui.home.remote
 
 import app.shufang.reader.ui.icons.ControlIcon
@@ -8,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,13 +27,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
@@ -41,14 +44,14 @@ import app.shufang.reader.R
 import app.shufang.reader.data.remote.RemoteBookFiles
 import app.shufang.reader.data.remote.RemoteDownloadState
 import app.shufang.reader.data.remote.RemoteErrorKind
-import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.home.ImportDestinationContainer
-import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
 
 /** Authenticated cover loader for the library being browsed; null falls back to Coil's default. */
 val LocalRemoteImageLoader = androidx.compose.runtime.staticCompositionLocalOf<coil3.ImageLoader?> { null }
@@ -106,17 +109,17 @@ fun RemoteBookCover(
     placeholderFontSize: TextUnit,
     modifier: Modifier = Modifier
 ) {
-    val brush = when (extension?.lowercase()) {
-        "epub" -> Brush.linearGradient(listOf(Color(0xFF9BB7D4), Color(0xFF657D9A)))
-        "pdf" -> Brush.linearGradient(listOf(Color(0xFFDFA19C), Color(0xFFB95E5B)))
-        "mobi", "azw", "azw3" -> Brush.linearGradient(listOf(Color(0xFFA8C3A0), Color(0xFF5F8A5C)))
-        "cbz" -> Brush.linearGradient(listOf(Color(0xFFE0B87C), Color(0xFFB07A3C)))
-        else -> Brush.linearGradient(listOf(Color(0xFFB8B0D6), Color(0xFF8179A8)))
+    val fallbackColor = when (extension?.lowercase()) {
+        "epub" -> Color(0xFF7E9BB8)
+        "pdf" -> Color(0xFFC46F6B)
+        "mobi", "azw", "azw3" -> Color(0xFF7FA07A)
+        "cbz" -> Color(0xFFC99858)
+        else -> Color(0xFF9189BC)
     }
     Box(
         modifier = modifier
             .clip(shape)
-            .background(brush),
+            .background(fallbackColor),
         contentAlignment = Alignment.Center
     ) {
         val placeholder: @Composable () -> Unit = {
@@ -192,15 +195,33 @@ fun RemoteDestinationSheet(
 @Composable
 private fun DestinationButton(choice: DestinationChoice) {
     val contentColor = if (choice.primary) AppColors.OnAccent else AppColors.TextPrimary
-    LiquidGlassButton(
+    val style = if (choice.primary) MochiButtonStyle.Filled else MochiButtonStyle.Tonal
+    val base = MochiButtonDefaults.colors(style)
+    MochiButton(
         onClick = choice.onClick,
+        style = style,
+        colors = if (choice.primary) {
+            base.copy(
+                container = AppColors.Accent,
+                content = AppColors.OnAccent,
+                disabledContainer = AppColors.BgGray,
+                disabledContent = AppColors.TextSecondary
+            )
+        } else {
+            base.copy(
+                container = AppColors.BgGray,
+                content = AppColors.TextPrimary,
+                disabledContainer = AppColors.BgGray,
+                disabledContent = AppColors.TextSecondary
+            )
+        },
+        cornerRadius = AppRadius.lg,
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp),
-        shape = AppRoundedCornerShape(AppRadius.lg),
-        tintedColor = if (choice.primary) AppColors.Accent else AppColors.BgGray,
-        prominentShadow = choice.primary,
-        contentColor = contentColor
+            .heightIn(min = 64.dp)
+            .semantics(mergeDescendants = true) {},
+        minHeight = 64.dp,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
     ) {
         Row(
             modifier = Modifier

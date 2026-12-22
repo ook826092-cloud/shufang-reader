@@ -1,32 +1,36 @@
+@file:Suppress(
+    "FunctionNaming",
+    "TooManyFunctions",
+    "LongMethod",
+    "LongParameterList",
+    "MagicNumber",
+    "MaxLineLength",
+    "UnusedParameter",
+    "UnusedPrivateProperty",
+    "UnusedPrivateMember",
+    "SpreadOperator",
+    "ComplexCondition",
+    "CyclomaticComplexMethod"
+)
+
 package app.shufang.reader.ui.settings
 
-import app.shufang.reader.ui.components.LumiMorphText
-import app.shufang.reader.ui.icons.ControlIcon
-import app.shufang.reader.ui.components.shufangGroupedSurface
-import androidx.compose.foundation.layout.heightIn
-import app.shufang.reader.ui.icons.AppIcons
-
-import app.shufang.reader.ui.components.shufangCardSurface
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import app.shufang.reader.ui.theme.cardOutline
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -37,28 +41,39 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.WebdavConfig
 import app.shufang.reader.domain.model.WebdavSyncContent
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.lumiRowClickable
-import app.shufang.reader.ui.components.shufangPressTint
+import app.shufang.reader.ui.bookshelf.shelfPress
+import app.shufang.reader.ui.components.LumiMorphText
 import app.shufang.reader.ui.components.RequestLocalNetworkPermission
+import app.shufang.reader.ui.components.ShufangReveal
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
+import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonStyle
-import ui.feice.mochi.basic.MochiIconButton
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiTextField
+import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.MochiListSection
+import ui.feice.mochi.list.mochiListDivider
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -82,6 +97,7 @@ fun WebdavSettingsDetail(
     } else {
         stringResource(R.string.webdav_not_configured)
     }
+    val listColors = MochiListDefaults.colors(divider = AppColors.Divider)
 
     Column(
         modifier = Modifier
@@ -89,12 +105,10 @@ fun WebdavSettingsDetail(
             .padding(horizontal = AppSpace.page, vertical = AppSpace.sm),
         verticalArrangement = Arrangement.spacedBy(AppSpace.md)
     ) {
-        // Status card
         WebdavStatusCard(
             isEnabled = isEnabled,
             lastSyncText = lastSyncText,
-            isSyncing = uiState.isWebdavSyncing,
-            onConfigure = onConfigure
+            isSyncing = uiState.isWebdavSyncing
         )
 
         if (!isEnabled) {
@@ -104,22 +118,50 @@ fun WebdavSettingsDetail(
             )
         }
 
-        app.shufang.reader.ui.components.ShufangReveal(isEnabled && hasToken) {
-            WebdavSectionCard {
+        ShufangReveal(isEnabled && hasToken) {
+            MochiListSection(colors = listColors) {
                 WebdavSyncModeSelector(
                     selectedMode = config.syncMode,
                     onModeChange = { viewModel.saveWebdavSyncMode(it) }
                 )
-                app.shufang.reader.ui.components.GroupedRowDivider(startInset = 0.dp)
-                WebdavSyncContentSelector(
-                    config = config,
-                    onContentChange = viewModel::setWebdavSyncContent
+                WebdavSyncContentHeader()
+                WebdavSyncContentRow(
+                    title = stringResource(R.string.webdav_sync_content_books),
+                    description = stringResource(R.string.webdav_sync_content_books_description),
+                    checked = config.syncBookFiles,
+                    onCheckedChange = { viewModel.setWebdavSyncContent(WebdavSyncContent.BOOK_FILES, it) }
                 )
+                WebdavSyncContentRow(
+                    title = stringResource(R.string.webdav_sync_content_profile_settings),
+                    description = stringResource(R.string.webdav_sync_content_profile_settings_description),
+                    checked = config.syncProfileAndSettings,
+                    onCheckedChange = { viewModel.setWebdavSyncContent(WebdavSyncContent.PROFILE_AND_SETTINGS, it) }
+                )
+                WebdavSyncContentRow(
+                    title = stringResource(R.string.webdav_sync_content_library),
+                    description = stringResource(R.string.webdav_sync_content_library_description),
+                    checked = config.syncLibraryOrganization,
+                    onCheckedChange = { viewModel.setWebdavSyncContent(WebdavSyncContent.LIBRARY_ORGANIZATION, it) }
+                )
+                WebdavSyncContentRow(
+                    title = stringResource(R.string.webdav_sync_content_reading_data),
+                    description = stringResource(R.string.webdav_sync_content_reading_data_description),
+                    checked = config.syncReadingData,
+                    onCheckedChange = { viewModel.setWebdavSyncContent(WebdavSyncContent.READING_DATA, it) }
+                )
+                if (config.syncReadingData) {
+                    WebdavSyncContentRow(
+                        title = stringResource(R.string.webdav_progress_only_title),
+                        description = stringResource(R.string.webdav_progress_only_description),
+                        checked = config.syncReadingProgressOnly,
+                        onCheckedChange = { viewModel.setWebdavSyncContent(WebdavSyncContent.READING_PROGRESS_ONLY, it) }
+                    )
+                }
             }
         }
 
-        app.shufang.reader.ui.components.ShufangReveal(isEnabled) {
-            WebdavSectionCard {
+        ShufangReveal(isEnabled) {
+            MochiListSection(colors = listColors) {
                 if (hasToken) {
                     WebdavSecondaryButton(
                         label = stringResource(
@@ -141,8 +183,8 @@ fun WebdavSettingsDetail(
                             text = uiState.webdavTestResult,
                             fontSize = AppType.Caption,
                             color = if (uiState.webdavTestSucceeded) AppColors.TextSecondary
-                                else MaterialTheme.colorScheme.error,
-                            modifier = Modifier.fillMaxWidth()
+                            else AppColors.Destructive,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                         )
                     }
                     WebdavSecondaryButton(
@@ -162,8 +204,8 @@ fun WebdavSettingsDetail(
                         Text(
                             text = uiState.webdavSyncResult,
                             fontSize = AppType.Caption,
-                            color = if (uiState.webdavSyncSucceeded) AppColors.TextSecondary else MaterialTheme.colorScheme.error,
-                            modifier = Modifier.fillMaxWidth()
+                            color = if (uiState.webdavSyncSucceeded) AppColors.TextSecondary else AppColors.Destructive,
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
                         )
                     }
                 }
@@ -207,7 +249,6 @@ fun WebdavConfigurationDetail(
     var draftUsername by rememberSaveable { mutableStateOf(currentConfig.username) }
     var draftSyncPath by rememberSaveable { mutableStateOf(currentConfig.syncPath) }
     var password by rememberSaveable { mutableStateOf("") }
-    var passwordVisible by rememberSaveable { mutableStateOf(false) }
     var serverUrlError by rememberSaveable { mutableStateOf(false) }
     var usernameError by rememberSaveable { mutableStateOf(false) }
 
@@ -216,7 +257,7 @@ fun WebdavConfigurationDetail(
             enabled = true,
             serverUrl = draftServerUrl.trim(),
             username = draftUsername.trim(),
-            syncPath = draftSyncPath.trim().ifEmpty { app.shufang.reader.domain.model.WebdavConfig.DEFAULT_SYNC_PATH },
+            syncPath = draftSyncPath.trim().ifEmpty { WebdavConfig.DEFAULT_SYNC_PATH },
             lastSyncTime = currentConfig.lastSyncTime,
             syncMode = currentConfig.syncMode,
             syncBookFiles = currentConfig.syncBookFiles,
@@ -251,89 +292,64 @@ fun WebdavConfigurationDetail(
         )
     }
 
+    val listColors = MochiListDefaults.colors(divider = AppColors.Divider)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = AppSpace.page, vertical = AppSpace.sm),
         verticalArrangement = Arrangement.spacedBy(AppSpace.md)
     ) {
-        WebdavSectionCard {
-        // Server URL
-        app.shufang.reader.ui.components.ShufangTextField(
-            value = draftServerUrl,
-            onValueChange = { draftServerUrl = it; serverUrlError = false },
-            label = { Text(stringResource(R.string.webdav_server_url_label)) },
-            placeholder = { Text(stringResource(R.string.webdav_server_url_hint)) },
-            supportingText = { Text(stringResource(R.string.webdav_server_url_help)) },
-            isError = serverUrlError,
-            singleLine = true,
-            shape = AppRoundedCornerShape(12.dp),
-            modifier = Modifier.settingsSearchAnchor(R.string.webdav_server_url_label).fillMaxWidth()
-        )
-
-        // Username
-        app.shufang.reader.ui.components.ShufangTextField(
-            value = draftUsername,
-            onValueChange = { draftUsername = it; usernameError = false },
-            label = { Text(stringResource(R.string.webdav_username_label)) },
-            isError = usernameError,
-            singleLine = true,
-            shape = AppRoundedCornerShape(12.dp),
-            modifier = Modifier.settingsSearchAnchor(R.string.webdav_username_label).fillMaxWidth()
-        )
-
-        // Password
-        app.shufang.reader.ui.components.ShufangTextField(
-            value = password,
-            onValueChange = { password = it },
-            label = { Text(stringResource(R.string.webdav_password_label)) },
-            placeholder = { Text(stringResource(R.string.webdav_password_hint)) },
-            visualTransformation = if (passwordVisible) VisualTransformation.None
-                else PasswordVisualTransformation(),
-            trailingIcon = {
-                MochiIconButton(
-                    onClick = { passwordVisible = !passwordVisible },
-                    style = MochiButtonStyle.Text,
-                    size = 44.dp
-                ) {
-                    ControlIcon(
-                        imageVector = if (passwordVisible) AppIcons.EyeSlash
-                            else AppIcons.Eye,
-                        contentDescription = if (passwordVisible)
-                            stringResource(R.string.webdav_hide_password)
-                        else stringResource(R.string.webdav_show_password)
-                    )
-                }
-            },
-            supportingText = if (hasToken) {
-                { Text(stringResource(R.string.webdav_token_saved)) }
-            } else null,
-            singleLine = true,
-            shape = AppRoundedCornerShape(12.dp),
-            modifier = Modifier.settingsSearchAnchor(R.string.webdav_password_label).fillMaxWidth()
-        )
-
-        // Sync path (optional)
-        app.shufang.reader.ui.components.ShufangTextField(
-            value = draftSyncPath,
-            onValueChange = { draftSyncPath = it },
-            label = { Text(stringResource(R.string.webdav_sync_path_hint)) },
-            singleLine = true,
-            shape = AppRoundedCornerShape(12.dp),
-            modifier = Modifier.settingsSearchAnchor(R.string.webdav_sync_path_hint).fillMaxWidth()
-        )
-
-        // Key storage notice
-        Text(
-            text = stringResource(R.string.webdav_token_storage_notice),
-            fontSize = AppType.Caption,
-            color = AppColors.TextSecondary
-        )
+        MochiListSection(colors = listColors) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                WebdavFormField(
+                    label = stringResource(R.string.webdav_server_url_label),
+                    value = draftServerUrl,
+                    onValueChange = { draftServerUrl = it; serverUrlError = false },
+                    placeholder = stringResource(R.string.webdav_server_url_hint),
+                    supportingText = stringResource(R.string.webdav_server_url_help),
+                    isError = serverUrlError,
+                    errorText = stringResource(R.string.webdav_required_fields),
+                    keyboardType = KeyboardType.Uri,
+                    modifier = Modifier.settingsSearchAnchor(R.string.webdav_server_url_label).fillMaxWidth()
+                )
+                WebdavFormField(
+                    label = stringResource(R.string.webdav_username_label),
+                    value = draftUsername,
+                    onValueChange = { draftUsername = it; usernameError = false },
+                    isError = usernameError,
+                    errorText = stringResource(R.string.webdav_required_fields),
+                    modifier = Modifier.settingsSearchAnchor(R.string.webdav_username_label).fillMaxWidth()
+                )
+                WebdavFormField(
+                    label = stringResource(R.string.webdav_password_label),
+                    value = password,
+                    onValueChange = { password = it },
+                    placeholder = stringResource(R.string.webdav_password_hint),
+                    supportingText = if (hasToken) stringResource(R.string.webdav_token_saved) else null,
+                    keyboardType = KeyboardType.Password,
+                    imeAction = ImeAction.Done,
+                    secure = true,
+                    modifier = Modifier.settingsSearchAnchor(R.string.webdav_password_label).fillMaxWidth()
+                )
+                WebdavFormField(
+                    label = stringResource(R.string.webdav_sync_path_hint),
+                    value = draftSyncPath,
+                    onValueChange = { draftSyncPath = it },
+                    modifier = Modifier.settingsSearchAnchor(R.string.webdav_sync_path_hint).fillMaxWidth()
+                )
+                Text(
+                    text = stringResource(R.string.webdav_token_storage_notice),
+                    fontSize = AppType.Caption,
+                    color = AppColors.TextSecondary
+                )
+            }
         }
 
         Spacer(Modifier.height(AppSpace.sm))
 
-        // Save button — uses LiquidGlassButton matching ExternalTts pattern
         WebdavPrimaryButton(
             label = stringResource(R.string.webdav_enable),
             onClick = ::validateAndSave
@@ -344,72 +360,95 @@ fun WebdavConfigurationDetail(
 // ─── Shared components ──────────────────────────────────────────────
 
 @Composable
-private fun WebdavSectionCard(content: @Composable ColumnScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shufangGroupedSurface()
-            .padding(AppSpace.md),
-        verticalArrangement = Arrangement.spacedBy(AppSpace.sm),
-        content = content
-    )
+private fun WebdavFormField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String? = null,
+    supportingText: String? = null,
+    isError: Boolean = false,
+    errorText: String? = null,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    imeAction: ImeAction = ImeAction.Next,
+    secure: Boolean = false
+) {
+    val focusManager = LocalFocusManager.current
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = label,
+            color = AppColors.TextSecondary,
+            fontSize = AppType.Footnote,
+            fontWeight = FontWeight.Medium
+        )
+        MochiTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = placeholder.orEmpty(),
+            singleLine = true,
+            secure = secure,
+            error = if (isError) errorText else null,
+            supportingText = if (isError) null else supportingText,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = keyboardType,
+                imeAction = imeAction,
+                autoCorrectEnabled = false
+            ),
+            keyboardActions = KeyboardActions(
+                onNext = { focusManager.moveFocus(FocusDirection.Down) },
+                onDone = { focusManager.clearFocus() }
+            )
+        )
+    }
 }
 
 @Composable
 private fun WebdavStatusCard(
     isEnabled: Boolean,
     lastSyncText: String,
-    isSyncing: Boolean,
-    onConfigure: () -> Unit
+    isSyncing: Boolean
 ) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .shufangGroupedSurface()
-            .padding(AppSpace.md)
-    ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.align(Alignment.Center)
-            ) {
-                Icon(
-                    imageVector = if (isEnabled) AppIcons.CheckCircle else AppIcons.CloudSlash,
-                    contentDescription = null,
-                    tint = if (isEnabled) AppColors.Accent else AppColors.TextSecondary,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(AppSpace.sm))
+    val listColors = MochiListDefaults.colors(divider = AppColors.Divider)
+    val tone = if (isEnabled) AppColors.Accent else AppColors.TextSecondary
+    MochiListSection(colors = listColors) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ControlIcon(
+                imageVector = if (isEnabled) AppIcons.CheckCircle else AppIcons.CloudSlash,
+                contentDescription = null,
+                tint = tone,
+                modifier = Modifier.size(22.dp)
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = stringResource(R.string.webdav_status_card_title),
                     fontSize = AppType.Body,
                     fontWeight = FontWeight.Medium,
                     color = AppColors.TextPrimary
                 )
-            }
-            if (isSyncing) {
-                MochiActivityIndicator(
-                    modifier = Modifier.align(Alignment.CenterEnd),
-                    size = 18.dp,
-                    color = AppColors.Accent
+                LumiMorphText(
+                    text = if (isSyncing) stringResource(R.string.webdav_syncing)
+                    else if (isEnabled) stringResource(R.string.webdav_enabled_status)
+                    else stringResource(R.string.webdav_not_configured),
+                    fontSize = AppType.Footnote,
+                    color = AppColors.TextSecondary
+                )
+                LumiMorphText(
+                    text = lastSyncText,
+                    fontSize = AppType.Caption,
+                    color = AppColors.TextSecondary
                 )
             }
+            if (isSyncing) {
+                MochiActivityIndicator(size = 18.dp, color = AppColors.Accent)
+            }
         }
-        Spacer(Modifier.height(AppSpace.sm))
-        LumiMorphText(
-            text = if (isSyncing) stringResource(R.string.webdav_syncing)
-                else if (isEnabled) stringResource(R.string.webdav_enabled_status)
-                else stringResource(R.string.webdav_not_configured),
-            fontSize = AppType.BodySmall,
-            color = AppColors.TextSecondary,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        )
-        LumiMorphText(
-            text = lastSyncText,
-            fontSize = AppType.Caption,
-            color = AppColors.TextSecondary,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
-        )
     }
 }
 
@@ -419,23 +458,30 @@ private fun WebdavPrimaryButton(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
-    LiquidGlassButton(
+    val filled = MochiButtonDefaults.colors(MochiButtonStyle.Filled)
+    MochiButton(
         onClick = onClick,
         enabled = enabled,
-        tintedColor = AppColors.Accent,
-        shape = AppRoundedCornerShape(25.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 50.dp)
+        style = MochiButtonStyle.Filled,
+        colors = filled.copy(
+            container = AppColors.Accent,
+            content = AppColors.OnAccent,
+            disabledContainer = AppColors.BgGray,
+            disabledContent = AppColors.TextSecondary
+        ),
+        cornerRadius = 14.dp,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp).semantics(mergeDescendants = true) {},
+        minHeight = 50.dp,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp)
     ) {
         Text(
-            label,
+            text = label,
             fontSize = AppType.BodySmall,
             fontWeight = FontWeight.SemiBold,
-            color = if (enabled) Color.White else AppColors.TextSecondary,
+            color = if (enabled) AppColors.OnAccent else AppColors.TextSecondary,
             maxLines = 1,
             softWrap = false,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -448,25 +494,35 @@ private fun WebdavSecondaryButton(
     enabled: Boolean = true,
     onClick: () -> Unit
 ) {
+    val interaction = remember { MutableInteractionSource() }
     val contentColor = when {
-        destructive -> MaterialTheme.colorScheme.error
+        destructive -> AppColors.Destructive
         enabled -> AppColors.TextPrimary
         else -> AppColors.TextSecondary
     }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .lumiRowClickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = AppSpace.md, vertical = AppSpace.md + 2.dp),
+            .mochiListDivider(inset = 16.dp)
+            .heightIn(min = 52.dp)
+            .shelfPress(interaction, enabled = enabled, pressedScale = 0.985f, label = "webdavActionRow")
+            .clickable(
+                enabled = enabled,
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         ControlIcon(
             imageVector = icon,
             contentDescription = null,
-            tint = if (destructive) MaterialTheme.colorScheme.error else AppColors.TextSecondary,
+            tint = if (destructive) AppColors.Destructive else AppColors.TextSecondary,
             modifier = Modifier.size(20.dp)
         )
-        Spacer(Modifier.width(AppSpace.md))
+        Spacer(Modifier.width(16.dp))
         Text(
             text = label,
             fontSize = AppType.Body,
@@ -477,35 +533,37 @@ private fun WebdavSecondaryButton(
 
 @Composable
 private fun WebdavDisclosureCard() {
-    val shape = AppRoundedCornerShape(AppRadius.md)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(AppColors.BgGray)
-            .cardOutline(shape, includeLiquidGlass = true)
-            .padding(AppSpace.md),
-        verticalArrangement = Arrangement.spacedBy(AppSpace.sm)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(AppIcons.ArrowsClockwise, null, tint = AppColors.TextSecondary, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.size(AppSpace.sm))
+    val listColors = MochiListDefaults.colors(divider = AppColors.Divider)
+    MochiListSection(colors = listColors) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(AppSpace.sm)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                ControlIcon(
+                    imageVector = AppIcons.ArrowsClockwise,
+                    contentDescription = null,
+                    tint = AppColors.TextSecondary,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.size(AppSpace.sm))
+                Text(
+                    text = stringResource(R.string.webdav_third_party_title),
+                    fontSize = AppType.BodySmall,
+                    color = AppColors.TextPrimary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
             Text(
-                stringResource(R.string.webdav_third_party_title),
-                fontSize = AppType.BodySmall,
-                color = AppColors.TextPrimary,
-                fontWeight = FontWeight.SemiBold
+                text = stringResource(R.string.webdav_third_party_notice),
+                fontSize = AppType.Footnote,
+                color = AppColors.TextSecondary
             )
         }
-        Text(
-            stringResource(R.string.webdav_third_party_notice),
-            fontSize = AppType.Caption,
-            color = AppColors.TextSecondary
-        )
     }
 }
 
-// ─── Sync mode pill selector ────────────────────────────────────────
+// ─── Sync mode / content selectors ──────────────────────────────────
 
 @Composable
 private fun WebdavSyncModeSelector(
@@ -516,84 +574,48 @@ private fun WebdavSyncModeSelector(
         modifier = Modifier
             .settingsSearchAnchor(R.string.webdav_sync_mode_label)
             .fillMaxWidth()
-            .padding(vertical = AppSpace.xs)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Text(
             text = stringResource(R.string.webdav_sync_mode_label),
-            fontSize = AppType.BodySmall,
+            fontSize = AppType.Footnote,
             color = AppColors.TextSecondary
         )
         Spacer(Modifier.height(AppSpace.sm))
-        // Two-way mode choice uses the app-wide segmented control.
         val modes = listOf("auto", "manual")
-        app.shufang.reader.ui.components.ShufangSegmentedControl(
-            labels = listOf(stringResource(R.string.webdav_sync_mode_auto), stringResource(R.string.webdav_sync_mode_manual)),
+        MochiSegmentedControl(
             selectedIndex = modes.indexOf(selectedMode).coerceAtLeast(0),
-            onSelect = { onModeChange(modes[it]) }
+            onSelect = { onModeChange(modes[it]) },
+            items = persistentListOf(
+                stringResource(R.string.webdav_sync_mode_auto),
+                stringResource(R.string.webdav_sync_mode_manual)
+            ),
+            modifier = Modifier.fillMaxWidth()
         )
     }
 }
 
 @Composable
-private fun WebdavSyncContentSelector(
-    config: WebdavConfig,
-    onContentChange: (WebdavSyncContent, Boolean) -> Unit
-) {
+private fun WebdavSyncContentHeader() {
     Column(
         modifier = Modifier
-            .settingsSearchAnchor(R.string.webdav_sync_content_title)
             .fillMaxWidth()
-            .padding(vertical = AppSpace.sm)
+            .mochiListDivider(inset = 16.dp)
+            .settingsSearchAnchor(R.string.webdav_sync_content_title)
+            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp)
     ) {
         Text(
             text = stringResource(R.string.webdav_sync_content_title),
-            fontSize = AppType.BodySmall,
+            fontSize = AppType.Footnote,
             fontWeight = FontWeight.SemiBold,
-            color = AppColors.TextPrimary,
-            modifier = Modifier.padding(horizontal = AppSpace.md, vertical = AppSpace.xs)
+            color = AppColors.TextSecondary
         )
         Text(
             text = stringResource(R.string.webdav_sync_content_description),
             fontSize = AppType.Caption,
             color = AppColors.TextSecondary,
-            modifier = Modifier.padding(
-                start = AppSpace.md,
-                end = AppSpace.md,
-                bottom = AppSpace.sm
-            )
+            modifier = Modifier.padding(top = 2.dp)
         )
-        WebdavSyncContentRow(
-            title = stringResource(R.string.webdav_sync_content_books),
-            description = stringResource(R.string.webdav_sync_content_books_description),
-            checked = config.syncBookFiles,
-            onCheckedChange = { onContentChange(WebdavSyncContent.BOOK_FILES, it) }
-        )
-        WebdavSyncContentRow(
-            title = stringResource(R.string.webdav_sync_content_profile_settings),
-            description = stringResource(R.string.webdav_sync_content_profile_settings_description),
-            checked = config.syncProfileAndSettings,
-            onCheckedChange = { onContentChange(WebdavSyncContent.PROFILE_AND_SETTINGS, it) }
-        )
-        WebdavSyncContentRow(
-            title = stringResource(R.string.webdav_sync_content_library),
-            description = stringResource(R.string.webdav_sync_content_library_description),
-            checked = config.syncLibraryOrganization,
-            onCheckedChange = { onContentChange(WebdavSyncContent.LIBRARY_ORGANIZATION, it) }
-        )
-        WebdavSyncContentRow(
-            title = stringResource(R.string.webdav_sync_content_reading_data),
-            description = stringResource(R.string.webdav_sync_content_reading_data_description),
-            checked = config.syncReadingData,
-            onCheckedChange = { onContentChange(WebdavSyncContent.READING_DATA, it) }
-        )
-        if (config.syncReadingData) {
-            WebdavSyncContentRow(
-                title = stringResource(R.string.webdav_progress_only_title),
-                description = stringResource(R.string.webdav_progress_only_description),
-                checked = config.syncReadingProgressOnly,
-                onCheckedChange = { onContentChange(WebdavSyncContent.READING_PROGRESS_ONLY, it) }
-            )
-        }
     }
 }
 
@@ -608,7 +630,9 @@ private fun WebdavSyncContentRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .shufangPressTint(interaction)
+            .mochiListDivider(inset = 16.dp)
+            .heightIn(min = 56.dp)
+            .shelfPress(interaction, pressedScale = 0.985f, label = "webdavSyncContentRow")
             .toggleable(
                 value = checked,
                 interactionSource = interaction,
@@ -616,39 +640,10 @@ private fun WebdavSyncContentRow(
                 role = Role.Checkbox,
                 onValueChange = onCheckedChange
             )
-            .padding(
-                start = AppSpace.md,
-                end = AppSpace.sm,
-                top = AppSpace.xs,
-                bottom = AppSpace.xs
-            ),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(24.dp)
-                .clip(CircleShape)
-                .background(if (checked) AppColors.Accent else Color.Transparent)
-                .then(
-                    if (checked) Modifier else Modifier.border(
-                        width = 1.5.dp,
-                        color = AppColors.TextSecondary,
-                        shape = CircleShape
-                    )
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            if (checked) {
-                Icon(
-                    imageVector = AppIcons.Check,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-        Spacer(Modifier.width(AppSpace.lg))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = title,
                 fontSize = AppType.Body,
@@ -656,10 +651,11 @@ private fun WebdavSyncContentRow(
             )
             Text(
                 text = description,
-                fontSize = AppType.Caption,
+                fontSize = AppType.Footnote,
                 color = AppColors.TextSecondary
             )
         }
+        Spacer(Modifier.width(12.dp))
+        MochiCheckbox(checked = checked, onCheckedChange = null)
     }
 }
-

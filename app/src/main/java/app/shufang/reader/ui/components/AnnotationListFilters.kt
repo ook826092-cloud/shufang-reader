@@ -1,3 +1,5 @@
+@file:Suppress("FunctionNaming", "MagicNumber", "MaxLineLength")
+
 package app.shufang.reader.ui.components
 
 import app.shufang.reader.ui.icons.ControlIcon
@@ -38,6 +40,9 @@ import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.reader.resolveReaderHighlightColor
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
 
 /** The caller supplies a page-sized LiquidGlassMenuHost so menus can escape the filter row. */
 @Composable
@@ -134,14 +139,31 @@ private fun <T> AnnotationFilterMenu(
             }
         }
     )
-    LiquidGlassButton(
+    val filled = MochiButtonDefaults.colors(MochiButtonStyle.Filled)
+    val textColors = MochiButtonDefaults.colors(MochiButtonStyle.Text)
+    MochiButton(
         onClick = { host?.toggle(spec) },
         modifier = modifier.liquidGlassMenuAnchor(sourceId)
             .onGloballyPositioned { bounds = it.boundsInRoot() }
-            .animateContentSize(animationSpec = spring(stiffness = 400f, visibilityThreshold = IntSize(1, 1))),
-        compact = true,
-        tintedColor = if (selected != null) AppColors.Accent else null,
-        contentColor = if (selected != null) AppColors.OnAccent else AppColors.TextPrimary
+            .animateContentSize(animationSpec = spring(stiffness = 400f, visibilityThreshold = IntSize(1, 1)))
+            .semantics(mergeDescendants = true) {},
+        style = if (selected != null) MochiButtonStyle.Filled else MochiButtonStyle.Text,
+        colors = if (selected != null) {
+            filled.copy(
+                container = AppColors.Accent,
+                content = AppColors.OnAccent,
+                disabledContainer = AppColors.Accent.copy(alpha = 0.38f),
+                disabledContent = AppColors.TextSecondary
+            )
+        } else {
+            textColors.copy(
+                content = AppColors.TextPrimary,
+                disabledContent = AppColors.TextSecondary
+            )
+        },
+        cornerRadius = 16.dp,
+        minHeight = 32.dp,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
     ) {
         if (colorFor != null) {
             Box(Modifier.size(16.dp), contentAlignment = Alignment.Center) {

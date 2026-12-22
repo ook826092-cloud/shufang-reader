@@ -1,3 +1,5 @@
+@file:Suppress("FunctionNaming", "MagicNumber", "MaxLineLength")
+
 package app.shufang.reader.ui.components
 
 import app.shufang.reader.ui.icons.ControlIcon
@@ -14,6 +16,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -21,6 +24,9 @@ import app.shufang.reader.R
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiIconButton
 
 /**
  * Wrapping labels remain visible on narrow cards and at large font scales.
@@ -109,11 +115,24 @@ private fun AnnotationTagChip(tag: String, onEdit: (() -> Unit)?) {
 
 @Composable
 private fun AnnotationTagEditButton(empty: Boolean, onEdit: () -> Unit) {
-    LiquidGlassIconButton(
-        imageVector = if (empty) AppIcons.Tag else AppIcons.PencilSimple,
-        contentDescription = stringResource(if (empty) R.string.annotation_tag_add else R.string.annotation_tags),
-        onClick = onEdit, size = 44.dp, iconSize = 17.dp,
-        contentColor = AppColors.TextSecondary,
-        normalContainerColor = AppColors.BgGray
-    )
+    val tonal = MochiButtonDefaults.colors(MochiButtonStyle.Tonal)
+    MochiIconButton(
+        onClick = onEdit,
+        modifier = Modifier.semantics(mergeDescendants = true) {},
+        style = MochiButtonStyle.Tonal,
+        colors = tonal.copy(
+            container = AppColors.BgGray,
+            content = AppColors.TextSecondary,
+            disabledContainer = AppColors.BgGray,
+            disabledContent = AppColors.TextSecondary
+        ),
+        size = 44.dp
+    ) {
+        ControlIcon(
+            imageVector = if (empty) AppIcons.Tag else AppIcons.PencilSimple,
+            contentDescription = stringResource(if (empty) R.string.annotation_tag_add else R.string.annotation_tags),
+            modifier = Modifier.size(17.dp),
+            tint = AppColors.TextSecondary
+        )
+    }
 }

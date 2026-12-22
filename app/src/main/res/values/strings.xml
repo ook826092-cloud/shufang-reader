@@ -1073,8 +1073,6 @@
     <string name="webdav_password_hint">输入 WebDAV 密码</string>
     <string name="webdav_token_saved">已加密保存；留空可继续使用</string>
     <string name="webdav_token_storage_notice">密码仅加密保存在本机 Android KeyStore，不会泄露给任何其他方。</string>
-    <string name="webdav_show_password">显示密码</string>
-    <string name="webdav_hide_password">隐藏密码</string>
     <string name="webdav_sync_now">立即同步</string>
     <string name="webdav_syncing">正在同步…</string>
     <string name="webdav_test_connection">测试连接</string>
