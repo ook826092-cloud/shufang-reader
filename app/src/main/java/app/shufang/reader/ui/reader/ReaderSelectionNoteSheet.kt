@@ -119,7 +119,8 @@ internal fun NoteInputSheet(
             placeholder = placeholder,
             footer = footer,
             quoteText = quoteText,
-            onCreateTag = onCreateTag
+            onCreateTag = onCreateTag,
+            hostedInWindow = keepReaderViewport
         )
     }
     if (keepReaderViewport) {
@@ -149,12 +150,14 @@ private fun NoteInputSheetContent(
     placeholder: String?,
     footer: String?,
     quoteText: String?,
-    onCreateTag: (suspend (String) -> Unit)?
+    onCreateTag: (suspend (String) -> Unit)?,
+    hostedInWindow: Boolean = false
 ) {
     ReconcileAnnotationTagDraft(tags, onTagsChange)
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
     var showTagSheet by remember { mutableStateOf(false) }
+    var sheetClosed by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val draft = remember { saveDraft?.let { NoteDraft(context.applicationContext, editedNote) } }
@@ -182,11 +185,14 @@ private fun NoteInputSheetContent(
     }
 
     // MochiSheet 已内置键盘避让（等价 imePadding），内容无需再叠 imePadding，拖到全屏档时由面板自行让出键盘高度。
+    if (!sheetClosed) {
     MochiSheet(
         state = sheetState,
         onDismiss = {
             keyboard?.hide()
-            onDismiss()
+            // Dialog 场景：先让本帧 MochiSheet 及其窗口浮层宿主从 Dialog decor 完整卸载，
+            // 下一拍再关闭 ReaderNoteWindow，避免 Dialog.dismiss 与宿主移除同帧竞态。
+            if (hostedInWindow) sheetClosed = true else onDismiss()
         },
         color = AppColors.CardBg,
         grabber = true
@@ -347,6 +353,9 @@ private fun NoteInputSheetContent(
                     NoteTools(draft, forceSolid) { showTagSheet = true }
                 }
         }
+    }
+    } else if (hostedInWindow) {
+        LaunchedEffect(Unit) { onDismiss() }
     }
     if (showTagSheet) {
         AnnotationTagSheet(
