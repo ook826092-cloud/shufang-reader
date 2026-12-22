@@ -14,13 +14,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.ReaderImageAdjustments
-import app.shufang.reader.shufang.ui.miuix.ShufangMiuixBottomSheet
 import app.shufang.reader.ui.components.*
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
 import androidx.compose.ui.graphics.Color
+import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.rememberMochiSheetState
 
 @Composable
 internal fun RasterImageAdjustmentSheet(
@@ -32,31 +40,56 @@ internal fun RasterImageAdjustmentSheet(
     onShowReaderStatusBarChange: (Boolean) -> Unit,
     onReset: () -> Unit, onDismiss: () -> Unit
 ) {
-    // 紧凑自适应高度半弹层（miuix OverlayBottomSheet）：内容多高就占多高，自带跟手拖动/返回/点遮罩关闭。
-    var sheetShown by remember { mutableStateOf(true) }
-    ShufangMiuixBottomSheet(
-        show = sheetShown,
-        onDismissRequest = { sheetShown = false },
-        onDismissFinished = onDismiss,
-        title = stringResource(R.string.reader_image_adjustment),
-        endAction = {
-            MochiButton(
-                onClick = { sheetShown = false },
-                style = MochiButtonStyle.Text,
-                minHeight = 44.dp
-            ) {
-                Text(
-                    stringResource(R.string.confirm),
-                    fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = AppColors.Accent
-                )
-            }
-        }
+    // mochi-compose 首选：MochiSheet(Large) 统一面板外壳，自带抓手/遮罩/拖动/返回与键盘避让。
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    val closeSheet = { sheetState.hide() }
+    val modeLabels = listOf(
+        stringResource(R.string.reader_crop_off),
+        stringResource(R.string.reader_crop_auto),
+        stringResource(R.string.reader_crop_manual)
+    ).toImmutableList()
+
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = AppColors.CardBg,
+        grabber = true
     ) {
+        MochiSheetHeader(
+            title = stringResource(R.string.reader_image_adjustment),
+            navigationIcon = {
+                MochiBarIconButton(onClick = closeSheet) {
+                    ControlIcon(
+                        imageVector = AppIcons.X,
+                        contentDescription = stringResource(R.string.close),
+                        modifier = Modifier.size(18.dp),
+                        tint = AppColors.TextPrimary
+                    )
+                }
+            },
+            actions = {
+                MochiButton(
+                    onClick = closeSheet,
+                    style = MochiButtonStyle.Text,
+                    minHeight = 44.dp
+                ) {
+                    Text(
+                        stringResource(R.string.confirm),
+                        fontSize = AppType.BodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppColors.Accent
+                    )
+                }
+            }
+        )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .weight(1f)
                 .navigationBarsPadding()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp, vertical = 12.dp)
@@ -66,15 +99,12 @@ internal fun RasterImageAdjustmentSheet(
             Text(stringResource(R.string.reader_raster_horizontal_crop), fontSize = AppType.BodySmall,
                 fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
             Spacer(Modifier.height(10.dp))
-            val modes = listOf(R.string.reader_crop_off, R.string.reader_crop_auto, R.string.reader_crop_manual)
-            LiquidGlassSegmentedControl(
-                itemCount = 3, selectedIndex = cropMode, onSelected = onCropModeChange,
+            MochiSegmentedControl(
+                selectedIndex = cropMode.coerceIn(0, modeLabels.lastIndex),
+                onSelect = onCropModeChange,
+                items = modeLabels,
                 modifier = Modifier.fillMaxWidth()
-            ) { index, selected ->
-                Text(stringResource(modes[index]), fontSize = AppType.Footnote,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (selected) AppColors.TextPrimary else AppColors.TextSecondary)
-            }
+            )
             if (cropMode == 2) {
                 Spacer(Modifier.height(12.dp))
                 val sliderMax = ((pageWidth ?: 1000) * 0.45f).toInt().coerceAtLeast(1)

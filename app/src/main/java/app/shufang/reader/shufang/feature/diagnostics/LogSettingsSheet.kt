@@ -39,7 +39,6 @@ import app.shufang.reader.shufang.feature.diagnostics.perf.PerfMonitorController
 import app.shufang.reader.shufang.feature.diagnostics.perf.PerfMonitorSettingsSection
 import app.shufang.reader.shufang.feature.diagnostics.perf.sharePerfReportFile
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButton
-import app.shufang.reader.shufang.ui.miuix.ShufangMiuixBottomSheet
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButtonStyle
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixCard
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixDialog
@@ -50,6 +49,10 @@ import app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.rememberMochiSheetState
 import kotlinx.coroutines.delay
 
 private const val PERF_REFRESH_INTERVAL_MS = 1500L
@@ -78,31 +81,41 @@ internal fun MochiLogSettingsSheet(
     palette: LogCenterPalette,
     perfController: PerfMonitorController? = null
 ) {
-    // 紧凑自适应高度半弹层（miuix OverlayBottomSheet）：自带跟手拖动/返回/点遮罩关闭，
-    // 不再手写遮罩 + 圆角 + 抓手。
+    // mochi-compose 首选：MochiSheet(Large) 统一面板外壳（抓手/遮罩/拖动/返回），
+    // 内部标准设置分组表单继续由 miuix 包装件兜底。
     val context = LocalContext.current
-    var sheetShown by remember { mutableStateOf(true) }
-    ShufangMiuixBottomSheet(
-        show = sheetShown,
-        onDismissRequest = { sheetShown = false },
-        onDismissFinished = onDismiss,
-        title = stringResource(R.string.log_settings_title),
-        startAction = {
-            MochiBarIconButton(onClick = { sheetShown = false }) {
-                ControlIcon(
-                    imageVector = AppIcons.X,
-                    contentDescription = stringResource(R.string.close),
-                    modifier = Modifier.size(18.dp),
-                    tint = palette.textPrimary
-                )
-            }
-        }
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    val closeSheet = { sheetState.hide() }
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = palette.sheetBg,
+        grabber = true
     ) {
+        MochiSheetHeader(
+            title = stringResource(R.string.log_settings_title),
+            navigationIcon = {
+                MochiBarIconButton(onClick = closeSheet) {
+                    ControlIcon(
+                        imageVector = AppIcons.X,
+                        contentDescription = stringResource(R.string.close),
+                        modifier = Modifier.size(18.dp),
+                        tint = palette.textPrimary
+                    )
+                }
+            }
+        )
+        ShufangMiuixTheme {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .verticalScroll(rememberScrollState())
+                        .weight(1f)
                         .navigationBarsPadding()
+                        .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp)
                         .padding(bottom = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(SettingsCardSpacing)
@@ -216,6 +229,7 @@ internal fun MochiLogSettingsSheet(
                     )
                     Spacer(modifier = Modifier.height(18.dp))
                 }
+        }
     }
 }
 
