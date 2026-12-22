@@ -114,12 +114,15 @@ import app.shufang.reader.ui.animation.VisualMotion.spring
 import app.shufang.reader.ui.animation.mainTabEntrance
 import app.shufang.reader.ui.components.CloudAwareBookDeleteDialog
 import app.shufang.reader.ui.components.ConfigurableBackHandler
+import app.shufang.reader.ui.components.CoverAmbientGlow
 import app.shufang.reader.ui.components.DeferredLoadingIndicator
 import app.shufang.reader.ui.components.LazyGridReorderState
 import app.shufang.reader.ui.components.LazyListReorderState
 import app.shufang.reader.ui.components.LocalMainNavigationInsets
 import app.shufang.reader.ui.components.MainTabHeader
 import app.shufang.reader.ui.components.MainTabTitle
+import app.shufang.reader.ui.components.MochiJoinedCapsuleItem
+import app.shufang.reader.ui.components.MochiJoinedGlassCapsule
 import app.shufang.reader.ui.components.rememberLazyGridReorderState
 import app.shufang.reader.ui.components.rememberLazyListReorderState
 import app.shufang.reader.ui.components.reorderableItemMotion
@@ -448,6 +451,11 @@ fun BookshelfScreen(
     }
 
     val filteredBooks = listing.books
+    // 书架顶部极淡氛围光晕的取色来源：当前书架里最近读过（或第一本）带封面的书。
+    val shelfGlowCoverPath = remember(filteredBooks) {
+        val withCover = filteredBooks.filter { !it.coverPath.isNullOrBlank() }
+        (withCover.maxByOrNull { it.lastReadTime } ?: withCover.firstOrNull())?.coverPath
+    }
     val visibleFolders = listing.folders
     val currentPath = listing.path
     val allFolderCounts = listing.totalFolderCounts
@@ -757,6 +765,10 @@ fun BookshelfScreen(
                 .graphicsLayer { renderEffect = contentBlur.at(contentBlurRadius()) }
                 .then(pageBackground)
         ) {
+            CoverAmbientGlow(
+                coverPath = shelfGlowCoverPath,
+                modifier = Modifier.align(Alignment.TopCenter)
+            )
             OverscrollBounce(
                 modifier = Modifier.fillMaxSize(),
                 state = shelfBounceState,
@@ -1403,8 +1415,9 @@ private fun BookshelfHeader(
         add(ShelfMenuItem(stringResource(R.string.book_export_action), AppIcons.DownloadSimple, onSelect = onExportSelected))
     }
 
-    Column(Modifier.fillMaxWidth().background(AppColors.PageBg)) {
+    Column(Modifier.fillMaxWidth()) {
         // M2.3：书架头统一走 MainTabHeader —— 与主页 / 统计同一 24dp 页边、同一标题基线、零负字距。
+        // 头部底色让位给外层画布 + 封面氛围光晕（不再自铺不透明 PageBg，否则会盖住顶部色雾）。
         MainTabHeader(
             eyebrow = if (folderPath.isEmpty()) {
                 stringResource(R.string.bookshelf_library_summary, libraryBookCount, libraryFinishedBookCount)
@@ -1426,24 +1439,33 @@ private fun BookshelfHeader(
                         color = AppColors.Accent
                     )
                 } else {
-                    ShelfGlassIconButton(
-                        icon = AppIcons.PencilSimple,
-                        contentDescription = stringResource(R.string.bookshelf_new_markdown_note),
-                        onClick = {
-                            context.startActivity(MarkdownEditorLauncher.newDocumentIntent(context))
-                        }
-                    )
-                    Spacer(Modifier.width(8.dp))
+                    // iOS 27 联体液态玻璃胶囊：把原先散开的 ✏️ / … 两颗圆钮合并为一颗冰雕胶囊，
+                    // 独立的 `+` 圆钮保持主操作焦点（与参考图的「圆钮 + 联体胶囊」布局一致）。
+                    val noteDescription = stringResource(R.string.bookshelf_new_markdown_note)
+                    val moreDescription = stringResource(R.string.more_options)
                     ShelfPopupMenu(
                         expanded = moreOpen,
                         onDismiss = { moreOpen = false },
                         items = moreItems,
                         width = 244.dp
                     ) {
-                        ShelfGlassIconButton(
-                            icon = AppIcons.DotsThreeVertical,
-                            contentDescription = stringResource(R.string.more_options),
-                            onClick = { moreOpen = !moreOpen }
+                        MochiJoinedGlassCapsule(
+                            items = listOf(
+                                MochiJoinedCapsuleItem(
+                                    icon = AppIcons.PencilSimple,
+                                    contentDescription = noteDescription,
+                                    contentKey = "shelf_new_markdown_note",
+                                    onClick = {
+                                        context.startActivity(MarkdownEditorLauncher.newDocumentIntent(context))
+                                    }
+                                ),
+                                MochiJoinedCapsuleItem(
+                                    icon = AppIcons.DotsThreeVertical,
+                                    contentDescription = moreDescription,
+                                    contentKey = "shelf_more",
+                                    onClick = { moreOpen = !moreOpen }
+                                )
+                            )
                         )
                     }
                 }
