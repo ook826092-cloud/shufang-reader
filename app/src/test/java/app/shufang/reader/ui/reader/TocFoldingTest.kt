@@ -143,6 +143,43 @@ class TocFoldingTest {
         )
     }
 
+    @Test
+    fun descendingKeepsGroupedChildrenUnderTheirParent() {
+        val entries = listOf(
+            group("第一卷", level = 1),
+            chapter("第一章", 0, level = 2),
+            chapter("第二章", 1, level = 2),
+            group("第二卷", level = 1),
+            chapter("第三章", 2, level = 2)
+        )
+        val visible = visibleTocEntries(entries, findTocFoldGroups(entries), emptySet())
+
+        val reversed = reverseTocBlocks(visible)
+
+        assertEquals(
+            listOf("第二卷", "第三章", "第一卷", "第一章", "第二章"),
+            reversed.map { it.entry.title }
+        )
+        assertEquals(entries.indices.toList(), reversed.map { it.sourceIndex }.sorted())
+    }
+
+    @Test
+    fun searchMatchesNestedEntriesAndCanReverse() {
+        val entries = listOf(
+            group("第一卷", level = 1),
+            chapter("旧梦", 0, level = 2),
+            chapter("新梦", 1, level = 2),
+            chapter("尾声", 2, level = 1)
+        )
+        val visible = visibleTocEntries(entries, findTocFoldGroups(entries), setOf(0))
+
+        val matched = tocDisplayEntries(entries, visible, "梦", descending = false)
+        val reversed = tocDisplayEntries(entries, visible, "梦", descending = true)
+
+        assertEquals(listOf("旧梦", "新梦"), matched.map { it.entry.title })
+        assertEquals(listOf("新梦", "旧梦"), reversed.map { it.entry.title })
+    }
+
     private fun chapter(title: String, index: Int, level: Int = 1) =
         TocEntry(title = title, level = level, chapterIndex = index)
 
