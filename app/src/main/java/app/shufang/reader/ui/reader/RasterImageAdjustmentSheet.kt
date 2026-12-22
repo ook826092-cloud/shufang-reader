@@ -1,9 +1,6 @@
 package app.shufang.reader.ui.reader
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,15 +12,23 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalConfiguration
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.ReaderImageAdjustments
 import app.shufang.reader.ui.components.*
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
 import androidx.compose.ui.graphics.Color
-import app.shufang.reader.ui.theme.AppPresentation
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
+import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.rememberMochiSheetState
 
 @Composable
 internal fun RasterImageAdjustmentSheet(
@@ -35,45 +40,71 @@ internal fun RasterImageAdjustmentSheet(
     onShowReaderStatusBarChange: (Boolean) -> Unit,
     onReset: () -> Unit, onDismiss: () -> Unit
 ) {
-    val offset = remember { Animatable(1f) }
-    var closing by remember { mutableStateOf(false) }
-    val backProgress = ConfigurableBottomSheetBackHandler { closing = true }
-    LaunchedEffect(Unit) { if (eInk) offset.snapTo(0f) else offset.animateBottomSheetIn() }
-    LaunchedEffect(closing) {
-        if (closing) { if (!eInk) offset.animateBottomSheetOut(); onDismiss() }
-    }
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { closing = true })
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.65f)
-                .materialBottomSheetMotion(offset.value, backProgress),
-            contentModifier = Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-            fallbackColor = AppColors.CardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner)
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.reader_image_adjustment), Modifier.weight(1f), fontSize = 18.sp, color = AppColors.TextPrimary)
-                LiquidGlassTextButton(
-                    text = stringResource(R.string.confirm),
-                    onClick = { closing = true },
-                    modifier = Modifier.height(40.dp)
-                )
+    // mochi-compose 首选：MochiSheet(Large) 统一面板外壳，自带抓手/遮罩/拖动/返回与键盘避让。
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    val closeSheet = { sheetState.hide() }
+    val modeLabels = listOf(
+        stringResource(R.string.reader_crop_off),
+        stringResource(R.string.reader_crop_auto),
+        stringResource(R.string.reader_crop_manual)
+    ).toImmutableList()
+
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        MochiSheetHeader(
+            title = stringResource(R.string.reader_image_adjustment),
+            navigationIcon = {
+                MochiBarIconButton(onClick = closeSheet) {
+                    ControlIcon(
+                        imageVector = AppIcons.X,
+                        contentDescription = stringResource(R.string.close),
+                        modifier = Modifier.size(18.dp),
+                        tint = AppColors.TextPrimary
+                    )
+                }
+            },
+            actions = {
+                MochiButton(
+                    onClick = closeSheet,
+                    style = MochiButtonStyle.Text,
+                    minHeight = 44.dp
+                ) {
+                    Text(
+                        stringResource(R.string.confirm),
+                        fontSize = AppType.BodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppColors.Accent
+                    )
+                }
             }
-            Spacer(Modifier.height(20.dp))
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+        ) {
             ReaderStatusBarToggle(onShowReaderStatusBarChange)
             Spacer(Modifier.height(20.dp))
             Text(stringResource(R.string.reader_raster_horizontal_crop), fontSize = AppType.BodySmall,
                 fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
             Spacer(Modifier.height(10.dp))
-            val modes = listOf(R.string.reader_crop_off, R.string.reader_crop_auto, R.string.reader_crop_manual)
-            LiquidGlassSegmentedControl(
-                itemCount = 3, selectedIndex = cropMode, onSelected = onCropModeChange,
+            MochiSegmentedControl(
+                selectedIndex = cropMode.coerceIn(0, modeLabels.lastIndex),
+                onSelect = onCropModeChange,
+                items = modeLabels,
                 modifier = Modifier.fillMaxWidth()
-            ) { index, selected ->
-                Text(stringResource(modes[index]), fontSize = AppType.Footnote,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                    color = if (selected) AppColors.TextPrimary else AppColors.TextSecondary)
-            }
+            )
             if (cropMode == 2) {
                 Spacer(Modifier.height(12.dp))
                 val sliderMax = ((pageWidth ?: 1000) * 0.45f).toInt().coerceAtLeast(1)

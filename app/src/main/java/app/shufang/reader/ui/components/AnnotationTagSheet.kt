@@ -53,6 +53,12 @@ import com.kyant.backdrop.Backdrop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import app.shufang.reader.ui.theme.AppPresentation
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.rememberMochiSheetState
+
+private const val SHORT_TAG_LIST_MAX = 6
+private const val COMPACT_DETENT_MIN_SCREEN_HEIGHT_DP = 600
 
 private data class TagSheetPage(
     val categories: Boolean,
@@ -128,33 +134,35 @@ fun AnnotationTagSheet(
     val screenHeight = LocalConfiguration.current.screenHeightDp
     val motionEnabled = LocalMotionEnabled.current && !LocalEInkMode.current
     val compactHeight = screenHeight < 480
-    val sheetOffset = remember { Animatable(1f) }
-    var isClosing by remember { mutableStateOf(false) }
     var pendingSave by remember { mutableStateOf<List<String>?>(null) }
     val secondary = renaming != null || deleting != null
+    val largeCatalog = names.size > SHORT_TAG_LIST_MAX || screenHeight < COMPACT_DETENT_MIN_SCREEN_HEIGHT_DP
+    val forcedPage = compactHeight || managementOnly || inCategories
+    val sheetDetents = remember {
+        if (forcedPage || largeCatalog) {
+            listOf(MochiSheetDetent.Large)
+        } else {
+            listOf(MochiSheetDetent.Medium)
+        }
+    }
+    val sheetState = rememberMochiSheetState(
+        detents = sheetDetents,
+        initial = sheetDetents.first()
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    val close = { if (pendingSave == null && !isCreating) sheetState.hide() }
     val dismiss = {
         if (pendingSave == null && !isCreating) {
             if (secondary) { renaming = null; deleting = null }
             else if (groupOpen) { groupOpen = false; newName = "" }
-            else { isClosing = true }
-        }
-    }
-    val close = { if (pendingSave == null && !isCreating) isClosing = true }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler(onBack = dismiss)
-    LaunchedEffect(Unit) {
-        if (motionEnabled) sheetOffset.animateBottomSheetIn() else sheetOffset.snapTo(0f)
-    }
-    LaunchedEffect(isClosing) {
-        if (isClosing) {
-            if (motionEnabled) sheetOffset.animateBottomSheetOut() else sheetOffset.snapTo(1f)
-            onDismiss()
+            else { sheetState.hide() }
         }
     }
     LaunchedEffect(pendingSave) {
         pendingSave?.let { tags ->
             try {
                 onSave(tags)
-                isClosing = true
+                sheetState.hide()
             } catch (failure: Exception) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
                 error = saveFailed
@@ -167,18 +175,22 @@ fun AnnotationTagSheet(
     val sheetBackdrop = backdrop ?: LocalLiquidGlassBackdrop.current
     // Keep the sheet above page chrome, while retaining its page backdrop.
     FullscreenOverlay {
-    LiquidGlassMenuHost(Modifier.fillMaxSize().imePadding(), backdrop = sheetBackdrop) {
-        Box(Modifier.fillMaxSize()
-            .background(AppColors.Scrim.copy(alpha = 0.28f * (1f - sheetOffset.value.coerceIn(0f, 1f))))
-            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = close))
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(maxHeight = screenHeight.dp * if (compactHeight) 0.94f else 0.82f)
-                .materialBottomSheetMotion(sheetOffset.value, predictiveBackProgress),
-            contentModifier = Modifier.fillMaxWidth().navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = if (compactHeight) 10.dp else 20.dp),
-            fallbackColor = AppColors.CardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner),
-            backdrop = sheetBackdrop
+    // 页内透明输入盾：MochiSheet 挂在窗口浮层视图上，这层同窗遮罩保证背景 chrome 收不到点击（测试与预测式返回同源）。
+    Box(Modifier.fillMaxSize()
+        .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = close))
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+    LiquidGlassMenuHost(Modifier.fillMaxSize(), backdrop = sheetBackdrop) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .fillMaxHeight()
+                .navigationBarsPadding()
+                .padding(horizontal = 20.dp, vertical = if (compactHeight) 10.dp else 16.dp)
         ) {
             AppSheetHeader(
                     title = when {
@@ -316,12 +328,12 @@ fun AnnotationTagSheet(
                 Spacer(Modifier.height(16.dp))
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     LiquidGlassTextButton(stringResource(R.string.cancel), close, Modifier.weight(1f),
-                        enabled = pendingSave == null && !isCreating && !isClosing)
+                        enabled = pendingSave == null && !isCreating)
                     LiquidGlassTextButton(
                         text = stringResource(if (deleting != null) R.string.delete else R.string.confirm),
                         modifier = Modifier.weight(1f),
                         tintedColor = if (deleting != null) AppColors.Destructive else AppColors.Accent,
-                        enabled = pendingSave == null && !isCreating && !isClosing && (renaming == null || renameText.isNotBlank()),
+                        enabled = pendingSave == null && !isCreating && (renaming == null || renameText.isNotBlank()),
                         onClick = {
                             val old = renaming
                             val removed = deleting
@@ -389,8 +401,9 @@ fun AnnotationTagSheet(
                         }
                     )
                 }
+                }
+            }
         }
-    }
     }
 }
 

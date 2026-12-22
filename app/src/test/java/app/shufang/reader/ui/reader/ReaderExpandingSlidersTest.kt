@@ -61,7 +61,8 @@ class ReaderExpandingSlidersTest {
     }
 
     private fun bounds(index: Int): Rect = compose.onNodeWithTag(tags[index]).fetchSemanticsNode().boundsInRoot
-    private fun root() = compose.onNodeWithTag("touch-root")
+    // ThemeSettingsSheet 现由 mochi MochiSheet 渲染在窗口级浮层 ComposeView 中，触摸须经由浮层根节点下发。
+    private fun root() = compose.onNode(isRoot() and hasAnyDescendant(hasTestTag(tags[0])))
     private fun values() = listOf(font.value, weight.value, brightness.value, mask.value)
 
     @Test fun typographyValuesFitWithTheLargestAppFontSize() {

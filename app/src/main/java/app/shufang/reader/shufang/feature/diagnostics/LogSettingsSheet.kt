@@ -46,6 +46,13 @@ import app.shufang.reader.shufang.ui.miuix.ShufangMiuixDivider
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixDropdown
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixSwitchRow
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.rememberMochiSheetState
 import kotlinx.coroutines.delay
 
 private const val PERF_REFRESH_INTERVAL_MS = 1500L
@@ -74,70 +81,43 @@ internal fun MochiLogSettingsSheet(
     palette: LogCenterPalette,
     perfController: PerfMonitorController? = null
 ) {
-    BackHandler(onBack = onDismiss)
+    // mochi-compose 首选：MochiSheet(Large) 统一面板外壳（抓手/遮罩/拖动/返回），
+    // 内部标准设置分组表单继续由 miuix 包装件兜底。
     val context = LocalContext.current
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
-    val sheetShape = RoundedCornerShape(
-        topStart = 26.dp,
-        topEnd = 26.dp,
-        bottomStart = 0.dp,
-        bottomEnd = 0.dp
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
     )
-    ShufangMiuixTheme {
-        Box(modifier = Modifier.fillMaxSize()) {
-            // 遮罩：点击空白处关闭
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(palette.scrim)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onDismiss
-                    )
-            )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .heightIn(max = maxHeight)
-                    .clip(sheetShape)
-                    .background(palette.sheetBg)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {}
-                    )
-                    .navigationBarsPadding()
-            ) {
-                // 居中抓手
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 5.dp)
-                            .background(palette.textSecondary.copy(alpha = 0.3f), RoundedCornerShape(2.5.dp))
+    LaunchedEffect(sheetState) { sheetState.show() }
+    val closeSheet = { sheetState.hide() }
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = palette.sheetBg,
+        grabber = true
+    ) {
+        MochiSheetHeader(
+            title = stringResource(R.string.log_settings_title),
+            navigationIcon = {
+                MochiBarIconButton(onClick = closeSheet) {
+                    ControlIcon(
+                        imageVector = AppIcons.X,
+                        contentDescription = stringResource(R.string.close),
+                        modifier = Modifier.size(18.dp),
+                        tint = palette.textPrimary
                     )
                 }
-                Text(
-                    text = stringResource(R.string.log_settings_title),
-                    color = palette.textPrimary,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp, bottom = 12.dp)
-                )
+            }
+        )
+        ShufangMiuixTheme {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .weight(1f)
+                        .navigationBarsPadding()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(SettingsCardSpacing)
                 ) {
                     ShufangMiuixCard(
@@ -249,7 +229,6 @@ internal fun MochiLogSettingsSheet(
                     )
                     Spacer(modifier = Modifier.height(18.dp))
                 }
-            }
         }
     }
 }

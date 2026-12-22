@@ -206,13 +206,8 @@ fun LogCenterScreen(
             }
         }
 
-        // 顶圆底方 MochiSheet：「日志设置」
-        AnimatedVisibility(
-            visible = settingsOpen,
-            enter = fadeIn(tween(180)) + slideInVertically(tween(240)) { it / 3 },
-            exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 3 },
-            modifier = Modifier.zIndex(2f)
-        ) {
+        // 紧凑自适应高度 miuix 半弹层：「日志设置」
+        if (settingsOpen) {
             MochiLogSettingsSheet(
                 settings = state.settings,
                 showSensitiveRaw = showSensitiveRaw,

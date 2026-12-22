@@ -9,7 +9,8 @@
     "ReturnCount",
     "NestedBlockDepth",
     "ComplexCondition",
-    "UnusedPrivateMember"
+    "UnusedPrivateMember",
+    "ComposeParameterOrder"
 )
 
 package app.shufang.reader.ui.reader
@@ -66,6 +67,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -146,11 +148,19 @@ import java.util.Locale
 import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
 import ui.feice.mochi.basic.MochiSwitch
+import ui.feice.mochi.basic.rememberMochiSheetState
 
 private val AccentColor: Color @Composable get() = AppColors.Accent
 private val LightTextSecondary: Color @Composable get() = AppColors.TextSecondary
@@ -178,52 +188,15 @@ private fun ThemeSettingsConfirmDialog(
     onConfirm: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    SheetDialogCard(onDismissRequest = onDismiss) {
-        Text(
-            title,
-            fontSize = AppType.Headline,
-            fontWeight = FontWeight.SemiBold,
-            color = AppColors.TextPrimary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            message,
-            fontSize = AppType.BodySmall,
-            color = LightTextSecondary,
-            textAlign = TextAlign.Center,
-            lineHeight = 19.sp,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Spacer(Modifier.height(20.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MochiButton(
-                onClick = onDismiss,
-                style = MochiButtonStyle.Tonal,
-                modifier = Modifier.weight(1f),
-                minHeight = 46.dp,
-                contentPadding = PaddingValues(horizontal = 12.dp)
-            ) {
-                Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
-            }
-            val filledColors = MochiButtonDefaults.colors(MochiButtonStyle.Filled).let { base ->
-                if (destructive) base.copy(container = AppColors.Destructive, content = Color.White) else base
-            }
-            MochiButton(
-                onClick = onConfirm,
-                style = MochiButtonStyle.Filled,
-                colors = filledColors,
-                modifier = Modifier.weight(1f),
-                minHeight = 46.dp,
-                contentPadding = PaddingValues(horizontal = 12.dp)
-            ) {
-                Text(confirmLabel, fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
-            }
-        }
-    }
+    // 统一走 mochi-compose 招牌对话框（SheetAlertDialog → MochiDialog）。
+    SheetAlertDialog(
+        title = title,
+        message = message,
+        confirmLabel = confirmLabel,
+        destructive = destructive,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss
+    )
 }
 
 @Composable
@@ -234,8 +207,7 @@ private fun SliderValueInputDialog(
     step: Float,
     format: (Float) -> String,
     onConfirm: (Float) -> Unit,
-    onDismiss: () -> Unit,
-    inlineOverlay: Boolean = false
+    onDismiss: () -> Unit
 ) {
     val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
     val initialText = remember(value) {
@@ -253,19 +225,20 @@ private fun SliderValueInputDialog(
             onDismiss()
         }
     }
-
-    val dialogContent: @Composable ColumnScope.() -> Unit = {
+    val cancelLabel = stringResource(R.string.cancel)
+    val confirmLabel = stringResource(R.string.confirm)
+    val actions = persistentListOf(
+        MochiDialogAction(label = cancelLabel, role = MochiDialogActionRole.Cancel, onClick = onDismiss),
+        MochiDialogAction(label = confirmLabel, role = MochiDialogActionRole.Primary, enabled = isValid, onClick = { confirm() })
+    )
+    MochiDialog(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = label,
+        message = "${format(range.start)} ~ ${format(range.endInclusive)}",
+        actions = actions
+    ) {
         LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, fontSize = AppType.Headline, fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
-            Spacer(Modifier.weight(1f))
-            Text(
-                "${format(range.start)} ~ ${format(range.endInclusive)}",
-                fontSize = AppType.Caption,
-                color = LightTextSecondary
-            )
-        }
-        Spacer(Modifier.height(16.dp))
         val borderColor = if (textFieldValue.text.isNotEmpty() && !isValid) AppColors.Destructive else LightDivider
         Box(
             modifier = Modifier
@@ -310,27 +283,6 @@ private fun SliderValueInputDialog(
                 }
             )
         }
-        Spacer(Modifier.height(18.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            SheetPillButton(
-                text = stringResource(R.string.cancel),
-                onClick = onDismiss,
-                modifier = Modifier.weight(1f),
-                filled = false
-            )
-            SheetPillButton(
-                text = stringResource(R.string.confirm),
-                onClick = confirm,
-                modifier = Modifier.weight(1f),
-                enabled = isValid,
-                filled = true
-            )
-        }
-    }
-    if (inlineOverlay) {
-        SheetOverlayCard(onDismissRequest = onDismiss, content = dialogContent)
-    } else {
-        SheetDialogCard(onDismissRequest = onDismiss, content = dialogContent)
     }
 }
 
@@ -379,6 +331,17 @@ fun ThemeSettingsSheet(
     currentDisplayMode: String = "auto",
     editingDark: Boolean = isAppDark,
     eInkModeEnabled: Boolean = false,
+    lineGuideAvailable: Boolean = false,
+    currentLineGuideEnabled: Boolean = false,
+    autoReadingAvailable: Boolean = false,
+    autoReadingActive: Boolean = false,
+    bionicReadingAvailable: Boolean = false,
+    currentBionicReadingEnabled: Boolean = false,
+    replacementRulesAvailable: Boolean = false,
+    onLineGuideToggle: () -> Unit = {},
+    onAutoReadingToggle: () -> Unit = {},
+    onBionicReadingEnabledChange: (Boolean) -> Unit = {},
+    onOpenReplacementRules: () -> Unit = {},
     onFontSizeChange: (Float) -> Unit,
     onFontSizePreview: (Float) -> Unit = {},
     onLayoutPreviewActiveChange: (Boolean) -> Unit = {},
@@ -423,15 +386,13 @@ fun ThemeSettingsSheet(
         }
     }
 
-    val sheetOffset = remember { Animatable(1f) }
-    LaunchedEffect(visible) {
-        if (visible) {
-            sheetOffset.snapTo(1f)
-            if (eInkModeEnabled) sheetOffset.snapTo(0f) else sheetOffset.animateBottomSheetIn()
-        }
-    }
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Medium),
+        initial = MochiSheetDetent.Medium
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    LaunchedEffect(requestClose) { if (requestClose) sheetState.hide() }
 
-    var isClosing by remember { mutableStateOf(false) }
     var showExportConfirm by remember { mutableStateOf(false) }
     var activeSlider by remember { mutableStateOf<String?>(null) }
     var showMore by remember { mutableStateOf(false) }
@@ -445,20 +406,8 @@ fun ThemeSettingsSheet(
     val typographyDragActive = activeSlider == "font-size" || activeSlider == "font-weight"
     SideEffect { onLayoutPreviewActiveChange(typographyDragActive) }
     DisposableEffect(Unit) { onDispose { onLayoutPreviewActiveChange(false) } }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler(enabled = !requestClose) { isClosing = true }
-
-    LaunchedEffect(requestClose) {
-        if (requestClose && !isClosing) isClosing = true
-    }
-    LaunchedEffect(isClosing) {
-        if (isClosing) {
-            if (eInkModeEnabled) sheetOffset.snapTo(1f) else sheetOffset.animateBottomSheetOut()
-            onDismiss()
-        }
-    }
 
     val brightnessPercent = if (currentBrightness < 0f) 80f else currentBrightness * 100f
-    val sheetShape = AppRoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
 
     val supportedWeightRange = variableWeightRange?.let {
         it.start.coerceAtLeast(100f)..it.endInclusive.coerceAtMost(900f)
@@ -469,55 +418,32 @@ fun ThemeSettingsSheet(
         mutableFloatStateOf(currentBodyFontWeight)
     }
 
-    val themeScrimColor = AppColors.Scrim
-    Box(Modifier.fillMaxSize()) {
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .drawBehind {
-                    val visibility = 1f - sheetOffset.value.coerceIn(0f, 1f)
-                    drawRect(themeScrimColor.copy(alpha = 0.12f * visibility))
-                }
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { isClosing = true }
-        )
-        Box(
-            adaptiveSheetFrame(heightFraction = 0.62f)
-                .materialBottomSheetMotion({ sheetOffset.value }, predictiveBackProgress)
-                .clip(sheetShape)
-                .background(LightCardBg)
-        ) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .fillMaxHeight()
-                    .navigationBarsPadding()
-            ) {
-                AppleSheetGrabber(Modifier.align(Alignment.CenterHorizontally))
-                Box(Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    SheetCircleButton(
-                        icon = AppIcons.X,
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = LightCardBg,
+        grabber = true
+    ) {
+        MochiSheetHeader(
+            title = stringResource(R.string.theme_settings_title),
+            navigationIcon = {
+                MochiBarIconButton(onClick = { sheetState.hide() }) {
+                    ControlIcon(
+                        imageVector = AppIcons.X,
                         contentDescription = stringResource(R.string.close),
-                        onClick = { if (!isClosing) isClosing = true },
-                        modifier = Modifier.align(Alignment.CenterStart).padding(start = 16.dp)
-                    )
-                    Text(
-                        text = stringResource(R.string.theme_settings_title),
-                        fontSize = AppType.Headline,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AppColors.TextPrimary,
-                        maxLines = 1,
-                        modifier = Modifier.align(Alignment.Center)
+                        modifier = Modifier.size(18.dp),
+                        tint = AppColors.TextPrimary
                     )
                 }
-
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(bottom = 24.dp)
-                ) {
+            }
+        )
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp)
+        ) {
                     Spacer(Modifier.height(10.dp))
 
                     // ① 排版与亮度滑块（两对行内展开滑块）＋ A−/A+ 字号步进。
@@ -1004,6 +930,51 @@ fun ThemeSettingsSheet(
                                     modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp)
                                 )
                             }
+                            // 低频阅读增强（逐行导读 / 自动阅读 / 仿生阅读）与替换规则从 `…` 主菜单收进这里，
+                            // 贯彻苹果渐进式披露：不删功能，只降一级曝光。
+                            if (lineGuideAvailable || autoReadingAvailable || bionicReadingAvailable ||
+                                replacementRulesAvailable) {
+                                Spacer(Modifier.height(14.dp))
+                                InsetHairline()
+                                Spacer(Modifier.height(12.dp))
+                                SectionLabel(stringResource(R.string.reader_auxiliary_reading))
+                                if (lineGuideAvailable) {
+                                    AuxiliaryReadingToggleRow(
+                                        title = stringResource(R.string.line_guide),
+                                        checked = currentLineGuideEnabled,
+                                        onToggle = onLineGuideToggle
+                                    )
+                                }
+                                if (autoReadingAvailable) {
+                                    AuxiliaryReadingToggleRow(
+                                        title = stringResource(R.string.auto_reading),
+                                        checked = autoReadingActive,
+                                        onToggle = onAutoReadingToggle
+                                    )
+                                }
+                                if (bionicReadingAvailable) {
+                                    AuxiliaryReadingToggleRow(
+                                        title = stringResource(R.string.bionic_reading),
+                                        checked = currentBionicReadingEnabled,
+                                        onToggle = { onBionicReadingEnabledChange(!currentBionicReadingEnabled) }
+                                    )
+                                }
+                                if (replacementRulesAvailable) {
+                                    SheetActionRow(
+                                        title = stringResource(R.string.replacement_title),
+                                        modifier = Modifier.padding(horizontal = 24.dp),
+                                        onClick = onOpenReplacementRules,
+                                        trailing = {
+                                            ControlIcon(
+                                                AppIcons.CaretRight,
+                                                contentDescription = null,
+                                                tint = LightTextSecondary,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    )
+                                }
+                            }
                             if (!supportsBookLayout) {
                                 Spacer(Modifier.height(14.dp))
                                 InsetHairline(startIndent = 24.dp)
@@ -1060,7 +1031,7 @@ fun ThemeSettingsSheet(
                                 title = stringResource(R.string.advanced_settings),
                                 subtitle = stringResource(R.string.reader_advanced_typesetting_hint),
                                 modifier = Modifier.padding(horizontal = 24.dp),
-                                onClick = { if (!isClosing && !requestClose) onOpenAdvanced() },
+                                onClick = { if (!requestClose) onOpenAdvanced() },
                                 trailing = {
                                     ControlIcon(AppIcons.CaretRight, contentDescription = null,
                                         tint = LightTextSecondary, modifier = Modifier.size(16.dp))
@@ -1069,9 +1040,7 @@ fun ThemeSettingsSheet(
                         }
                     }
                 }
-            }
         }
-    }
 
     if (showFontSizeDialog) {
         SliderValueInputDialog(
@@ -1081,8 +1050,7 @@ fun ThemeSettingsSheet(
             step = 0.1f,
             format = { String.format(Locale.getDefault(), "%.1f sp", it) },
             onConfirm = { onFontSizeChange((it * 10f).roundToInt() / 10f) },
-            onDismiss = { showFontSizeDialog = false },
-            inlineOverlay = true
+            onDismiss = { showFontSizeDialog = false }
         )
     }
     if (showBodyFontWeightDialog) {
@@ -1096,8 +1064,7 @@ fun ThemeSettingsSheet(
                 previewWeight = snapSliderValue(value, weightRange, weightStep)
                 onBodyFontWeightChange(previewWeight)
             },
-            onDismiss = { showBodyFontWeightDialog = false },
-            inlineOverlay = true
+            onDismiss = { showBodyFontWeightDialog = false }
         )
     }
     if (showExportConfirm) {
@@ -1120,7 +1087,6 @@ fun ThemeSettingsSheet(
             onDismiss = { showExportConfirm = false }
         )
     }
-    }
 }
 
 @Composable
@@ -1131,6 +1097,30 @@ private fun SectionLabel(text: String) {
         color = LightTextSecondary,
         modifier = Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp)
     )
+}
+
+@Composable
+private fun AuxiliaryReadingToggleRow(
+    title: String,
+    checked: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 24.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = title,
+            fontSize = AppType.Body,
+            color = AppColors.TextPrimary,
+            modifier = Modifier.weight(1f)
+        )
+        MochiSwitch(checked = checked, onCheckedChange = { onToggle() })
+    }
 }
 
 @Composable
@@ -1463,11 +1453,27 @@ private fun NewThemeSuiteDialog(
         else -> null
     }
     val confirm = { if (error == null) onConfirm(normalized) }
+    val dialogTitle = stringResource(R.string.new_theme_suite_title)
+    val actions = persistentListOf(
+        MochiDialogAction(
+            label = stringResource(R.string.cancel),
+            role = MochiDialogActionRole.Cancel,
+            onClick = onDismiss
+        ),
+        MochiDialogAction(
+            label = stringResource(R.string.confirm),
+            role = MochiDialogActionRole.Primary,
+            enabled = error == null,
+            onClick = { confirm() }
+        )
+    )
 
-    SheetDialogCard(onDismissRequest = onDismiss) {
-        Text(stringResource(R.string.new_theme_suite_title), fontSize = AppType.Headline,
-            fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
-        Spacer(Modifier.height(16.dp))
+    MochiDialog(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = dialogTitle,
+        actions = actions
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -1502,30 +1508,6 @@ private fun NewThemeSuiteDialog(
         if (name.isNotEmpty() && error != null) {
             Spacer(Modifier.height(6.dp))
             Text(stringResource(error), color = AppColors.Destructive, fontSize = AppType.Caption)
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MochiButton(
-                onClick = onDismiss,
-                style = MochiButtonStyle.Tonal,
-                modifier = Modifier.weight(1f),
-                minHeight = 46.dp,
-                contentPadding = PaddingValues(horizontal = 12.dp)
-            ) {
-                Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
-            }
-            MochiButton(
-                onClick = { confirm() },
-                enabled = error == null,
-                style = MochiButtonStyle.Filled,
-                modifier = Modifier.weight(1f),
-                minHeight = 46.dp,
-                contentPadding = PaddingValues(horizontal = 12.dp)
-            ) {
-                Text(stringResource(R.string.confirm), fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
-            }
         }
     }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -1703,32 +1685,23 @@ fun AdvancedSettingsSheet(
 ) {
     if (!visible) return
 
-    val sheetOffset = remember { Animatable(if (eInkModeEnabled) 0f else 1f) }
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    LaunchedEffect(requestClose) { if (requestClose) sheetState.hide() }
     val settingsPages = remember(eInkModeEnabled, imageAdjustmentsEnabled) {
         advancedSettingsPages(eInkModeEnabled, imageAdjustmentsEnabled)
     }
     var pageIndex by rememberSaveable { mutableIntStateOf(0) }
     val safePageIndex = pageIndex.coerceIn(0, settingsPages.lastIndex.coerceAtLeast(0))
     var marginPreview by remember { mutableStateOf<ReaderSliderPreview?>(null) }
-    val marginSheetAlpha = if (marginPreview == null) 1f else 0f
     SideEffect { onLayoutPreviewActiveChange(marginPreview != null) }
     DisposableEffect(Unit) { onDispose { onLayoutPreviewActiveChange(false) } }
     val expandedGroups = remember { mutableStateMapOf<String, Boolean>() }
     fun isGroupExpanded(key: String, defaultExpanded: Boolean = false): Boolean =
         expandedGroups[key] ?: defaultExpanded
-
-    LaunchedEffect(visible) {
-        if (!eInkModeEnabled) sheetOffset.animateBottomSheetIn()
-    }
-    var isClosing by remember { mutableStateOf(false) }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler { isClosing = true }
-    LaunchedEffect(requestClose) { if (requestClose && !isClosing) isClosing = true }
-    LaunchedEffect(isClosing) {
-        if (isClosing) {
-            if (eInkModeEnabled) sheetOffset.snapTo(1f) else sheetOffset.animateBottomSheetOut()
-            onDismiss()
-        }
-    }
 
     val previewCustomPath = customFonts.firstOrNull { it.fontTypeKey == currentFontType }?.path ?: customFontPath
     val resolvedPreviewText = previewText.ifBlank { stringResource(R.string.preview_text) }
@@ -1750,26 +1723,26 @@ fun AdvancedSettingsSheet(
         }
     }
 
-    val advancedScrimColor = AppColors.Scrim
-    Box(Modifier.fillMaxSize()) {
+    val marginPreviewActive = marginPreview != null
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = if (marginPreviewActive) Color.Transparent else LightCardBg,
+        grabber = false
+    ) {
+        var contentOrigin by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
         Box(
             Modifier
-                .fillMaxSize()
-                .drawBehind {
-                    val visibility = 1f - sheetOffset.value.coerceIn(0f, 1f)
-                    drawRect(advancedScrimColor.copy(alpha = 0.16f * marginSheetAlpha * visibility))
-                }
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { isClosing = true }
-        )
-        Box(
-            adaptiveSheetFrame(heightFraction = 0.90f)
-                .pointerInput(Unit) { detectTapGestures(onTap = {}) }
-                .materialBottomSheetMotion({ sheetOffset.value }, predictiveBackProgress)
-                .graphicsLayer { alpha = marginSheetAlpha }
-                .clip(AppRoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .background(LightCardBg)
+                .fillMaxWidth()
+                .weight(1f)
+                .onGloballyPositioned { contentOrigin = it.positionInRoot() }
         ) {
-            Column(Modifier.fillMaxSize().navigationBarsPadding()) {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer { alpha = if (marginPreviewActive) 0f else 1f }
+                    .navigationBarsPadding()
+            ) {
                 // Preview area: background reaches the top edge; close/confirm float above it.
                 Box(
                     modifier = Modifier
@@ -1857,14 +1830,14 @@ fun AdvancedSettingsSheet(
                         SheetCircleButton(
                             icon = AppIcons.X,
                             contentDescription = stringResource(R.string.close),
-                            onClick = { isClosing = true },
+                            onClick = { sheetState.hide() },
                             containerColor = LightBgGray.copy(alpha = 0.92f)
                         )
                         Spacer(Modifier.weight(1f))
                         SheetCircleButton(
                             icon = AppIcons.Check,
                             contentDescription = stringResource(R.string.confirm),
-                            onClick = { isClosing = true },
+                            onClick = { sheetState.hide() },
                             containerColor = AppColors.Accent,
                             contentColor = AppColors.OnAccent
                         )
@@ -2014,24 +1987,24 @@ fun AdvancedSettingsSheet(
                         .testTag("reader-advanced-settings-tabs")
                 )
             }
-        }
-
-        marginPreview?.let { preview ->
-            val density = LocalDensity.current
-            PillSlider(
-                value = preview.value,
-                onValueChange = {},
-                valueRange = preview.range,
-                step = preview.step,
-                modifier = Modifier
-                    .width(with(density) { preview.bounds.width.toDp() })
-                    .offset {
-                        androidx.compose.ui.unit.IntOffset(
-                            preview.bounds.left.toInt(),
-                            preview.bounds.top.toInt()
-                        )
-                    }
-            )
+            // 拖拽中的滑块在浮层上层复用 PillSlider 绘制悬浮轨道；此时面板内容淡出以露出背后预览。
+            marginPreview?.let { preview ->
+                val density = LocalDensity.current
+                PillSlider(
+                    value = preview.value,
+                    onValueChange = {},
+                    valueRange = preview.range,
+                    step = preview.step,
+                    modifier = Modifier
+                        .width(with(density) { preview.bounds.width.toDp() })
+                        .offset {
+                            androidx.compose.ui.unit.IntOffset(
+                                (preview.bounds.left - contentOrigin.x).toInt(),
+                                (preview.bounds.top - contentOrigin.y).toInt()
+                            )
+                        }
+                )
+            }
         }
     }
 }
@@ -3279,11 +3252,26 @@ private fun CustomBackgroundDialog(
     var lightness by remember { mutableFloatStateOf(96f) }
     val previewColorInt = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation / 100f, lightness / 100f))
     var name by remember { mutableStateOf("") }
+    val addColorLabel = stringResource(R.string.background_add_color)
+    val actions = persistentListOf(
+        MochiDialogAction(
+            label = stringResource(R.string.cancel),
+            role = MochiDialogActionRole.Cancel,
+            onClick = onDismiss
+        ),
+        MochiDialogAction(
+            label = addColorLabel,
+            role = MochiDialogActionRole.Primary,
+            onClick = { onAddColor(previewColorInt, name) }
+        )
+    )
 
-    SheetDialogCard(onDismissRequest = onDismiss) {
-        Text(stringResource(R.string.custom_background_title), fontSize = AppType.Headline,
-            fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
-        Spacer(Modifier.height(12.dp))
+    MochiDialog(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.custom_background_title),
+        actions = actions
+    ) {
         Box(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
@@ -3323,30 +3311,7 @@ private fun CustomBackgroundDialog(
                 }
             )
         }
-        Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MochiButton(
-                onClick = onDismiss,
-                style = MochiButtonStyle.Tonal,
-                modifier = Modifier.weight(1f),
-                minHeight = 46.dp,
-                contentPadding = PaddingValues(horizontal = 10.dp)
-            ) {
-                Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
-            }
-            MochiButton(
-                onClick = { onAddColor(previewColorInt, name) },
-                style = MochiButtonStyle.Filled,
-                modifier = Modifier.weight(1f),
-                minHeight = 46.dp,
-                contentPadding = PaddingValues(horizontal = 10.dp)
-            ) {
-                Text(stringResource(R.string.background_add_color), fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
-            }
-        }
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
         MochiButton(
             onClick = { onPickPhoto(name) },
             style = MochiButtonStyle.Tonal,
@@ -3629,20 +3594,25 @@ private fun TextColorDialog(
     var lightness by remember(initialColor) { mutableFloatStateOf(initialHsv[2] * 100f) }
     val previewColor = android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation / 100f, lightness / 100f))
     val previewLabelColor = if (ColorUtils.calculateLuminance(previewColor) < 0.45) Color.White else Color.Black
+    val actions = persistentListOf(
+        MochiDialogAction(
+            label = stringResource(R.string.cancel),
+            role = MochiDialogActionRole.Cancel,
+            onClick = onDismiss
+        ),
+        MochiDialogAction(
+            label = stringResource(R.string.apply_text_color),
+            role = MochiDialogActionRole.Primary,
+            onClick = { onApply(previewColor) }
+        )
+    )
 
-    SheetDialogCard(onDismissRequest = onDismiss) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.text_color_custom), fontSize = AppType.Headline,
-                fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary, modifier = Modifier.weight(1f))
-            MochiButton(
-                onClick = onDismiss,
-                style = MochiButtonStyle.Text,
-                minHeight = 44.dp,
-                contentPadding = PaddingValues(horizontal = 12.dp)
-            ) {
-                Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall, color = LightTextSecondary)
-            }
-        }
+    MochiDialog(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.text_color_custom),
+        actions = actions
+    ) {
         Box(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
@@ -3655,22 +3625,12 @@ private fun TextColorDialog(
         ) {
             Text("Aa", color = previewLabelColor, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(10.dp))
         BackgroundColorSlider(stringResource(R.string.background_hue), hue, 0f..360f) { hue = it }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         BackgroundColorSlider(stringResource(R.string.background_saturation), saturation, 0f..100f) { saturation = it }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         BackgroundColorSlider(stringResource(R.string.background_lightness), lightness, 5f..100f) { lightness = it }
-        Spacer(Modifier.height(16.dp))
-        MochiButton(
-            onClick = { onApply(previewColor) },
-            style = MochiButtonStyle.Filled,
-            modifier = Modifier.fillMaxWidth(),
-            minHeight = 46.dp
-        ) {
-            Text(stringResource(R.string.apply_text_color), fontSize = AppType.BodySmall,
-                fontWeight = FontWeight.SemiBold, color = Color.White)
-        }
     }
 }
 
@@ -3918,15 +3878,26 @@ private fun FontImportNameDialog(
             onConfirm(normalized.substring(0, end))
         }
     }
-    SheetDialogCard(onDismissRequest = onDismiss) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.font_import_name_title), fontSize = AppType.Headline,
-                fontWeight = FontWeight.SemiBold, color = AppColors.TextPrimary)
-            Spacer(Modifier.weight(1f))
-            Text(stringResource(R.string.font_import_name_count, count.coerceAtMost(12)),
-                fontSize = AppType.Caption, color = LightTextSecondary)
-        }
-        Spacer(Modifier.height(16.dp))
+    val actions = persistentListOf(
+        MochiDialogAction(
+            label = stringResource(R.string.cancel),
+            role = MochiDialogActionRole.Cancel,
+            onClick = onDismiss
+        ),
+        MochiDialogAction(
+            label = stringResource(R.string.confirm),
+            role = MochiDialogActionRole.Primary,
+            enabled = normalized.isNotEmpty(),
+            onClick = { confirm() }
+        )
+    )
+    MochiDialog(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.font_import_name_title),
+        message = stringResource(R.string.font_import_name_count, count.coerceAtMost(12)),
+        actions = actions
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -3957,30 +3928,6 @@ private fun FontImportNameDialog(
                     inner()
                 }
             )
-        }
-        Spacer(Modifier.height(16.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MochiButton(
-                onClick = onDismiss,
-                style = MochiButtonStyle.Tonal,
-                modifier = Modifier.weight(1f),
-                minHeight = 46.dp,
-                contentPadding = PaddingValues(horizontal = 12.dp)
-            ) {
-                Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
-            }
-            MochiButton(
-                onClick = confirm,
-                enabled = normalized.isNotEmpty(),
-                style = MochiButtonStyle.Filled,
-                modifier = Modifier.weight(1f),
-                minHeight = 46.dp,
-                contentPadding = PaddingValues(horizontal = 12.dp)
-            ) {
-                Text(stringResource(R.string.confirm), fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1)
-            }
         }
     }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }

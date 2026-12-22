@@ -100,11 +100,20 @@ import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
 import ui.feice.mochi.basic.MochiSwitch
+import ui.feice.mochi.basic.rememberMochiSheetState
 
 private val HighlightRuleDanger: Color
     @Composable get() = if (LocalEInkMode.current) {
@@ -555,47 +564,40 @@ internal fun HighlightRuleEditorSheet(
         HighlightRule.UNDERLINE_DASHED
     )
 
-    val sheetOffset = remember { Animatable(1f) }
-    var isClosing by remember { mutableStateOf(false) }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler { isClosing = true }
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    val closeSheet = { sheetState.hide() }
 
-    LaunchedEffect(Unit) {
-        sheetOffset.snapTo(1f)
-        if (forceFallback) sheetOffset.snapTo(0f) else sheetOffset.animateBottomSheetIn()
-    }
-    LaunchedEffect(isClosing) {
-        if (isClosing) {
-            if (forceFallback) sheetOffset.snapTo(1f) else sheetOffset.animateBottomSheetOut()
-            onDismiss()
-        }
-    }
-
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(AppColors.Scrim.copy(alpha = 0.18f * (1f - sheetOffset.value.coerceIn(0f, 1f))))
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { isClosing = true }
-        )
-        Box(
-            adaptiveSheetFrame(heightFraction = 0.90f)
-                .materialBottomSheetMotion({ sheetOffset.value }, predictiveBackProgress)
-                .clip(AppRoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .background(AppColors.CardBg)
-        ) {
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+            MochiSheetHeader(
+                title = if (rule.name.isBlank()) stringResource(R.string.highlight_rule_new_title)
+                else stringResource(R.string.highlight_rule_edit_title),
+                navigationIcon = {
+                    MochiBarIconButton(onClick = closeSheet) {
+                        ControlIcon(
+                            imageVector = AppIcons.X,
+                            contentDescription = stringResource(R.string.close),
+                            modifier = Modifier.size(18.dp),
+                            tint = AppColors.TextPrimary
+                        )
+                    }
+                }
+            )
             Column(
                 Modifier
-                    .fillMaxSize()
-                    .imePadding()
+                    .fillMaxWidth()
+                    .weight(1f)
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
             ) {
-                AppleSheetGrabber(Modifier.align(Alignment.CenterHorizontally))
-                ReaderSheetHeader(
-                    title = if (rule.name.isBlank()) stringResource(R.string.highlight_rule_new_title)
-                    else stringResource(R.string.highlight_rule_edit_title),
-                    onClose = { isClosing = true }
-                )
                 Spacer(Modifier.height(8.dp))
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
@@ -822,7 +824,7 @@ internal fun HighlightRuleEditorSheet(
                     ) {
                         SheetPillButton(
                             text = stringResource(R.string.cancel),
-                            onClick = { isClosing = true },
+                            onClick = closeSheet,
                             modifier = Modifier.weight(1f),
                             filled = false
                         )
@@ -830,7 +832,7 @@ internal fun HighlightRuleEditorSheet(
                             text = stringResource(R.string.save),
                             onClick = {
                                 onSave(draft)
-                                isClosing = true
+                                closeSheet()
                             },
                             modifier = Modifier.weight(1f),
                             enabled = canSave,
@@ -840,7 +842,6 @@ internal fun HighlightRuleEditorSheet(
                     Spacer(Modifier.height(16.dp))
                 }
             }
-        }
     }
 
     if (showCustomColorDialog) {
@@ -957,15 +958,26 @@ private fun HighlightRuleColorDialog(
     var value by remember(initialColor) { mutableStateOf(String.format(Locale.ROOT, "#%08X", initialColor)) }
     val parsed = remember(value) { parseRuleColor(value) }
     val invalid = value.isNotBlank() && parsed == null
-
-    SheetDialogCard(onDismissRequest = onDismiss) {
-        Text(
-            stringResource(R.string.highlight_rule_custom_color),
-            color = AppColors.TextPrimary,
-            fontSize = AppType.Headline,
-            fontWeight = FontWeight.SemiBold
+    val actions = persistentListOf(
+        MochiDialogAction(
+            label = stringResource(R.string.cancel),
+            role = MochiDialogActionRole.Cancel,
+            onClick = onDismiss
+        ),
+        MochiDialogAction(
+            label = stringResource(R.string.save),
+            role = MochiDialogActionRole.Primary,
+            enabled = parsed != null,
+            onClick = { parsed?.let(onApply) }
         )
-        Spacer(Modifier.height(12.dp))
+    )
+
+    MochiDialog(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.highlight_rule_custom_color),
+        actions = actions
+    ) {
         Box(
             modifier = Modifier
                 .align(Alignment.CenterHorizontally)
@@ -974,7 +986,7 @@ private fun HighlightRuleColorDialog(
                 .background(Color(sliderColor))
                 .border(0.5.dp, AppColors.Divider, CircleShape)
         )
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
         HighlightRuleColorSlider(stringResource(R.string.background_hue), hue, 0f..360f) {
             hue = it
             value = String.format(Locale.ROOT, "#%08X",
@@ -1015,28 +1027,6 @@ private fun HighlightRuleColorDialog(
             Spacer(Modifier.height(4.dp))
             Text(stringResource(R.string.highlight_rule_custom_color_invalid), color = HighlightRuleDanger,
                 fontSize = AppType.Caption)
-        }
-        Spacer(Modifier.height(14.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MochiButton(
-                onClick = onDismiss,
-                style = MochiButtonStyle.Tonal,
-                modifier = Modifier.weight(1f),
-                minHeight = 46.dp
-            ) {
-                Text(stringResource(R.string.cancel), fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.Medium, color = AppColors.TextPrimary, maxLines = 1)
-            }
-            MochiButton(
-                onClick = { parsed?.let(onApply) },
-                enabled = parsed != null,
-                style = MochiButtonStyle.Filled,
-                modifier = Modifier.weight(1f),
-                minHeight = 46.dp
-            ) {
-                Text(stringResource(R.string.save), fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.SemiBold, color = AppColors.OnAccent, maxLines = 1)
-            }
         }
     }
 }

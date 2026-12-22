@@ -145,6 +145,11 @@ import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalEInkMode
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.rememberMochiSheetState
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import com.kyant.backdrop.backdrops.LayerBackdrop
@@ -859,61 +864,53 @@ private fun ReaderControlPickerSheet(
     val closing = dismissed || picked != null
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentOnPick by rememberUpdatedState(onPick)
-    val motionEnabled = LocalMotionEnabled.current && !LocalEInkMode.current
-    val sheetOffset = remember { Animatable(1f) }
-    val dismiss = { if (!closing) dismissed = true }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler(onBack = dismiss)
-
-    LaunchedEffect(Unit) {
-        if (motionEnabled) sheetOffset.animateBottomSheetIn() else sheetOffset.snapTo(0f)
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    val dismiss = {
+        if (!closing) {
+            dismissed = true
+            sheetState.hide()
+        }
     }
-    LaunchedEffect(closing) {
-        if (!closing) return@LaunchedEffect
-        if (motionEnabled) sheetOffset.animateBottomSheetOut() else sheetOffset.snapTo(1f)
-        picked?.let { (control, size) -> currentOnPick(control, size) } ?: currentOnDismiss()
+    val pick: (ReaderControl, ReaderControlSize?) -> Unit = { control, size ->
+        if (!closing) {
+            picked = control to size
+            sheetState.hide()
+        }
     }
 
-    val scrimColor = AppColors.Scrim
-    val maxSheetHeight = LocalConfiguration.current.screenHeightDp.dp * 0.78f
     val tileStyle = ReaderControlStyle(AppColors.BgGray, AppColors.TextPrimary, Color.Transparent, forceSolid = true)
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .drawBehind { drawRect(scrimColor, alpha = 0.28f * (1f - sheetOffset.value.coerceIn(0f, 1f))) }
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = dismiss)
-        )
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(maxHeight = maxSheetHeight)
-                .materialBottomSheetMotion(sheetOffset.value, predictiveBackProgress),
-            contentModifier = Modifier
-                .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(top = 16.dp),
-            fallbackColor = AppColors.CardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner),
-            backdrop = LocalLiquidGlassBackdrop.current
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                LiquidGlassIconButton(
-                    imageVector = AppIcons.CaretDown,
-                    contentDescription = stringResource(R.string.reader_custom_close),
-                    onClick = dismiss,
-                    size = 44.dp,
-                    iconSize = 20.dp
-                )
-                Text(
-                    text = stringResource(R.string.reader_custom_pick),
-                    fontSize = AppType.Section,
-                    fontWeight = FontWeight.Bold,
-                    color = AppColors.TextPrimary,
-                    modifier = Modifier.padding(start = AppSpace.md)
-                )
+    MochiSheet(
+        state = sheetState,
+        onDismiss = {
+            picked?.let { (control, size) -> currentOnPick(control, size) } ?: currentOnDismiss()
+        },
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        MochiSheetHeader(
+            title = stringResource(R.string.reader_custom_pick),
+            navigationIcon = {
+                MochiBarIconButton(onClick = dismiss) {
+                    ControlIcon(
+                        imageVector = AppIcons.CaretDown,
+                        contentDescription = stringResource(R.string.reader_custom_close),
+                        modifier = Modifier.size(20.dp),
+                        tint = AppColors.TextPrimary
+                    )
+                }
             }
+        )
             Column(
                 Modifier
-                    .weight(1f, fill = false)
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .navigationBarsPadding()
                     .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
                     .padding(bottom = AppSpace.lg)
             ) {
                 if (recommended.isNotEmpty() && binding != null && recommendedBar != null) {
@@ -935,7 +932,7 @@ private fun ReaderControlPickerSheet(
                                 Modifier.fillMaxSize().clickable(
                                     interactionSource = remember { MutableInteractionSource() },
                                     indication = null
-                                ) { if (!closing) picked = slot.control to slot.size }
+                                ) { pick(slot.control, slot.size) }
                             )
                         }
                     }
@@ -945,14 +942,13 @@ private fun ReaderControlPickerSheet(
                     controls.chunked(4).forEach { row ->
                         Row(Modifier.fillMaxWidth().padding(bottom = AppSpace.sm)) {
                             row.forEach { control ->
-                                PickerItem(control, Modifier.weight(1f)) { if (!closing) picked = control to null }
+                                PickerItem(control, Modifier.weight(1f)) { pick(control, null) }
                             }
                             repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
             }
-        }
     }
 }
 

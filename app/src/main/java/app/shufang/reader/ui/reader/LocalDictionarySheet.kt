@@ -62,15 +62,15 @@ import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import com.kyant.backdrop.Backdrop
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiProgressBar
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.rememberMochiSheetState
 
 /**
  * Foreign-language mode hooks of the dictionary sheet. [autoRecord] adds every looked-up word
@@ -194,40 +194,35 @@ internal fun LocalDictionarySheetContent(query: String, result: DictionaryLookup
     val context = LocalContext.current
     var detailId by remember(query) { mutableStateOf<String?>(null) }
     var showSource by remember { mutableStateOf(false) }
-    var closing by remember { mutableStateOf(false) }
-    val offset = remember { Animatable(1f) }
     val motion = LocalMotionEnabled.current && !LocalEInkMode.current
     val listState = rememberLazyListState()
     val detailState = rememberLazyListState()
     LaunchedEffect(query, result) { listState.scrollToItem(0) }
-    LaunchedEffect(query) { if (motion) offset.animateBottomSheetIn() else offset.snapTo(0f) }
-    LaunchedEffect(closing) { if (closing) { if (motion) offset.animateBottomSheetOut() else offset.snapTo(1f); onDismiss() } }
-    val backProgress = key(detailId) {
-        ConfigurableBottomSheetBackHandler(enabled = !showSource && !showingPersonalEditor) {
-            if (detailId != null) detailId = null else closing = true
-        }
-    }
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    val closeSheet = { sheetState.hide() }
     val detail = result?.results?.firstOrNull { it.dictionary.id == detailId }
     LaunchedEffect(detailId) { detailState.scrollToItem(0) }
     val pageId = detailId
     val headerTitle = if (pageId == null) query else detail?.dictionary?.name ?: stringResource(R.string.menu_dictionary)
 
     Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier.fillMaxSize()
-                .background(AppColors.Scrim.copy(alpha = 0.20f * (1f - offset.value.coerceIn(0f, 1f))))
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { closing = true }
-        )
-        Box(
-            adaptiveSheetFrame(heightFraction = 0.70f)
-                .materialBottomSheetMotion(offset.value, if (detailId == null) backProgress else 0f)
-                .clip(AppRoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .background(AppColors.CardBg)
+        MochiSheet(
+            state = sheetState,
+            onDismiss = onDismiss,
+            color = AppColors.CardBg,
+            grabber = true
         ) {
             Column(
-                Modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 16.dp)
+                Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp)
             ) {
-                AppleSheetGrabber(Modifier.align(Alignment.CenterHorizontally))
                 Row(
                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -236,7 +231,7 @@ internal fun LocalDictionarySheetContent(query: String, result: DictionaryLookup
                         icon = if (pageId == null) AppIcons.X else AppIcons.ArrowLeft,
                         contentDescription = if (pageId == null) stringResource(R.string.close)
                         else stringResource(R.string.dictionary_back_results),
-                        onClick = { if (pageId == null) closing = true else detailId = null }
+                        onClick = { if (pageId == null) closeSheet() else detailId = null }
                     )
                     AnimatedContent(
                         targetState = pageId,
@@ -281,7 +276,7 @@ internal fun LocalDictionarySheetContent(query: String, result: DictionaryLookup
                         SheetCircleButton(
                             icon = AppIcons.X,
                             contentDescription = stringResource(R.string.close),
-                            onClick = { closing = true }
+                            onClick = closeSheet
                         )
                     }
                 }

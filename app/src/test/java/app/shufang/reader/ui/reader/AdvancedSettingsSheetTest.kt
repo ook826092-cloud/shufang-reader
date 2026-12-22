@@ -285,13 +285,15 @@ class AdvancedSettingsSheetTest {
     }
 
     private fun assertTextPreviewIsVisible(root: View, sample: String) = compose.runOnIdle {
+        // AdvancedSettingsSheet 现由 MochiSheet 渲染在窗口级浮层 ComposeView 中，从窗口根查找原生预览视图。
+        val decor = root.rootView
         fun descendants(view: View): Sequence<View> = sequence {
             yield(view)
             if (view is ViewGroup) {
                 for (index in 0 until view.childCount) yieldAll(descendants(view.getChildAt(index)))
             }
         }
-        val preview = descendants(root).filterIsInstance<RoundedHighlightTextView>()
+        val preview = descendants(decor).filterIsInstance<RoundedHighlightTextView>()
             .first { it.text.toString().contains(sample) }
         val visibleBounds = Rect()
         assertTrue("The native text preview should be visible", preview.getGlobalVisibleRect(visibleBounds))

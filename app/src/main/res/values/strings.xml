@@ -1889,7 +1889,8 @@
     <string name="reader_bg_light_gray">浅灰</string>
     <string name="reader_bg_oled_black">OLED 纯黑</string>
     <string name="reader_more_typesetting">更多排版…</string>
-    <string name="reader_more_typesetting_hint">主题套装、书写模式、简繁转换与主题包</string>
+    <string name="reader_more_typesetting_hint">主题套装、排版方向、简繁转换与辅助阅读</string>
+    <string name="reader_auxiliary_reading">辅助阅读与规则</string>
     <string name="reader_font_size_decrease">缩小字号</string>
     <string name="reader_font_size_increase">放大字号</string>
     <string name="reader_theme_and_turning">主题与翻页</string>

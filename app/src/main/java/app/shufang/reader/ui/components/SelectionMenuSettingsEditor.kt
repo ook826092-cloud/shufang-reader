@@ -1,3 +1,5 @@
+@file:Suppress("UnusedParameter")
+
 package app.shufang.reader.ui.components
 
 import app.shufang.reader.ui.icons.ControlIcon
@@ -10,6 +12,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -57,6 +60,7 @@ import app.shufang.reader.R
 import app.shufang.reader.domain.model.SelectionMenuAction
 import app.shufang.reader.domain.model.SelectionMenuSettings
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
@@ -66,6 +70,11 @@ import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import com.kyant.backdrop.Backdrop
 import app.shufang.reader.ui.theme.AppPresentation
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.rememberMochiSheetState
 
 /** Label shared by the reader's selection menu and the settings editor. */
 @StringRes
@@ -288,47 +297,53 @@ fun SelectionMenuSettingsDialog(
     if (!visible) return
     // Leaving composition while hidden resets the draft, so each opening starts from the saved settings.
     var draft by remember { mutableStateOf(currentItems) }
-    var outcome by remember { mutableStateOf<SheetOutcome?>(null) }
+    var pendingOutcome by remember { mutableStateOf<SheetOutcome?>(null) }
     val currentOnDismiss by rememberUpdatedState(onDismiss)
     val currentOnSave by rememberUpdatedState(onSave)
-    val motionEnabled = LocalMotionEnabled.current && !LocalEInkMode.current
-    val sheetOffset = remember { Animatable(1f) }
-    val discard = { if (outcome == null) outcome = SheetOutcome.Discard }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler(onBack = discard)
-
-    LaunchedEffect(Unit) {
-        if (motionEnabled) sheetOffset.animateBottomSheetIn() else sheetOffset.snapTo(0f)
-    }
-    LaunchedEffect(outcome) {
-        val result = outcome ?: return@LaunchedEffect
-        if (motionEnabled) sheetOffset.animateBottomSheetOut() else sheetOffset.snapTo(1f)
-        when (result) {
-            SheetOutcome.Save -> currentOnSave(draft)
-            SheetOutcome.Discard -> currentOnDismiss()
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    val discard = {
+        if (pendingOutcome == null) {
+            pendingOutcome = SheetOutcome.Discard
+            sheetState.hide()
         }
     }
 
-    val scrimColor = AppColors.Scrim
-    val maxSheetHeight = LocalConfiguration.current.screenHeightDp.dp * 0.82f
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .drawBehind { drawRect(scrimColor, alpha = 0.28f * (1f - sheetOffset.value.coerceIn(0f, 1f))) }
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = discard)
+    MochiSheet(
+        state = sheetState,
+        onDismiss = {
+            when (pendingOutcome) {
+                SheetOutcome.Save -> currentOnSave(draft)
+                SheetOutcome.Discard -> currentOnDismiss()
+                null -> currentOnDismiss()
+            }
+        },
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        MochiSheetHeader(
+            title = stringResource(R.string.selection_menu_settings),
+            navigationIcon = {
+                MochiBarIconButton(onClick = discard) {
+                    ControlIcon(
+                        imageVector = AppIcons.X,
+                        contentDescription = stringResource(R.string.close),
+                        modifier = Modifier.size(18.dp),
+                        tint = AppColors.TextPrimary
+                    )
+                }
+            }
         )
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(maxHeight = maxSheetHeight)
-                .materialBottomSheetMotion(sheetOffset.value, predictiveBackProgress),
-            contentModifier = Modifier
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .weight(1f)
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 20.dp),
-            fallbackColor = AppColors.CardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner),
-            backdrop = backdrop ?: LocalLiquidGlassBackdrop.current
+                .padding(horizontal = 20.dp, vertical = 20.dp)
         ) {
-            AppSheetHeader(title = stringResource(R.string.selection_menu_settings), onClose = discard)
-            Spacer(Modifier.height(12.dp))
             SelectionMenuSettingsEditor(
                 settings = draft,
                 onChange = { draft = it },
@@ -345,7 +360,12 @@ fun SelectionMenuSettingsDialog(
                 SelectionMenuCapsuleButton(
                     text = stringResource(R.string.confirm),
                     icon = AppIcons.Check,
-                    onClick = { if (outcome == null) outcome = SheetOutcome.Save },
+                    onClick = {
+                        if (pendingOutcome == null) {
+                            pendingOutcome = SheetOutcome.Save
+                            sheetState.hide()
+                        }
+                    },
                     modifier = Modifier.weight(1f)
                 )
             }
