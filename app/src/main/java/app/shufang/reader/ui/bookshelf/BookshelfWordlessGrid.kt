@@ -151,14 +151,14 @@ internal fun BookshelfWordlessGrid(
 ) {
     val eInk = LocalEInkMode.current
     val compact = columns >= 3
-    val gridSpacing = if (compact) 12.dp else 20.dp
+    val gridSpacing = if (compact) 8.dp else 10.dp
     LazyVerticalGrid(
         state = gridState,
         columns = if (adaptiveColumns) GridCells.Adaptive(132.dp) else GridCells.Fixed(columns),
         modifier = modifier.fillMaxSize(),
         contentPadding = contentPadding,
         horizontalArrangement = Arrangement.spacedBy(gridSpacing),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 16.dp else 18.dp)
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (folders.isNotEmpty()) {
             item(
@@ -513,21 +513,8 @@ private fun WordlessBookGridCell(
                 .padding(start = 1.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = shelfProgressLabel(book.readingProgress, book.isReadingFinished, downloadState),
-                style = remember {
-                    TextStyle(
-                        fontFamily = FontFamily.SansSerif,
-                        fontSize = 11.sp,
-                        lineHeight = 14.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.sp
-                    )
-                },
-                color = ShufangUiTokens.TextSecondary,
-                maxLines = 1,
-                modifier = Modifier.weight(1f)
-            )
+            // 2026-12-22：按用户要求去掉书封底部阅读百分比，保持纯书封无字极简质感
+            Spacer(Modifier.weight(1f))
             if (book.isMissing) {
                 ControlIcon(
                     imageVector = AppIcons.Warning,
