@@ -1,4 +1,4 @@
-@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
+@file:Suppress("FunctionNaming", "MagicNumber")
 
 package app.shufang.reader.ui.settings
 
@@ -55,15 +55,24 @@ private fun SettingsOverviewContent(
         ) {
             if (twoColumns) {
                 Row(Modifier.fillMaxWidth().testTag("settings-two-columns")) {
-                    Column(Modifier.weight(0.9f).testTag("settings-overview")) { overview() }
-                    Column(Modifier.weight(1.1f).testTag("settings-preferences")) { preferences() }
+                    SettingsPane("settings-overview", Modifier.weight(0.9f)) { overview() }
+                    SettingsPane("settings-preferences", Modifier.weight(1.1f)) { preferences() }
                 }
             } else {
                 Column(Modifier.fillMaxWidth().testTag("settings-single-column")) {
-                    Column(Modifier.fillMaxWidth().testTag("settings-overview")) { overview() }
-                    Column(Modifier.fillMaxWidth().testTag("settings-preferences")) { preferences() }
+                    SettingsPane("settings-overview", Modifier.fillMaxWidth()) { overview() }
+                    SettingsPane("settings-preferences", Modifier.fillMaxWidth()) { preferences() }
                 }
             }
         }
     }
+}
+
+@Composable
+private fun SettingsPane(
+    tag: String,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit
+) {
+    Column(modifier.testTag(tag)) { content() }
 }

@@ -181,6 +181,12 @@ object AppColors {
     val Destructive: Color @Composable get() = if (LocalEInkMode.current) Color.Black
         else if (LocalUseMaterial3Theme.current) MaterialTheme.colorScheme.error
         else if (LocalIsDarkTheme.current) Color(0xFFFF453A) else Color(0xFFFF3B30)
+    @Suppress("MagicNumber")
+    val Warning: Color @Composable get() = when {
+        LocalEInkMode.current -> Color(0xFF444444)
+        LocalIsDarkTheme.current -> Color(0xFFFF9F0A)
+        else -> Color(0xFFFF9500)
+    }
     val OnAccent: Color @Composable get() = LocalOnAppAccentColor.current
     val ControlActive: Color @Composable get() = if (LocalEInkMode.current) {
         Color.Black

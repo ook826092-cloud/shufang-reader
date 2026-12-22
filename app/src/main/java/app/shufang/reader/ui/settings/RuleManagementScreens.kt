@@ -2,8 +2,6 @@
 
 package app.shufang.reader.ui.settings
 
-import app.shufang.reader.ui.components.AppToastBus
-
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -11,9 +9,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -23,7 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,7 +32,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
@@ -45,22 +43,27 @@ import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.HighlightRule
 import app.shufang.reader.highlight.HighlightRuleCodec
 import app.shufang.reader.highlight.HighlightRuleImportAnalysis
+import app.shufang.reader.replacement.BookReplacementRules
 import app.shufang.reader.replacement.ReplacementRule
 import app.shufang.reader.ui.components.AppDropdownMenu
 import app.shufang.reader.ui.components.AppDropdownMenuItem
+import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.ui.components.GroupedRowDivider
 import app.shufang.reader.ui.components.LocalLiquidGlassBackdrop
 import app.shufang.reader.ui.components.lumiRowClickable
+import app.shufang.reader.ui.discovery
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.reader.HighlightRuleEditorSheet
-import app.shufang.reader.ui.reader.TxtTocRuleHelpActivity
+import app.shufang.reader.ui.reader.PurificationPage
 import app.shufang.reader.ui.reader.ReplacementRuleHelpActivity
+import app.shufang.reader.ui.reader.TxtTocRuleHelpActivity
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
@@ -78,6 +81,7 @@ import kotlinx.coroutines.withContext
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiCheckbox
 import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
@@ -101,7 +105,8 @@ private class PendingExport(val bytes: ByteArray)
 
 @Composable
 internal fun rememberRuleExporter(mime: String): (fileName: String, bytes: ByteArray) -> Unit {
-    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<PendingExport?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mime)) { uri ->
@@ -126,7 +131,8 @@ internal fun rememberRuleExporter(mime: String): (fileName: String, bytes: ByteA
 
 @Composable
 private fun rememberRuleImporter(onBytes: suspend (ByteArray) -> Unit): () -> Unit {
-    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri ?: return@rememberLauncherForActivityResult
@@ -315,7 +321,7 @@ private fun RuleManagementContent(
 
 internal class RuleCommandSpec(
     val label: String,
-    val icon: androidx.compose.ui.graphics.vector.ImageVector,
+    val icon: ImageVector,
     val enabled: Boolean = true,
     val destructive: Boolean = false,
     val onClick: () -> Unit
@@ -328,9 +334,9 @@ internal class RuleCommandSpec(
 @Composable
 private fun RuleOutsideText(
     text: String,
-    top: androidx.compose.ui.unit.Dp,
-    bottom: androidx.compose.ui.unit.Dp,
-    color: androidx.compose.ui.graphics.Color = AppColors.TextSecondary,
+    top: Dp,
+    bottom: Dp,
+    color: Color = AppColors.TextSecondary,
     fontWeight: FontWeight? = null
 ) {
     Text(
@@ -411,13 +417,7 @@ private fun ManagedRuleRow(
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (selecting) {
-                Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
-                    if (selected) {
-                        Icon(AppIcons.CheckCircle, null, Modifier.size(22.dp), tint = AppColors.Accent)
-                    } else {
-                        Box(Modifier.size(20.dp).border(1.5.dp, AppColors.TextSecondary.copy(alpha = 0.5f), CircleShape))
-                    }
-                }
+                MochiCheckbox(checked = selected, onCheckedChange = null)
                 Spacer(Modifier.width(AppSpace.md))
             }
             Column {
@@ -485,7 +485,8 @@ internal suspend fun saveRuleChange(context: Context, change: suspend () -> Unit
 
 @Composable
 internal fun ReplacementRulesManagementDetail(viewModel: SettingsViewModel, onBack: () -> Unit) {
-    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val rules by viewModel.replacementLibrary.collectAsState(initial = emptyList())
     var editingRule by remember { mutableStateOf<ReplacementRule?>(null) }
     val export = rememberRuleExporter("application/json")
@@ -499,9 +500,9 @@ internal fun ReplacementRulesManagementDetail(viewModel: SettingsViewModel, onBa
         }
     }
     val fileName = datedFileName("SHUFANG-replacement-rules", "json")
-    val state by viewModel.replacementDefaults.collectAsState(app.shufang.reader.replacement.BookReplacementRules())
+    val state by viewModel.replacementDefaults.collectAsState(BookReplacementRules())
     val scope = rememberCoroutineScope()
-    app.shufang.reader.ui.reader.PurificationPage(state, onBack, { action ->
+    PurificationPage(state, onBack, { action ->
         scope.launch { viewModel.changeDefaults(action) }
     }, { editingRule = it }, { ids -> viewModel.exportReplacementRules(ids) { export(fileName, it.toByteArray()) } }) { select ->
         RuleCommandGrid(listOf(
@@ -532,9 +533,10 @@ private fun ReplacementRule.toManaged(): ManagedRule {
 
 @Composable
 internal fun TxtTocRulesManagementDetail(viewModel: SettingsViewModel) {
-    val model = app.shufang.reader.ui.discovery()
-    androidx.compose.runtime.LaunchedEffect(Unit) { model.read("toc") }
-    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+    val model = discovery()
+    LaunchedEffect(Unit) { model.read("toc") }
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val custom by viewModel.txtTocCustomRules.collectAsState(initial = emptyList())
     val compat by viewModel.txtTocThirdPartyRules.collectAsState(initial = emptyList())
     val noticeAcknowledged by viewModel.txtTocCompatNoticeAcknowledged.collectAsState(initial = false)
@@ -655,7 +657,8 @@ internal fun HighlightRulesManagementPage(viewModel: SettingsViewModel, onBack: 
 
 @Composable
 private fun HighlightRulesManagementDetail(viewModel: SettingsViewModel, onEdit: (HighlightRule) -> Unit) {
-    val context = LocalContext.current; val resources = androidx.compose.ui.platform.LocalResources.current
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val rules by viewModel.highlightRules.collectAsState(initial = emptyList())
     var preview by remember { mutableStateOf<Pair<ByteArray, HighlightRuleImportAnalysis>?>(null) }
