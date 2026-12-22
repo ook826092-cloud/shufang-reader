@@ -17,7 +17,11 @@ package app.shufang.reader.ui.home
 
 // Modified by 随身书房 (2026-12-21): M2 清理尾巴 —— ImportBooksSheet 全量换装 mochi-compose：
 // 淘汰 Material 3 ModalBottomSheet / M3 DropdownMenu，统一 MochiSheet + 居中标题 + 44dp 圆钮 +
-// 纯白通底 0.5dp 缩进细线；保留 0.97f spring 按压缩微、无 Ripple、44dp 热区、8 语字符串。
+// 纯白通底 0.5dp 缩进细线；保留 0.97f spring 按压缩微、无 Ripple、44dp 热区、纯简中字符串。
+// Modified by 随身书房 (2026-12-22): 批 6 精雕 —— 清掉手搓 26dp 液态玻璃框，对齐 Apple Books iOS 26/27.2：
+// 导入入口 / 选择导入位置 / 选书确认三个 Sheet 走冷灰 / OLED 黑分组底 + 16dp 连续圆角白卡 +
+// 0.5dp 左缩进细线（ShelfGroupCard / ShelfHairline）；保留 PR #108 的「选择文件（书籍 / MD ZIP）」入口
+// 与 PR #110 的 sheetState.hide() 关闭动画。
 
 import android.net.Uri
 import android.provider.DocumentsContract
@@ -75,6 +79,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
@@ -95,19 +100,17 @@ import app.shufang.reader.domain.model.BookFormat
 import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.ui.animation.VisualMotion.tween
 import app.shufang.reader.ui.bookshelf.ShelfCircleButton
+import app.shufang.reader.ui.bookshelf.ShelfGroupCard
 import app.shufang.reader.ui.bookshelf.ShelfHairline
 import app.shufang.reader.ui.bookshelf.shelfPress
 import app.shufang.reader.ui.components.AppDropdownMenu
-import app.shufang.reader.ui.components.LiquidGlassSurface
-import app.shufang.reader.ui.components.ios26GlassBase
-import app.shufang.reader.ui.components.ios26GlassHighlight
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.util.parser.BookParserFactory
 import coil3.compose.AsyncImage
+import com.kyant.capsule.ContinuousRoundedRectangle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import ui.feice.mochi.basic.MochiActivityIndicator
@@ -118,6 +121,8 @@ import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiSheetHeader
 import ui.feice.mochi.basic.rememberMochiSheetState
+import ui.feice.mochi.shape.MochiContinuity
+import ui.feice.mochi.shape.MochiRoundedRectangle
 
 /** A file waiting for confirmation in the multi-book import flow. */
 data class SelectedImportBook(
@@ -142,6 +147,9 @@ private val ImportActionIconSize = 20.dp
 private val ImportActionRowMinHeight = 56.dp
 private val ImportActionTextInset = ImportSheetHorizontalPadding + ImportActionIconSize + 16.dp
 private val ImportCoverShape = RoundedCornerShape(4.dp)
+private val ImportListCardShape: Shape = MochiRoundedRectangle(16.dp)
+private val ImportListCardTopShape: Shape = ContinuousRoundedRectangle(16.dp, 16.dp, 0.dp, 0.dp, MochiContinuity)
+private val ImportListCardBottomShape: Shape = ContinuousRoundedRectangle(0.dp, 0.dp, 16.dp, 16.dp, MochiContinuity)
 
 @Composable
 fun ImportDestinationSheet(
@@ -153,29 +161,34 @@ fun ImportDestinationSheet(
 ) {
     ImportSheetFrame(
         title = stringResource(R.string.import_destination_title),
-        onDismiss = onDismiss
+        onDismiss = onDismiss,
+        backgroundColor = AppColors.WindowBg
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
         ) {
-            ImportDestinationRow(
-                icon = AppIcons.CheckCircle,
-                title = primaryLabel,
-                detail = primaryDetail,
-                primary = true,
-                onClick = onPrimary
-            )
-            ShelfHairline(startInset = ImportActionTextInset)
-            ImportDestinationRow(
-                icon = AppIcons.FolderOpen,
-                title = stringResource(R.string.import_to_root),
-                detail = null,
-                primary = false,
-                onClick = onRoot
-            )
+            Spacer(Modifier.height(4.dp))
+            ShelfGroupCard {
+                ImportDestinationRow(
+                    icon = AppIcons.CheckCircle,
+                    title = primaryLabel,
+                    detail = primaryDetail,
+                    primary = true,
+                    onClick = onPrimary
+                )
+                ShelfHairline(startInset = ImportActionTextInset)
+                ImportDestinationRow(
+                    icon = AppIcons.FolderOpen,
+                    title = stringResource(R.string.import_to_root),
+                    detail = null,
+                    primary = false,
+                    onClick = onRoot
+                )
+            }
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -265,7 +278,7 @@ fun ImportBooksActionSheet(
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(Modifier.height(4.dp))
-            // 不再堆顶部 1/2/3 说明小作文：直接以 iOS 26 分组液态玻璃卡片呈现入口，
+            // 不再堆顶部 1/2/3 说明小作文：直接以 Apple Books 16dp 连续圆角分组白卡呈现入口，
             // Markdown 新建 / 打开排在第一组最醒目的位置。
             ImportBooksEntryPolicy.sections.forEachIndexed { sectionIndex, section ->
                 if (sectionIndex > 0) Spacer(Modifier.height(18.dp))
@@ -278,15 +291,7 @@ fun ImportBooksActionSheet(
                         modifier = Modifier.padding(start = 8.dp, bottom = 6.dp)
                     )
                 }
-                LiquidGlassSurface(
-                    forceGlass = true,
-                    controlEdge = true,
-                    interactive = false,
-                    shape = AppRoundedCornerShape(26.dp),
-                    fallbackColor = ios26GlassBase(),
-                    contentScrimColor = ios26GlassHighlight(),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                ShelfGroupCard {
                     Column(Modifier.fillMaxWidth()) {
                         section.entries.forEachIndexed { entryIndex, entry ->
                             if (entryIndex > 0) {
@@ -315,15 +320,7 @@ fun ImportBooksActionSheet(
             }
             if (isPreparing) {
                 Spacer(Modifier.height(18.dp))
-                LiquidGlassSurface(
-                    forceGlass = true,
-                    controlEdge = true,
-                    interactive = false,
-                    shape = AppRoundedCornerShape(26.dp),
-                    fallbackColor = ios26GlassBase(),
-                    contentScrimColor = ios26GlassHighlight(),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                ShelfGroupCard {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -395,6 +392,7 @@ fun ImportBooksConfirmationSheet(
         title = stringResource(R.string.import_selected_count, selectedBookUris.size),
         onDismiss = onDismiss,
         modifier = modifier,
+        backgroundColor = AppColors.WindowBg,
         headerActions = {
             ImportLayoutSwitchButton(
                 layoutMode = normalizedLayoutMode,
@@ -521,7 +519,7 @@ private fun ImportActionRow(
             Box(
                 modifier = Modifier
                     .size(34.dp)
-                    .clip(AppRoundedCornerShape(11.dp))
+                    .clip(MochiRoundedRectangle(11.dp))
                     .background(if (enabled) AppColors.Accent else AppColors.TextSecondary.copy(alpha = 0.35f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -556,7 +554,7 @@ private fun ImportActionRow(
             ControlIcon(
                 imageVector = AppIcons.CaretRight,
                 contentDescription = null,
-                tint = if (prominent) AppColors.Accent.copy(alpha = 0.8f) else AppColors.TextSecondary.copy(alpha = 0.6f),
+                tint = if (prominent) AppColors.Accent else AppColors.TextSecondary,
                 modifier = Modifier.size(14.dp)
             )
         }
@@ -653,13 +651,20 @@ private fun ColumnScope.SelectedBooksStage(
             when (mode) {
                 1 -> LazyColumn(
                     modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(bottom = 12.dp)
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 12.dp)
                 ) {
                     itemsIndexed(visibleBooks, key = { _, book -> book.uri.toString() }) { index, book ->
+                        val cardShape: Shape = when {
+                            visibleBooks.size == 1 -> ImportListCardShape
+                            index == 0 -> ImportListCardTopShape
+                            index == visibleBooks.lastIndex -> ImportListCardBottomShape
+                            else -> RectangleShape
+                        }
                         SelectedBookListRow(
                             book = book,
                             isSelected = book.uri.toString() in selectedBookUris,
                             showDivider = index < visibleBooks.lastIndex,
+                            cardShape = cardShape,
                             onSelectionToggle = { onBookSelectionToggle(book) }
                         )
                     }
@@ -860,7 +865,7 @@ private fun ImportSearchField(
         modifier = modifier
             .height(44.dp)
             .clip(CircleShape)
-            .background(AppColors.BgGray, CircleShape),
+            .background(AppColors.CardBg, CircleShape),
         contentAlignment = Alignment.CenterStart
     ) {
         BasicTextField(
@@ -960,9 +965,9 @@ private fun ImportSortButton(
                 onClick = { sortExpanded = !sortExpanded },
                 size = 44.dp,
                 iconSize = 19.dp,
-                container = AppColors.BgGray,
+                container = AppColors.CardBg,
                 tint = AppColors.TextPrimary,
-                bordered = false
+                bordered = true
             )
         }
     ) {
@@ -1024,13 +1029,19 @@ private fun SelectedBookListRow(
     book: SelectedImportBook,
     isSelected: Boolean,
     showDivider: Boolean,
+    cardShape: Shape,
     onSelectionToggle: () -> Unit
 ) {
     val extension = book.name.substringAfterLast('.', missingDelimiterValue = "").uppercase()
     val displayTitle = book.name.substringBeforeLast('.', missingDelimiterValue = book.name)
     val interaction = remember { MutableInteractionSource() }
 
-    Column(Modifier.fillMaxWidth()) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(AppColors.CardBg, cardShape)
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

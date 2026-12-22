@@ -16,6 +16,10 @@
 
 package app.shufang.reader.ui.components
 
+// Modified by 随身书房 (2026-12-22): 批 6 分类 / 批量标签弹层精雕 —— Sheet 改冷灰 / OLED 黑分组底，
+// 分类与标签列表统一 16dp 连续圆角分组白卡 + 0.5dp 左缩进细线（ShelfGroupCard / ShelfHairline，保持懒加载）；
+// 新建与行尾管理圆钮换 44dp MochiBarIconButton 玻璃圆钮，保留全部分类 / 重命名 / 删除 / 持久化重试行为。
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -27,11 +31,15 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.toggleable
+import app.shufang.reader.ui.bookshelf.ShelfGroupCard
+import app.shufang.reader.ui.bookshelf.ShelfHairline
 import app.shufang.reader.ui.bookshelf.shelfPress
 import app.shufang.reader.ui.icons.ControlIcon
 import androidx.compose.material3.Text
@@ -42,6 +50,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
@@ -65,24 +75,25 @@ import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.ui.theme.LocalEInkMode
 import com.kyant.backdrop.Backdrop
+import com.kyant.capsule.ContinuousRoundedRectangle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
+import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonStyle
-import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.rememberMochiSheetState
-import ui.feice.mochi.list.LocalMochiListItemSpacing
-import ui.feice.mochi.list.MochiListDefaults
-import ui.feice.mochi.list.MochiListSection
-import ui.feice.mochi.list.mochiListDivider
-import ui.feice.mochi.list.mochiListSection
-import ui.feice.mochi.list.rows
+import ui.feice.mochi.shape.MochiContinuity
+import ui.feice.mochi.shape.MochiRoundedRectangle
 
 private const val SHORT_TAG_LIST_MAX = 6
 private const val COMPACT_DETENT_MIN_SCREEN_HEIGHT_DP = 600
+
+private val TagCardShape: Shape = MochiRoundedRectangle(16.dp)
+private val TagCardTopShape: Shape = ContinuousRoundedRectangle(16.dp, 16.dp, 0.dp, 0.dp, MochiContinuity)
+private val TagCardBottomShape: Shape = ContinuousRoundedRectangle(0.dp, 0.dp, 16.dp, 16.dp, MochiContinuity)
 
 private data class TagSheetPage(
     val categories: Boolean,
@@ -205,7 +216,8 @@ fun AnnotationTagSheet(
     MochiSheet(
         state = sheetState,
         onDismiss = onDismiss,
-        color = AppColors.CardBg,
+        // 冷灰 / OLED 黑分组底：16dp 纯白（暗色 #1C1C1E）分组卡层出层次。
+        color = AppColors.WindowBg,
         grabber = true
     ) {
     LiquidGlassMenuHost(Modifier.fillMaxSize(), backdrop = sheetBackdrop) {
@@ -253,67 +265,85 @@ fun AnnotationTagSheet(
                 ) { currentPage ->
                 val visibleNames = if (!categorized || managementOnly) names
                     else names.filter { effectiveGroup(it) == currentPage.groupId }
-                val listColors = MochiListDefaults.colors(divider = AppColors.Divider)
-                CompositionLocalProvider(LocalMochiListItemSpacing provides 10.dp) {
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().testTag("annotation-tag-choices"),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     when {
                         currentPage.secondary -> {
                             item(key = "tag-operation", contentType = "operation") {
-                                MochiListSection(colors = listColors) {
+                                ShelfGroupCard {
                                     Column(Modifier.fillMaxWidth().padding(16.dp)) {
                                         Text(stringResource(R.string.annotation_tag_global_hint),
                                             color = AppColors.TextSecondary, fontSize = AppType.BodySmall)
                                         if (currentPage.renameKey != null) {
                                             Spacer(Modifier.height(12.dp))
-                                            AnnotationTagNameField(renameText, { renameText = it }, stringResource(R.string.annotation_tag_new), enabled = !isCreating)
+                                            AnnotationTagNameField(renameText, { renameText = it },
+                                                stringResource(R.string.annotation_tag_new), enabled = !isCreating)
                                         }
                                     }
                                 }
                             }
                         }
                         currentPage.categories -> {
-                            mochiListSection(key = "tag-groups", colors = listColors) {
-                                rows(listOf<String?>(null) + groups.map { it.id }, key = { "group:${it ?: "unclassified"}" }) { id ->
-                                    val members = names.filter { effectiveGroup(it) == id }
-                                    val interaction = remember { MutableInteractionSource() }
-                                    Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)
-                                        .mochiListDivider(inset = 16.dp)
-                                        .shelfPress(interaction, pressedScale = 0.985f, label = "tagGroupRow")
-                                        .clickable(interactionSource = interaction, indication = null, role = Role.Button) {
-                                            groupId = id; groupOpen = true; newName = ""
-                                        }.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        ControlIcon(AppIcons.Folder, contentDescription = null, tint = AppColors.TextSecondary, modifier = Modifier.size(22.dp))
-                                        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                                            Text(groupNames[id] ?: stringResource(R.string.tag_picker_uncategorized), color = AppColors.TextPrimary, fontSize = AppType.Body)
-                                            Text(stringResource(R.string.tag_picker_group_count, members.size, members.count { it in chosen }), color = AppColors.TextSecondary, fontSize = AppType.Caption)
-                                        }
-                                        DisclosureChevron()
+                            item(key = "tag-groups", contentType = "groups") {
+                                ShelfGroupCard {
+                                    val groupIds = listOf<String?>(null) + groups.map { it.id }
+                                    groupIds.forEachIndexed { index, id ->
+                                        if (index > 0) ShelfHairline(startInset = 16.dp)
+                                        val members = names.filter { effectiveGroup(it) == id }
+                                        AnnotationTagGroupRow(
+                                            title = groupNames[id] ?: stringResource(R.string.tag_picker_uncategorized),
+                                            count = stringResource(
+                                                R.string.tag_picker_group_count,
+                                                members.size,
+                                                members.count { it in chosen }
+                                            ),
+                                            onClick = { groupId = id; groupOpen = true; newName = "" }
+                                        )
                                     }
                                 }
                             }
                         }
                         else -> {
-                            mochiListSection(key = "tag-choices", colors = listColors) {
-                                rows(visibleNames, key = { "tag:$it" }) { name ->
-                                    AnnotationTagChoice(catalogByKey[name]?.name ?: name, name in chosen, managementOnly,
+                            // 懒加载分组白卡：首行上圆 / 末行下圆，中间直边，相邻行连成一张 16dp 连续圆角卡。
+                            itemsIndexed(
+                                visibleNames,
+                                key = { _, name -> "tag:$name" },
+                                contentType = { _, _ -> "choice" }
+                            ) { index, name ->
+                                val cardShape = when {
+                                    visibleNames.size == 1 -> TagCardShape
+                                    index == 0 -> TagCardTopShape
+                                    index == visibleNames.lastIndex -> TagCardBottomShape
+                                    else -> RectangleShape
+                                }
+                                Column(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(cardShape)
+                                        .background(AppColors.CardBg, cardShape)
+                                ) {
+                                    AnnotationTagChoice(
+                                        catalogByKey[name]?.name ?: name, name in chosen, managementOnly,
                                         onChecked = { checked -> chosen = if (checked) chosen + name else chosen - name },
-                                        onRename = if (onRename != null || repository != null) ({ renaming = name; renameText = catalogByKey[name]?.name ?: name }) else null,
-                                        onDelete = if (onDelete != null || repository != null) ({ deleting = name }) else null)
+                                        onRename = if (onRename != null || repository != null) ({
+                                            renaming = name; renameText = catalogByKey[name]?.name ?: name
+                                        }) else null,
+                                        onDelete = if (onDelete != null || repository != null) ({ deleting = name }) else null
+                                    )
+                                    if (index < visibleNames.lastIndex) ShelfHairline(startInset = 16.dp)
                                 }
                             }
                             if (!managementOnly || onCreate != null) {
                                 item(key = "tag-create", contentType = "create") {
-                                    Row(Modifier.fillMaxWidth().padding(top = 4.dp),
+                                    Row(Modifier.fillMaxWidth().padding(top = 14.dp),
                                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         verticalAlignment = Alignment.CenterVertically) {
                                         AnnotationTagNameField(newName, { newName = it }, stringResource(R.string.annotation_tag_new),
                                             modifier = Modifier.weight(1f), enabled = !isCreating && pendingSave == null)
                                         val canAdd = newName.isNotBlank() && !isCreating && pendingSave == null
-                                        val textColors = MochiButtonDefaults.colors(MochiButtonStyle.Text)
-                                        MochiIconButton(
+                                        MochiBarIconButton(
                                             onClick = {
                                                 val name = newName.trim()
                                                 isCreating = true
@@ -338,13 +368,11 @@ fun AnnotationTagSheet(
                                                 }
                                             },
                                             enabled = canAdd,
-                                            modifier = Modifier.semantics(mergeDescendants = true) {},
-                                            style = MochiButtonStyle.Text,
-                                            colors = textColors.copy(
+                                            modifier = Modifier.size(44.dp).semantics(mergeDescendants = true) {},
+                                            colors = MochiButtonDefaults.barColors().copy(
                                                 content = AppColors.Accent,
                                                 disabledContent = AppColors.TextSecondary
-                                            ),
-                                            size = 44.dp
+                                            )
                                         ) {
                                             ControlIcon(
                                                 imageVector = AppIcons.Plus,
@@ -358,7 +386,6 @@ fun AnnotationTagSheet(
                             }
                         }
                     }
-                }
                 }
                 }
                 Spacer(Modifier.height(16.dp))
@@ -501,7 +528,7 @@ private fun AnnotationTagChoice(
         if (onDelete != null) add(deleteLabel)
     }, extraWidth = 66.dp)
     val interaction = remember { MutableInteractionSource() }
-    Row(modifier.fillMaxWidth().heightIn(min = 64.dp).mochiListDivider(inset = 16.dp)
+    Row(modifier.fillMaxWidth().heightIn(min = 64.dp)
         .padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.weight(1f).heightIn(min = 56.dp).clip(AppRoundedCornerShape(12.dp))
@@ -515,21 +542,18 @@ private fun AnnotationTagChoice(
                 fontSize = AppType.BodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (onRename != null || onDelete != null) {
-            val textColors = MochiButtonDefaults.colors(MochiButtonStyle.Text)
-            MochiIconButton(
+            MochiBarIconButton(
                 onClick = { host?.toggle(LiquidGlassMenuSpec(bounds, menuWidth, sourceId = sourceId, keepTriggerInteractive = false,
                     items = buildList {
                         onRename?.let { add(LiquidGlassMenuItem(renameLabel, icon = AppIcons.PencilSimple, onClick = it)) }
                         onDelete?.let { add(LiquidGlassMenuItem(deleteLabel, icon = AppIcons.Trash, destructive = true, onClick = it)) }
                     })) },
                 modifier = Modifier.liquidGlassMenuAnchor(sourceId).onGloballyPositioned { bounds = it.boundsInRoot() }
-                    .semantics(mergeDescendants = true) {},
-                style = MochiButtonStyle.Text,
-                colors = textColors.copy(
+                    .size(44.dp).semantics(mergeDescendants = true) {},
+                colors = MochiButtonDefaults.barColors().copy(
                     content = AppColors.TextSecondary,
                     disabledContent = AppColors.TextSecondary
-                ),
-                size = 44.dp
+                )
             ) {
                 ControlIcon(
                     imageVector = AppIcons.DotsThreeVertical,
@@ -539,6 +563,37 @@ private fun AnnotationTagChoice(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun AnnotationTagGroupRow(
+    title: String,
+    count: String,
+    onClick: () -> Unit
+) {
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .shelfPress(interaction, pressedScale = 0.985f, label = "tagGroupRow")
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ControlIcon(
+            imageVector = AppIcons.Folder,
+            contentDescription = null,
+            tint = AppColors.TextSecondary,
+            modifier = Modifier.size(22.dp)
+        )
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+            Text(text = title, color = AppColors.TextPrimary, fontSize = AppType.Body,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = count, color = AppColors.TextSecondary, fontSize = AppType.Caption)
+        }
+        DisclosureChevron()
     }
 }
 

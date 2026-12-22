@@ -5,9 +5,9 @@ package app.shufang.reader.ui.bookshelf
 // Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 文件夹新建 / 重命名 / 移动 / 重定位 / 动作面板
 // 全部改用 mochi-compose MochiSheet / MochiDialog（顶圆底方、grabber、弹簧吸附），不再使用 ModalBottomSheet / LiquidGlass 旧壳。
 // 列表统一 iOS 纯白分组卡 + 0.5dp 左缩进细线 + 44dp 热区。
+// Modified by 随身书房 (2026-12-22): 批 6 弹层精雕 —— Sheet 走冷灰 / OLED 黑分组底 + 16dp 连续圆角白卡
+// （含文件夹目的地列表与存储选择行）+ 0.5dp 细线；手绘单选圈换 MochiRadioButton；面包屑补齐 44dp 热区与按压反馈。
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -26,7 +26,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +66,7 @@ import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.basic.MochiRadioButton
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetContent
 import ui.feice.mochi.basic.MochiSheetDetent
@@ -91,18 +91,22 @@ internal fun BookshelfMochiSheet(
     MochiSheet(
         state = sheetState,
         onDismiss = onDismiss,
-        color = AppColors.CardBg,
+        // 冷灰 / OLED 黑分组底：让 16dp 纯白分组卡有层次（浅色 #F2F2F7、暗色 #000000）。
+        color = AppColors.WindowBg,
         grabber = true
     ) {
         MochiSheetHeader(
             title = title,
             navigationIcon = {
                 // 走 Sheet 自身收起动画，动画结束由 MochiSheet 回调 onDismiss。
-                MochiBarIconButton(onClick = { sheetState.hide() }) {
+                MochiBarIconButton(
+                    onClick = { sheetState.hide() },
+                    modifier = Modifier.size(44.dp).semantics(mergeDescendants = true) {}
+                ) {
                     ControlIcon(
                         imageVector = AppIcons.X,
                         contentDescription = stringResource(R.string.close),
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(20.dp),
                         tint = AppColors.TextPrimary
                     )
                 }
@@ -200,7 +204,7 @@ internal fun FolderNameDialog(
             )
             ShelfGroupCard {
                 resolvedStorageChoices.forEachIndexed { index, (label, uri) ->
-                    if (index > 0) ShelfHairline(startInset = 44.dp)
+                    if (index > 0) ShelfHairline(startInset = 52.dp)
                     StorageChoiceRow(
                         label = label,
                         description = stringResource(
@@ -230,6 +234,8 @@ private fun StorageChoiceRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 52.dp)
+            .shelfPress(interactionSource, pressedScale = 0.985f, label = "storageChoiceRow")
             .selectable(
                 selected = selected,
                 interactionSource = interactionSource,
@@ -237,21 +243,15 @@ private fun StorageChoiceRow(
                 role = Role.RadioButton,
                 onClick = onClick
             )
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(22.dp)
-                .clip(CircleShape)
-                .border(1.5.dp, if (selected) AppColors.Accent else AppColors.TextSecondary.copy(alpha = 0.55f), CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            if (selected) {
-                Box(Modifier.size(11.dp).clip(CircleShape).background(AppColors.Accent, CircleShape))
-            }
-        }
-        Spacer(Modifier.width(10.dp))
+        MochiRadioButton(
+            selected = selected,
+            onClick = null,
+            modifier = Modifier.size(24.dp)
+        )
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = label,
@@ -524,32 +524,32 @@ private fun FolderDestinationList(
     emptyText: String,
     onFolderClick: (LibraryFolder) -> Unit
 ) {
-    val shape = AppRoundedCornerShape(16.dp)
     if (folders.isEmpty()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp)
-                .clip(shape)
-                .background(AppColors.CardBg, shape)
-                .padding(horizontal = 16.dp),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Text(text = emptyText, color = AppColors.TextSecondary, fontSize = 15.sp)
+        ShelfGroupCard {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 56.dp)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(text = emptyText, color = AppColors.TextSecondary, fontSize = 15.sp)
+            }
         }
     } else {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp),
-            contentPadding = PaddingValues(vertical = 0.dp)
-        ) {
-            itemsIndexed(folders, key = { _, folder -> folder.id }) { index, folder ->
-                FolderDestinationRow(
-                    folder = folder,
-                    isFirst = index == 0,
-                    isLast = index == folders.lastIndex,
-                    showDivider = index < folders.lastIndex,
-                    onClick = { onFolderClick(folder) }
-                )
+        // 整组行共用一张 16dp 连续圆角白卡（父级统一 clip），行间 0.5dp 左缩进细线。
+        ShelfGroupCard {
+            LazyColumn(
+                modifier = Modifier.fillMaxWidth().heightIn(max = 340.dp),
+                contentPadding = PaddingValues(vertical = 0.dp)
+            ) {
+                itemsIndexed(folders, key = { _, folder -> folder.id }) { index, folder ->
+                    FolderDestinationRow(
+                        folder = folder,
+                        showDivider = index < folders.lastIndex,
+                        onClick = { onFolderClick(folder) }
+                    )
+                }
             }
         }
     }
@@ -564,46 +564,58 @@ internal fun FolderBreadcrumb(
 ) {
     Row(
         modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 40.dp),
+            .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = stringResource(R.string.bookshelf_title),
-            color = AppColors.Accent,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
+        val rootInteraction = remember { MutableInteractionSource() }
+        Box(
             modifier = Modifier
+                .heightIn(min = 44.dp)
                 .clip(AppRoundedCornerShape(8.dp))
+                .shelfPress(rootInteraction, enabled = true, label = "folderBreadcrumb")
                 .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
+                    interactionSource = rootInteraction,
                     indication = null,
                     onClick = onRootClick
                 )
-                .padding(vertical = 8.dp, horizontal = 4.dp)
-        )
+                .padding(horizontal = 4.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Text(
+                text = stringResource(R.string.bookshelf_title),
+                color = AppColors.Accent,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
         path.forEachIndexed { index, folder ->
             ControlIcon(
                 imageVector = AppIcons.CaretRight,
                 contentDescription = null,
-                tint = AppColors.TextSecondary.copy(alpha = 0.7f),
+                tint = AppColors.TextSecondary,
                 modifier = Modifier.size(16.dp)
             )
+            val isCurrent = index == path.lastIndex
+            val interaction = remember(folder.id) { MutableInteractionSource() }
             Row(
                 modifier = Modifier
-                    .then(if (index == path.lastIndex) Modifier.weight(1f, fill = false) else Modifier)
+                    .then(if (isCurrent) Modifier.weight(1f, fill = false) else Modifier)
+                    .heightIn(min = 44.dp)
                     .clip(AppRoundedCornerShape(8.dp))
+                    .shelfPress(interaction, enabled = !isCurrent, label = "folderBreadcrumb")
                     .clickable(
-                        enabled = index != path.lastIndex,
-                        interactionSource = remember { MutableInteractionSource() },
+                        enabled = !isCurrent,
+                        interactionSource = interaction,
                         indication = null
                     ) { onFolderClick(folder) }
-                    .padding(vertical = 8.dp, horizontal = 4.dp),
+                    .padding(horizontal = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
                     text = folder.name,
-                    color = if (index == path.lastIndex) AppColors.TextPrimary else AppColors.Accent,
+                    color = if (isCurrent) AppColors.TextPrimary else AppColors.Accent,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
@@ -626,23 +638,12 @@ internal fun FolderBreadcrumb(
 @Composable
 private fun FolderDestinationRow(
     folder: LibraryFolder,
-    isFirst: Boolean,
-    isLast: Boolean,
     showDivider: Boolean,
     onClick: () -> Unit
 ) {
-    val shape = AppRoundedCornerShape(
-        topStart = if (isFirst) 16.dp else 0.dp,
-        topEnd = if (isFirst) 16.dp else 0.dp,
-        bottomStart = if (isLast) 16.dp else 0.dp,
-        bottomEnd = if (isLast) 16.dp else 0.dp
-    )
     val interactionSource = remember { MutableInteractionSource() }
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(shape)
-            .background(AppColors.CardBg, shape)
+        modifier = Modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier
@@ -690,7 +691,7 @@ private fun FolderDestinationRow(
             ControlIcon(
                 imageVector = AppIcons.CaretRight,
                 contentDescription = null,
-                tint = AppColors.TextSecondary.copy(alpha = 0.7f),
+                tint = AppColors.TextSecondary,
                 modifier = Modifier.size(16.dp)
             )
         }
