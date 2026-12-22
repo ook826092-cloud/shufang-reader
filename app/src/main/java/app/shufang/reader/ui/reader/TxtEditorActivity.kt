@@ -19,15 +19,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import app.shufang.reader.data.local.DataStoreManager
 import app.shufang.reader.domain.model.DEFAULT_APP_ACCENT_HEX
-import app.shufang.reader.ui.components.LiquidGlassDialogHost
-import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.MotionPreference
 import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
 import app.shufang.reader.ui.theme.effectiveAppTheme
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -81,7 +77,9 @@ class TxtEditorActivity : ComponentActivity() {
             }
             val capability = rememberLiquidGlassCapability(eInkMode, LocalView.current)
             val resolvedAppTheme = effectiveAppTheme(appTheme, capability)
-            val menuAnimationStyleValue by dataStoreManager.menuAnimationStyle.collectAsState(initial = app.shufang.reader.util.LaunchThemeController.themeSnapshot(this).menuAnimationStyle)
+            val menuAnimationStyleValue by dataStoreManager.menuAnimationStyle.collectAsState(
+                initial = app.shufang.reader.util.LaunchThemeController.themeSnapshot(this).menuAnimationStyle
+            )
             val liquidGlassStyle by dataStoreManager.liquidGlassStyle
                 .collectAsState(initial = launchTheme.liquidGlassStyle)
             val liquidGlassSamplingQuality by dataStoreManager.liquidGlassSamplingQuality
@@ -105,39 +103,19 @@ class TxtEditorActivity : ComponentActivity() {
                 motionPreference = MotionPreference.fromStoredValue(motionPreferenceValue)
             ) {
                 app.shufang.reader.ui.components.AppMochiToastHost()
-                val editorBackdrop = rememberLayerBackdrop()
-                val activeEditorBackdrop = editorBackdrop.takeIf { resolvedAppTheme == "liquid_glass" }
-                Box(Modifier.fillMaxSize()) {
-                    // Capture only a Compose underlay. Capturing the native EditText itself can
-                    // create a recursive HWUI render graph on some Xiaomi Android 16 devices.
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(AppColors.WindowBg)
-                            .then(
-                                activeEditorBackdrop?.let { Modifier.layerBackdrop(it) }
-                                    ?: Modifier
-                            )
-                    )
-                    LiquidGlassDialogHost(
-                        modifier = Modifier.fillMaxSize(),
-                        snapshotContent = true,
-                        backdrop = activeEditorBackdrop
-                    ) {
-                        ProvideLiquidGlassBackdrop(activeEditorBackdrop) {
-                            TxtEditorScreen(
-                                backdrop = activeEditorBackdrop,
-                                onNavigateBack = { saved, readingByteOffset ->
-                                    if (saved) {
-                                        setResult(Activity.RESULT_OK, android.content.Intent().apply {
-                                            readingByteOffset?.let { putExtra(EXTRA_SOURCE_BYTE_OFFSET, it) }
-                                        })
-                                    }
-                                    finishWithPush()
-                                }
-                            )
+                // 编辑器含平台 EditText：不再录制 layerBackdrop（部分小米 Android 16 机型会在
+                // RenderThread 递归栈溢出）；外壳已全部换装 mochi-compose 玻璃圆钮 / MochiSheet。
+                Box(Modifier.fillMaxSize().background(AppColors.WindowBg)) {
+                    TxtEditorScreen(
+                        onNavigateBack = { saved, readingByteOffset ->
+                            if (saved) {
+                                setResult(Activity.RESULT_OK, android.content.Intent().apply {
+                                    readingByteOffset?.let { putExtra(EXTRA_SOURCE_BYTE_OFFSET, it) }
+                                })
+                            }
+                            finishWithPush()
                         }
-                    }
+                    )
                 }
             }
         }

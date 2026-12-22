@@ -1,41 +1,40 @@
+@file:Suppress("FunctionNaming", "MagicNumber", "LongMethod", "CyclomaticComplexMethod", "MaxLineLength", "UnusedParameter")
+
 package app.shufang.reader.dictionary
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.shufang.reader.R
 import app.shufang.reader.edition.EditionDictionaryImport
-import app.shufang.reader.ui.components.LiquidGlassAlertDialog
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassTextButton
-import app.shufang.reader.ui.components.LiquidGlassSwitch
-import app.shufang.reader.ui.components.ShufangCardWithControlBackdrop
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButton
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButtonStyle
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixCard
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixDivider
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixSwitch
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme
 import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.settings.DetailActivity
 import app.shufang.reader.ui.settings.FeedbackActivity
 import app.shufang.reader.ui.theme.*
 import com.kyant.backdrop.Backdrop
-import ui.feice.mochi.basic.MochiProgressBar
-import kotlinx.coroutines.Dispatchers
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.withContext
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.basic.MochiProgressBar
 
 fun openDictionarySettings(context: Context) {
     context.startActivity(Intent(context, DetailActivity::class.java).putExtra("category", "local_dictionaries"))
@@ -65,128 +64,233 @@ fun LocalDictionarySettings(viewModel: DictionaryViewModel = hiltViewModel()) {
     val error by viewModel.error.collectAsState()
     val context = LocalContext.current
     var confirm by remember { mutableStateOf<DictionaryCatalogItem?>(null) }
-    val dialogHeight = (LocalConfiguration.current.screenHeightDp * 0.42f).dp.coerceAtMost(380.dp)
     var information by remember { mutableStateOf<DictionaryCatalogItem?>(null) }
     var remove by remember { mutableStateOf<DictionaryCatalogItem?>(null) }
-    Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        DictionarySectionCard {
-            Text(stringResource(R.string.dictionary_management_intro),
-                fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
-            EditionDictionaryImport { importButton ->
-                DictionaryManagementActions(
-                    refreshing = state.refreshing,
-                    onTranslation = { app.shufang.reader.translation.openTranslationSettings(context) },
-                    onRefresh = { viewModel.action { refreshCatalog() } },
-                    importButton = importButton,
-                    personalButton = { modifier -> PersonalDictionarySettings(viewModel, modifier) }
-                )
-            }
-            if (state.refreshing) {
-                MochiProgressBar(
-                    Modifier.fillMaxWidth(),
-                    color = AppColors.Accent,
-                    trackColor = AppColors.BgGray,
-                    height = 3.dp
-                )
-            }
-            (error ?: state.error)?.let { Text(it, color = AppColors.TextSecondary, fontSize = AppType.BodySmall) }
-        }
-        DictionarySectionCard {
-        for ((index, item) in state.items.withIndex()) {
-            val d = item.descriptor
-            Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(d.name, modifier = Modifier.weight(1f), fontSize = AppType.Section, color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-                    item.installed?.let { installed -> LiquidGlassSwitch(installed.enabled, { enabled -> viewModel.action { setEnabled(d.id, enabled) } }) }
+    ShufangMiuixTheme {
+        Column(Modifier.padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            DictionarySectionCard {
+                Text(stringResource(R.string.dictionary_management_intro),
+                    fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
+                EditionDictionaryImport { importButton ->
+                    DictionaryManagementActions(
+                        refreshing = state.refreshing,
+                        onTranslation = { app.shufang.reader.translation.openTranslationSettings(context) },
+                        onRefresh = { viewModel.action { refreshCatalog() } },
+                        importButton = importButton,
+                        personalButton = { modifier -> PersonalDictionarySettings(viewModel, modifier) }
+                    )
                 }
-                if (d.isImported) {
-                    Text(stringResource(R.string.dictionary_imported_info, Formatter.formatFileSize(context, d.installedBytes)),
-                        fontSize = AppType.Caption, color = AppColors.TextSecondary)
-                } else {
-                    Text(d.description, fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
-                    val sizes = if (d.available) "${Formatter.formatFileSize(context, d.sizeBytes)} / ${Formatter.formatFileSize(context, d.installedBytes)}" else stringResource(R.string.dictionary_not_published)
-                    Text("${d.license} · ${d.version}\n${stringResource(R.string.dictionary_download_install_size)} $sizes", fontSize = AppType.Caption, color = AppColors.TextSecondary)
-                    item.installed?.let { Text(stringResource(R.string.dictionary_installed_version, it.descriptor.version), fontSize = AppType.Caption, color = AppColors.TextSecondary) }
+                if (state.refreshing) {
+                    MochiProgressBar(
+                        Modifier.fillMaxWidth(),
+                        color = AppColors.Accent,
+                        trackColor = AppColors.BgGray,
+                        height = 3.dp
+                    )
                 }
-                item.download?.let { download ->
-                    when (download.phase) {
-                        DictionaryDownloadPhase.DOWNLOADING, DictionaryDownloadPhase.PAUSED -> {
-                            val progress = if (download.total > 0) {
-                                (download.bytes.toFloat() / download.total).coerceIn(0f, 1f)
-                            } else {
-                                0f
+                (error ?: state.error)?.let { Text(it, color = AppColors.TextSecondary, fontSize = AppType.BodySmall) }
+            }
+            DictionarySectionCard {
+                for ((index, item) in state.items.withIndex()) {
+                    val d = item.descriptor
+                    Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(d.name, modifier = Modifier.weight(1f), fontSize = AppType.Section,
+                                color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                            item.installed?.let { installed ->
+                                ShufangMiuixSwitch(
+                                    checked = installed.enabled,
+                                    onCheckedChange = { enabled -> viewModel.action { setEnabled(d.id, enabled) } }
+                                )
                             }
-                            MochiProgressBar(
-                                progress = progress,
-                                modifier = Modifier.fillMaxWidth(),
-                                color = AppColors.Accent,
-                                trackColor = AppColors.BgGray,
-                                height = 3.dp
-                            )
-                            Text(if (download.phase == DictionaryDownloadPhase.PAUSED) stringResource(R.string.dictionary_download_paused) else Formatter.formatFileSize(context, download.bytes), fontSize = AppType.Caption, color = AppColors.TextSecondary)
                         }
-                        DictionaryDownloadPhase.INSTALLING -> {
-                            MochiProgressBar(
-                                Modifier.fillMaxWidth(),
-                                color = AppColors.Accent,
-                                trackColor = AppColors.BgGray,
-                                height = 3.dp
-                            )
-                            Text(stringResource(R.string.dictionary_installing), color = AppColors.TextSecondary)
+                        if (d.isImported) {
+                            Text(stringResource(R.string.dictionary_imported_info, Formatter.formatFileSize(context, d.installedBytes)),
+                                fontSize = AppType.Caption, color = AppColors.TextSecondary)
+                        } else {
+                            Text(d.description, fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
+                            val sizes = if (d.available) {
+                                "${Formatter.formatFileSize(context, d.sizeBytes)} / ${Formatter.formatFileSize(context, d.installedBytes)}"
+                            } else {
+                                stringResource(R.string.dictionary_not_published)
+                            }
+                            Text("${d.license} · ${d.version}\n${stringResource(R.string.dictionary_download_install_size)} $sizes",
+                                fontSize = AppType.Caption, color = AppColors.TextSecondary)
+                            item.installed?.let {
+                                Text(stringResource(R.string.dictionary_installed_version, it.descriptor.version),
+                                    fontSize = AppType.Caption, color = AppColors.TextSecondary)
+                            }
                         }
-                        DictionaryDownloadPhase.FAILED -> Text(download.error.orEmpty(), fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
+                        item.download?.let { download ->
+                            when (download.phase) {
+                                DictionaryDownloadPhase.DOWNLOADING, DictionaryDownloadPhase.PAUSED -> {
+                                    val progress = if (download.total > 0) {
+                                        (download.bytes.toFloat() / download.total).coerceIn(0f, 1f)
+                                    } else {
+                                        0f
+                                    }
+                                    MochiProgressBar(
+                                        progress = progress,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = AppColors.Accent,
+                                        trackColor = AppColors.BgGray,
+                                        height = 3.dp
+                                    )
+                                    Text(
+                                        if (download.phase == DictionaryDownloadPhase.PAUSED) {
+                                            stringResource(R.string.dictionary_download_paused)
+                                        } else {
+                                            Formatter.formatFileSize(context, download.bytes)
+                                        },
+                                        fontSize = AppType.Caption, color = AppColors.TextSecondary
+                                    )
+                                }
+                                DictionaryDownloadPhase.INSTALLING -> {
+                                    MochiProgressBar(
+                                        Modifier.fillMaxWidth(),
+                                        color = AppColors.Accent,
+                                        trackColor = AppColors.BgGray,
+                                        height = 3.dp
+                                    )
+                                    Text(stringResource(R.string.dictionary_installing), color = AppColors.TextSecondary)
+                                }
+                                DictionaryDownloadPhase.FAILED -> Text(download.error.orEmpty(),
+                                    fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
+                            }
+                        }
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            val task = item.download
+                            val installedCount = state.items.count { it.installed != null }
+                            if (task != null && task.phase != DictionaryDownloadPhase.FAILED) {
+                                DictionaryTextAction(stringResource(R.string.cancel)) { viewModel.action { cancel(d.id) } }
+                            } else if (task?.canRetry == true) {
+                                DictionaryTextAction(stringResource(R.string.dictionary_retry)) { viewModel.action { retry(d.id) } }
+                                DictionaryTextAction(stringResource(R.string.cancel)) { viewModel.action { cancel(d.id) } }
+                            } else if (item.installed == null || item.hasUpdate) {
+                                DictionaryTextAction(
+                                    text = stringResource(
+                                        if (item.installed == null) R.string.dictionary_download else R.string.dictionary_update
+                                    ),
+                                    enabled = d.available
+                                ) { confirm = item }
+                            }
+                            DictionaryTextAction(stringResource(R.string.dictionary_sources)) { information = item }
+                            if (item.installed != null) {
+                                DictionaryTextAction(
+                                    text = stringResource(R.string.dictionary_move_up),
+                                    enabled = index > 0
+                                ) { viewModel.action { move(d.id, -1) } }
+                                DictionaryTextAction(
+                                    text = stringResource(R.string.dictionary_move_down),
+                                    enabled = index < installedCount - 1
+                                ) { viewModel.action { move(d.id, 1) } }
+                                DictionaryTextAction(
+                                    text = stringResource(R.string.dictionary_delete),
+                                    destructive = true
+                                ) { remove = item }
+                            }
+                        }
                     }
-                }
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    val task = item.download
-                    if (task != null && task.phase != DictionaryDownloadPhase.FAILED) {
-                        LiquidGlassTextButton(stringResource(R.string.cancel), { viewModel.action { cancel(d.id) } })
-                    } else if (task?.canRetry == true) {
-                        LiquidGlassTextButton(stringResource(R.string.dictionary_retry), { viewModel.action { retry(d.id) } })
-                        LiquidGlassTextButton(stringResource(R.string.cancel), { viewModel.action { cancel(d.id) } })
-                    } else if (item.installed == null || item.hasUpdate) {
-                        LiquidGlassTextButton(stringResource(if (item.installed == null) R.string.dictionary_download else R.string.dictionary_update), { confirm = item }, enabled = d.available)
-                    }
-                    LiquidGlassTextButton(stringResource(R.string.dictionary_sources), { information = item })
-                    if (item.installed != null) {
-                        LiquidGlassTextButton(stringResource(R.string.dictionary_move_up), { viewModel.action { move(d.id, -1) } }, enabled = index > 0)
-                        LiquidGlassTextButton(stringResource(R.string.dictionary_move_down), { viewModel.action { move(d.id, 1) } }, enabled = index < state.items.count { it.installed != null } - 1)
-                        LiquidGlassTextButton(stringResource(R.string.dictionary_delete), { remove = item })
-                    }
+                    if (index < state.items.lastIndex) ShufangMiuixDivider(startIndent = 0.dp)
                 }
             }
-            Box(Modifier.fillMaxWidth().height(0.5.dp).background(AppColors.Divider))
+            DictionarySectionCard {
+                Text(stringResource(R.string.dictionary_disclaimer_title), fontSize = AppType.Section,
+                    color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.dictionary_disclaimer_full), fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
+                ShufangMiuixButton(
+                    text = stringResource(R.string.dictionary_feedback),
+                    onClick = { openDictionaryFeedback(context) },
+                    modifier = Modifier.fillMaxWidth(),
+                    style = ShufangMiuixButtonStyle.Secondary,
+                    minHeight = 44.dp,
+                    cornerRadius = AppRadius.md
+                )
+            }
+            Spacer(Modifier.height(24.dp))
         }
-        }
-        DictionarySectionCard {
-        Text(stringResource(R.string.dictionary_disclaimer_title), fontSize = AppType.Section, color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
-        Text(stringResource(R.string.dictionary_disclaimer_full), fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
-        LiquidGlassTextButton(stringResource(R.string.dictionary_feedback), { openDictionaryFeedback(context) })
-        }
-        Spacer(Modifier.height(24.dp))
     }
     confirm?.let { item ->
         val d = item.descriptor
-        LiquidGlassAlertDialog(onDismissRequest = { confirm = null },
-            title = { Text(stringResource(R.string.dictionary_disclaimer_title)) },
-            text = { Column(Modifier.heightIn(max = dialogHeight).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("${d.name}\n${d.source}\n${d.license} · ${d.version}\n${Formatter.formatFileSize(context, d.sizeBytes)}", fontWeight = FontWeight.SemiBold)
-                Text(d.attribution, fontSize = AppType.Caption)
-                Text(d.modifications, fontSize = AppType.BodySmall)
-                Text(stringResource(R.string.dictionary_disclaimer_full), fontSize = AppType.BodySmall)
-                Text(stringResource(R.string.dictionary_enable_after_download), fontSize = AppType.BodySmall)
-            } },
-            confirmButton = { LiquidGlassTextButton(stringResource(if (item.installed == null) R.string.dictionary_confirm_download else R.string.dictionary_confirm_update), {
-                confirm = null; viewModel.action { download(d, d.confirmationKey) }
-            }) }, dismissButton = { LiquidGlassTextButton(stringResource(R.string.cancel), { confirm = null }) })
+        MochiDialog(
+            visible = true,
+            onDismissRequest = { confirm = null },
+            title = stringResource(R.string.dictionary_disclaimer_title),
+            actions = persistentListOf(
+                MochiDialogAction(
+                    label = stringResource(
+                        if (item.installed == null) R.string.dictionary_confirm_download else R.string.dictionary_confirm_update
+                    ),
+                    role = MochiDialogActionRole.Primary,
+                    onClick = {
+                        confirm = null
+                        viewModel.action { download(d, d.confirmationKey) }
+                    }
+                ),
+                MochiDialogAction(
+                    label = stringResource(R.string.cancel),
+                    role = MochiDialogActionRole.Cancel,
+                    onClick = { confirm = null }
+                )
+            )
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("${d.name}\n${d.source}\n${d.license} · ${d.version}\n${Formatter.formatFileSize(context, d.sizeBytes)}",
+                    fontWeight = FontWeight.SemiBold, fontSize = AppType.BodySmall, color = AppColors.TextPrimary)
+                Text(d.attribution, fontSize = AppType.Caption, color = AppColors.TextSecondary)
+                Text(d.modifications, fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
+                Text(stringResource(R.string.dictionary_disclaimer_full), fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
+                Text(stringResource(R.string.dictionary_enable_after_download),
+                    fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
+            }
+        }
     }
-    information?.let { item -> DictionarySourceDialog(listOf(item.installed?.descriptor ?: item.descriptor), viewModel.repository) { information = null } }
+    information?.let { item ->
+        DictionarySourceDialog(listOf(item.installed?.descriptor ?: item.descriptor), viewModel.repository) { information = null }
+    }
     remove?.let { item ->
-        LiquidGlassAlertDialog(onDismissRequest = { remove = null }, title = { Text(stringResource(R.string.dictionary_delete)) },
-            text = { Text(stringResource(R.string.dictionary_delete_message, item.descriptor.name)) },
-            confirmButton = { LiquidGlassTextButton(stringResource(R.string.dictionary_delete), { remove = null; viewModel.action { delete(item.descriptor.id) } }) },
-            dismissButton = { LiquidGlassTextButton(stringResource(R.string.cancel), { remove = null }) })
+        MochiDialog(
+            visible = true,
+            onDismissRequest = { remove = null },
+            title = stringResource(R.string.dictionary_delete),
+            message = stringResource(R.string.dictionary_delete_message, item.descriptor.name),
+            actions = persistentListOf(
+                MochiDialogAction(
+                    label = stringResource(R.string.dictionary_delete),
+                    role = MochiDialogActionRole.Destructive,
+                    onClick = {
+                        remove = null
+                        viewModel.action { delete(item.descriptor.id) }
+                    }
+                ),
+                MochiDialogAction(
+                    label = stringResource(R.string.cancel),
+                    role = MochiDialogActionRole.Cancel,
+                    onClick = { remove = null }
+                )
+            )
+        )
     }
+}
+
+@NonRestartableComposable
+@Composable
+private fun DictionaryTextAction(
+    text: String,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    destructive: Boolean = false,
+    onClick: () -> Unit
+) {
+    ShufangMiuixButton(
+        text = text,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        style = if (destructive) ShufangMiuixButtonStyle.Destructive else ShufangMiuixButtonStyle.Text,
+        minHeight = 44.dp,
+        cornerRadius = AppRadius.sm
+    )
 }
 
 @Composable
@@ -220,28 +324,33 @@ internal fun DictionaryManagementButton(
     modifier: Modifier,
     enabled: Boolean = true
 ) {
-    LiquidGlassButton(onClick = onClick, modifier = modifier, enabled = enabled) {
-        Text(label, fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
-    }
+    ShufangMiuixButton(
+        text = label,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        style = ShufangMiuixButtonStyle.Secondary,
+        minHeight = 44.dp,
+        cornerRadius = AppRadius.md
+    )
 }
 
 @Composable
 private fun DictionarySectionCard(content: @Composable ColumnScope.() -> Unit) {
-    val shape = AppRoundedCornerShape(AppRadius.md)
-    ShufangCardWithControlBackdrop(Modifier.fillMaxWidth().clip(shape), shape) { contentModifier ->
+    ShufangMiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = AppRadius.md) {
         Column(
-            modifier = contentModifier.fillMaxWidth().padding(AppSpace.md),
-            verticalArrangement = Arrangement.spacedBy(AppSpace.sm),
+            modifier = Modifier.fillMaxWidth().padding(AppSpace.md),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content
         )
     }
 }
 
 @Composable
+@Suppress("UnusedParameter")
 fun DictionarySourceDialog(descriptors: List<DictionaryDescriptor>, repository: DictionaryRepository,
     backdrop: Backdrop? = null, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val dialogHeight = (LocalConfiguration.current.screenHeightDp * 0.5f).dp.coerceAtMost(420.dp)
     val repositoryState by repository.state.collectAsState()
     val available = repositoryState.items.map { it.descriptor }
     val listed = (if (descriptors.isEmpty()) available else descriptors).distinctBy { it.id }
@@ -252,26 +361,40 @@ fun DictionarySourceDialog(descriptors: List<DictionaryDescriptor>, repository: 
             catch (error: Exception) { if (error is CancellationException) throw error; "" }
         }
     }
-    LiquidGlassAlertDialog(onDismissRequest = onDismiss, backdrop = backdrop,
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.72f),
-        title = { Text(stringResource(R.string.dictionary_sources)) },
-        text = { Column(Modifier.heightIn(max = dialogHeight).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    MochiDialog(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = stringResource(R.string.dictionary_sources),
+        actions = persistentListOf(
+            MochiDialogAction(
+                label = stringResource(R.string.close),
+                role = MochiDialogActionRole.Cancel,
+                onClick = onDismiss
+            )
+        )
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             listed.forEach { d ->
                 Text(d.name, fontSize = AppType.Section, color = AppColors.TextPrimary, fontWeight = FontWeight.SemiBold)
                 when {
-                    d.isImported -> Text(stringResource(R.string.dictionary_imported_source, d.source), fontSize = AppType.BodySmall)
+                    d.isImported -> Text(stringResource(R.string.dictionary_imported_source, d.source),
+                        fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
                     d.id != PERSONAL_DICTIONARY_ID -> {
-                        Text("${d.source}\n${d.attribution}\n${d.license}\n${d.upstreamVersion}", fontSize = AppType.BodySmall)
-                        Text(d.modifications, fontSize = AppType.BodySmall)
+                        Text("${d.source}\n${d.attribution}\n${d.license}\n${d.upstreamVersion}",
+                            fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
+                        Text(d.modifications, fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
                         Text(d.sourceUrl, color = AppColors.TextSecondary, fontSize = AppType.Caption,
                             modifier = Modifier.heightIn(min = 44.dp).lumiRowClickable {
                                 app.shufang.reader.util.AppBrowser.open(context, d.sourceUrl)
                             })
                     }
                 }
-                licenses[d.id]?.takeIf { it.isNotBlank() }?.let { Text(it, fontSize = AppType.Caption) }
+                licenses[d.id]?.takeIf { it.isNotBlank() }?.let {
+                    Text(it, fontSize = AppType.Caption, color = AppColors.TextSecondary)
+                }
                 if (listed.size > 1) Box(Modifier.fillMaxWidth().height(0.5.dp).background(AppColors.Divider))
             }
-            Text(stringResource(R.string.dictionary_disclaimer_full), fontSize = AppType.BodySmall)
-        } }, confirmButton = { LiquidGlassTextButton(stringResource(R.string.close), onDismiss) })
+            Text(stringResource(R.string.dictionary_disclaimer_full), fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
+        }
+    }
 }

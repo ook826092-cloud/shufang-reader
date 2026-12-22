@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.MotionPreference
 import org.junit.Assert.assertEquals
@@ -38,10 +39,12 @@ class DictionaryManagementLayoutTest {
             val density = LocalDensity.current
             CompositionLocalProvider(LocalDensity provides Density(density.density, 1.5f)) {
                 EBookReaderTheme(appTheme = "lumi", motionPreference = MotionPreference.REDUCED) {
-                    Box(Modifier.padding(horizontal = 40.dp)) {
-                        DictionaryManagementActions(false, {}, {},
-                            importButton = { DictionaryManagementButton("Import dictionary", {}, it.testTag("import")) },
-                            personalButton = { DictionaryManagementButton("Personal dictionary", {}, it.testTag("personal")) })
+                    ShufangMiuixTheme {
+                        Box(Modifier.padding(horizontal = 40.dp)) {
+                            DictionaryManagementActions(false, {}, {},
+                                importButton = { DictionaryManagementButton("Import dictionary", {}, it.testTag("import")) },
+                                personalButton = { DictionaryManagementButton("Personal dictionary", {}, it.testTag("personal")) })
+                        }
                     }
                 }
             }
