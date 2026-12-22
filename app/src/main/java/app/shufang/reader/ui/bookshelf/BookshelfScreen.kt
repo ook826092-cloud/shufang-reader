@@ -75,6 +75,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
@@ -135,6 +136,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
@@ -853,7 +855,7 @@ fun BookshelfScreen(
                             downloadStates = uiState.downloadStates,
                             expandedListBookId = expandedListBookId,
                             expandedListFolderId = expandedListFolderId,
-                            topPadding = 6.dp,
+                            topPadding = 2.dp,
                             bottomPadding = collectionBottomPadding,
                             onHaptic = { haptic.performHapticFeedback(HapticFeedbackType.LongPress) },
                             onSelectionToggle = toggleBookSelection,
@@ -1352,7 +1354,6 @@ private fun BookshelfHeader(
     syncBanner: @Composable () -> Unit
 ) {
     var moreOpen by remember { mutableStateOf(false) }
-    var filterOpen by remember { mutableStateOf(false) }
     var editMoreOpen by remember { mutableStateOf(false) }
     val context = LocalContext.current
 
@@ -1364,6 +1365,13 @@ private fun BookshelfHeader(
     val layoutGroupLabel = stringResource(R.string.bookshelf_layout)
     val sortGroupLabel = stringResource(R.string.bookshelf_sort_group)
     val moreItems = buildList {
+        add(
+            ShelfMenuItem(
+                stringResource(R.string.bookshelf_categories_title),
+                AppIcons.ListBullets,
+                onSelect = onBrowseFilters
+            )
+        )
         add(ShelfMenuItem(stringResource(R.string.bookshelf_batch_select), AppIcons.Check, onSelect = onEditToggle))
         if (onAddBook != null) {
             add(ShelfMenuItem(stringResource(R.string.bookshelf_import_book), AppIcons.Plus, onSelect = onAddBook))
@@ -1389,19 +1397,6 @@ private fun BookshelfHeader(
         add(ShelfMenuItem(stringResource(R.string.bookshelf_compact_grid), AppIcons.SquaresFour, selected = layoutMode == BookshelfLayout.CompactGrid, onSelect = { onLayoutModeChange(BookshelfLayout.CompactGrid) }))
         add(ShelfMenuItem(stringResource(R.string.bookshelf_list_layout), AppIcons.List, selected = layoutMode == BookshelfLayout.List, onSelect = { onLayoutModeChange(BookshelfLayout.List) }))
     }
-    val filterItems = buildList {
-        add(ShelfMenuItem(stringResource(R.string.bookshelf_categories_title), AppIcons.ListBullets, dividerBefore = false, onSelect = onBrowseFilters))
-        filterTabs.forEachIndexed { index, tab ->
-            add(
-                ShelfMenuItem(
-                    label = tab.label,
-                    selected = tab.filter == selectedFilter,
-                    dividerBefore = index == 0,
-                    onSelect = { onFilterSelected(tab.filter) }
-                )
-            )
-        }
-    }
     val editMoreItems = buildList {
         add(ShelfMenuItem(stringResource(R.string.move_to_folder), AppIcons.FolderSimple, onSelect = onMoveSelected))
         add(ShelfMenuItem(stringResource(R.string.book_metadata_repair_action), AppIcons.TextT, onSelect = onRepairMetadata))
@@ -1417,7 +1412,7 @@ private fun BookshelfHeader(
             horizontalPadding = 24.dp,
             trailing = {
                 if (onAddBook != null && !isEditing) {
-                    ShelfCircleButton(
+                    ShelfGlassIconButton(
                         icon = AppIcons.Plus,
                         contentDescription = stringResource(R.string.import_book),
                         onClick = onAddBook
@@ -1431,7 +1426,7 @@ private fun BookshelfHeader(
                         color = AppColors.Accent
                     )
                 } else {
-                    ShelfCircleButton(
+                    ShelfGlassIconButton(
                         icon = AppIcons.PencilSimple,
                         contentDescription = stringResource(R.string.bookshelf_new_markdown_note),
                         onClick = {
@@ -1445,7 +1440,7 @@ private fun BookshelfHeader(
                         items = moreItems,
                         width = 244.dp
                     ) {
-                        ShelfCircleButton(
+                        ShelfGlassIconButton(
                             icon = AppIcons.DotsThreeVertical,
                             contentDescription = stringResource(R.string.more_options),
                             onClick = { moreOpen = !moreOpen }
@@ -1461,27 +1456,27 @@ private fun BookshelfHeader(
             )
         }
         Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp)) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(4.dp))
             if (isEditing) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    ShelfCircleButton(
+                    ShelfGlassIconButton(
                         icon = AppIcons.Trash,
                         contentDescription = stringResource(R.string.delete),
                         onClick = onDeleteSelected,
                         enabled = selectedCount > 0,
                         tint = AppColors.Destructive
                     )
-                    ShelfCircleButton(
+                    ShelfGlassIconButton(
                         icon = AppIcons.Tag,
                         contentDescription = stringResource(R.string.tag_sheet_title),
                         onClick = onTagSelected,
                         enabled = selectedCount > 0
                     )
-                    ShelfCircleButton(
+                    ShelfGlassIconButton(
                         icon = AppIcons.EyeSlash,
                         contentDescription = stringResource(R.string.hidden_library_hide),
                         onClick = onHideSelected,
@@ -1493,7 +1488,7 @@ private fun BookshelfHeader(
                         items = editMoreItems,
                         width = 224.dp
                     ) {
-                        ShelfCircleButton(
+                        ShelfGlassIconButton(
                             icon = AppIcons.DotsThreeVertical,
                             contentDescription = stringResource(R.string.more_options),
                             onClick = { editMoreOpen = !editMoreOpen },
@@ -1515,29 +1510,11 @@ private fun BookshelfHeader(
                     fontWeight = FontWeight.Medium
                 )
             } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    BookshelfSearchLauncher(
-                        onClick = onSearchClick,
-                        onBoundsChanged = onSearchBoundsChanged,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    ShelfPopupMenu(
-                        expanded = filterOpen,
-                        onDismiss = { filterOpen = false },
-                        items = filterItems,
-                        width = 224.dp
-                    ) {
-                        ShelfCircleButton(
-                            icon = AppIcons.ListBullets,
-                            contentDescription = stringResource(R.string.shelf_more_filters),
-                            onClick = { filterOpen = !filterOpen }
-                        )
-                    }
-                }
+                BookshelfSearchLauncher(
+                    onClick = onSearchClick,
+                    onBoundsChanged = onSearchBoundsChanged,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 val primary = remember { listOf(BookshelfFilter.All, BookshelfFilter.Favorites, BookshelfFilter.EpubMobi, BookshelfFilter.Pdf) }
                 val extra = selectedFilter.takeUnless { filter -> primary.any { it == filter } }
                 val segmentFilters = if (extra != null) primary + extra else primary
@@ -1548,7 +1525,7 @@ private fun BookshelfHeader(
                     }.toTypedArray()
                 )
                 val selectedIndex = segmentFilters.indexOf(selectedFilter).coerceAtLeast(0)
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 MochiSegmentedControl(
                     selectedIndex = selectedIndex,
                     onSelect = { index -> segmentFilters.getOrNull(index)?.let(onFilterSelected) },
@@ -1556,9 +1533,29 @@ private fun BookshelfHeader(
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             syncBanner()
         }
+    }
+}
+
+/** 书架顶栏 44dp 玻璃圆钮：统一走 mochi-compose [MochiBarIconButton]，与其它 Tab 顶栏质感一致。 */
+@Composable
+private fun ShelfGlassIconButton(
+    icon: ImageVector,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    tint: Color = AppColors.TextPrimary
+) {
+    MochiBarIconButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+        ControlIcon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            modifier = Modifier.size(20.dp),
+            tint = if (enabled) tint else tint.copy(alpha = 0.35f)
+        )
     }
 }
 

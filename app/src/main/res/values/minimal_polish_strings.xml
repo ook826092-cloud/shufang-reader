@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2026-12-22 精磨：书架 / 网页收藏瘦身与「全局字体 → 导入本地字体」新增文案（纯简体中文）。 -->
+<resources>
+    <string name="minimal_font_import_title">导入本地字体</string>
+    <string name="minimal_font_import_summary">支持 .ttf / .otf，导入后可在「全局字体」中切换</string>
+    <string name="minimal_font_import_success">已导入字体：%1$s</string>
+    <string name="minimal_font_import_failed">无法导入字体，请选择 .ttf 或 .otf 文件</string>
+    <string name="minimal_font_custom_summary">自定义字体</string>
+    <string name="minimal_font_delete_title">删除自定义字体</string>
+    <string name="minimal_font_delete_message">将删除「%1$s」。如果正在使用它，全局字体会恢复为默认字体。</string>
+    <string name="minimal_font_deleted">已删除字体：%1$s</string>
+</resources>

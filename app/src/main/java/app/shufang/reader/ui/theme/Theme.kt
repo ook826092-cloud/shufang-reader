@@ -189,6 +189,7 @@ fun EBookReaderTheme(
         if (eInkMode) null else paletteState.activePalette?.resolveThemeColors()
     }
     val normalizedAccentHex = normalizeAppAccentHex(appAccentColor)
+    val normalizedGlobalFontMode = GlobalFontMode.normalize(globalFontMode)
     val lightAccentArgb = remember(normalizedAccentHex) { parseAppAccentArgb(normalizedAccentHex) }
     val darkAccentArgb = remember(lightAccentArgb) { deriveDarkAppAccentArgb(lightAccentArgb) }
 
@@ -276,7 +277,7 @@ fun EBookReaderTheme(
         LocalMotionEnabled provides (!eInkMode && motionPreference.motionEnabled),
         LocalMotionPreference provides motionPreference,
         LocalMenuAnimationStyle provides menuAnimationStyle,
-        LocalGlobalFontMode provides GlobalFontMode.normalize(globalFontMode),
+        LocalGlobalFontMode provides normalizedGlobalFontMode,
         LocalReduceTransparency provides reduceTransparencyEnabled,
         LocalLiquidGlassStyle provides liquidGlassStyle,
         LocalSelectedLiquidGlassSamplingQuality provides liquidGlassSamplingQuality,

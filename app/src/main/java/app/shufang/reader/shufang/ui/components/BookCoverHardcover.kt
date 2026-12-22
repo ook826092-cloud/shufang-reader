@@ -26,7 +26,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,6 +68,7 @@ import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import app.shufang.reader.shufang.design.ShufangTheme
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.icons.MochiLucideIcon
 import androidx.compose.ui.graphics.drawscope.scale as drawScale
@@ -178,6 +182,8 @@ fun HardcoverBookCover(
     val interaction = remember { MutableInteractionSource() }
     val resolvedContentDescription = contentDescription
         ?: stringResource(R.string.cover_content_description, title)
+    // 横版网页剪藏图（如 GitHub OG 图）：改为完整 Fit 居中铺在干净白底上，绝不 Crop 截掉左右文字。
+    var landscapeImage by remember(coverModel) { mutableStateOf(false) }
     val clickModifier = if (onClick == null && onLongClick == null) {
         Modifier
     } else {
@@ -247,15 +253,22 @@ fun HardcoverBookCover(
             AsyncImage(
                 model = coverModel,
                 contentDescription = null,
-                contentScale = ContentScale.Crop,
-                alignment = cropAnchor,
+                contentScale = if (landscapeImage) ContentScale.Fit else ContentScale.Crop,
+                alignment = if (landscapeImage) Alignment.Center else cropAnchor,
+                onState = { state ->
+                    if (state is AsyncImagePainter.State.Success) {
+                        val intrinsic = state.painter.intrinsicSize
+                        landscapeImage = intrinsic.width > 0f && intrinsic.height > 0f &&
+                            intrinsic.width > intrinsic.height * 1.08f
+                    }
+                },
                 modifier = Modifier
                     .matchParentSize()
                     .background(
-                        if (fallbackTone == CoverFallbackTone.DeepIndigo) {
-                            ShufangUiTokens.HeroIndigo
-                        } else {
-                            ShufangUiTokens.CoverFallbackCoolWhite
+                        when {
+                            landscapeImage -> Color.White
+                            fallbackTone == CoverFallbackTone.DeepIndigo -> ShufangUiTokens.HeroIndigo
+                            else -> ShufangUiTokens.CoverFallbackCoolWhite
                         }
                     )
             )
@@ -303,15 +316,29 @@ fun HardcoverBookCover(
                     )
 
                     onDrawBehind {
-                        // 书脊过渡（2–7dp 淡暗）
-                        drawRect(brush = spineFade, topLeft = Offset(fadeStart, 0f), size = Size((fadeEnd - fadeStart).coerceAtLeast(0f), h))
-                        // 书脊折痕（0–1dp 淡暗）与紧挨微高光（1–2dp）
-                        drawRect(color = Color.Black.copy(alpha = 0.22f), topLeft = Offset.Zero, size = Size(creaseWidth, h))
-                        drawRect(color = Color.White.copy(alpha = 0.34f), topLeft = Offset(creaseWidth, 0f), size = Size(highlightWidth, h))
-                        // 纸感柔光：顶部 6% 高光 + 底部 5% 压暗 + 1px 细条纹
-                        drawRect(brush = topSheen, size = Size(w, h * 0.20f))
-                        drawRect(brush = bottomShade, topLeft = Offset(0f, h * 0.82f), size = Size(w, h * 0.18f))
-                        drawRect(brush = stripeBrush, size = Size(w, h))
+                        if (!landscapeImage) {
+                            // 书脊过渡（2–7dp 淡暗）
+                            drawRect(
+                                brush = spineFade,
+                                topLeft = Offset(fadeStart, 0f),
+                                size = Size((fadeEnd - fadeStart).coerceAtLeast(0f), h)
+                            )
+                            // 书脊折痕（0–1dp 淡暗）与紧挨微高光（1–2dp）
+                            drawRect(
+                                color = Color.Black.copy(alpha = 0.22f),
+                                topLeft = Offset.Zero,
+                                size = Size(creaseWidth, h)
+                            )
+                            drawRect(
+                                color = Color.White.copy(alpha = 0.34f),
+                                topLeft = Offset(creaseWidth, 0f),
+                                size = Size(highlightWidth, h)
+                            )
+                            // 纸感柔光：顶部 6% 高光 + 底部 5% 压暗 + 1px 细条纹
+                            drawRect(brush = topSheen, size = Size(w, h * 0.20f))
+                            drawRect(brush = bottomShade, topLeft = Offset(0f, h * 0.82f), size = Size(w, h * 0.18f))
+                            drawRect(brush = stripeBrush, size = Size(w, h))
+                        }
                         // 内描边：0.5dp 黑 16% 贴边 + 1dp 白 10% 内高光
                         drawRoundRect(
                             color = Color.White.copy(alpha = 0.10f),

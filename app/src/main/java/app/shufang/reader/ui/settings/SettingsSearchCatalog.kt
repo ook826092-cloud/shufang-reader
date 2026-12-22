@@ -144,6 +144,7 @@ internal fun settingsSearchCatalog(
     display.row(R.string.label_dark_mode, "shen se mo shi | an se mo shi | ye jian mo shi", "深色模式", "夜间模式", "夜間模式", "Dark mode")
     display.section(R.string.settings_section_app_fonts, "display_fonts", "ying yong zi ti | zi ti")
     display.row(R.string.label_global_font, "quan ju zi ti | zi ti")
+    display.row(R.string.minimal_font_import_title, "dao ru zi ti | ben di zi ti | ttf | otf | zi ti")
     display.row(
         R.string.label_app_font_size, "ruan jian zi hao | ying yong zi hao | zi ti da xiao | zi ti",
         "字体大小", "字體大小", "应用字号", "應用字號", "Font size"

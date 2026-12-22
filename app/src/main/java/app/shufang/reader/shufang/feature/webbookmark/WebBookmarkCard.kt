@@ -7,6 +7,7 @@ package app.shufang.reader.shufang.feature.webbookmark
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -47,6 +48,7 @@ import coil3.request.ImageRequest
 import coil3.request.crossfade
 import app.shufang.reader.R
 import app.shufang.reader.shufang.design.ShufangTheme
+import app.shufang.reader.ui.components.shufangPress
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import ui.feice.mochi.shape.MochiRoundedRectangle
@@ -54,6 +56,9 @@ import ui.feice.mochi.theme.MochiTheme
 
 private val GridCardCorner = 16.dp
 private val GridCardShape: Shape = MochiRoundedRectangle(GridCardCorner)
+
+/** 网页 OG 分享图的通用宽高比（1200×630 ≈ 1.91:1），避免横图被竖向裁切。 */
+private const val WEB_BOOKMARK_COVER_ASPECT = 1.91f
 private val FaviconShape: Shape = MochiRoundedRectangle(4.dp)
 private val FavoriteRed = Color(0xFFFF3B30)
 
@@ -72,12 +77,19 @@ fun WebBookmarkCard(
     val textStyles = MochiTheme.textStyles
     val openLabel = stringResource(R.string.wb_open_webpage_action)
     val title = remember(bookmark.title, bookmark.domain) { bookmark.title.ifBlank { bookmark.domain } }
+    val interaction = remember { MutableInteractionSource() }
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .shufangPress(interaction)
             .clip(GridCardShape)
             .background(colors.card, GridCardShape)
-            .clickable(role = Role.Button, onClickLabel = openLabel) { onClick(bookmark) }
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = openLabel
+            ) { onClick(bookmark) }
     ) {
         WebBookmarkCover(imageUrl = bookmark.imageUrl.orEmpty(), domain = bookmark.domain)
         Column(Modifier.padding(start = 10.dp, end = 4.dp, top = 8.dp, bottom = 2.dp)) {
@@ -121,7 +133,7 @@ private fun WebBookmarkCover(imageUrl: String, domain: String) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .aspectRatio(16f / 10f)
+            .aspectRatio(WEB_BOOKMARK_COVER_ASPECT)
             .background(colors.groupedBackground),
         contentAlignment = Alignment.Center
     ) {
@@ -141,7 +153,7 @@ private fun WebBookmarkCover(imageUrl: String, domain: String) {
                 painter = painter,
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop
+                contentScale = ContentScale.Fit
             )
         }
     }

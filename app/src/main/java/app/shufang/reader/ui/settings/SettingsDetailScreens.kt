@@ -80,6 +80,7 @@ import app.shufang.reader.R
 import app.shufang.reader.data.local.DataStoreManager
 import app.shufang.reader.domain.model.AppFontSize
 import app.shufang.reader.domain.model.CatalogProgressScope
+import app.shufang.reader.domain.model.CustomFontPreset
 import app.shufang.reader.domain.model.DEFAULT_APP_ACCENT_HEX
 import app.shufang.reader.domain.model.HighlightPalette
 import app.shufang.reader.domain.model.LongPressSelectionRange
@@ -110,6 +111,9 @@ import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
+import app.shufang.reader.ui.theme.GlobalFontMode
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixArrow
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import androidx.compose.ui.text.TextStyle
@@ -936,14 +940,25 @@ fun DisplayDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val resources = LocalResources.current
     var showAccentColorDialog by rememberSaveable { mutableStateOf(false) }
+    var pendingFontDelete by remember { mutableStateOf<CustomFontPreset?>(null) }
+    val fontPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) viewModel.importGlobalFont(uri)
+    }
     val appThemeOptions = listOf(
         "lumi" to stringResource(R.string.ui_tail_theme_shufang_cool_white),
         "material3" to "Material You"
     )
+    val customFontOptions = uiState.customFonts.mapIndexed { index, preset ->
+        preset.fontTypeKey to preset.displayName(
+            resources.getString(R.string.custom_font_numbered_name, index + 1)
+        )
+    }
     val globalFontOptions = listOf(
         "default" to stringResource(R.string.global_font_default),
         "system" to stringResource(R.string.global_font_system)
-    )
+    ) + customFontOptions
     val darkModeOptions = if (uiState.eInkModeEnabled) {
         listOf("light" to stringResource(R.string.dark_mode_light))
     } else {
@@ -989,9 +1004,43 @@ fun DisplayDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
                 label = stringResource(R.string.label_global_font),
                 searchLabel = R.string.label_global_font,
                 options = globalFontOptions,
-                selected = uiState.globalFontMode,
+                selected = GlobalFontMode.normalize(uiState.globalFontMode),
                 onSelect = viewModel::saveGlobalFontMode
             )
+            SettingsDivider()
+            // miuix 组件子树：只包本地字体导入与已导入列表，把全局三态色板桥接给 ShufangMiuixArrow。
+            ShufangMiuixTheme {
+                ShufangMiuixArrow(
+                    title = stringResource(R.string.minimal_font_import_title),
+                    summary = stringResource(R.string.minimal_font_import_summary),
+                    modifier = Modifier.settingsSearchAnchor(R.string.minimal_font_import_title),
+                    onClick = { fontPickerLauncher.launch(arrayOf("font/ttf", "font/otf", "application/octet-stream")) }
+                )
+                uiState.customFonts.forEachIndexed { index, preset ->
+                    SettingsDivider()
+                    ShufangMiuixArrow(
+                        title = preset.displayName(
+                            resources.getString(R.string.custom_font_numbered_name, index + 1)
+                        ),
+                        summary = stringResource(R.string.minimal_font_custom_summary),
+                        showChevron = false,
+                        endContent = {
+                            MochiButton(
+                                onClick = { pendingFontDelete = preset },
+                                style = MochiButtonStyle.Text,
+                                minHeight = 44.dp
+                            ) {
+                                Text(
+                                    text = stringResource(R.string.delete),
+                                    fontSize = AppType.Subhead,
+                                    color = AppColors.Destructive,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    )
+                }
+            }
             SettingsDivider()
             DropdownSettingRow(
                 label = stringResource(R.string.label_app_font_size),
@@ -1106,6 +1155,26 @@ fun DisplayDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
                 viewModel.saveAppAccentColor(color)
                 showAccentColorDialog = false
             }
+        )
+    }
+
+    pendingFontDelete?.let { preset ->
+        val index = uiState.customFonts.indexOfFirst { it.id == preset.id }
+        val fontName = preset.displayName(
+            resources.getString(R.string.custom_font_numbered_name, index.coerceAtLeast(0) + 1)
+        )
+        SettingsAlertDialog(
+            visible = true,
+            title = stringResource(R.string.minimal_font_delete_title),
+            message = stringResource(R.string.minimal_font_delete_message, fontName),
+            confirmLabel = stringResource(R.string.delete),
+            confirmRole = MochiDialogActionRole.Destructive,
+            dismissLabel = stringResource(R.string.cancel),
+            onConfirm = {
+                viewModel.deleteGlobalFont(preset.id)
+                pendingFontDelete = null
+            },
+            onDismissRequest = { pendingFontDelete = null }
         )
     }
 }

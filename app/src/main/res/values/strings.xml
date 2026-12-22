@@ -1721,7 +1721,7 @@
     <string name="wb_fetching">正在抓取网页卡片…</string>
     <string name="wb_fetch_failed">无法生成收藏卡片</string>
     <string name="wb_empty_title">还没有网页收藏</string>
-    <string name="wb_empty_message">点右上角「添加链接」粘贴网址，或在任意 App 里分享链接给随身书房。</string>
+    <string name="wb_empty_message">点右上角 + 粘贴网址，或在任意 App 里分享链接给随身书房。</string>
     <string name="wb_menu_refresh">重新抓取</string>
     <string name="wb_menu_clipping">正在剪藏…</string>
     <string name="wb_menu_clip">存为离线文章</string>
@@ -1742,7 +1742,6 @@
     <string name="wb_msg_clipped">已存入书架：%1$s</string>
     <string name="wb_msg_already_clipped">书库里已有这篇文章：%1$s</string>
     <string name="wb_msg_clip_failed">剪藏失败：%1$s</string>
-    <string name="wb_subtitle">网页收藏 · 必应轻搜 · 离线剪藏</string>
     <string name="dock_tab_home">主页</string>
     <string name="dock_tab_bookshelf">书架</string>
     <string name="dock_tab_favorites">网页收藏</string>
@@ -1897,7 +1896,6 @@
     <string name="shelf_search_bing">在必应搜索「%1$s」</string>
     <string name="shelf_search_bing_hint">用内置浏览器查看必应搜索结果</string>
     <string name="shelf_segment_epub">EPUB</string>
-    <string name="shelf_more_filters">更多筛选</string>
     <!-- 阅读器 HUD（M2.2 Apple Books 极简浮层） -->
     <string name="reader_page_chapter_label">%1$d / %2$d · 第%3$d章 %4$d</string>
     <string name="reader_markdown_engine_fallback">离线内核暂不可用，已切回原生渲染</string>
