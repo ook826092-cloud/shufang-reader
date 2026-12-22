@@ -35,6 +35,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -49,6 +50,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.ui.components.MochiGlassMenuItem
 import app.shufang.reader.ui.components.MochiGlassPopupMenu
+import app.shufang.reader.ui.components.ios26ColdGlassBase
+import app.shufang.reader.ui.components.ios26ColdGlassHighlight
+import app.shufang.reader.ui.components.ios26ColdGlassShade
+import app.shufang.reader.ui.components.ios26StaticGlassSurface
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.LocalMotionEnabled
@@ -206,6 +211,19 @@ internal fun ShelfGroupCard(
         content = content
     )
 }
+
+/**
+ * R6（2026-12-23）长按菜单分组卡：与 MochiSheet 分组卡同一套语言 —— 16dp 连续圆角 + 冷白 / 深色
+ * 静态玻璃（≥ 88% 防透字）+ 顶部液面高光 + 0.5dp 光学棱边，取代手搓死白面板；零暖黄、零投影。
+ */
+@Composable
+internal fun Modifier.shelfContextMenuCard(shape: Shape = ShelfCardShape): Modifier =
+    this.ios26StaticGlassSurface(
+        shape = shape,
+        baseColor = ios26ColdGlassBase(),
+        highlightColor = ios26ColdGlassHighlight(),
+        shadeColor = ios26ColdGlassShade()
+    )
 
 /** 顶部圆角的主按钮（Mochi 胶囊样式之外的自研 Apple 实底胶囊）。 */
 @Composable

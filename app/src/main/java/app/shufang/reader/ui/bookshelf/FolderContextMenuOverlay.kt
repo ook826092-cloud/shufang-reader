@@ -3,9 +3,10 @@
 package app.shufang.reader.ui.bookshelf
 
 import ui.feice.mochi.shape.MochiRoundedRectangle
-// Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 文件夹长按菜单：浮起封面 + 纯白 16dp 卡片。
+// Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 文件夹长按菜单：浮起封面 + 分组卡。
+// Modified by 随身书房 (2026-12-23): R6 硬伤二连清 —— 与书籍长按菜单同一套 16dp 连续圆角冷白玻璃分组卡
+// + 0.5dp 左缩进细线 + 44dp 热区；SubcomposeLayout 实测高度定位，小屏可滚动、零截断。
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -24,6 +25,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -32,11 +35,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -159,60 +163,78 @@ private fun FolderContextMenuLayout(
     onAction: (FolderContextAction) -> Unit
 ) {
     val density = LocalDensity.current
-    val configuration = LocalConfiguration.current
-    val screenWidth = configuration.screenWidthDp.dp
-    val screenHeight = configuration.screenHeightDp.dp
-    val coverLeft = with(density) { coverBounds.left.toDp() }
-    val coverTop = with(density) { coverBounds.top.toDp() }
-    val coverBottom = with(density) { coverBounds.bottom.toDp() }
-    val coverWidth = with(density) { coverBounds.width.toDp() }
-    val margin = 8.dp
-    val regularWidth = 190.dp
-    val regularGap = 12.dp
-    val availableLeft = coverLeft - margin
-    val availableRight = screenWidth - coverLeft - coverWidth - margin
-    val canFitLeft = availableLeft >= regularWidth + regularGap
-    val canFitRight = availableRight >= regularWidth + regularGap
-    val compact = !canFitLeft && !canFitRight
-    val panelWidth = if (compact) 148.dp else regularWidth
-    val gap = if (compact) 6.dp else regularGap
-    val placeRight = when {
-        canFitRight -> true
-        canFitLeft -> false
-        else -> availableRight >= availableLeft
-    }
-    val desiredX = if (placeRight) coverLeft + coverWidth + gap else coverLeft - panelWidth - gap
-    val maxX = (screenWidth - panelWidth - margin).coerceAtLeast(margin)
-    val panelX = desiredX.coerceIn(margin, maxX)
-    val estimatedHeight = if (folder.coverPath == null) 310.dp else 356.dp
-    val bottomMargin = 48.dp
-    val topMargin = with(density) { WindowInsets.statusBars.getTop(this).toDp() } + 14.dp
-    val maxY = (screenHeight - estimatedHeight - bottomMargin).coerceAtLeast(topMargin)
-    val desiredY = if (coverTop + estimatedHeight > screenHeight - bottomMargin) {
-        coverBottom - estimatedHeight
-    } else {
-        coverTop
-    }
-
-    Column(
-        modifier = Modifier
-            .offset(x = panelX, y = desiredY.coerceIn(topMargin, maxY))
-            .width(panelWidth),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        FolderInfoPanel(
-            folder = folder,
-            bookCount = bookCount,
-            alpha = menuAlpha,
-            compact = compact,
-            onRename = onRename
+    val statusBarTopPx = WindowInsets.statusBars.getTop(density)
+    val horizontalMargin = 12.dp
+    val panelGap = 12.dp
+    val bottomMargin = 24.dp
+    // 与书籍长按菜单同一几何与自适应策略：实测卡片高度后再决定上下展开，去掉估高。
+    SubcomposeLayout(modifier = Modifier.fillMaxSize()) { constraints ->
+        val screenWidthDp = constraints.maxWidth.toDp()
+        val screenHeightDp = constraints.maxHeight.toDp()
+        val coverLeftDp = coverBounds.left.toDp()
+        val coverTopDp = coverBounds.top.toDp()
+        val coverBottomDp = coverBounds.bottom.toDp()
+        val coverWidthDp = coverBounds.width.toDp()
+        val regularWidth = minOf(190.dp, (screenWidthDp - horizontalMargin * 2).coerceAtLeast(140.dp))
+        val availableLeft = coverLeftDp - horizontalMargin
+        val availableRight = screenWidthDp - coverLeftDp - coverWidthDp - horizontalMargin
+        val canFitLeft = availableLeft >= regularWidth + panelGap
+        val canFitRight = availableRight >= regularWidth + panelGap
+        val compact = !canFitLeft && !canFitRight
+        val panelWidth = if (compact) minOf(160.dp, regularWidth) else regularWidth
+        val gap = if (compact) 8.dp else panelGap
+        val placeRight = when {
+            canFitRight -> true
+            canFitLeft -> false
+            else -> availableRight >= availableLeft
+        }
+        val desiredX = if (placeRight) coverLeftDp + coverWidthDp + gap else coverLeftDp - panelWidth - gap
+        val maxX = (screenWidthDp - panelWidth - horizontalMargin).coerceAtLeast(horizontalMargin)
+        val panelX = desiredX.coerceIn(horizontalMargin, maxX)
+        val topMargin = statusBarTopPx.toDp() + 8.dp
+        val maxMenuHeight = (screenHeightDp - topMargin - bottomMargin).coerceAtLeast(180.dp)
+        val panelWidthPx = panelWidth.roundToPx()
+        val panelMeasurables = subcompose("folderContextMenuPanel") {
+            Column(
+                modifier = Modifier
+                    .width(panelWidth)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                FolderInfoPanel(
+                    folder = folder,
+                    bookCount = bookCount,
+                    alpha = menuAlpha,
+                    compact = compact,
+                    onRename = onRename
+                )
+                FolderActionsPanel(
+                    folder = folder,
+                    alpha = actionsAlpha,
+                    compact = compact,
+                    onAction = onAction
+                )
+            }
+        }
+        val placeable = panelMeasurables.first().measure(
+            Constraints(
+                minWidth = panelWidthPx,
+                maxWidth = panelWidthPx,
+                minHeight = 0,
+                maxHeight = maxMenuHeight.roundToPx()
+            )
         )
-        FolderActionsPanel(
-            folder = folder,
-            alpha = actionsAlpha,
-            compact = compact,
-            onAction = onAction
-        )
+        val panelHeightDp = placeable.height.toDp()
+        val maxPanelY = (screenHeightDp - panelHeightDp - bottomMargin).coerceAtLeast(topMargin)
+        val desiredY = if (coverTopDp + panelHeightDp > screenHeightDp - bottomMargin) {
+            coverBottomDp - panelHeightDp
+        } else {
+            coverTopDp
+        }
+        val panelY = desiredY.coerceIn(topMargin, maxPanelY)
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeable.place(panelX.roundToPx(), panelY.roundToPx())
+        }
     }
 }
 
@@ -235,8 +257,7 @@ private fun FolderInfoPanel(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(FolderPanelShape)
-            .background(AppColors.CardBg, FolderPanelShape)
+            .shelfContextMenuCard(FolderPanelShape)
             .padding(if (compact) 12.dp else 16.dp)
     ) {
         Text(
@@ -255,7 +276,7 @@ private fun FolderInfoPanel(
             fontSize = 13.sp
         )
         Spacer(Modifier.height(12.dp))
-        ShelfHairline(startInset = 0.dp)
+        ShelfHairline(startInset = 24.dp)
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
@@ -298,8 +319,7 @@ private fun FolderActionsPanel(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(FolderPanelShape)
-            .background(AppColors.CardBg, FolderPanelShape)
+            .shelfContextMenuCard(FolderPanelShape)
             .padding(vertical = 4.dp)
     ) {
         FolderContextActionItem(
@@ -309,7 +329,7 @@ private fun FolderActionsPanel(
             destructive = true,
             onClick = { onAction(FolderContextAction.Delete) }
         )
-        ShelfHairline(startInset = if (compact) 36.dp else 42.dp)
+        ShelfHairline(startInset = if (compact) 36.dp else 44.dp)
         FolderContextActionItem(
             label = stringResource(
                 if (folder.coverPath == null) R.string.set_folder_cover else R.string.change_folder_cover
@@ -319,7 +339,7 @@ private fun FolderActionsPanel(
             onClick = { onAction(FolderContextAction.SetCover) }
         )
         if (folder.coverPath != null) {
-            ShelfHairline(startInset = if (compact) 36.dp else 42.dp)
+            ShelfHairline(startInset = if (compact) 36.dp else 44.dp)
             FolderContextActionItem(
                 label = stringResource(R.string.remove_folder_cover),
                 icon = AppIcons.ImageBroken,
@@ -327,7 +347,7 @@ private fun FolderActionsPanel(
                 onClick = { onAction(FolderContextAction.RemoveCover) }
             )
         }
-        ShelfHairline(startInset = if (compact) 36.dp else 42.dp)
+        ShelfHairline(startInset = if (compact) 36.dp else 44.dp)
         FolderContextActionItem(
             label = stringResource(R.string.move_folder),
             icon = AppIcons.FolderSimple,
