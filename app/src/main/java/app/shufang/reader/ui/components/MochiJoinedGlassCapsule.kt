@@ -51,23 +51,23 @@ private val JoinedCapsuleDividerWidth = 0.5.dp
 /**
  * 联体液态玻璃胶囊：把右上角多个散落圆钮无缝合并成一颗冰雕质感的圆角胶囊。
  *
- * 底座直接使用 mochi-compose 官方 [MochiBarGroup] + [MochiBarGroupItem]：
- * 每一项 44dp 热区，整颗胶囊按压时带弹簧缩微与柔光；相邻两项之间以极淡 0.5dp 竖向细线分隔。
- * 不读取也不提供 mochi 背景源（保持与独立 [ui.feice.mochi.basic.MochiBarIconButton] 一致的实底玻璃质感）。
+ * 底座默认使用 app 统一 iOS 26 液态玻璃管线（[LiquidGlassSurface] 半透明白 +
+ * 顶部高光 + 0.5dp 光学棱边）；每项 44dp 热区，相邻两项之间以极淡 0.5dp 竖向细线分隔。
+ * 不读取也不提供 mochi 背景源，也不会破坏 MochiMenuAnchorContent 的无环守卫。
  *
  * @param items 从左到右排列的按钮项（至少 2 项才能体现联体效果；0 项时不发射任何节点）
  * @param modifier 胶囊整体修饰符
  * @param iconSize 图标尺寸（默认 20dp，与顶栏圆钮一致）
- * @param useLiquidGlass 为 true 时改用 app 统一 iOS 26 玻璃管线（[LiquidGlassSurface] 半透明白 +
+ * @param useLiquidGlass 为 true（默认）时走 app 统一 iOS 26 玻璃管线（[LiquidGlassSurface] 半透明白 +
  *   顶部高光 + 0.5dp 光学棱边）；它只读 kyant backdrop，不读 mochi LocalMochiBackdrop，
- *   因此不会破坏 MochiMenuAnchorContent 的无环守卫。默认 false 保持既有 [MochiBarGroup] 行为。
+ *   因此不会破坏 MochiMenuAnchorContent 的无环守卫。传 false 可退回旧 [MochiBarGroup] 行为。
  */
 @Composable
 internal fun MochiJoinedGlassCapsule(
     items: List<MochiJoinedCapsuleItem>,
     modifier: Modifier = Modifier,
     iconSize: Dp = 20.dp,
-    useLiquidGlass: Boolean = false
+    useLiquidGlass: Boolean = true
 ) {
     if (items.isEmpty()) return
     val dark = MochiTheme.colorScheme.isDark

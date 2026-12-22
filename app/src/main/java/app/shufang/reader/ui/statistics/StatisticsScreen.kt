@@ -45,8 +45,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -63,6 +61,7 @@ import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.ui.bookshelf.AnnotationFeedActivity
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
+import app.shufang.reader.ui.components.MainTabGlassIconButton
 import app.shufang.reader.ui.components.MainTabHeader
 import app.shufang.reader.ui.components.MainTabTitle
 import app.shufang.reader.shufang.ui.rememberDockContentBottomPadding
@@ -73,7 +72,6 @@ import kotlin.math.roundToInt
 import kotlinx.collections.immutable.persistentListOf
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
-import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.basic.MochiProgressRing
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.chart.MochiChartPoint
@@ -186,19 +184,13 @@ internal fun StatisticsScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    MochiIconButton(
+                    MainTabGlassIconButton(
+                        icon = AppIcons.CaretLeft,
+                        contentDescription = previousLabel,
                         onClick = { viewModel.shift(-1) },
-                        style = MochiButtonStyle.Tonal,
-                        size = 44.dp,
-                        modifier = Modifier.semantics { contentDescription = previousLabel }
-                    ) {
-                        ControlIcon(
-                            imageVector = AppIcons.CaretLeft,
-                            contentDescription = null,
-                            modifier = Modifier.size(17.dp),
-                            tint = colors.textPrimary
-                        )
-                    }
+                        tint = colors.textPrimary,
+                        iconSize = 17.dp
+                    )
                     Column(
                         modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -216,20 +208,14 @@ internal fun StatisticsScreen(
                             )
                         }
                     }
-                    MochiIconButton(
+                    MainTabGlassIconButton(
+                        icon = AppIcons.CaretRight,
+                        contentDescription = nextLabel,
                         onClick = { viewModel.shift(1) },
                         enabled = state.selection.shift(1, today) != state.selection,
-                        style = MochiButtonStyle.Tonal,
-                        size = 44.dp,
-                        modifier = Modifier.semantics { contentDescription = nextLabel }
-                    ) {
-                        ControlIcon(
-                            imageVector = AppIcons.CaretRight,
-                            contentDescription = null,
-                            modifier = Modifier.size(17.dp),
-                            tint = colors.textPrimary
-                        )
-                    }
+                        tint = colors.textPrimary,
+                        iconSize = 17.dp
+                    )
                 }
             }
 

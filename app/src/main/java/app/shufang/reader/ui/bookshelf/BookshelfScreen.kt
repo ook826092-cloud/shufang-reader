@@ -118,14 +118,12 @@ import app.shufang.reader.ui.components.CoverAmbientGlow
 import app.shufang.reader.ui.components.DeferredLoadingIndicator
 import app.shufang.reader.ui.components.LazyGridReorderState
 import app.shufang.reader.ui.components.LazyListReorderState
-import app.shufang.reader.ui.components.LiquidGlassSurface
 import app.shufang.reader.ui.components.LocalMainNavigationInsets
+import app.shufang.reader.ui.components.MainTabGlassIconButton
 import app.shufang.reader.ui.components.MainTabHeader
 import app.shufang.reader.ui.components.MainTabTitle
 import app.shufang.reader.ui.components.MochiJoinedCapsuleItem
 import app.shufang.reader.ui.components.MochiJoinedGlassCapsule
-import app.shufang.reader.ui.components.ios26GlassBase
-import app.shufang.reader.ui.components.ios26GlassHighlight
 import app.shufang.reader.ui.components.rememberLazyGridReorderState
 import app.shufang.reader.ui.components.rememberLazyListReorderState
 import app.shufang.reader.ui.components.reorderableItemMotion
@@ -1547,8 +1545,8 @@ private fun BookshelfHeader(
 }
 
 /**
- * 书架顶栏 44dp 通透玻璃圆钮：走 app 统一 iOS 26 玻璃管线（[LiquidGlassSurface] 半透明白 +
- * 顶部高光渐变 + 0.5dp 光学棱边），替代 mochi 玻璃在无页面背景源时回落的死灰实底。
+ * 书架顶栏 44dp 通透玻璃圆钮：与其它主 Tab 统一走 [MainTabGlassIconButton]（LiquidGlassSurface
+ * 半透明白 + 顶部高光渐变 + 0.5dp 光学棱边），替代 mochi 玻璃在无页面背景源时回落的死灰实底。
  * 使用 kyant backdrop（与 mochi LocalMochiBackdrop 无关），不会破坏 MochiMenuAnchorContent 无环守卫。
  */
 @Composable
@@ -1560,25 +1558,14 @@ private fun ShelfGlassIconButton(
     enabled: Boolean = true,
     tint: Color = AppColors.TextPrimary
 ) {
-    LiquidGlassSurface(
-        shape = CircleShape,
-        fallbackColor = ios26GlassBase(),
-        contentScrimColor = ios26GlassHighlight(),
-        forceGlass = true,
-        controlEdge = true,
-        enabled = enabled,
+    MainTabGlassIconButton(
+        icon = icon,
+        contentDescription = contentDescription,
         onClick = onClick,
-        pressFeedbackEnabled = true,
-        modifier = modifier.size(44.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        ControlIcon(
-            imageVector = icon,
-            contentDescription = contentDescription,
-            modifier = Modifier.size(20.dp),
-            tint = if (enabled) tint else tint.copy(alpha = 0.35f)
-        )
-    }
+        modifier = modifier,
+        enabled = enabled,
+        tint = tint
+    )
 }
 
 @Composable

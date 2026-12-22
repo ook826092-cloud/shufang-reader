@@ -60,6 +60,8 @@ import app.shufang.reader.shufang.ui.miuix.ShufangMiuixBottomSheet
 import app.shufang.reader.shufang.ui.rememberDockContentBottomPadding
 import app.shufang.reader.ui.bookshelf.shelfPress
 import app.shufang.reader.ui.components.lumiRowClickable
+import app.shufang.reader.ui.components.MainTabGlassIconButton
+import app.shufang.reader.ui.components.MainTabGlassSearchBar
 import app.shufang.reader.ui.components.MainTabHeader
 import app.shufang.reader.ui.components.MainTabTitle
 import app.shufang.reader.ui.icons.AppIcons
@@ -74,7 +76,6 @@ import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiContextMenu
 import ui.feice.mochi.basic.MochiEmptyState
 import ui.feice.mochi.basic.MochiItem
-import ui.feice.mochi.basic.MochiSearchBar
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiTextField
 import ui.feice.mochi.basic.MochiToastHost
@@ -123,14 +124,12 @@ fun WebBookmarksScreen(
             MainTabHeader(
                 eyebrow = null,
                 trailing = {
-                    MochiBarIconButton(onClick = { addSheetVisible = true }) {
-                        ControlIcon(
-                            imageVector = AppIcons.Plus,
-                            contentDescription = stringResource(R.string.wb_add_link),
-                            modifier = Modifier.size(20.dp),
-                            tint = colors.textPrimary
-                        )
-                    }
+                    MainTabGlassIconButton(
+                        icon = AppIcons.Plus,
+                        contentDescription = stringResource(R.string.wb_add_link),
+                        onClick = { addSheetVisible = true },
+                        tint = colors.textPrimary
+                    )
                 }
             ) {
                 MainTabTitle(stringResource(R.string.wb_title), color = colors.textPrimary)
@@ -237,13 +236,13 @@ private fun SearchSection(
 ) {
     val colors = ShufangTheme.colors
     Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 6.dp)) {
-        MochiSearchBar(
+        MainTabGlassSearchBar(
             query = query,
             onQueryChange = onQueryChange,
             placeholder = stringResource(R.string.wb_search_placeholder),
             onSearch = { raw ->
                 val input = raw.trim()
-                if (input.isEmpty()) return@MochiSearchBar
+                if (input.isEmpty()) return@MainTabGlassSearchBar
                 val url = SharedTextUrlExtractor.extractFirst(input)
                 if (url != null) onIngest(url) else BingSearchHelper.buildSearchUrl(input)?.let(onOpenUrl)
             }
