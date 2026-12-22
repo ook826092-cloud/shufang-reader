@@ -325,7 +325,6 @@ import app.shufang.reader.ui.reader.finish.BookFinishInlinePage
 import app.shufang.reader.ui.reader.finish.BookFinishOverlay
 import app.shufang.reader.ui.reader.finish.BookFinishPullState
 import app.shufang.reader.ui.components.LiquidGlassDialog
-import app.shufang.reader.ui.components.EditInputDialog
 import app.shufang.reader.ui.excerpt.ExcerptRequest
 import app.shufang.reader.ui.excerpt.ExcerptSheet
 import app.shufang.reader.ui.components.SwipeRevealItem
@@ -12862,7 +12861,8 @@ internal fun SelectionMenuOverlay(
     }
     val annotationPillWidth = if (annotationRemoveLabels.isEmpty()) 0.dp else {
         val maxRemoveChipWidth = annotationRemoveLabels.maxOf { measuredLabelWidth(it) + actionChipHorizontalPadding * 2 }
-        val stylePickerWidth = if (state.hasUnderline) 78.dp else 0.dp
+        // 4 枚划线样式按钮从 26dp 视觉热区 44dp 透明命中盒（每格 +18dp，共 +72dp）
+        val stylePickerWidth = if (state.hasUnderline) 150.dp else 0.dp
         val excerptWidth = if (SelectionMenuAction.EXCERPT in supportedActions && selectionMenuItems.isVisible(SelectionMenuAction.EXCERPT))
             // 摘录 chip 连同它后面的分隔线
             actionChipHorizontalPadding * 2 + measuredLabelWidth(stringResource(R.string.excerpt_title)) + 0.5.dp
@@ -13683,11 +13683,11 @@ internal fun UnderlineStyleButton(
     targetSize: androidx.compose.ui.unit.Dp = 26.dp,
     onClick: () -> Unit
 ) {
+    val hitSize = maxOf(targetSize, 44.dp)
+    // 视觉线条格仍是 targetSize（默认 26dp），外层透明命中盒至少 44dp。
     Box(
         modifier = Modifier
-            .size(targetSize)
-            .then(if (selected) Modifier.border(1.5.dp, color, AppRoundedCornerShape(6.dp)) else Modifier)
-            .clip(AppRoundedCornerShape(6.dp))
+            .size(hitSize)
             .semantics {
                 contentDescription = when (mode) {
                     HighlightRule.UNDERLINE_STRAIGHT -> "Straight underline"
@@ -13700,28 +13700,36 @@ internal fun UnderlineStyleButton(
             .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Canvas(Modifier.size(width = 17.dp, height = 12.dp)) {
-            val stroke = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round)
-            if (mode == HighlightRule.UNDERLINE_STRAIGHT || mode == HighlightRule.UNDERLINE_DOUBLE) {
-                drawLine(color, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), stroke.width, StrokeCap.Round)
-                if (mode == HighlightRule.UNDERLINE_DOUBLE) {
-                    drawLine(color, Offset(0f, size.height / 2f + 3.dp.toPx()),
-                        Offset(size.width, size.height / 2f + 3.dp.toPx()), stroke.width, StrokeCap.Round)
+        Box(
+            modifier = Modifier
+                .size(targetSize)
+                .then(if (selected) Modifier.border(1.5.dp, color, AppRoundedCornerShape(6.dp)) else Modifier)
+                .clip(AppRoundedCornerShape(6.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(Modifier.size(width = 17.dp, height = 12.dp)) {
+                val stroke = Stroke(width = 1.dp.toPx(), cap = StrokeCap.Round)
+                if (mode == HighlightRule.UNDERLINE_STRAIGHT || mode == HighlightRule.UNDERLINE_DOUBLE) {
+                    drawLine(color, Offset(0f, size.height / 2f), Offset(size.width, size.height / 2f), stroke.width, StrokeCap.Round)
+                    if (mode == HighlightRule.UNDERLINE_DOUBLE) {
+                        drawLine(color, Offset(0f, size.height / 2f + 3.dp.toPx()),
+                            Offset(size.width, size.height / 2f + 3.dp.toPx()), stroke.width, StrokeCap.Round)
+                    }
+                } else if (mode == HighlightRule.UNDERLINE_DASHED) {
+                    val path = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(0f, size.height / 2f)
+                        lineTo(size.width, size.height / 2f)
+                    }
+                    drawPath(path, color, style = Stroke(width = stroke.width,
+                        pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))))
+                } else {
+                    val path = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(0f, size.height / 2f)
+                        cubicTo(size.width * .2f, 0f, size.width * .3f, size.height, size.width * .5f, size.height / 2f)
+                        cubicTo(size.width * .7f, 0f, size.width * .8f, size.height, size.width, size.height / 2f)
+                    }
+                    drawPath(path, color, style = stroke)
                 }
-            } else if (mode == HighlightRule.UNDERLINE_DASHED) {
-                val path = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(0f, size.height / 2f)
-                    lineTo(size.width, size.height / 2f)
-                }
-                drawPath(path, color, style = Stroke(width = stroke.width,
-                    pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 3.dp.toPx()))))
-            } else {
-                val path = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(0f, size.height / 2f)
-                    cubicTo(size.width * .2f, 0f, size.width * .3f, size.height, size.width * .5f, size.height / 2f)
-                    cubicTo(size.width * .7f, 0f, size.width * .8f, size.height, size.width, size.height / 2f)
-                }
-                drawPath(path, color, style = stroke)
             }
         }
     }
@@ -13735,7 +13743,7 @@ private fun SelectionMenuSettingsButton(
 ) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(44.dp)
             .clip(CircleShape)
             .clickable(
                 indication = null,

@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
@@ -85,7 +86,8 @@ fun ReadingGoalSheet(
         MochiSheetHeader(
             title = stringResource(R.string.title_reading_goal),
             navigationIcon = {
-                MochiBarIconButton(onClick = onDismiss) {
+                // 走 Sheet 自身收起动画，动画结束由 MochiSheet 回调 onDismiss。
+                MochiBarIconButton(onClick = { sheetState.hide() }) {
                     ControlIcon(
                         imageVector = AppIcons.X,
                         contentDescription = stringResource(R.string.close),
@@ -162,7 +164,8 @@ fun ReadingGoalSheet(
                         text = resources.getString(R.string.goal_sheet_current_book, book.title),
                         style = textStyles.footnote,
                         color = colors.textSecondary,
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

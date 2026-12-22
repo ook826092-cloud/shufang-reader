@@ -76,7 +76,7 @@ internal fun PurificationList(
                         val on = count != items.size
                         change { s -> s.copy(enabled = s.enabled || on,
                             rules = s.rules.map { if (it.group == name) it.copy(enabled = on) else it }) }
-                    }.padding(10.dp), indeterminate = count in 1 until items.size)
+                    }.padding(11.dp), indeterminate = count in 1 until items.size)
             }
             AnimatedVisibility(open) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -303,7 +303,7 @@ internal fun PurificationPage(state: BookReplacementRules, back: () -> Unit, cha
                     Text(rules.size.toString(), color = AppColors.TextSecondary, fontSize = AppType.Caption)
                     if (group.isNotBlank()) Icon(AppIcons.DotsThreeVertical, stringResource(R.string.rename),
                         Modifier.clickable { original = group; name = group; prompt = RulePrompt.GROUP }
-                            .padding(10.dp).size(18.dp), tint = AppColors.TextSecondary)
+                            .padding(13.dp).size(18.dp), tint = AppColors.TextSecondary)
                 }
             }
             val visible = if (open) rules else rules.filter { "child:${it.id}" == childDrag.draggedItem }

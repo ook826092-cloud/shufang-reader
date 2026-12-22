@@ -254,7 +254,7 @@ internal fun StatisticsScreen(
                                 MochiButton(
                                     onClick = { viewModel.selectScope(state.selection.scope) },
                                     style = MochiButtonStyle.Tonal,
-                                    minHeight = 40.dp
+                                    minHeight = 44.dp
                                 ) {
                                     Text(stringResource(R.string.retry), style = textStyles.labelLarge, color = colors.textPrimary)
                                 }

@@ -1462,25 +1462,6 @@ private fun ThemeColorSlider(
     }
 }
 
-// ─── 阅读目标 ────────────────────────────────────────────────
-
-@Composable
-fun ReadingGoalDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
-    val uiState by viewModel.uiState.collectAsState()
-    Column(modifier.fillMaxWidth()) {
-        DetailCard {
-            SettingsSliderItem(
-                label = stringResource(R.string.label_daily_goal),
-                value = uiState.dailyGoal.toFloat(),
-                range = 10f..120f,
-                valueText = stringResource(R.string.goal_minutes, uiState.dailyGoal),
-                onChange = { viewModel.saveDailyGoal(it.toInt()) },
-                steps = 21
-            )
-        }
-    }
-}
-
 // ─── 存储管理 ────────────────────────────────────────────────
 
 private val EInkSegmentGrays = listOf(
@@ -2574,8 +2555,9 @@ private fun HighlightPaletteRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
+            // 44dp 透明命中盒彼此重叠 8dp，色点保持原来 36dp 的中心节距与原视觉。
             Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy((-8).dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 safeColors.forEachIndexed { index, hex ->
@@ -2635,9 +2617,10 @@ private fun HighlightPaletteSlot(
         runCatching { Color(android.graphics.Color.parseColor(it)) }.getOrNull()
     }
     val shape = CircleShape
+    // 视觉色点仍是 24dp，外圈 44dp 透明热区满足最小交互尺寸。
     Box(
         modifier = modifier
-            .size(32.dp)
+            .size(44.dp)
             .clip(shape)
             .then(
                 if (enabled) {

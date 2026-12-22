@@ -97,7 +97,8 @@ internal fun BookshelfMochiSheet(
         MochiSheetHeader(
             title = title,
             navigationIcon = {
-                MochiBarIconButton(onClick = onDismiss) {
+                // 走 Sheet 自身收起动画，动画结束由 MochiSheet 回调 onDismiss。
+                MochiBarIconButton(onClick = { sheetState.hide() }) {
                     ControlIcon(
                         imageVector = AppIcons.X,
                         contentDescription = stringResource(R.string.close),

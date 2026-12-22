@@ -167,7 +167,6 @@ class DetailActivity : ComponentActivity() {
                             onBack,
                             targetSection = targetSection
                         ) { VisualMotionDetail(viewModel) }
-                        "goal" -> DetailPage(stringResource(R.string.title_reading_goal), onBack) { ReadingGoalDetail(viewModel) }
                         "privacy" -> PrivacySettingsRoute(onBack = onBack, targetSection = targetSection)
                         "archived_books" -> app.shufang.reader.ui.privacy.ArchivedBooksRoute(onBack = onBack)
                         "storage" -> DetailPage(
