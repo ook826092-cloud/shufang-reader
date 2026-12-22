@@ -26,7 +26,8 @@ async function main() {
   const portFile = path.join(directory, 'DevToolsActivePort');
   for (let n = 0; !fs.existsSync(portFile) && n < 100; n++) await wait(100);
   assert.ok(fs.existsSync(portFile), 'Browser debugging port did not become available');
-  const port = fs.readFileSync(portFile, 'utf8').split('\n')[0];
+  const port = Number.parseInt(fs.readFileSync(portFile, 'utf8').split('\n')[0], 10);
+  assert.ok(Number.isInteger(port) && port > 0 && port <= 65535, 'Invalid DevTools port: ' + port);
   const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
   socket = new WebSocket(pages.find(p => p.type === 'page').webSocketDebuggerUrl);
   await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });

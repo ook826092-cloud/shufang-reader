@@ -1906,8 +1906,8 @@ internal class EpubPageTurnHost(
             turnFrameCount++
         }
         if (overlayActive && turn != null && listOf(turn.current, turn.target).any {
-                !turn.matches(it.view, it.view.documentLifecycle.configurationGeneration,
-                    it.view.documentLifecycle.layoutRevision)
+                !turn.matches(it.viewSlot.value, it.viewSlot.value.documentLifecycle.configurationGeneration,
+                    it.viewSlot.value.documentLifecycle.layoutRevision)
             }
         ) {
             EpubTurnTrace.log("turn_end", "out" to "abort_layout", "dir" to turn.direction.toTurnDelta(),

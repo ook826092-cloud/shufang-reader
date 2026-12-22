@@ -20,8 +20,10 @@ import android.view.PixelCopy
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.activity.ComponentActivity
@@ -95,6 +97,7 @@ import app.shufang.reader.ui.animation.finishWithPush
 import app.shufang.reader.ui.components.AppToastBus
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
+import app.shufang.reader.ui.reader.WebViewHolder
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
@@ -229,52 +232,66 @@ private fun CoverSearchScreen(
     var queryText by remember { mutableStateOf(bookTitle) }
     var selectedEngine by remember { mutableStateOf(CoverSearchEngine.BING) }
 
-    val webView = remember(context, isDark) {
+    val webViewHolder = remember(context, isDark) {
         val webViewTheme = if (isDark) {
             R.style.Theme_EBookReader_WebView_Dark
         } else {
             R.style.Theme_EBookReader_WebView_Light
         }
-        WebView(ContextThemeWrapper(context, webViewTheme)).apply {
-            setBackgroundColor(if (isDark) 0xFF000000.toInt() else 0xFFFBFBFC.toInt())
-            settings.javaScriptEnabled = true
-            settings.domStorageEnabled = true
-            settings.defaultTextEncodingName = "UTF-8"
-            if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
-                WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, isDark)
-            } else if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
-                @Suppress("DEPRECATION")
-                WebSettingsCompat.setForceDark(
-                    settings,
-                    if (isDark) WebSettingsCompat.FORCE_DARK_ON else WebSettingsCompat.FORCE_DARK_OFF
-                )
-            }
-            webViewClient = object : WebViewClient() {
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                    val scheme = request.url.scheme
-                    return scheme != "http" && scheme != "https"
-                }
-
-                override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
-                    isLoading = true
-                }
-
-                override fun onPageFinished(view: WebView, url: String) {
-                    isLoading = false
-                    CoverSearchEngine.fromUrl(url)?.let { engine ->
-                        selectedEngine = engine
-                        engine.queryFromUrl(url)?.let { query -> queryText = query }
-                    }
-                }
-            }
-            webChromeClient = object : WebChromeClient() {
-                override fun onProgressChanged(view: WebView, newProgress: Int) {
-                    pageProgress = newProgress
-                }
-            }
-            loadUrl(selectedEngine.buildImageSearchUrl("$bookTitle $querySuffix"))
+        val view = WebView(ContextThemeWrapper(context, webViewTheme))
+        val settings = view.settings
+        // 该 WebView 会加载搜索引擎结果页：显式关闭 content://、file:// 与混合内容。
+        settings.setAllowContentAccess(false)
+        settings.setAllowFileAccess(false)
+        settings.setAllowFileAccessFromFileURLs(false)
+        settings.setAllowUniversalAccessFromFileURLs(false)
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+        view.setBackgroundColor(if (isDark) 0xFF000000.toInt() else 0xFFFBFBFC.toInt())
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.defaultTextEncodingName = "UTF-8"
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, isDark)
+        } else if (WebViewFeature.isFeatureSupported(WebViewFeature.FORCE_DARK)) {
+            @Suppress("DEPRECATION")
+            WebSettingsCompat.setForceDark(
+                settings,
+                if (isDark) WebSettingsCompat.FORCE_DARK_ON else WebSettingsCompat.FORCE_DARK_OFF
+            )
         }
+        view.webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                val scheme = request.url.scheme
+                return scheme != "http" && scheme != "https"
+            }
+
+            override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                isLoading = true
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                isLoading = false
+                CoverSearchEngine.fromUrl(url)?.let { engine ->
+                    selectedEngine = engine
+                    engine.queryFromUrl(url)?.let { query -> queryText = query }
+                }
+            }
+
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                isLoading = false
+                capturing = false
+                return true
+            }
+        }
+        view.webChromeClient = object : WebChromeClient() {
+            override fun onProgressChanged(view: WebView, newProgress: Int) {
+                pageProgress = newProgress
+            }
+        }
+        view.loadUrl(selectedEngine.buildImageSearchUrl("$bookTitle $querySuffix"))
+        WebViewHolder(view)
     }
+    val webView = webViewHolder.value
     DisposableEffect(webView) {
         onDispose { webView.destroy() }
     }

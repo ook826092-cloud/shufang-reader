@@ -2,4 +2,17 @@
 <network-security-config>
     <!-- User-configured WebDAV, TTS and translation endpoints may explicitly use HTTP. -->
     <base-config cleartextTrafficPermitted="true" />
+
+    <!-- 更新配置与贡献者接口只允许 HTTPS，并钉住 GitHub 当前中间证书 SPKI；
+         到期时间后自动回退系统信任链，避免证书轮换永久阻断更新检查。 -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">api.github.com</domain>
+        <domain includeSubdomains="false">raw.githubusercontent.com</domain>
+        <pin-set expiration="2027-06-30">
+            <!-- Sectigo Public Server Authentication CA DV E36 -->
+            <pin digest="SHA-256">ZSagvDzjltLkewXEBuDxIzpW/dpVw1Juvvmd0hhkzdY=</pin>
+            <!-- Let's Encrypt YR2 -->
+            <pin digest="SHA-256">nWN7PSep5XDQdge5zK24CnCRXHr3KvzhKEGxsdqCX9E=</pin>
+        </pin-set>
+    </domain-config>
 </network-security-config>

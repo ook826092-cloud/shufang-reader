@@ -134,73 +134,71 @@ internal fun BundledDocumentView(
     val bgColor = AppColors.WindowBg.toArgb()
     AndroidView(
         factory = { context ->
-            WebView(context).apply {
-                val assetBase = "file:///android_asset/html/"
-                fun loadDocument(file: String) {
-                    val url = assetBase + file
-                    // Decode the asset explicitly so WebView does not sniff the CJK text encoding.
-                    runCatching {
-                        context.assets.open("html/$file")
-                            .bufferedReader(Charsets.UTF_8)
-                            .use { it.readText() }
-                    }.onSuccess { html ->
-                        loadDataWithBaseURL(
-                            url,
-                            themeBundledDocument(html, isDark, bgColor),
-                            "text/html",
-                            "UTF-8",
-                            url
-                        )
-                    }.onFailure {
-                        loadUrl(url)
-                    }
+            val view = WebView(context)
+            val settings = view.getSettings()
+            // 静态内置政策页（无 <script>）：显式关闭 content://、file:// 等全部可选能力。
+            settings.setAllowContentAccess(false)
+            settings.setAllowFileAccess(false)
+            settings.setAllowFileAccessFromFileURLs(false)
+            settings.setAllowUniversalAccessFromFileURLs(false)
+            settings.javaScriptEnabled = false
+            settings.domStorageEnabled = false
+            settings.defaultTextEncodingName = "UTF-8"
+            val assetBase = "file:///android_asset/html/"
+            fun loadDocument(file: String) {
+                val url = assetBase + file
+                // Decode the asset explicitly so WebView does not sniff the CJK text encoding.
+                runCatching {
+                    context.assets.open("html/$file")
+                        .bufferedReader(Charsets.UTF_8)
+                        .use { it.readText() }
+                }.onSuccess { html ->
+                    view.loadDataWithBaseURL(
+                        url,
+                        themeBundledDocument(html, isDark, bgColor),
+                        "text/html",
+                        "UTF-8",
+                        url
+                    )
+                }.onFailure {
+                    view.loadUrl(url)
                 }
-                setBackgroundColor(bgColor)
-                webViewClient = object : WebViewClient() {
-                    override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
-                        // 渲染进程崩溃时销毁当前 WebView，由 Compose 宿主回收，避免应用崩溃。
-                        view?.destroy()
-                        return true
-                    }
-
-                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-                        if (!request.isForMainFrame) return false
-                        val file = when (request.url.toString()) {
-                            assetBase + "privacy.html" -> "privacy.html"
-                            assetBase + "terms.html" -> "terms.html"
-                            else -> return false
-                        }
-                        loadDocument(file)
-                        return true
-                    }
-                }
-                if (onScroll != null) {
-                    var previousY = 0f
-                    setOnTouchListener { view, event ->
-                        when (event.actionMasked) {
-                            MotionEvent.ACTION_DOWN -> previousY = event.rawY
-                            MotionEvent.ACTION_MOVE -> {
-                                val delta = event.rawY - previousY
-                                if (delta < 0f || view.scrollY == 0) onScroll(delta)
-                                previousY = event.rawY
-                            }
-                        }
-                        false
-                    }
-                }
-                settings.apply {
-                    // CodeQL hardening: bundled policy pages are static HTML (no <script>); keep every
-                    // optional WebView capability off and only load file:///android_asset documents.
-                    javaScriptEnabled = false
-                    allowContentAccess = false
-                    allowFileAccess = false
-                    allowFileAccessFromFileURLs = false
-                    allowUniversalAccessFromFileURLs = false
-                    defaultTextEncodingName = "UTF-8"
-                }
-
-                loadDocument(assetFile)
             }
+            view.setBackgroundColor(bgColor)
+            view.webViewClient = object : WebViewClient() {
+                override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                    // 渲染进程崩溃时销毁当前 WebView，由 Compose 宿主回收，避免应用崩溃。
+                    view?.destroy()
+                    return true
+                }
+
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    if (!request.isForMainFrame) return false
+                    val file = when (request.url.toString()) {
+                        assetBase + "privacy.html" -> "privacy.html"
+                        assetBase + "terms.html" -> "terms.html"
+                        else -> return false
+                    }
+                    loadDocument(file)
+                    return true
+                }
+            }
+            if (onScroll != null) {
+                var previousY = 0f
+                view.setOnTouchListener { touchedView, event ->
+                    when (event.actionMasked) {
+                        MotionEvent.ACTION_DOWN -> previousY = event.rawY
+                        MotionEvent.ACTION_MOVE -> {
+                            val delta = event.rawY - previousY
+                            if (delta < 0f || touchedView.scrollY == 0) onScroll(delta)
+                            previousY = event.rawY
+                        }
+                    }
+                    false
+                }
+            }
+            loadDocument(assetFile)
+            view
         },
         modifier = modifier,
         onRelease = { it.destroy() }

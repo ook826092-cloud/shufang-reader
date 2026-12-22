@@ -536,7 +536,7 @@ class ReaderOpeningSnapshotStore @Inject constructor(
     }
 
     private fun fileStem(bookId: String): String =
-        MessageDigest.getInstance("SHA-1").digest(bookId.toByteArray()).toHexString()
+        MessageDigest.getInstance("SHA-256").digest(bookId.toByteArray()).toHexString()
 
     private companion object {
         const val DIRECTORY_NAME = "reader_opening_pages"

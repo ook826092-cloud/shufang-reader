@@ -18,7 +18,7 @@ class ReadingActivityTrackerTest {
         val observed = mutableListOf<ActivityIncrement>()
         var fail = true
         val tracker = ReadingActivityTracker({
-            if (fail) throw IllegalStateException("database unavailable")
+            if (fail) error("database unavailable")
             saved += it
         }, backgroundScope, ActivityTimeline({ testScheduler.currentTime }, { epoch + testScheduler.currentTime }),
             onPersisted = { observed += it })

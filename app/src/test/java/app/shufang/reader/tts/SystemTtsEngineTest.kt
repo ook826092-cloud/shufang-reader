@@ -131,7 +131,7 @@ class SystemTtsEngineTest {
     fun routingFailureDoesNotInterruptNativeSpeechOrRetryAtEachSentence() = runTest {
         Dispatchers.setMain(StandardTestDispatcher(testScheduler))
         var attempts = 0
-        val routing = NativeTtsMediaRouting { attempts++; throw IllegalStateException("No routing output") }
+        val routing = NativeTtsMediaRouting { attempts++; error("No routing output") }
         val player = SystemTtsAudioPlayer(backgroundScope) { throw AssertionError("Unexpected local speech") }
         val engine = TtsEngine(ApplicationProvider.getApplicationContext(), player, routing)
         val started = mutableListOf<String>()

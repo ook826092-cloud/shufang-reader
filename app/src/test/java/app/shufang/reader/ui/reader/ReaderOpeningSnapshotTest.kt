@@ -107,7 +107,7 @@ class ReaderOpeningSnapshotTest {
         )
         val bookId = "previously-read"
         val key = ReaderOpeningSnapshotKey(2, "source", "position", "appearance", "viewport")
-        val name = MessageDigest.getInstance("SHA-1").digest(bookId.toByteArray()).toHexString() + ".page"
+        val name = MessageDigest.getInstance("SHA-256").digest(bookId.toByteArray()).toHexString() + ".page"
         val legacy = File(context.cacheDir, "reader_opening_pages/$name")
         legacy.parentFile!!.mkdirs()
         DataOutputStream(legacy.outputStream()).use {

@@ -88,7 +88,7 @@ class NativeTtsMediaRoutingTest {
     @Test fun creationFailureIsNonFatalAndRetriedOnlyAfterStop() {
         var attempts = 0
         val routing = NativeTtsMediaRouting {
-            if (++attempts == 1) throw IllegalStateException("No output available")
+            if (++attempts == 1) error("No output available")
             preparedRoutingPlayer()
         }
         try {

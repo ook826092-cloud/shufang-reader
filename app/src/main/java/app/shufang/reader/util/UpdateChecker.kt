@@ -272,7 +272,7 @@ object UpdateChecker {
         return try {
             if (conn.responseCode == HttpURLConnection.HTTP_NOT_FOUND) throw MissingConfigException()
             if (conn.responseCode != HttpURLConnection.HTTP_OK) {
-                throw IllegalStateException("HTTP ${conn.responseCode}")
+                error("HTTP ${conn.responseCode}")
             }
             conn.inputStream.bufferedReader().use { reader -> reader.readText() }
         } finally {

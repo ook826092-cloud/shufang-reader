@@ -60,8 +60,10 @@ import android.view.ContextThemeWrapper
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.graphics.Bitmap
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.ImageView
@@ -265,6 +267,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import android.app.Activity
 import app.shufang.reader.ui.navigation.Screen
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.toColorInt
 import androidx.core.content.ContextCompat
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
@@ -7675,7 +7678,15 @@ private fun LegacyWebViewContent(
 
     AndroidView(
         factory = { ctx ->
-            WebView(ctx).apply {
+            val view = WebView(ctx)
+            val settings = view.getSettings()
+            // 旧 PDF WebView 只加载本地生成的章节 HTML：显式关闭 content://、file:// 与混合内容。
+            settings.setAllowContentAccess(false)
+            settings.setAllowFileAccess(false)
+            settings.setAllowFileAccessFromFileURLs(false)
+            settings.setAllowUniversalAccessFromFileURLs(false)
+            settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            with(view) {
                 settings.apply {
                     javaScriptEnabled = true
                     loadWithOverviewMode = true
@@ -7707,10 +7718,20 @@ try{AndroidBridge.onPageChanged(0,1);}catch(e){}
                             view.evaluateJavascript(js) {}
                         }, 300)
                     }
+
+                    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = true
+
+                    override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                        // 渲染进程崩溃时销毁旧 WebView，由 Compose 宿主重建，避免整页崩溃。
+                        view?.destroy()
+                        webViewRef.value = null
+                        return true
+                    }
                 }
-                setBackgroundColor(android.graphics.Color.parseColor(bgJs))
+                setBackgroundColor(bgJs.toColorInt())
                 webViewRef.value = this
             }
+            view
         },
         update = { webView ->
             currentFontSize.floatValue = uiState.fontSize

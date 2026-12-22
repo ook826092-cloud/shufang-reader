@@ -69,8 +69,8 @@ class FontDownloadManager @Inject constructor(
 
     private fun download(url: String, destination: File, maxBytes: Long) {
         val uri = URI(url)
-        val host = uri.host?.lowercase() ?: throw IllegalStateException("下载地址无主机")
-        if (uri.scheme != "https" || host !in allowedHosts) throw IllegalStateException("不信任的下载源")
+        val host = uri.host?.lowercase() ?: error("下载地址无主机")
+        if (uri.scheme != "https" || host !in allowedHosts) error("不信任的下载源")
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
             readTimeout = 30_000
@@ -80,10 +80,10 @@ class FontDownloadManager @Inject constructor(
         }
         try {
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
-                throw IllegalStateException("HTTP ${connection.responseCode}")
+                error("HTTP ${connection.responseCode}")
             }
             val declaredLength = connection.contentLengthLong
-            if (declaredLength > maxBytes) throw IllegalStateException("超出下载上限")
+            if (declaredLength > maxBytes) error("超出下载上限")
             var total = 0L
             connection.inputStream.buffered().use { input ->
                 FileOutputStream(destination).buffered().use { output ->
@@ -92,7 +92,7 @@ class FontDownloadManager @Inject constructor(
                         val read = input.read(buffer)
                         if (read < 0) break
                         total += read
-                        if (total > maxBytes) throw IllegalStateException("超出下载上限")
+                        if (total > maxBytes) error("超出下载上限")
                         output.write(buffer, 0, read)
                     }
                 }

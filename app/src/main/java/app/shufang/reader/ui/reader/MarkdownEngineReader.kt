@@ -558,12 +558,12 @@ internal fun MarkdownEngineReader(
         }
     }
 
-    val webView = remember(viewedKey) {
+    val webViewHolder = remember(viewedKey) {
         val view = WebView(context)
         val webSettings = view.getSettings()
         webSettings.setAllowFileAccess(false)
         webSettings.setAllowContentAccess(false)
-        view.apply {
+        with(view) {
             setBackgroundColor(if (dark) Color.BLACK else Color.WHITE)
             overScrollMode = View.OVER_SCROLL_NEVER
             webSettings.apply {
@@ -723,7 +723,9 @@ internal fun MarkdownEngineReader(
             controller.attach(this)
             loadUrl(READER_URL)
         }
+        WebViewHolder(view)
     }
+    val webView = webViewHolder.value
 
     DisposableEffect(webView) {
         onDispose {
