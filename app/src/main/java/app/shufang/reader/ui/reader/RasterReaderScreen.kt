@@ -4,6 +4,9 @@ import app.shufang.reader.ui.components.AppToastBus
 
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.shufang.feature.timemachine.ReadingPosition
+import app.shufang.reader.shufang.feature.timemachine.ReadingPositionHistory
+import app.shufang.reader.shufang.feature.timemachine.TimeMachineCapsule
 
 import android.Manifest
 import android.content.Context
@@ -967,6 +970,31 @@ fun RasterReaderScreen(
             }
         }
     }
+    // M3 #42 阅读位置撤回「时光机」：PDF / CBZ 每本书独立一份页历史（最多 20 步）。
+    val timeMachine = remember(bookId) { ReadingPositionHistory() }
+    val timeMachineUndoDepth = remember(bookId) { mutableIntStateOf(0) }
+    val timeMachineRedoDepth = remember(bookId) { mutableIntStateOf(0) }
+    var catalogScrubStartPage by remember(bookId) { mutableStateOf<Int?>(null) }
+    fun syncTimeMachineDepths() {
+        timeMachineUndoDepth.intValue = timeMachine.undoDepth
+        timeMachineRedoDepth.intValue = timeMachine.redoDepth
+    }
+    fun recordRasterTimeMachineJump(fromPage: Int, toPage: Int) {
+        if (pageCount <= 0) return
+        val safeFrom = fromPage.coerceIn(0, pageCount - 1)
+        val safeTo = toPage.coerceIn(0, pageCount - 1)
+        if (safeFrom == safeTo) return
+        timeMachine.pushJump(
+            ReadingPosition(chapterIndex = safeFrom),
+            ReadingPosition(chapterIndex = safeTo)
+        )
+        syncTimeMachineDepths()
+    }
+    fun jumpToTimeMachinePage(position: ReadingPosition) {
+        if (pageCount <= 0) return
+        val target = position.chapterIndex.coerceIn(0, pageCount - 1)
+        scope.launch { scrollToPdfPage(target, animate = false) }
+    }
 
     LaunchedEffect(pageMode, pendingModePage) {
         val targetPage = pendingModePage ?: return@LaunchedEffect
@@ -1908,6 +1936,45 @@ fun RasterReaderScreen(
                     top = (uiState.readerCornerMargins.resolvedTopDp() - 10f).coerceAtLeast(0f).dp))
         }
 
+        // M3 #42 时光机胶囊：跳转后出现在底栏附近，一点回到刚才那一页。
+        val timeMachinePlayerClear = readerActive && firstPagePrepared && !annotationMode
+        val timeMachineOverlayClear = !showMenu && !isAnySheetOpen && ttsStartPrompt == null
+        val timeMachineHasHistory = timeMachineUndoDepth.intValue > 0 ||
+            timeMachineRedoDepth.intValue > 0
+        val timeMachineTtsIdle = ttsState.activeBookId != bookId ||
+            ttsState.playbackState == TtsPlaybackState.IDLE
+        val timeMachineReaderClear = timeMachinePlayerClear && timeMachineOverlayClear
+        val timeMachineStateClear = timeMachineHasHistory && timeMachineTtsIdle
+        val timeMachineChipVisible = timeMachineReaderClear && timeMachineStateClear
+        if (timeMachineChipVisible) {
+            TimeMachineCapsule(
+                undoDepth = timeMachineUndoDepth.intValue,
+                redoDepth = timeMachineRedoDepth.intValue,
+                containerColor = readerChromeFill(
+                    paper = rasterBackgroundColor,
+                    scrim = pdfGlassContentScrim,
+                    forceSolid = eInkMode
+                ),
+                contentColor = readerChromeContent(rasterBackgroundColor, forceSolid = eInkMode),
+                onUndo = {
+                    timeMachine.undo()?.let { target ->
+                        syncTimeMachineDepths()
+                        jumpToTimeMachinePage(target)
+                    }
+                },
+                onRedo = {
+                    timeMachine.redo()?.let { target ->
+                        syncTimeMachineDepths()
+                        jumpToTimeMachinePage(target)
+                    }
+                },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 26.dp)
+            )
+        }
+
         // ── 顶部栏（淡入淡出）──
         AnimatedVisibility(
             visible = showMenu,
@@ -2031,6 +2098,7 @@ fun RasterReaderScreen(
                          showPdfToc = true
                      },
                      onCatalogProgressDragStart = {
+                         catalogScrubStartPage = currentPage
                          isCatalogScrubbing = true
                      },
                      onCatalogProgressPageChange = { page ->
@@ -2040,6 +2108,8 @@ fun RasterReaderScreen(
                          catalogSeekJob.value = scope.launch { scrollToPdfPage(page, animate = false) }
                      },
                      onCatalogProgressDragEnd = { targetPage ->
+                         recordRasterTimeMachineJump(catalogScrubStartPage ?: currentPage, targetPage)
+                         catalogScrubStartPage = null
                          isCatalogScrubbing = false
                          lastSavedPage = targetPage
                          viewModel.saveProgressDirect(
@@ -2235,6 +2305,7 @@ fun RasterReaderScreen(
                 solidSearchNavigation = eInkMode,
                 onEditTags = { tagEditorTarget = it.syncId to false },
                 onJump = { note ->
+                    recordRasterTimeMachineJump(currentPage, note.chapterIndex)
                     controller.showNotes = false
                     controller.clear()
                     controller.flash = null
@@ -2274,6 +2345,7 @@ fun RasterReaderScreen(
             outline = pdfOutline,
             chapterGroups = comicChapterGroups,
             onPageSelected = { page ->
+                recordRasterTimeMachineJump(currentPage, page)
                 scope.launch {
                     scrollToPdfPage(page)
                 }
@@ -2292,6 +2364,7 @@ fun RasterReaderScreen(
             bookmarkRemarkPromptEnabled = uiState.bookmarkRemarkPromptEnabled,
             onBookmarkRemarkPromptEnabledChange = viewModel::saveBookmarkRemarkPromptEnabled,
             onPageSelected = { page ->
+                recordRasterTimeMachineJump(currentPage, page)
                 scope.launch { scrollToPdfPage(page) }
                 showPdfBookmarks = false
             },
