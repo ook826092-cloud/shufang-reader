@@ -3,13 +3,15 @@ package app.shufang.reader.ui.home
 
 // Modified by 随身书房 (2026-12-21): M2-A —— 阅读目标面板改用 mochi-compose MochiSheet +
 // 冷灰白卡片 + MochiProgressRing + MochiChip，移除旧 LiquidGlass 壳与手绘动效；
-// P0 清理：全部文案走 8 语字符串资源，卡片统一 MochiRoundedRectangle(16dp)。
+// 2026-12-22 批 5：白卡统一走 ShufangMiuixCard（16dp 连续圆角分组卡，零描边零阴影），
+// 全部文案走纯简体中文字符串资源。
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -36,6 +38,8 @@ import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.shufang.design.ShufangTheme
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixCard
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import ui.feice.mochi.basic.MochiBarIconButton
@@ -48,11 +52,10 @@ import ui.feice.mochi.basic.MochiSheetContent
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.MochiSheetHeader
 import ui.feice.mochi.basic.rememberMochiSheetState
-import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.theme.MochiTheme
 
 private val GoalOptions = listOf(15, 30, 45, 60, 90, 120)
-private val GoalCardShape = MochiRoundedRectangle(16.dp)
+private val GoalCardCorner = 16.dp
 
 @Composable
 fun ReadingGoalSheet(
@@ -78,11 +81,12 @@ fun ReadingGoalSheet(
         if (visible) sheetState.show() else sheetState.hide()
     }
 
-    MochiSheet(
-        state = sheetState,
-        onDismiss = onDismiss,
-        color = colors.canvas
-    ) {
+    ShufangMiuixTheme {
+        MochiSheet(
+            state = sheetState,
+            onDismiss = onDismiss,
+            color = colors.canvas
+        ) {
         MochiSheetHeader(
             title = stringResource(R.string.title_reading_goal),
             navigationIcon = {
@@ -255,21 +259,17 @@ fun ReadingGoalSheet(
             }
         }
     }
+    }
 }
 
 @Composable
-private fun ReadingGoalCard(content: @Composable () -> Unit) {
-    val colors = ShufangTheme.colors
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(GoalCardShape)
-            .background(colors.card)
-            .border(0.5.dp, colors.separator, GoalCardShape)
-            .padding(18.dp)
-    ) {
-        content()
-    }
+private fun ReadingGoalCard(content: @Composable ColumnScope.() -> Unit) {
+    ShufangMiuixCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = GoalCardCorner,
+        insideMargin = PaddingValues(18.dp),
+        content = content
+    )
 }
 
 private fun formatGoalDuration(totalMinutes: Int, resources: android.content.res.Resources): String {

@@ -28,7 +28,6 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -41,7 +40,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +55,10 @@ import coil3.compose.AsyncImage
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.*
 import app.shufang.reader.domain.repository.*
+import app.shufang.reader.shufang.design.ShufangTheme
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButton
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButtonStyle
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixCard
 import app.shufang.reader.ui.bookshelf.BookDetailsActivity
 import app.shufang.reader.ui.bookshare.BookShareActivity
 import app.shufang.reader.ui.components.*
@@ -83,6 +85,7 @@ import kotlinx.coroutines.flow.*
 import ui.feice.mochi.basic.MochiActivityIndicator
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiEmptyState
+import top.yukonga.miuix.kmp.theme.LocalContentColor as MiuixContentColor
 
 // ---------------------------------------------------------------------------------------------
 // Cards and labels
@@ -140,7 +143,7 @@ internal fun periodLabel(period: StatisticsPeriod): String {
     val eInk = LocalEInkMode.current
     val palette = listOf(InsightsHue.Blue, InsightsHue.Indigo, InsightsHue.Teal, InsightsHue.Orange, InsightsHue.Pink, InsightsHue.Green)
     val base = hue(palette[abs(book.title.hashCode() % palette.size)])
-    Box(modifier.then(if (eInk) Modifier else Modifier.shadow(3.dp, shape)).clip(shape)
+    Box(modifier.clip(shape)
         .then(if (eInk) Modifier.border(1.dp, Color.Black, shape) else Modifier)
         .background(if (eInk) Color.White else AppColors.BgGray), Alignment.Center) {
         if (book.coverPath.isNullOrBlank()) {
@@ -535,33 +538,7 @@ internal class ReadingDayViewModel @Inject constructor(private val repository: R
     fun load(date: LocalDate, bookId: String?) { query.value = date to bookId }
 }
 
-/** Compact capsule action used inside sheets (no glass: sheets have their own backdrop). */
-@Composable internal fun InsightsCapsuleButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier,
-    primary: Boolean = false, enabled: Boolean = true, icon: androidx.compose.ui.graphics.vector.ImageVector? = null) {
-    val eInk = LocalEInkMode.current
-    val shape = AppRoundedCornerShape(AppRadius.full)
-    val interaction = remember { MutableInteractionSource() }
-    val container = when {
-        eInk -> if (primary) Color.Black else Color.White
-        primary -> AppColors.TextPrimary
-        else -> AppColors.BgGray
-    }
-    val content = when {
-        eInk -> if (primary) Color.White else Color.Black
-        primary -> AppColors.CardBg
-        else -> AppColors.TextPrimary
-    }
-    Row(modifier.heightIn(min = 44.dp).shufangPressable(interaction, pressedScale = .95f).clip(shape)
-        .then(if (eInk && !primary) Modifier.border(1.dp, Color.Black, shape) else Modifier)
-        .background(container).graphicsLayer { alpha = if (enabled) 1f else .45f }
-        .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-        .padding(horizontal = 16.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center) {
-        if (icon != null) { ControlIcon(icon, null, tint = content, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)) }
-        Text(text, color = content, fontSize = AppType.BodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
+/** Compact grouped sheet for one day's reading details (miuix OverlayBottomSheet + 16dp white cards). */
 @Composable internal fun ReadingDaySheet(date: LocalDate, bookId: String? = null,
     model: ReadingDayViewModel = hiltViewModel(key = "reading-day-${bookId.orEmpty()}"), onDismiss: () -> Unit) {
     LaunchedEffect(date, bookId) { model.load(date, bookId) }
@@ -576,8 +553,10 @@ internal class ReadingDayViewModel @Inject constructor(private val repository: R
         onDismissRequest = { sheetShown = false },
         onDismissFinished = onDismiss,
         title = dayTitle(date),
+        backgroundColor = ShufangTheme.colors.groupedBackground,
         startAction = {
-            MochiBarIconButton(onClick = onDismiss) {
+            // 走 Sheet 自己的收起动画，动画结束后由 onDismissFinished 卸载。
+            MochiBarIconButton(onClick = { sheetShown = false }) {
                 ControlIcon(AppIcons.X, stringResource(R.string.close), Modifier.size(20.dp), AppColors.TextPrimary)
             }
         }
@@ -644,24 +623,67 @@ internal class ReadingDayViewModel @Inject constructor(private val repository: R
 @Suppress("FunctionNaming")
 @Composable
 private fun ReadingDayEntryCard(entry: DayBook, onOpenDetails: () -> Unit, onCheckIn: () -> Unit) {
-    Column(Modifier.fillMaxWidth().insightsCardSurface(18.dp, 4.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            InsightsBookCover(entry.book, Modifier.size(44.dp, 64.dp))
-            Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(entry.book.title, color = AppColors.TextPrimary, fontSize = AppType.Subhead, fontWeight = FontWeight.SemiBold,
-                    maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(stringResource(R.string.activity_duration_breakdown,
-                    insightsDuration(entry.activity.readingDuration), insightsDuration(entry.activity.listeningDuration)),
-                    color = AppColors.TextSecondary, fontSize = AppType.Caption)
-                val marks = entry.annotations.let { it.highlights + it.underlines + it.notes + it.bookmarks }
-                if (marks > 0) InsightsPill(stringResource(R.string.insights_marks_count, marks), InsightsHue.Yellow, icon = AppIcons.PencilSimple)
+    ShufangMiuixCard(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = 16.dp,
+        insideMargin = PaddingValues(14.dp)
+    ) {
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                InsightsBookCover(entry.book, Modifier.size(44.dp, 64.dp))
+                Column(Modifier.weight(1f).padding(start = 12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(entry.book.title, color = AppColors.TextPrimary, fontSize = AppType.Subhead, fontWeight = FontWeight.SemiBold,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(stringResource(R.string.activity_duration_breakdown,
+                        insightsDuration(entry.activity.readingDuration), insightsDuration(entry.activity.listeningDuration)),
+                        color = AppColors.TextSecondary, fontSize = AppType.Caption)
+                    val marks = entry.annotations.let { it.highlights + it.underlines + it.notes + it.bookmarks }
+                    if (marks > 0) InsightsPill(stringResource(R.string.insights_marks_count, marks), InsightsHue.Yellow, icon = AppIcons.PencilSimple)
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ReadingDayActionButton(
+                    label = stringResource(R.string.book_details),
+                    icon = AppIcons.BookOpen,
+                    primary = false,
+                    modifier = Modifier.weight(1f),
+                    onClick = onOpenDetails
+                )
+                ReadingDayActionButton(
+                    label = stringResource(R.string.insights_check_in),
+                    icon = AppIcons.CheckCircle,
+                    primary = true,
+                    enabled = entry.activity.totalDuration > 0,
+                    modifier = Modifier.weight(1f),
+                    onClick = onCheckIn
+                )
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            InsightsCapsuleButton(stringResource(R.string.book_details), onOpenDetails,
-                Modifier.weight(1f), icon = AppIcons.BookOpen)
-            InsightsCapsuleButton(stringResource(R.string.insights_check_in), onCheckIn,
-                Modifier.weight(1f), primary = true, enabled = entry.activity.totalDuration > 0, icon = AppIcons.CheckCircle)
-        }
+    }
+}
+
+@Suppress("FunctionNaming")
+@Composable
+private fun ReadingDayActionButton(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    primary: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    ShufangMiuixButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        style = if (primary) ShufangMiuixButtonStyle.Primary else ShufangMiuixButtonStyle.Secondary,
+        minHeight = 44.dp,
+        cornerRadius = 12.dp
+    ) {
+        val tint = MiuixContentColor.current
+        ControlIcon(icon, null, Modifier.size(16.dp), tint)
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = tint, fontSize = AppType.Footnote, fontWeight = FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

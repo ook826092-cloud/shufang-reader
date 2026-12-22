@@ -954,8 +954,6 @@
     <string name="external_tts_token_saved">已加密保存；留空可继续使用</string>
     <string name="external_tts_token_required">请输入 API Key</string>
     <string name="external_tts_token_storage_notice">Key 仅加密保存在本机 Android KeyStore，不会泄露给任何其他方。</string>
-    <string name="external_tts_show_key">显示 API Key</string>
-    <string name="external_tts_hide_key">隐藏 API Key</string>
     <string name="external_tts_allow_http">允许 HTTP 连接（不推荐）</string>
     <string name="external_tts_allow_http_desc">默认仅允许 HTTPS。开启 HTTP 将降低传输安全性。</string>
     <string name="external_tts_enable">同意并启用</string>
