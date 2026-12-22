@@ -867,7 +867,6 @@
     <string name="pdf_switch_to_vertical_paging">切换为上下分页</string>
     <string name="pdf_convert_action">将 PDF 解析为电子书</string>
     <string name="pdf_convert_running">正在解析 %d%%</string>
-    <string name="pdf_convert_sheet_body">仅支持带文字层的 PDF。图片、表格、公式和复杂多栏排版可能无法保留，扫描版 PDF 无法解析。转换将在设备本地后台进行，原 PDF 不受影响。</string>
     <string name="pdf_convert_existing_title">已有解析后版本</string>
     <string name="pdf_convert_existing_body">你可以打开已有版本，或重新解析并替换。重新解析会重置解析版的阅读进度，并清除其中的书签与笔记。</string>
     <string name="pdf_convert_open_existing">打开已有版本</string>
@@ -885,7 +884,6 @@
     <string name="pdf_convert_progress_title">正在解析 PDF</string>
     <string name="pdf_convert_progress_pages">第 %1$d / %2$d 页</string>
     <string name="pdf_convert_complete_title">解析完成</string>
-    <string name="pdf_convert_complete_body">已从 %1$d / %2$d 页提取文字。你可以留在当前 PDF，或前往解析后的书本检查排版效果。</string>
     <string name="pdf_convert_stay_pdf">留在 PDF 页面</string>
     <string name="pdf_convert_open_result">前往解析后的书本</string>
     <string name="pdf_convert_preparing">正在准备 PDF…</string>

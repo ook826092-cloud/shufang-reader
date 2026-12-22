@@ -460,7 +460,11 @@ private sealed interface PdfConversionSheet {
     data class Completed(
         val convertedBookId: String,
         val textPages: Int,
-        val totalPages: Int
+        val totalPages: Int,
+        val imageCount: Int = 0,
+        val tableCount: Int = 0,
+        val tocCount: Int = 0,
+        val lowConfidence: Boolean = false
     ) : PdfConversionSheet
     data object Cancel : PdfConversionSheet
     data class Failure(val errorCode: String) : PdfConversionSheet
@@ -622,7 +626,11 @@ fun RasterReaderScreen(
                     conversionSheet = PdfConversionSheet.Completed(
                         convertedBookId = state.bookId,
                         textPages = state.textPages,
-                        totalPages = state.totalPages
+                        totalPages = state.totalPages,
+                        imageCount = state.imageCount,
+                        tableCount = state.tableCount,
+                        tocCount = state.tocCount,
+                        lowConfidence = state.lowConfidence
                     )
                     observedActiveConversion = false
                 }
@@ -3318,7 +3326,7 @@ private fun PdfConversionBottomSheet(
                             PdfConversionMethodButton(
                                 AppIcons.DeviceMobile,
                                 stringResource(R.string.pdf_convert_local_title),
-                                stringResource(R.string.pdf_convert_sheet_body)
+                                stringResource(R.string.pdf_reflow_sheet_body)
                             ) {
                                 onStartLocal(currentSheet.replaceExisting)
                                 onSheetChange(PdfConversionSheet.Progress)
@@ -3348,11 +3356,20 @@ private fun PdfConversionBottomSheet(
                             PdfSheetText(
                                 stringResource(R.string.pdf_convert_complete_title),
                                 stringResource(
-                                    R.string.pdf_convert_complete_body,
+                                    R.string.pdf_reflow_complete_body,
                                     currentSheet.textPages,
-                                    currentSheet.totalPages
+                                    currentSheet.totalPages,
+                                    currentSheet.imageCount,
+                                    currentSheet.tableCount,
+                                    currentSheet.tocCount
                                 )
                             )
+                            if (currentSheet.lowConfidence) {
+                                PdfSheetText(
+                                    stringResource(R.string.pdf_reflow_complex_hint_title),
+                                    stringResource(R.string.pdf_reflow_complex_hint)
+                                )
+                            }
                             PdfSheetButton(stringResource(R.string.pdf_convert_open_result), primary = true) {
                                 closeThen { onOpenConverted(currentSheet.convertedBookId) }
                             }
@@ -3511,7 +3528,7 @@ private fun PdfSheetButton(
 
 private fun pdfConversionErrorResource(errorCode: String): Int {
     return when (errorCode) {
-        PdfConversionContract.ERROR_NO_TEXT -> R.string.pdf_convert_error_no_text
+        PdfConversionContract.ERROR_NO_TEXT -> R.string.pdf_reflow_error_no_text
         PdfConversionContract.ERROR_ENCRYPTED -> R.string.pdf_convert_error_encrypted
         PdfConversionContract.ERROR_FILE_MISSING -> R.string.pdf_convert_error_file_missing
         PdfConversionContract.ERROR_STORAGE -> R.string.pdf_convert_error_storage

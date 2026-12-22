@@ -14,6 +14,10 @@ object PdfConversionContract {
     const val KEY_PROGRESS = "progress"
     const val KEY_CONVERTED_BOOK_ID = "converted_book_id"
     const val KEY_TEXT_PAGES = "text_pages"
+    const val KEY_IMAGE_COUNT = "image_count"
+    const val KEY_TABLE_COUNT = "table_count"
+    const val KEY_TOC_COUNT = "toc_count"
+    const val KEY_LOW_CONFIDENCE = "low_confidence"
     const val KEY_ERROR_CODE = "error_code"
 
     const val ERROR_NO_TEXT = "no_text"
@@ -27,6 +31,12 @@ object PdfConversionContract {
 
     fun convertedBookId(sourceBookId: String): String = sourceBookId + CONVERTED_ID_SUFFIX
 
+    fun isConvertedBookId(bookId: String): Boolean = bookId.endsWith(CONVERTED_ID_SUFFIX)
+
+    /** Original PDF book id for a reflowed book id, or null when [bookId] is not a reflowed book. */
+    fun sourcePdfBookId(bookId: String): String? =
+        if (isConvertedBookId(bookId)) bookId.removeSuffix(CONVERTED_ID_SUFFIX).takeIf { it.isNotEmpty() } else null
+
     fun uniqueWorkName(sourceBookId: String): String = "pdf_text_conversion_$sourceBookId"
 
     fun progressNotificationId(sourceBookId: String): Int {
@@ -39,7 +49,7 @@ object PdfConversionContract {
 
     fun outputFile(context: Context, sourceBookId: String): File {
         val directory = File(FileUtils.getBooksDirectory(context), CONVERTED_DIRECTORY).apply { mkdirs() }
-        return File(directory, "${safeFilePart(sourceBookId)}.txt")
+        return File(directory, "${safeFilePart(sourceBookId)}.epub")
     }
 
     fun temporaryFile(context: Context, sourceBookId: String): File {
@@ -86,7 +96,11 @@ sealed interface PdfConversionState {
     data class Succeeded(
         val bookId: String,
         val textPages: Int,
-        val totalPages: Int
+        val totalPages: Int,
+        val imageCount: Int = 0,
+        val tableCount: Int = 0,
+        val tocCount: Int = 0,
+        val lowConfidence: Boolean = false
     ) : PdfConversionState
 
     data class Failed(val errorCode: String) : PdfConversionState

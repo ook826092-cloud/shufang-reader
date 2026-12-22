@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pdf_reflow_sheet_body">本地书级重排：基于文字层还原插图、表格与章节目录，生成可调字号、主题、行距的重排书。扫描版或纯图片 PDF 无法重排；转换在本机后台完成，原 PDF 不受影响。</string>
+    <string name="pdf_reflow_complete_body">已从 %1$d / %2$d 页生成书级重排版（插图 %3$d 张 · 表格 %4$d 个 · 目录 %5$d 项）。你可以留在当前 PDF，或前往重排后的书本检查排版效果。</string>
+    <string name="pdf_reflow_complex_hint_title">版面较复杂</string>
+    <string name="pdf_reflow_complex_hint">检测到这本 PDF 含多栏混排、旁批或大量插图，重排效果可能有限：建议进入重排书后点「原版 PDF」切回原版视图对照阅读。</string>
+    <string name="pdf_reflow_return_to_original">原版 PDF</string>
+    <string name="pdf_reflow_return_to_original_desc">切回原版 PDF 视图</string>
+    <string name="pdf_reflow_error_no_text">未检测到可重排的文字层。扫描版或纯图片 PDF 无法重排，请直接阅读原版 PDF。</string>
+</resources>
