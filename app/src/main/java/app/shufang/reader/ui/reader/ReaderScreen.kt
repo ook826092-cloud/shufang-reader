@@ -11215,6 +11215,7 @@ private fun TocSheetHeader(
     }
 }
 
+@SuppressLint("ComposeParameterOrder")
 @Suppress("FunctionNaming")
 @Composable
 private fun TocSheetTabs(
@@ -11486,6 +11487,7 @@ private fun TocNoteItem(
     }
 }
 
+@Composable
 internal fun TocReturnToCurrentButton(
     visible: Boolean,
     motionEnabled: Boolean,
