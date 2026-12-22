@@ -221,6 +221,7 @@ android {
             isIncludeAndroidResources = true
             all {
                 it.maxHeapSize = "2g"
+                it.testLogging { exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL }
                 it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
                 // Optional host JNI build for real Kindle reconstruction tests, never packaged.
                 System.getenv("SHUFANG_KINDLE_NATIVE_DIR")?.let { nativeDirectory ->

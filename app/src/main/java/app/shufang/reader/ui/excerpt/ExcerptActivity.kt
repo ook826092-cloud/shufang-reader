@@ -1,3 +1,5 @@
+@file:Suppress("UnusedParameter")
+
 package app.shufang.reader.ui.excerpt
 
 import app.shufang.reader.ui.components.AppToastBus
@@ -162,7 +164,6 @@ class ExcerptActivity : ComponentActivity() {
 }
 
 @Composable
-@Suppress("UnusedParameter")
 fun ExcerptSheet(request: ExcerptRequest, onClose: () -> Unit, glassBackdrop: Backdrop? = null) {
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.86f
     val sheetState = rememberMochiSheetState(

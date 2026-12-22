@@ -1,3 +1,5 @@
+@file:Suppress("UnusedParameter")
+
 package app.shufang.reader.ui.components
 
 import app.shufang.reader.ui.icons.ControlIcon
@@ -290,8 +292,8 @@ fun SelectionMenuSettingsDialog(
     currentItems: SelectionMenuSettings,
     onDismiss: () -> Unit,
     onSave: (SelectionMenuSettings) -> Unit,
-    @Suppress("UnusedParameter") backdrop: Backdrop? = null
-): Unit {
+    backdrop: Backdrop? = null
+) {
     if (!visible) return
     // Leaving composition while hidden resets the draft, so each opening starts from the saved settings.
     var draft by remember { mutableStateOf(currentItems) }
