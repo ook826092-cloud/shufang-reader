@@ -11413,7 +11413,7 @@ private fun TocNoteItem(
     val accent = AccentColor
     val highlightColor = remember(note.color) {
         try {
-            Color(android.graphics.Color.parseColor(resolveReaderHighlightColor(note.color)))
+            Color(resolveReaderHighlightColor(note.color).toColorInt())
         } catch (_: Exception) {
             Color(0xFFFFEB3B)
         }
@@ -14003,7 +14003,7 @@ internal fun HighlightNoteItem(
     val activePalette = ReaderHighlightPalette
     val highlightColor = remember(item.color, activePalette) {
         try {
-            Color(android.graphics.Color.parseColor(resolveReaderHighlightColor(item.color)))
+            Color(resolveReaderHighlightColor(item.color).toColorInt())
         } catch (_: Exception) {
             Color(0xFFFFEB3B)
         }
