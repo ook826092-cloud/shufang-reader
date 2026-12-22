@@ -1,4 +1,4 @@
-@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod", "UnusedImports")
+@file:Suppress("FunctionNaming", "MagicNumber")
 
 package app.shufang.reader.ui.settings
 
@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -175,16 +176,7 @@ private fun WebdavLogRunCard(
                     color = AppColors.TextSecondary
                 )
             }
-            Row(
-                Modifier
-                    .background(statusColor.copy(alpha = 0.12f), AppRoundedCornerShape(50))
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ControlIcon(statusIcon, contentDescription = null, tint = statusColor, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(statusLabel, fontSize = AppType.Caption, color = statusColor, fontWeight = FontWeight.SemiBold)
-            }
+            WebdavRunStatusBadge(statusLabel, statusColor, statusIcon)
         }
         Column(
             Modifier
@@ -196,13 +188,13 @@ private fun WebdavLogRunCard(
             run.entries.forEach { entry ->
                 val color = when (entry.level) {
                     WebdavLogLevel.ERROR -> AppColors.Destructive
-                    WebdavLogLevel.WARN -> Color(0xFFD9822B)
+                    WebdavLogLevel.WARN -> AppColors.Warning
                     WebdavLogLevel.INFO -> AppColors.TextPrimary
                 }
                 Row {
                     Text(
                         timeFormat.format(Date(entry.time)),
-                        fontSize = 11.sp,
+                        fontSize = AppType.Caption2,
                         fontFamily = FontFamily.Monospace,
                         color = AppColors.TextSecondary
                     )
@@ -210,7 +202,7 @@ private fun WebdavLogRunCard(
                     Box(Modifier.weight(1f).horizontalScroll(rememberScrollState())) {
                         Text(
                             entry.message,
-                            fontSize = 12.sp,
+                            fontSize = AppType.Caption,
                             lineHeight = 16.sp,
                             fontFamily = FontFamily.Monospace,
                             color = color
@@ -219,6 +211,20 @@ private fun WebdavLogRunCard(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun WebdavRunStatusBadge(label: String, color: Color, icon: ImageVector) {
+    Row(
+        Modifier
+            .background(color.copy(alpha = 0.12f), AppRoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ControlIcon(icon, contentDescription = null, tint = color, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label, fontSize = AppType.Caption, color = color, fontWeight = FontWeight.SemiBold)
     }
 }
 

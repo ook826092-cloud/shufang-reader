@@ -1,8 +1,8 @@
 package app.shufang.reader.ui.reader
 
-import app.shufang.reader.ui.animation.finishWithPush
-
 import android.app.Activity
+import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -18,12 +18,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import app.shufang.reader.data.local.DataStoreManager
-import app.shufang.reader.domain.model.DEFAULT_APP_ACCENT_HEX
+import app.shufang.reader.domain.model.MenuAnimationStyle
+import app.shufang.reader.ui.animation.finishWithPush
+import app.shufang.reader.ui.components.AppMochiToastHost
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.MotionPreference
-import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
 import app.shufang.reader.ui.theme.effectiveAppTheme
+import app.shufang.reader.ui.theme.normalizeShufangAppTheme
+import app.shufang.reader.ui.theme.rememberLiquidGlassCapability
+import app.shufang.reader.util.LaunchThemeController
+import app.shufang.reader.util.LocaleHelper
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -44,8 +49,8 @@ class TxtEditorActivity : ComponentActivity() {
         const val EXTRA_REVEAL_READING_POSITION = "revealReadingPosition"
     }
 
-    override fun attachBaseContext(newBase: android.content.Context) {
-        super.attachBaseContext(app.shufang.reader.util.LocaleHelper.applyLanguage(newBase))
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(LocaleHelper.applyLanguage(newBase))
     }
 
     @Inject
@@ -56,20 +61,27 @@ class TxtEditorActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        systemDarkMode = resources.configuration.uiMode and
-            Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        systemDarkMode = resources.configuration.isNightModeEnabled()
 
-        val launchTheme = app.shufang.reader.util.LaunchThemeController.themeSnapshot(this)
+        val launchTheme = LaunchThemeController.themeSnapshot(this)
         setContent {
-            val appTheme by dataStoreManager.appTheme.collectAsState(initial = "lumi")
-            val appAccentColor by dataStoreManager.appAccentColor.collectAsState(initial = DEFAULT_APP_ACCENT_HEX)
+            val appTheme by dataStoreManager.appTheme.collectAsState(initial = launchTheme.appTheme)
+            val appAccentColor by dataStoreManager.appAccentColor.collectAsState(initial = launchTheme.appAccentColor)
             val appFontSize by dataStoreManager.appFontSize.collectAsState(initial = launchTheme.appFontSize)
-            val globalFontMode by dataStoreManager.globalFontMode.collectAsState(initial = "system")
-            val liquidGlassTransparency by dataStoreManager.liquidGlassTransparency.collectAsState(initial = 0.55f)
-            val liquidGlassHdrHighlightEnabled by dataStoreManager.liquidGlassHdrHighlightEnabled.collectAsState(initial = false)
-            val darkMode by dataStoreManager.darkMode.collectAsState(initial = "system")
-            val eInkMode by dataStoreManager.eInkModeEnabled.collectAsState(initial = false)
-            val motionPreferenceValue by dataStoreManager.motionPreference.collectAsState(initial = "standard")
+            val globalFontMode by dataStoreManager.globalFontMode.collectAsState(initial = launchTheme.globalFontMode)
+            val liquidGlassTransparency by dataStoreManager.liquidGlassTransparency
+                .collectAsState(initial = launchTheme.liquidGlassTransparency)
+            val liquidGlassHdrHighlightEnabled by dataStoreManager.liquidGlassHdrHighlightEnabled
+                .collectAsState(initial = launchTheme.liquidGlassHdrHighlightEnabled)
+            val darkMode by dataStoreManager.darkMode.collectAsState(initial = launchTheme.darkMode)
+            val eInkMode by dataStoreManager.eInkModeEnabled.collectAsState(initial = launchTheme.eInkModeEnabled)
+            val motionPreferenceValue by dataStoreManager.motionPreference.collectAsState(initial = launchTheme.motionPreference)
+            val menuAnimationStyleValue by dataStoreManager.menuAnimationStyle.collectAsState(initial = launchTheme.menuAnimationStyle)
+            val liquidGlassStyle by dataStoreManager.liquidGlassStyle.collectAsState(initial = launchTheme.liquidGlassStyle)
+            val liquidGlassSamplingQuality by dataStoreManager.liquidGlassSamplingQuality
+                .collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
+            val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled
+                .collectAsState(initial = launchTheme.reduceTransparencyEnabled)
             val isDark = when (darkMode) {
                 "dark" -> true
                 "light" -> false
@@ -77,23 +89,14 @@ class TxtEditorActivity : ComponentActivity() {
             }
             val capability = rememberLiquidGlassCapability(eInkMode, LocalView.current)
             val resolvedAppTheme = effectiveAppTheme(appTheme, capability)
-            val menuAnimationStyleValue by dataStoreManager.menuAnimationStyle.collectAsState(
-                initial = app.shufang.reader.util.LaunchThemeController.themeSnapshot(this).menuAnimationStyle
-            )
-            val liquidGlassStyle by dataStoreManager.liquidGlassStyle
-                .collectAsState(initial = launchTheme.liquidGlassStyle)
-            val liquidGlassSamplingQuality by dataStoreManager.liquidGlassSamplingQuality
-                .collectAsState(initial = launchTheme.liquidGlassSamplingQuality)
-            val reduceTransparencyEnabled by dataStoreManager.reduceTransparencyEnabled
-                .collectAsState(initial = launchTheme.reduceTransparencyEnabled)
             EBookReaderTheme(
                 liquidGlassStyle = liquidGlassStyle,
                 liquidGlassSamplingQuality = liquidGlassSamplingQuality,
                 reduceTransparencyEnabled = reduceTransparencyEnabled,
-                menuAnimationStyle = app.shufang.reader.domain.model.MenuAnimationStyle.fromStoredValue(menuAnimationStyleValue),
+                menuAnimationStyle = MenuAnimationStyle.fromStoredValue(menuAnimationStyleValue),
                 darkTheme = isDark,
                 dynamicColor = resolvedAppTheme == "material3",
-                appTheme = app.shufang.reader.ui.theme.normalizeShufangAppTheme(resolvedAppTheme),
+                appTheme = normalizeShufangAppTheme(resolvedAppTheme),
                 appAccentColor = appAccentColor,
                 liquidGlassTransparency = liquidGlassTransparency,
                 liquidGlassHdrHighlightEnabled = liquidGlassHdrHighlightEnabled,
@@ -102,14 +105,14 @@ class TxtEditorActivity : ComponentActivity() {
                 globalFontMode = globalFontMode,
                 motionPreference = MotionPreference.fromStoredValue(motionPreferenceValue)
             ) {
-                app.shufang.reader.ui.components.AppMochiToastHost()
+                AppMochiToastHost()
                 // 编辑器含平台 EditText：不再录制 layerBackdrop（部分小米 Android 16 机型会在
                 // RenderThread 递归栈溢出）；外壳已全部换装 mochi-compose 玻璃圆钮 / MochiSheet。
                 Box(Modifier.fillMaxSize().background(AppColors.WindowBg)) {
                     TxtEditorScreen(
                         onNavigateBack = { saved, readingByteOffset ->
                             if (saved) {
-                                setResult(Activity.RESULT_OK, android.content.Intent().apply {
+                                setResult(Activity.RESULT_OK, Intent().apply {
                                     readingByteOffset?.let { putExtra(EXTRA_SOURCE_BYTE_OFFSET, it) }
                                 })
                             }
@@ -123,7 +126,9 @@ class TxtEditorActivity : ComponentActivity() {
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
-        systemDarkMode = newConfig.uiMode and
-            Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        systemDarkMode = newConfig.isNightModeEnabled()
     }
+
+    private fun Configuration.isNightModeEnabled(): Boolean =
+        uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
 }
