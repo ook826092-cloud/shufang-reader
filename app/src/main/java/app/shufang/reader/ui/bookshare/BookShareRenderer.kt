@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber", "CyclomaticComplexMethod")
+
 package app.shufang.reader.ui.bookshare
 
 import android.content.Context
@@ -47,14 +49,16 @@ internal object BookShareRenderer {
 /** Common content layout; edition templates supply their own colors and decoration. */
 internal fun prepareShareDocument(
     context: Context, data: BookShareSnapshot, kind: BookShareKind,
-    background: Int = Color.rgb(250, 249, 246), foreground: Int = Color.rgb(38, 40, 39),
+    background: Int = Color.WHITE, foreground: Int = Color.rgb(17, 17, 19),
     decoration: ((Canvas, Int) -> Unit)? = null
 ): ExcerptDocument {
     // Centred editorial composition on one axis (x = 460): header, cover, title block, then body.
     // Long reviews switch to left alignment inside the same margins so paragraphs stay readable.
     val center = 460f
     val contentWidth = 744
-    val muted = Color.argb(150, Color.red(foreground), Color.green(foreground), Color.blue(foreground))
+    val muted = Color.rgb(110, 110, 115)
+    val hairline = Color.rgb(229, 229, 234)
+    val placeholder = Color.rgb(242, 242, 247)
     val blocks = mutableListOf<Pair<Float, StaticLayout>>()
     var y = 96f
     fun text(value: String, size: Float, bold: Boolean = false, gap: Float = 22f, color: Int = foreground,
@@ -107,28 +111,30 @@ internal fun prepareShareDocument(
     return ExcerptDocument(height, background) { canvas ->
         canvas.drawColor(background)
         decoration?.invoke(canvas, height)
-        // Cover: fitted inside 300×420, vertically centred in its slot, rounded with a soft shadow.
+        // Cover: fitted inside 300×420, vertically centred in its slot, rounded with a hairline edge.
         val (w, h) = if (cover != null) minOf(300f / cover.width, coverHeight / cover.height).let { cover.width * it to cover.height * it }
             else 300f to coverHeight
         val top = coverTop + (coverHeight - h) / 2f
         val rect = RectF(center - w / 2, top, center + w / 2, top + h)
         val radius = 14f
-        canvas.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = background; setShadowLayer(34f, 0f, 16f, Color.argb(70, 0, 0, 0))
-        })
+        canvas.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = placeholder })
         canvas.save()
         canvas.clipPath(Path().apply { addRoundRect(rect, radius, radius, Path.Direction.CW) })
         if (cover != null) canvas.drawBitmap(cover, null, rect, Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
         else {
-            canvas.drawRect(rect, Paint().apply { color = Color.argb(28, Color.red(foreground), Color.green(foreground), Color.blue(foreground)) })
             val label = TextPaint(Paint.ANTI_ALIAS_FLAG).apply { color = foreground; textSize = 34f; typeface = Typeface.create("serif", Typeface.BOLD) }
             val layout = StaticLayout.Builder.obtain(data.book.title, 0, data.book.title.length, label, (w - 60f).toInt())
                 .setAlignment(Layout.Alignment.ALIGN_CENTER).setMaxLines(7).setEllipsize(android.text.TextUtils.TruncateAt.END).build()
             canvas.translate(rect.left + 30f, rect.centerY() - layout.height / 2f); layout.draw(canvas)
         }
         canvas.restore()
+        canvas.drawRoundRect(rect, radius, radius, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = 2f
+            color = hairline
+        })
         if (dividerY > 0) canvas.drawLine(center - 36f, dividerY + 18f, center + 36f, dividerY + 18f,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = muted; strokeWidth = 3f; strokeCap = Paint.Cap.ROUND })
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = hairline; strokeWidth = 2f; strokeCap = Paint.Cap.ROUND })
         blocks.forEach { (blockTop, layout) -> canvas.save(); canvas.translate(center - contentWidth / 2f, blockTop); layout.draw(canvas); canvas.restore() }
     }
 }

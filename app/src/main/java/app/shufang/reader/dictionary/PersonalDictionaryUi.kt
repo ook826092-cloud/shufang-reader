@@ -1,14 +1,14 @@
+@file:Suppress("FunctionNaming", "MagicNumber", "LongMethod", "CyclomaticComplexMethod", "MaxLineLength", "UnusedParameter")
+
 package app.shufang.reader.dictionary
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -33,20 +33,28 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
 import app.shufang.reader.data.local.entity.PersonalDictionaryEntryEntity
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButton
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButtonStyle
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixDivider
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme
 import app.shufang.reader.ui.components.AppBottomSheet
-import app.shufang.reader.ui.components.AppSheetHeader
-import app.shufang.reader.ui.components.LiquidGlassAlertDialog
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassTextButton
-import app.shufang.reader.ui.components.ShufangTextField
 import app.shufang.reader.ui.components.appSheetMaxHeight
 import app.shufang.reader.ui.components.appSheetPadding
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
+import app.shufang.reader.ui.icons.directionalIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.MochiTextField
 
 @Composable
 internal fun PersonalDictionarySettings(viewModel: DictionaryViewModel, modifier: Modifier) {
@@ -68,79 +76,105 @@ private fun PersonalDictionaryManager(viewModel: DictionaryViewModel, onDismiss:
     AppBottomSheet(onDismissRequest = {
         if (editing != null) editing = null else onDismiss()
     }) {
-        val entry = editing
-        if (entry == null) {
-            val rows = remember(entries, search) {
-                val key = normalizeDictionaryKey(search)
-                entries.filter { it.normalized.contains(key) }
-            }
-            Column(
-                Modifier.personalDictionarySheet().padding(appSheetPadding()),
-                verticalArrangement = Arrangement.spacedBy(AppSpace.sm)
-            ) {
-                AppSheetHeader(stringResource(R.string.personal_dictionary_title), onClose = onDismiss)
-                ShufangTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    placeholder = { Text(stringResource(R.string.personal_dictionary_search)) },
-                    singleLine = true
-                )
-                if (deleteFailed) {
-                    Text(stringResource(R.string.personal_dictionary_delete_failed), color = AppColors.Destructive)
+        ShufangMiuixTheme {
+            val entry = editing
+            if (entry == null) {
+                val rows = remember(entries, search) {
+                    val key = normalizeDictionaryKey(search)
+                    entries.filter { it.normalized.contains(key) }
                 }
-                if (rows.isEmpty()) {
-                    Text(
-                        stringResource(if (entries.isEmpty()) R.string.personal_dictionary_empty else R.string.personal_dictionary_no_match),
-                        modifier = Modifier.padding(vertical = AppSpace.md),
-                        color = AppColors.TextSecondary,
-                        fontSize = AppType.BodySmall
+                Column(
+                    Modifier.personalDictionarySheet().padding(appSheetPadding()),
+                    verticalArrangement = Arrangement.spacedBy(AppSpace.sm)
+                ) {
+                    MochiSheetHeader(
+                        title = stringResource(R.string.personal_dictionary_title),
+                        navigationIcon = {
+                            MochiBarIconButton(onClick = onDismiss) {
+                                ControlIcon(
+                                    imageVector = AppIcons.X,
+                                    contentDescription = stringResource(R.string.close),
+                                    modifier = Modifier.size(18.dp),
+                                    tint = AppColors.TextPrimary
+                                )
+                            }
+                        }
                     )
-                } else {
-                    LazyColumn(Modifier.weight(1f, fill = false)) {
-                        items(rows, key = { it.normalized }) { row ->
-                            PersonalDictionaryRow(row, onEdit = { editing = row }, onDelete = { pendingDelete = row })
+                    MochiTextField(
+                        value = search,
+                        onValueChange = { search = it },
+                        modifier = Modifier.fillMaxWidth(),
+                        placeholder = stringResource(R.string.personal_dictionary_search),
+                        singleLine = true
+                    )
+                    if (deleteFailed) {
+                        Text(stringResource(R.string.personal_dictionary_delete_failed), color = AppColors.Destructive)
+                    }
+                    if (rows.isEmpty()) {
+                        Text(
+                            stringResource(
+                                if (entries.isEmpty()) R.string.personal_dictionary_empty else R.string.personal_dictionary_no_match
+                            ),
+                            modifier = Modifier.padding(vertical = AppSpace.md),
+                            color = AppColors.TextSecondary,
+                            fontSize = AppType.BodySmall
+                        )
+                    } else {
+                        LazyColumn(Modifier.weight(1f, fill = false)) {
+                            items(rows, key = { it.normalized }) { row ->
+                                PersonalDictionaryRow(row, onEdit = { editing = row }, onDelete = { pendingDelete = row })
+                            }
                         }
                     }
                 }
+            } else {
+                PersonalDictionaryEditorContent(
+                    headword = entry.headword,
+                    initialDefinition = entry.definition,
+                    onDismiss = onDismiss,
+                    onSave = viewModel::savePersonalEntry,
+                    onBack = { editing = null },
+                    onSaved = { editing = null }
+                )
             }
-        } else {
-            PersonalDictionaryEditorContent(
-                headword = entry.headword,
-                initialDefinition = entry.definition,
-                onDismiss = onDismiss,
-                onSave = viewModel::savePersonalEntry,
-                onBack = { editing = null },
-                onSaved = { editing = null }
-            )
         }
     }
 
     pendingDelete?.let { entry ->
-        val dismiss = { if (!deleting) pendingDelete = null }
-        LiquidGlassAlertDialog(
-            onDismissRequest = dismiss,
-            titleText = stringResource(R.string.personal_dictionary_delete),
-            text = { Text(stringResource(R.string.personal_dictionary_delete_message, entry.headword)) },
-            dismissButton = { LiquidGlassTextButton(stringResource(R.string.cancel), dismiss, enabled = !deleting) },
-            confirmButton = {
-                LiquidGlassTextButton(stringResource(R.string.delete), {
-                    deleting = true
-                    deleteFailed = false
-                    scope.launch {
-                        try {
-                            viewModel.deletePersonalEntry(entry.normalized)
-                        } catch (error: CancellationException) {
-                            throw error
-                        } catch (_: Exception) {
-                            deleteFailed = true
-                        } finally {
-                            deleting = false
-                            pendingDelete = null
+        MochiDialog(
+            visible = true,
+            onDismissRequest = { if (!deleting) pendingDelete = null },
+            title = stringResource(R.string.personal_dictionary_delete),
+            message = stringResource(R.string.personal_dictionary_delete_message, entry.headword),
+            actions = persistentListOf(
+                MochiDialogAction(
+                    label = stringResource(R.string.delete),
+                    role = MochiDialogActionRole.Destructive,
+                    enabled = !deleting,
+                    onClick = {
+                        deleting = true
+                        deleteFailed = false
+                        scope.launch {
+                            try {
+                                viewModel.deletePersonalEntry(entry.normalized)
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (_: Exception) {
+                                deleteFailed = true
+                            } finally {
+                                deleting = false
+                                pendingDelete = null
+                            }
                         }
                     }
-                }, enabled = !deleting, contentColor = AppColors.Destructive)
-            }
+                ),
+                MochiDialogAction(
+                    label = stringResource(R.string.cancel),
+                    role = MochiDialogActionRole.Cancel,
+                    enabled = !deleting,
+                    onClick = { pendingDelete = null }
+                )
+            )
         )
     }
 }
@@ -150,7 +184,7 @@ private fun PersonalDictionaryRow(entry: PersonalDictionaryEntryEntity, onEdit: 
     Column(Modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth().padding(vertical = AppSpace.sm),
-            horizontalArrangement = Arrangement.spacedBy(AppSpace.sm),
+            horizontalArrangement = Arrangement.spacedBy(AppSpace.xs),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(AppSpace.xs)) {
@@ -158,20 +192,24 @@ private fun PersonalDictionaryRow(entry: PersonalDictionaryEntryEntity, onEdit: 
                 Text(entry.definition, color = AppColors.TextSecondary, fontSize = AppType.BodySmall,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
-            LiquidGlassIconButton(
-                imageVector = AppIcons.PencilSimple,
-                contentDescription = stringResource(R.string.personal_dictionary_edit),
-                onClick = onEdit,
-                size = 44.dp
-            )
-            LiquidGlassIconButton(
-                imageVector = AppIcons.Trash,
-                contentDescription = stringResource(R.string.personal_dictionary_delete),
-                onClick = onDelete,
-                size = 44.dp
-            )
+            MochiBarIconButton(onClick = onEdit, contentKey = "personal-dictionary-edit") {
+                ControlIcon(
+                    imageVector = AppIcons.PencilSimple,
+                    contentDescription = stringResource(R.string.personal_dictionary_edit),
+                    modifier = Modifier.size(18.dp),
+                    tint = AppColors.TextPrimary
+                )
+            }
+            MochiBarIconButton(onClick = onDelete, contentKey = "personal-dictionary-delete") {
+                ControlIcon(
+                    imageVector = AppIcons.Trash,
+                    contentDescription = stringResource(R.string.personal_dictionary_delete),
+                    modifier = Modifier.size(18.dp),
+                    tint = AppColors.Destructive
+                )
+            }
         }
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(AppColors.Divider))
+        ShufangMiuixDivider(startIndent = 0.dp)
     }
 }
 
@@ -183,7 +221,9 @@ internal fun PersonalDictionaryEditor(
     onSave: suspend (String, String) -> Unit
 ) {
     AppBottomSheet(onDismissRequest = onDismiss) {
-        PersonalDictionaryEditorContent(headword, initialDefinition, onDismiss, onSave)
+        ShufangMiuixTheme {
+            PersonalDictionaryEditorContent(headword, initialDefinition, onDismiss, onSave)
+        }
     }
 }
 
@@ -208,25 +248,49 @@ private fun PersonalDictionaryEditorContent(
         Modifier.personalDictionarySheet().verticalScroll(rememberScrollState()).padding(appSheetPadding()),
         verticalArrangement = Arrangement.spacedBy(AppSpace.md)
     ) {
-        AppSheetHeader(
+        MochiSheetHeader(
             title = stringResource(if (initialDefinition == null) R.string.personal_dictionary_add else R.string.personal_dictionary_edit),
-            onClose = onDismiss,
-            onBack = onBack
+            navigationIcon = {
+                MochiBarIconButton(onClick = onBack ?: onDismiss) {
+                    ControlIcon(
+                        imageVector = if (onBack != null) directionalIcon(AppIcons.ArrowLeft, AppIcons.ArrowRight) else AppIcons.X,
+                        contentDescription = if (onBack != null) stringResource(R.string.back) else stringResource(R.string.close),
+                        modifier = Modifier.size(18.dp),
+                        tint = AppColors.TextPrimary
+                    )
+                }
+            },
+            actions = {
+                if (onBack != null) {
+                    MochiBarIconButton(onClick = onDismiss) {
+                        ControlIcon(
+                            imageVector = AppIcons.X,
+                            contentDescription = stringResource(R.string.close),
+                            modifier = Modifier.size(18.dp),
+                            tint = AppColors.TextPrimary
+                        )
+                    }
+                }
+            }
         )
         Text(headword, color = AppColors.TextPrimary, fontSize = AppType.Section, fontWeight = FontWeight.SemiBold)
-        ShufangTextField(
+        MochiTextField(
             value = definition,
             onValueChange = { definition = it; saveFailed = false },
             modifier = Modifier.fillMaxWidth().testTag("personal-dictionary-definition"),
-            label = { Text(stringResource(R.string.personal_dictionary_definition)) },
+            placeholder = stringResource(R.string.personal_dictionary_definition),
             enabled = !saving,
-            minLines = 3,
+            singleLine = false,
             maxLines = 6,
-            isError = tooLong,
-            supportingText = if (tooLong) ({ Text(stringResource(R.string.personal_dictionary_definition_length, PersonalDictionaryEntryEntity.MAX_DEFINITION_LENGTH)) }) else null
+            error = if (tooLong) {
+                stringResource(R.string.personal_dictionary_definition_length, PersonalDictionaryEntryEntity.MAX_DEFINITION_LENGTH)
+            } else {
+                null
+            },
+            clearButton = false
         )
         if (saveFailed) Text(stringResource(R.string.personal_dictionary_save_failed), color = AppColors.Destructive)
-        LiquidGlassTextButton(
+        ShufangMiuixButton(
             text = stringResource(R.string.save),
             onClick = {
                 focus.clearFocus()
@@ -247,7 +311,9 @@ private fun PersonalDictionaryEditorContent(
             },
             modifier = Modifier.align(Alignment.End),
             enabled = !saving && !tooLong && trimmed.isNotBlank() && trimmed != initialDefinition,
-            tintedColor = AppColors.Accent
+            style = ShufangMiuixButtonStyle.Primary,
+            minHeight = 44.dp,
+            cornerRadius = 12.dp
         )
     }
 }

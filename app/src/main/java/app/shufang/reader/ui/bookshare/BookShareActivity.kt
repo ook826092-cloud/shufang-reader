@@ -1,18 +1,14 @@
+@file:Suppress("FunctionNaming", "MagicNumber", "LongMethod", "CyclomaticComplexMethod", "MaxLineLength")
+
 package app.shufang.reader.ui.bookshare
 
-import app.shufang.reader.ui.components.AppToastBus
-
-import app.shufang.reader.ui.icons.ControlIcon
-
-import android.Manifest
-import android.content.*
-import android.content.pm.PackageManager
-import android.os.Build
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.*
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,53 +16,110 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
-import app.shufang.reader.ui.animation.ShimmerBox
-import app.shufang.reader.ui.animation.VisualMotion
-import app.shufang.reader.ui.animation.shufangPressable
-import app.shufang.reader.ui.icons.AppIcons
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.shufang.reader.R
 import app.shufang.reader.data.local.DataStoreManager
-import app.shufang.reader.domain.model.*
-import app.shufang.reader.domain.repository.*
-import app.shufang.reader.ui.components.*
-import app.shufang.reader.ui.excerpt.*
-import app.shufang.reader.ui.statistics.*
-import app.shufang.reader.ui.theme.*
-import ui.feice.mochi.basic.MochiActivityIndicator
+import app.shufang.reader.domain.model.ActivityDuration
+import app.shufang.reader.domain.model.Book
+import app.shufang.reader.domain.repository.BookRepository
+import app.shufang.reader.domain.repository.ReadingRepository
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixArrow
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButton
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButtonStyle
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixCard
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme
+import app.shufang.reader.ui.animation.ShimmerBox
+import app.shufang.reader.ui.animation.VisualMotion
+import app.shufang.reader.ui.animation.VisualMotion.tween
+import app.shufang.reader.ui.animation.finishWithPush
+import app.shufang.reader.ui.components.AppMochiToastHost
+import app.shufang.reader.ui.components.AppToastBus
+import app.shufang.reader.ui.excerpt.ExcerptDocument
+import app.shufang.reader.ui.excerpt.ExcerptImages
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
+import app.shufang.reader.ui.icons.directionalIcon
+import app.shufang.reader.ui.statistics.ReadingFeatureTheme
+import app.shufang.reader.ui.statistics.dayTitle
+import app.shufang.reader.ui.statistics.insightsDuration
+import app.shufang.reader.ui.statistics.insightsMotion
+import app.shufang.reader.ui.statistics.readingLocalDate
+import app.shufang.reader.ui.theme.AppColors
+import app.shufang.reader.ui.theme.AppRadius
+import app.shufang.reader.ui.theme.AppRoundedCornerShape
+import app.shufang.reader.ui.theme.AppSpace
+import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.util.LocaleHelper
 import dagger.hilt.android.AndroidEntryPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
 import javax.inject.Inject
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
-import app.shufang.reader.ui.animation.finishWithPush
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers as CoroutineDispatchers
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import top.yukonga.miuix.kmp.theme.LocalContentColor as MiuixContentColor
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiChip
+import ui.feice.mochi.basic.MochiEmptyState
+import ui.feice.mochi.basic.MochiSegmentedControl
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.rememberMochiSheetState
 
 @AndroidEntryPoint
 class BookShareActivity : ComponentActivity() {
@@ -75,7 +128,7 @@ class BookShareActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState); enableEdgeToEdge()
         setContent { ReadingFeatureTheme(manager) {
-            app.shufang.reader.ui.components.AppMochiToastHost()
+            AppMochiToastHost()
             BookSharePage(intent.getStringExtra("date"), onBack = { finishWithPush() })
         } }
     }
@@ -94,7 +147,10 @@ internal class BookShareViewModel @Inject constructor(
     handle: SavedStateHandle, books: BookRepository, repository: ReadingRepository, manager: DataStoreManager
 ) : ViewModel() {
     private val id = handle.get<String>("bookId").orEmpty()
-    val state = combine(books.getAllBooks(), repository.getBookDailyActivity(id), manager.bookReview(id), manager.bookReviewRating(id)) { library, days, review, rating ->
+    val state = combine(
+        books.getAllBooks(), repository.getBookDailyActivity(id),
+        manager.bookReview(id), manager.bookReviewRating(id)
+    ) { library, days, review, rating ->
         BookShareState(library.firstOrNull { it.id == id }?.let { BookShareInput(it, review, rating,
             days.associate { readingLocalDate(it.date) to ActivityDuration(it.readingDuration, it.listeningDuration) }) }, false)
     }.catch { emit(BookShareState(loading = false)) }
@@ -123,7 +179,7 @@ internal class BookShareViewModel @Inject constructor(
     val document by key(snapshot, kind, activeStyle, retry) { produceState<ExcerptDocument?>(null) {
         value = null; failed = false
         if (snapshot != null && valid) try {
-            value = withContext(Dispatchers.Default) { BookShareRenderer.prepare(context, snapshot, kind, activeStyle) }
+            value = withContext(CoroutineDispatchers.Default) { BookShareRenderer.prepare(context, snapshot, kind, activeStyle) }
         } catch (e: CancellationException) { throw e }
         catch (_: Exception) { failed = true }
         catch (_: OutOfMemoryError) { failed = true }
@@ -134,7 +190,7 @@ internal class BookShareViewModel @Inject constructor(
         busy = true
         scope.launch {
             try {
-                val uri = withContext(Dispatchers.IO) { ExcerptImages.write(context, rendered, share, "SHUFANG_book_") }
+                val uri = withContext(CoroutineDispatchers.IO) { ExcerptImages.write(context, rendered, share, "SHUFANG_book_") }
                 if (share) context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).apply {
                     type = "image/png"; putExtra(Intent.EXTRA_STREAM, uri)
                     clipData = ClipData.newUri(context.contentResolver, "Shufang", uri)
@@ -149,46 +205,83 @@ internal class BookShareViewModel @Inject constructor(
     }
     val canExport = document != null && valid && !busy && !failed
     Box(Modifier.fillMaxSize().background(AppColors.PageBg)) {
-        ProvideLiquidGlassBackdrop(null) {
-            CollapsingPageScaffold(
-                title = stringResource(R.string.insights_share_card), onBack = onBack, bottomBarOverlay = true,
-                pinnedContent = {
-                    Column(Modifier.fillMaxWidth().padding(horizontal = AppSpace.md + 4.dp).padding(bottom = AppSpace.sm),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        InsightSegmented(listOf(stringResource(R.string.insights_review_card), stringResource(R.string.insights_check_in)),
-                            BookShareKind.entries.indexOf(kind), { kind = BookShareKind.entries[it] }, enabled = !busy)
-                        // Equal-width chips spanning the same edges as the segmented control above.
-                        if (BookShareEdition.styles.size > 1) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            BookShareEdition.styles.forEach { value ->
-                                ShareStyleChip(value, value == activeStyle, enabled = !busy, Modifier.weight(1f).fillMaxHeight()) { style = value }
-                            }
-                        }
-                        if (kind == BookShareKind.CHECK_IN) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.insights_select_date), color = AppColors.TextSecondary, fontSize = AppType.Footnote,
-                                modifier = Modifier.weight(1f))
-                            InsightsCapsuleButton(dayTitle(date), { chooseDate = true }, enabled = !busy, icon = AppIcons.CaretDown)
+        ShufangMiuixTheme {
+            Column(Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(start = 12.dp, end = 16.dp, top = 6.dp, bottom = 6.dp)
+                        .heightIn(min = 52.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    MochiBarIconButton(onClick = onBack) {
+                        ControlIcon(
+                            imageVector = directionalIcon(AppIcons.ArrowLeft, AppIcons.ArrowRight),
+                            contentDescription = stringResource(R.string.back),
+                            modifier = Modifier.size(20.dp),
+                            tint = AppColors.TextPrimary
+                        )
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = stringResource(R.string.insights_share_card),
+                        color = AppColors.TextPrimary,
+                        fontSize = 22.sp,
+                        lineHeight = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = AppSpace.md + 4.dp).padding(bottom = AppSpace.sm),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    MochiSegmentedControl(
+                        selectedIndex = BookShareKind.entries.indexOf(kind).coerceAtLeast(0),
+                        onSelect = { index -> BookShareKind.entries.getOrNull(index)?.let { kind = it } },
+                        items = persistentListOf(
+                            stringResource(R.string.insights_review_card),
+                            stringResource(R.string.insights_check_in)
+                        ),
+                        enabled = !busy,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    // Equal-width chips spanning the same edges as the segmented control above.
+                    if (BookShareEdition.styles.size > 1) Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BookShareEdition.styles.forEach { value ->
+                            ShareStyleChip(
+                                value, value == activeStyle, enabled = !busy,
+                                modifier = Modifier.weight(1f).fillMaxHeight()
+                            ) { style = value }
                         }
                     }
-                },
-                bottomBar = {
-                    Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = AppSpace.md + 4.dp, vertical = AppSpace.md),
-                        horizontalArrangement = Arrangement.spacedBy(AppSpace.sm)) {
-                        LiquidGlassButton(onClick = { permission(activeStyle) { export(true) } }, enabled = canExport, modifier = Modifier.weight(1f)) {
-                            ControlIcon(AppIcons.ShareNetwork, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.insights_share), fontWeight = FontWeight.SemiBold)
-                            BookShareExportBadge(activeStyle)
-                        }
-                        LiquidGlassButton(onClick = { permission(activeStyle) { export(false) } }, enabled = canExport, modifier = Modifier.weight(1f), tintedColor = AppColors.Accent) {
-                            if (busy) MochiActivityIndicator(size = 16.dp, color = AppColors.OnAccent)
-                            else ControlIcon(AppIcons.DownloadSimple, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(stringResource(R.string.insights_save_image), fontWeight = FontWeight.SemiBold)
-                            BookShareExportBadge(activeStyle)
+                    if (kind == BookShareKind.CHECK_IN) {
+                        ShufangMiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = AppRadius.md) {
+                            ShufangMiuixArrow(
+                                title = stringResource(R.string.insights_select_date),
+                                enabled = !busy,
+                                showChevron = false,
+                                onClick = { chooseDate = true },
+                                endContent = {
+                                    Row(verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(dayTitle(date), color = AppColors.TextSecondary, fontSize = AppType.Subhead, maxLines = 1)
+                                        ControlIcon(
+                                            imageVector = AppIcons.CaretDown,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(14.dp),
+                                            tint = AppColors.TextSecondary
+                                        )
+                                    }
+                                }
+                            )
                         }
                     }
                 }
-            ) {
                 val view: ShareView = when {
                     state.loading -> ShareView.Loading
                     input == null -> ShareView.Message(R.string.insights_load_failed)
@@ -198,43 +291,177 @@ internal class BookShareViewModel @Inject constructor(
                     else -> ShareView.Loading
                 }
                 val body: @Composable (ShareView) -> Unit = { current ->
-                    val messageInset = if (current is ShareView.Ready) 0.dp else LocalCollapsingPageBottomInset.current
-                    Box(Modifier.fillMaxSize().padding(start = AppSpace.lg, end = AppSpace.lg, bottom = messageInset), Alignment.Center) {
+                    Box(Modifier.fillMaxSize().padding(horizontal = AppSpace.lg), Alignment.Center) {
                         when (current) {
                             ShareView.Loading -> Box(Modifier.fillMaxWidth(.82f).aspectRatio(.62f).clip(AppRoundedCornerShape(18.dp))) {
-                                if (insightsMotion()) ShimmerBox(Modifier.fillMaxSize()) else Box(Modifier.fillMaxSize().background(AppColors.BgGray))
+                                if (insightsMotion()) {
+                                    ShimmerBox(Modifier.fillMaxSize())
+                                } else {
+                                    Box(Modifier.fillMaxSize().background(AppColors.BgGray))
+                                }
                             }
-                            is ShareView.Message -> EmptyState(stringResource(current.text), icon = AppIcons.Image)
-                            ShareView.Failed -> EmptyState(stringResource(R.string.insights_export_failed), icon = AppIcons.ImageBroken,
-                                actionLabel = stringResource(R.string.insights_retry), onAction = { retry++ })
+                            is ShareView.Message -> MochiEmptyState(
+                                title = stringResource(current.text),
+                                icon = {
+                                    ControlIcon(
+                                        imageVector = AppIcons.Image, contentDescription = null,
+                                        modifier = Modifier.size(40.dp), tint = AppColors.TextSecondary
+                                    )
+                                }
+                            )
+                            ShareView.Failed -> MochiEmptyState(
+                                title = stringResource(R.string.insights_export_failed),
+                                icon = {
+                                    ControlIcon(
+                                        imageVector = AppIcons.ImageBroken, contentDescription = null,
+                                        modifier = Modifier.size(40.dp), tint = AppColors.TextSecondary
+                                    )
+                                },
+                                action = {
+                                    ShufangMiuixButton(
+                                        text = stringResource(R.string.insights_retry),
+                                        onClick = { retry++ },
+                                        style = ShufangMiuixButtonStyle.Secondary,
+                                        minHeight = 44.dp,
+                                        cornerRadius = 12.dp
+                                    )
+                                }
+                            )
                             is ShareView.Ready -> ShareDocumentPreview(current.document, Modifier.fillMaxSize().widthIn(max = 520.dp),
-                                contentPadding = PaddingValues(top = 16.dp, bottom = LocalCollapsingPageBottomInset.current + 16.dp)) { failed = true }
+                                contentPadding = PaddingValues(top = 12.dp, bottom = 12.dp)) { failed = true }
                         }
                     }
                 }
-                if (!insightsMotion()) body(view)
-                else AnimatedContent(view, Modifier.fillMaxSize(), transitionSpec = {
-                    (fadeIn(VisualMotion.tween(260)) + scaleIn(VisualMotion.spring(dampingRatio = .8f, stiffness = 300f), initialScale = .94f))
+                if (!insightsMotion()) {
+                    Box(Modifier.fillMaxWidth().weight(1f)) { body(view) }
+                } else AnimatedContent(view, Modifier.fillMaxWidth().weight(1f), transitionSpec = {
+                    (fadeIn(VisualMotion.tween(260)) +
+                        scaleIn(VisualMotion.spring(dampingRatio = .8f, stiffness = 300f), initialScale = .94f))
                         .togetherWith(fadeOut(VisualMotion.tween(140)) + scaleOut(VisualMotion.tween(140), targetScale = .98f))
                 }, contentKey = { (it as? ShareView.Ready)?.document ?: it::class }, label = "sharePreview") { body(it) }
+                Row(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = AppSpace.md + 4.dp, vertical = AppSpace.md),
+                    horizontalArrangement = Arrangement.spacedBy(AppSpace.sm)) {
+                    ShufangMiuixButton(
+                        onClick = { permission(activeStyle) { export(true) } },
+                        enabled = canExport,
+                        modifier = Modifier.weight(1f),
+                        style = ShufangMiuixButtonStyle.Secondary,
+                        minHeight = 48.dp,
+                        cornerRadius = 14.dp
+                    ) {
+                        val tint = MiuixContentColor.current
+                        ControlIcon(
+                            imageVector = AppIcons.ShareNetwork, contentDescription = null,
+                            modifier = Modifier.size(18.dp), tint = tint
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.insights_share), color = tint, fontWeight = FontWeight.SemiBold,
+                            fontSize = AppType.Subhead, maxLines = 1)
+                        BookShareExportBadge(activeStyle)
+                    }
+                    ShufangMiuixButton(
+                        onClick = { permission(activeStyle) { export(false) } },
+                        enabled = canExport,
+                        modifier = Modifier.weight(1f),
+                        style = ShufangMiuixButtonStyle.Primary,
+                        minHeight = 48.dp,
+                        cornerRadius = 14.dp
+                    ) {
+                        val tint = MiuixContentColor.current
+                        if (busy) MochiActivityIndicator(size = 16.dp, color = tint)
+                        else ControlIcon(
+                            imageVector = AppIcons.DownloadSimple, contentDescription = null,
+                            modifier = Modifier.size(18.dp), tint = tint
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.insights_save_image), color = tint, fontWeight = FontWeight.SemiBold,
+                            fontSize = AppType.Subhead, maxLines = 1)
+                        BookShareExportBadge(activeStyle)
+                    }
+                }
             }
         }
     }
-    if (chooseDate) AppBottomSheet({ chooseDate = false }) {
-        LazyColumn(Modifier.fillMaxWidth().heightIn(max = insightsSheetMaxHeight()), contentPadding = insightsSheetPadding()) {
-            item { AppSheetHeader(stringResource(R.string.insights_select_date), onClose = { chooseDate = false }) }
-            val days = input?.daily.orEmpty().filter { it.value.totalDuration > 0 && it.key <= LocalDate.now() }.keys.sortedDescending()
-            if (days.isEmpty()) item { InsightLabel(stringResource(R.string.no_reading_records)) }
-            items(days.size) { index ->
-                val day = days[index]
-                if (index > 0) InsightsDivider(0.dp)
-                Row(Modifier.fillMaxWidth().clickable { dateString = day.toString(); chooseDate = false }.padding(vertical = 12.dp, horizontal = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(dayTitle(day), color = AppColors.TextPrimary, fontSize = AppType.Subhead, modifier = Modifier.weight(1f),
-                        fontWeight = if (day == date) FontWeight.SemiBold else FontWeight.Normal)
-                    Text(insightsDuration(input!!.daily.getValue(day).totalDuration), color = AppColors.TextSecondary, fontSize = AppType.Footnote)
-                    Spacer(Modifier.width(8.dp))
-                    Box(Modifier.size(18.dp)) { if (day == date) Icon(AppIcons.Check, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp)) }
+    if (chooseDate) BookShareDateSheet(
+        days = input?.daily.orEmpty().filter { it.value.totalDuration > 0 && it.key <= LocalDate.now() }.keys.sortedDescending(),
+        selected = date,
+        daily = input?.daily.orEmpty(),
+        onSelect = { day -> dateString = day.toString(); chooseDate = false },
+        onDismiss = { chooseDate = false }
+    )
+}
+
+@Composable
+private fun BookShareDateSheet(
+    days: List<LocalDate>,
+    selected: LocalDate,
+    daily: Map<LocalDate, ActivityDuration>,
+    onSelect: (LocalDate) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    MochiSheet(
+        state = sheetState,
+        modifier = modifier,
+        onDismiss = onDismiss,
+        color = AppColors.WindowBg,
+        grabber = true
+    ) {
+        ShufangMiuixTheme {
+            Column(Modifier.fillMaxWidth().weight(1f)) {
+                MochiSheetHeader(
+                    title = stringResource(R.string.insights_select_date),
+                    navigationIcon = {
+                        MochiBarIconButton(onClick = { sheetState.hide() }) {
+                            ControlIcon(
+                                imageVector = AppIcons.X,
+                                contentDescription = stringResource(R.string.close),
+                                modifier = Modifier.size(18.dp),
+                                tint = AppColors.TextPrimary
+                            )
+                        }
+                    }
+                )
+                if (days.isEmpty()) {
+                    Text(
+                        stringResource(R.string.no_reading_records),
+                        color = AppColors.TextSecondary,
+                        fontSize = AppType.Footnote,
+                        modifier = Modifier.padding(horizontal = 24.dp, vertical = 24.dp)
+                    )
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().weight(1f).navigationBarsPadding(),
+                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        items(days.size) { index ->
+                            val day = days[index]
+                            ShufangMiuixCard(modifier = Modifier.fillMaxWidth(), cornerRadius = AppRadius.md) {
+                                ShufangMiuixArrow(
+                                    title = dayTitle(day),
+                                    summary = insightsDuration(daily.getValue(day).totalDuration),
+                                    showChevron = false,
+                                    onClick = { onSelect(day) },
+                                    endContent = {
+                                        if (day == selected) {
+                                            ControlIcon(
+                                                imageVector = AppIcons.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(18.dp),
+                                                tint = AppColors.Accent
+                                            )
+                                        }
+                                    }
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -248,29 +475,27 @@ private sealed interface ShareView {
     data class Ready(val document: ExcerptDocument) : ShareView
 }
 
-@Composable private fun ShareStyleChip(style: BookShareStyle, selected: Boolean, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = AppRoundedCornerShape(AppRadius.full)
-    val eInk = LocalEInkMode.current
-    val accent = if (eInk) Color.Black else AppColors.Accent
-    val interaction = remember { MutableInteractionSource() }
+@Composable private fun ShareStyleChip(
+    style: BookShareStyle, selected: Boolean, enabled: Boolean,
+    modifier: Modifier = Modifier, onClick: () -> Unit
+) {
     val swatch = when (style) {
-        BookShareStyle.SIMPLE -> Color(0xFFF7F4EE)
-        BookShareStyle.COVER -> Color(0xFF4E7165)
-        BookShareStyle.TICKET -> Color(0xFFF2D7A0)
+        BookShareStyle.SIMPLE -> Color.White
+        BookShareStyle.COVER -> Color(0xFF6E6E73)
+        BookShareStyle.TICKET -> AppColors.Accent
     }
-    Row(modifier.heightIn(min = 40.dp).shufangPressable(interaction, pressedScale = .95f).clip(shape)
-        .background(if (selected) accent.copy(alpha = .14f) else AppColors.BgGray)
-        .then(if (selected) Modifier.border(1.5.dp, accent, shape) else Modifier)
-        .selectable(selected, enabled = enabled, role = Role.RadioButton, interactionSource = interaction, indication = null, onClick = onClick)
-        .padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center) {
-        Box(Modifier.size(20.dp).clip(CircleShape).background(swatch).border(.5.dp, AppColors.Divider, CircleShape))
-        Spacer(Modifier.width(6.dp))
-        Text(stringResource(when (style) { BookShareStyle.SIMPLE -> R.string.insights_style_simple; BookShareStyle.COVER -> R.string.insights_style_cover; BookShareStyle.TICKET -> R.string.insights_style_ticket }),
-            color = if (selected) accent else AppColors.TextPrimary, fontSize = AppType.BodySmall,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        if (style.premium) Spacer(Modifier.width(4.dp))
-        BookShareExportBadge(style)
-    }
+    MochiChip(
+        label = stringResource(when (style) {
+            BookShareStyle.SIMPLE -> R.string.insights_style_simple
+            BookShareStyle.COVER -> R.string.insights_style_cover
+            BookShareStyle.TICKET -> R.string.insights_style_ticket
+        }),
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        leadingIcon = {
+            Box(Modifier.size(14.dp).clip(CircleShape).background(swatch))
+        }
+    )
 }
