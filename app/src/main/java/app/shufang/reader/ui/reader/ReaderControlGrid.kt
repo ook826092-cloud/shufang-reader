@@ -2,6 +2,7 @@
 
 package app.shufang.reader.ui.reader
 
+import android.annotation.SuppressLint
 import app.shufang.reader.domain.model.ReaderLayoutTarget
 import androidx.compose.animation.core.Animatable
 import app.shufang.reader.ui.theme.usesFlatLumiChrome
@@ -644,6 +645,7 @@ internal fun ReaderTopBarModule(
  * Top bar of a customized menu: one grid across the screen that also holds the back button and the
  * title. More always comes last and lists every available feature placed in neither bar.
  */
+@SuppressLint("MochiGradientBackground")
 @Composable
 internal fun ReaderCustomTopBar(
     title: String,

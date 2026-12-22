@@ -7,6 +7,7 @@ package app.shufang.reader.ui.components
 //   平时零录制开销，且只把背景源提供给菜单浮层，不改变正文页 / MochiSheet 的既有实底策略；
 // - 导航宿主（NavGraph）已有常驻的 mochiDockBackdrop，直接覆盖 LocalShufangMochiBackdrop 并关闭重复录制。
 
+import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -42,9 +43,11 @@ internal class MochiMenuBackdropState {
 }
 
 /** 页面 / 导航宿主提供的 mochi 菜单取样背景（供菜单浮层取样，正文自身不读取）。 */
+@SuppressLint("ComposeCompositionLocalUsage")
 internal val LocalShufangMochiBackdrop = staticCompositionLocalOf<MochiBackdrop?> { null }
 
 /** 主题宿主的需求状态；导航宿主传入 null 表示已有常驻背景源，无需按需录制。 */
+@SuppressLint("ComposeCompositionLocalUsage")
 internal val LocalShufangMenuBackdropState = compositionLocalOf<MochiMenuBackdropState?> { null }
 
 /**

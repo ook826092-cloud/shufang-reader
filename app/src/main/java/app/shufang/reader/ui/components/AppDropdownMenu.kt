@@ -57,12 +57,12 @@ private val AppMenuPanelPadding = PaddingValues(horizontal = 8.dp, vertical = 8.
 internal fun AppDropdownMenu(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
+    anchor: @Composable () -> Unit,
     modifier: Modifier = Modifier,
     width: Dp = 220.dp,
     maxHeight: Dp = 380.dp,
     anchorCornerRadius: Dp = 18.dp,
     contentPadding: PaddingValues = AppMenuPanelPadding,
-    anchor: @Composable () -> Unit,
     content: @Composable ColumnScope.() -> Unit
 ) {
     ProvideMochiMenuBackdrop(expanded) {

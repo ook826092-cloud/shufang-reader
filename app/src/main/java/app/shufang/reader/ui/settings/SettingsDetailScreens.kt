@@ -121,6 +121,7 @@ import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
+import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.basic.MochiProgressBar
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.chart.MochiChartPoint
@@ -1386,7 +1387,7 @@ private fun ThemeColorSlider(
                     .fillMaxWidth()
                     .padding(horizontal = thumbSize / 2)
                     .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(MochiRoundedRectangle(2.dp))
                     .background(trackBrush)
             )
             Box(
@@ -1398,13 +1399,8 @@ private fun ThemeColorSlider(
                         )
                     }
                     .size(thumbSize)
-                    .graphicsLayer {
-                        shadowElevation = 4.dp.toPx()
-                        shape = CircleShape
-                        clip = true
-                    }
                     .background(Color.White, CircleShape)
-                    .border(0.5.dp, Color.Black.copy(alpha = 0.08f), CircleShape)
+                    .border(0.5.dp, Color.Black.copy(alpha = 0.10f), CircleShape)
             )
         }
     }

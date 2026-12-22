@@ -34,6 +34,7 @@ import app.shufang.reader.BuildConfig
 import app.shufang.reader.ui.icons.AppIcons
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -10421,6 +10422,7 @@ internal fun updateContinuousAnnotations(
     }
 }
 
+@SuppressLint("ComposeParameterOrder")
 @Composable
 private fun TocSheet(
     visible: Boolean,

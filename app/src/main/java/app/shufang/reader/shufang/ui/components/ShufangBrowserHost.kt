@@ -265,14 +265,7 @@ private fun BrowserTopBar(
         modifier = modifier
             .fillMaxWidth()
             .height(MochiBrowserDefaults.HeaderHeight)
-            .background(
-                Brush.verticalGradient(
-                    listOf(
-                        colors.canvas.copy(alpha = 0.96f),
-                        colors.canvas.copy(alpha = 0.86f)
-                    )
-                )
-            )
+            .background(colors.canvas.copy(alpha = 0.92f))
     ) {
         // 触摸屏障：空白区域也不让事件穿透到下层被遮住的库内旧顶栏按钮。
         Box(
