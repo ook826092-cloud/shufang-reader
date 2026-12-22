@@ -236,6 +236,7 @@ private fun BrowserTopBar(
         label = "shufangBrowserProgress"
     )
     val fallbackTitle = stringResource(R.string.browser_page_untitled)
+    val confirmLabel = stringResource(R.string.confirm)
     val title = state.displayHost.ifBlank { state.pageTitle.ifBlank { fallbackTitle } }
     val securityIcon = when (state.security) {
         MochiBrowserSecurity.Https, MochiBrowserSecurity.Internal -> AppIcons.Lock
@@ -353,7 +354,7 @@ private fun BrowserTopBar(
                                 role = Role.Button,
                                 onClick = { submit() }
                             )
-                            .semantics { contentDescription = stringResource(R.string.confirm) },
+                            .semantics { contentDescription = confirmLabel },
                         contentAlignment = Alignment.Center
                     ) {
                         ControlIcon(

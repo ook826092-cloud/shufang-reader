@@ -1,4 +1,4 @@
-@file:Suppress("MaxLineLength", "MagicNumber", "LongMethod", "CyclomaticComplexMethod")
+@file:Suppress("MaxLineLength", "MagicNumber", "LongMethod", "CyclomaticComplexMethod", "FunctionNaming", "MatchingDeclarationName")
 
 package app.shufang.reader.ui.components
 

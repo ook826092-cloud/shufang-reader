@@ -513,7 +513,6 @@ private fun FolderBooksSortButton(
     val isDefaultSort = sortMode == FolderBooksSortMode.NAME && sortAscending
     val ascendingLabel = stringResource(R.string.folder_books_sort_ascending)
     val descendingLabel = stringResource(R.string.folder_books_sort_descending)
-    val modeLabels = FolderBooksSortMode.entries.associateWith { sortModeLabel(it) }
 
     AppDropdownMenu(
         expanded = sortExpanded,
