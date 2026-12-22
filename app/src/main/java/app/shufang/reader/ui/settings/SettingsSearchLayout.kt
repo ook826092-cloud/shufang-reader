@@ -62,7 +62,8 @@ import ui.feice.mochi.basic.MochiSearchBar
 
 private val SearchScreenMaxWidth = 680.dp
 private val SearchBarHorizontalPadding = 16.dp
-private val SearchBarVerticalPadding = 10.dp
+private val SearchBarVerticalPadding = 12.dp
+private val SearchBarHeight = 44.dp
 private val SearchResultsSpacing = 10.dp
 private val SearchSectionTitleMargin = PaddingValues(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 4.dp)
 private val SearchRowDividerInset = 44.dp
@@ -173,7 +174,8 @@ internal fun SettingsSearchLayout(
                                 placeholder = hint,
                                 onSearch = { hideKeyboard() },
                                 onCancel = { closeSearch() },
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                height = SearchBarHeight
                             )
                         }
                         SettingsSearchResults(
@@ -210,7 +212,8 @@ private fun SettingsSearchLauncher(
             query = "",
             onQueryChange = {},
             placeholder = hint,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth(),
+            height = SearchBarHeight
         )
         Box(
             modifier = Modifier
