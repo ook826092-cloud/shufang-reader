@@ -277,8 +277,10 @@ fun shufangMochiColorScheme(colors: ShufangThemeColors): MochiColorScheme {
     return if (!colors.isDark) {
         lightColorScheme(keyColor = ShufangPalette.MochiKeyColor).copy(
             isDark = false,
-            primary = colors.pillButton,
-            onPrimary = colors.onPillButton,
+            // iOS 26 / 27.2：主强调控件（确定按钮 / 开关轨道 / 滑块激活段）统一用主题强调色，
+            // 不再用刺眼的纯黑胶囊（2026-12-22 真机截图反馈）。
+            primary = colors.accent,
+            onPrimary = if (colors.pillButton == colors.accent) colors.onPillButton else Color.White,
             primaryContainer = colors.groupedBackground,
             onPrimaryContainer = colors.textPrimary,
             secondary = ShufangPalette.DarkContainerHighest,
@@ -312,8 +314,8 @@ fun shufangMochiColorScheme(colors: ShufangThemeColors): MochiColorScheme {
     } else {
         darkColorScheme(keyColor = ShufangPalette.MochiKeyColor, pureBlackDark = true).copy(
             isDark = true,
-            primary = colors.pillButton,
-            onPrimary = colors.onPillButton,
+            primary = colors.accent,
+            onPrimary = if (colors.pillButton == colors.accent) colors.onPillButton else Color.White,
             primaryContainer = ShufangPalette.DarkContainerHigh,
             onPrimaryContainer = colors.textPrimary,
             secondary = ShufangPalette.DarkContainerHighest,

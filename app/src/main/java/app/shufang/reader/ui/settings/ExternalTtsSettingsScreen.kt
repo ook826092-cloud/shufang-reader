@@ -4,7 +4,6 @@ import app.shufang.reader.ui.icons.ControlIcon
 
 import app.shufang.reader.ui.components.shufangGroupedSurface
 import app.shufang.reader.ui.components.shufangCardSurface
-import app.shufang.reader.ui.components.liquidGlassMenuAnchor
 import app.shufang.reader.ui.icons.AppIcons
 
 import androidx.compose.animation.AnimatedVisibility
@@ -38,15 +37,9 @@ import androidx.compose.foundation.shape.CircleShape
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.cardOutline
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -60,12 +53,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -87,11 +76,9 @@ import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
 import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassMenuItem
-import app.shufang.reader.ui.components.LiquidGlassMenuSpec
-import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
 import app.shufang.reader.ui.components.AppBottomSheet
 import app.shufang.reader.ui.components.AppDropdownMenu
+import app.shufang.reader.ui.components.AppDropdownMenuItem
 import app.shufang.reader.ui.components.DisclosureChevron
 private val OPENAI_VOICE_PRESETS = listOf(
     "alloy",
@@ -472,8 +459,7 @@ fun ExternalTtsConfigurationDetail(
                         draftAllowHttp = false
                         draftIsDirty = true
                     }
-                },
-                colors = CheckboxDefaults.colors(checkedColor = AppColors.Accent)
+                }
             )
             }
         }
@@ -529,10 +515,6 @@ private fun ExternalTtsVoiceSelection(
     }
     val customVoiceLabel = stringResource(R.string.external_tts_voice_custom)
     var menuExpanded by remember { mutableStateOf(false) }
-    var menuAnchorBounds by remember { mutableStateOf(Rect.Zero) }
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val liquidMenuHost = LocalLiquidGlassMenuHost.current
-    val selectorMenuWidth = with(LocalDensity.current) { menuAnchorBounds.width.toDp() }
 
     Column(modifier = Modifier.fillMaxWidth()) {
         Row(
@@ -547,106 +529,78 @@ private fun ExternalTtsVoiceSelection(
                 color = AppColors.TextPrimary
             )
             Spacer(Modifier.width(AppSpace.md))
-            Box(modifier = Modifier.weight(1f)) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(48.dp)
-                        .liquidGlassMenuAnchor(cornerRadius = 14.dp)
-                        .clip(AppRoundedCornerShape(14.dp))
-                        .background(AppColors.WindowBg)
-                        .border(1.dp, AppColors.Divider, AppRoundedCornerShape(14.dp))
-                        .onGloballyPositioned { menuAnchorBounds = it.boundsInRoot() }
-                        .lumiRowClickable(
-                            role = Role.Button,
-                            onClick = {
-                                if (liquidMenuHost != null && menuAnchorBounds != Rect.Zero) {
-                                    liquidMenuHost.toggle(
-                                        LiquidGlassMenuSpec(
-                                            anchorBounds = menuAnchorBounds,
-                                            width = selectorMenuWidth,
-                                            anchorCornerRadius = 14.dp,
-                                            items = presetVoices.map { preset ->
-                                                LiquidGlassMenuItem(
-                                                    label = preset,
-                                                    selected = preset == voice,
-                                                    onClick = { onVoiceChange(preset) }
-                                                )
-                                            } + LiquidGlassMenuItem(
-                                                label = customVoiceLabel,
-                                                selected = isCustomVoice,
-                                                onClick = {
-                                                    if (!isCustomVoice) onVoiceChange("")
-                                                }
-                                            )
-                                        )
-                                    )
-                                } else {
-                                    menuExpanded = true
-                                }
-                            }
+            AppDropdownMenu(
+                expanded = menuExpanded,
+                onExpandedChange = { menuExpanded = it },
+                modifier = Modifier.weight(1f),
+                width = 240.dp,
+                anchor = {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(48.dp)
+                            .clip(AppRoundedCornerShape(14.dp))
+                            .background(AppColors.WindowBg)
+                            .border(1.dp, AppColors.Divider, AppRoundedCornerShape(14.dp))
+                            .lumiRowClickable(role = Role.Button, onClick = { menuExpanded = !menuExpanded })
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = voice.ifBlank { customVoiceLabel },
+                            fontSize = AppType.BodySmall,
+                            color = AppColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.weight(1f)
                         )
-                        .padding(horizontal = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center
-                ) {
-                    Text(
-                        text = voice.ifBlank { customVoiceLabel },
-                        fontSize = AppType.BodySmall,
-                        color = AppColors.TextPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Icon(
-                        AppIcons.CaretDown,
-                        contentDescription = null,
-                        tint = AppColors.TextSecondary,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-
-                AppDropdownMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    modifier = Modifier.width(selectorMenuWidth)
-                ) {
-                    presetVoices.forEach { preset ->
-                        DropdownMenuItem(
-                            text = {
-                                Text(
-                                    text = preset,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    color = if (preset == voice) AppColors.Accent else AppColors.TextPrimary,
-                                    fontSize = AppType.BodySmall,
-                                    fontWeight = if (preset == voice) FontWeight.SemiBold else FontWeight.Normal,
-                                    textAlign = TextAlign.Center
-                                )
-                            },
-                            onClick = {
-                                onVoiceChange(preset)
-                                menuExpanded = false
-                            }
+                        Icon(
+                            AppIcons.CaretDown,
+                            contentDescription = null,
+                            tint = AppColors.TextSecondary,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
-                    DropdownMenuItem(
+                }
+            ) {
+                presetVoices.forEach { preset ->
+                    AppDropdownMenuItem(
+                        selected = preset == voice,
                         text = {
                             Text(
-                                text = customVoiceLabel,
+                                text = preset,
                                 modifier = Modifier.fillMaxWidth(),
-                                color = if (isCustomVoice) AppColors.Accent else AppColors.TextPrimary,
+                                color = if (preset == voice) AppColors.Accent else AppColors.TextPrimary,
                                 fontSize = AppType.BodySmall,
-                                fontWeight = if (isCustomVoice) FontWeight.SemiBold else FontWeight.Normal,
+                                fontWeight = if (preset == voice) FontWeight.SemiBold else FontWeight.Normal,
                                 textAlign = TextAlign.Center
                             )
                         },
                         onClick = {
-                            if (!isCustomVoice) onVoiceChange("")
+                            onVoiceChange(preset)
                             menuExpanded = false
                         }
                     )
                 }
+                AppDropdownMenuItem(
+                    selected = isCustomVoice,
+                    text = {
+                        Text(
+                            text = customVoiceLabel,
+                            modifier = Modifier.fillMaxWidth(),
+                            color = if (isCustomVoice) AppColors.Accent else AppColors.TextPrimary,
+                            fontSize = AppType.BodySmall,
+                            fontWeight = if (isCustomVoice) FontWeight.SemiBold else FontWeight.Normal,
+                            textAlign = TextAlign.Center
+                        )
+                    },
+                    onClick = {
+                        if (!isCustomVoice) onVoiceChange("")
+                        menuExpanded = false
+                    }
+                )
             }
         }
 
@@ -771,8 +725,7 @@ private fun ExternalTtsProtocolCard(
         }
         app.shufang.reader.ui.components.ShufangRadio(
             selected = selected,
-            onClick = onClick,
-            colors = RadioButtonDefaults.colors(selectedColor = AppColors.Accent)
+            onClick = onClick
         )
     }
 }
@@ -989,8 +942,7 @@ private fun ExternalTtsConsentSheet(
             ) {
                 app.shufang.reader.ui.components.ShufangCheckbox(
                     checked = confirmed,
-                    onCheckedChange = { confirmed = it },
-                    colors = CheckboxDefaults.colors(checkedColor = AppColors.Accent)
+                    onCheckedChange = { confirmed = it }
                 )
                 Text(
                     stringResource(R.string.external_tts_consent_checkbox),
@@ -1080,8 +1032,7 @@ private fun ExternalTtsHttpWarningSheet(
             ) {
                 app.shufang.reader.ui.components.ShufangCheckbox(
                     checked = confirmed,
-                    onCheckedChange = { confirmed = it },
-                    colors = CheckboxDefaults.colors(checkedColor = AppColors.Accent)
+                    onCheckedChange = { confirmed = it }
                 )
                 Text(
                     stringResource(R.string.external_tts_http_confirm),

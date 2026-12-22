@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -46,14 +45,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
+import app.shufang.reader.ui.components.MochiGlassMenuItem
+import app.shufang.reader.ui.components.MochiGlassPopupMenu
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.LocalMotionEnabled
+import ui.feice.mochi.basic.MochiAlign
 import ui.feice.mochi.shape.MochiRoundedRectangle
 
 /** Apple Books 分组卡圆角：连续 16dp，无描边无阴影。 */
@@ -263,8 +262,10 @@ internal data class ShelfMenuItem(
 )
 
 /**
- * iOS 弹出菜单：纯白 16dp 圆角 + 0.5dp 左缩进细线 + 44dp 行高。
- * 直接挂在触发器所在 Box 内，与触发器右缘对齐。
+ * iOS 26/27 弹出菜单（mochi-compose 液态玻璃）：
+ * 官方 MochiPopoverBox 厚实玻璃面板（半透明磨砂 + 边缘高光 + 柔影 + 弹簧开合），
+ * 保留分组小标题、图标、勾选态、危险色、0.5dp 缩进细线、44dp 紧凑行高与 480dp 可滚动上限。
+ * [anchor] 为触发按钮本体，与触发器右缘对齐。
  */
 @Composable
 internal fun ShelfPopupMenu(
@@ -272,113 +273,33 @@ internal fun ShelfPopupMenu(
     onDismiss: () -> Unit,
     items: List<ShelfMenuItem>,
     modifier: Modifier = Modifier,
-    width: Dp = 232.dp
+    width: Dp = 244.dp,
+    maxHeight: Dp = 480.dp,
+    anchor: @Composable () -> Unit
 ) {
-    if (!expanded) return
-    val offsetY = with(androidx.compose.ui.platform.LocalDensity.current) { 52.dp.roundToPx() }
-    Popup(
-        alignment = Alignment.TopEnd,
-        offset = IntOffset(0, offsetY),
-        onDismissRequest = onDismiss,
-        properties = PopupProperties(focusable = true)
-    ) {
-        Column(
-            modifier = modifier
-                .width(width)
-                .heightIn(max = 480.dp)
-                .clip(MochiRoundedRectangle(16.dp))
-                .background(AppColors.CardBg)
-                .verticalScroll(androidx.compose.foundation.rememberScrollState())
-                .padding(vertical = 4.dp)
-        ) {
-            items.forEachIndexed { index, item ->
-                if (item.sectionTitle != null) {
-                    if (index > 0) ShelfHairline(startInset = 16.dp)
-                    Text(
-                        text = item.sectionTitle,
-                        color = AppColors.TextSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 4.dp)
-                    )
-                } else if (item.dividerBefore && index > 0) {
-                    ShelfHairline(startInset = 16.dp)
-                }
-                ShelfMenuItemRow(item = item, onClick = {
-                    onDismiss()
-                    item.onSelect()
-                })
-            }
-        }
-    }
-}
-
-@Composable
-private fun ShelfMenuItemRow(item: ShelfMenuItem, onClick: () -> Unit) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val bg by animateColorAsState(
-        targetValue = if (pressed) AppColors.BgGray else Color.Transparent,
-        label = "shelfMenuItemBg"
-    )
-    val foreground = when {
-        !item.enabled -> AppColors.TextSecondary.copy(alpha = 0.45f)
-        item.destructive -> AppColors.Destructive
-        else -> AppColors.TextPrimary
-    }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = ShelfMinTouchTarget)
-            .background(bg)
-            .combinedClickable(
+    MochiGlassPopupMenu(
+        expanded = expanded,
+        onExpandedChange = { open -> if (!open) onDismiss() },
+        items = items.map { item ->
+            MochiGlassMenuItem(
+                label = item.label,
+                icon = item.icon,
+                selected = item.selected,
+                destructive = item.destructive,
+                dividerBefore = item.dividerBefore,
+                groupTitle = item.sectionTitle,
+                subtitle = item.subtitle,
                 enabled = item.enabled,
-                interactionSource = interactionSource,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick
+                onClick = item.onSelect
             )
-            .padding(horizontal = 16.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (item.icon != null) {
-            ControlIcon(
-                imageVector = item.icon,
-                contentDescription = null,
-                modifier = Modifier.size(18.dp),
-                tint = if (item.destructive) AppColors.Destructive else AppColors.TextPrimary
-            )
-            Spacer(Modifier.width(12.dp))
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = item.label,
-                color = foreground,
-                fontSize = 16.sp,
-                fontWeight = if (item.selected) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            if (!item.subtitle.isNullOrBlank()) {
-                Text(
-                    text = item.subtitle,
-                    color = AppColors.TextSecondary,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-        }
-        if (item.selected) {
-            Spacer(Modifier.width(8.dp))
-            ControlIcon(
-                imageVector = app.shufang.reader.ui.icons.AppIcons.Check,
-                contentDescription = null,
-                modifier = Modifier.size(16.dp),
-                tint = AppColors.Accent
-            )
-        }
-    }
+        },
+        modifier = modifier,
+        width = width,
+        maxHeight = maxHeight,
+        align = MochiAlign.End,
+        anchorCornerRadius = 22.dp,
+        anchor = anchor
+    )
 }
 
 /** 居中分隔用的垂直泡点（空状态等极简场景）。 */

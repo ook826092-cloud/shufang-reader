@@ -1,3 +1,5 @@
+@file:Suppress("FunctionNaming", "LongMethod", "CyclomaticComplexMethod", "MagicNumber", "MaxLineLength")
+
 package app.shufang.reader.ui.settings
 
 import app.shufang.reader.ui.components.AppToastBus
@@ -23,7 +25,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +54,7 @@ import app.shufang.reader.replacement.ReplacementRule
 import app.shufang.reader.ui.components.AppDialogAction
 import app.shufang.reader.ui.components.AppDialogActionRole
 import app.shufang.reader.ui.components.AppDropdownMenu
+import app.shufang.reader.ui.components.AppDropdownMenuItem
 import app.shufang.reader.ui.components.GroupedRowDivider
 import app.shufang.reader.ui.components.LiquidGlassAlertDialog
 import app.shufang.reader.ui.components.LiquidGlassButton
@@ -410,37 +412,42 @@ private fun ManagedRuleRow(
             }
         }
         if (!selecting) {
-            Box(Modifier.padding(end = AppSpace.xs)) {
-                MochiIconButton(
-                    onClick = { menuVisible = true },
-                    style = MochiButtonStyle.Text,
-                    size = 44.dp
-                ) {
-                    ControlIcon(
-                        AppIcons.DotsThreeVertical,
-                        stringResource(R.string.rules_item_actions, rule.title),
-                        tint = AppColors.TextSecondary,
-                        modifier = Modifier.size(20.dp)
-                    )
+            AppDropdownMenu(
+                expanded = menuVisible,
+                onExpandedChange = { menuVisible = it },
+                modifier = Modifier.padding(end = AppSpace.xs),
+                width = 200.dp,
+                anchor = {
+                    MochiIconButton(
+                        onClick = { menuVisible = !menuVisible },
+                        style = MochiButtonStyle.Text,
+                        size = 44.dp
+                    ) {
+                        ControlIcon(
+                            AppIcons.DotsThreeVertical,
+                            stringResource(R.string.rules_item_actions, rule.title),
+                            tint = AppColors.TextSecondary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
-                AppDropdownMenu(expanded = menuVisible, onDismissRequest = { menuVisible = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, onClick = {
-                        menuVisible = false
-                        onClick()
-                    })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.move_up)) }, enabled = canMoveUp, onClick = {
-                        menuVisible = false
-                        onMove(-1)
-                    })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.move_down)) }, enabled = canMoveDown, onClick = {
-                        menuVisible = false
-                        onMove(1)
-                    })
-                    DropdownMenuItem(text = { Text(stringResource(R.string.delete), color = AppColors.Destructive) }, onClick = {
-                        menuVisible = false
-                        onDelete()
-                    })
-                }
+            ) {
+                AppDropdownMenuItem(text = { Text(stringResource(R.string.edit)) }, onClick = {
+                    menuVisible = false
+                    onClick()
+                })
+                AppDropdownMenuItem(text = { Text(stringResource(R.string.move_up)) }, enabled = canMoveUp, onClick = {
+                    menuVisible = false
+                    onMove(-1)
+                })
+                AppDropdownMenuItem(text = { Text(stringResource(R.string.move_down)) }, enabled = canMoveDown, onClick = {
+                    menuVisible = false
+                    onMove(1)
+                })
+                AppDropdownMenuItem(text = { Text(stringResource(R.string.delete)) }, destructive = true, onClick = {
+                    menuVisible = false
+                    onDelete()
+                })
             }
         }
     }

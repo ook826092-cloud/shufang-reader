@@ -34,7 +34,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -75,6 +74,7 @@ import app.shufang.reader.domain.model.HighlightRule
 import app.shufang.reader.highlight.HighlightRuleMatcher
 import app.shufang.reader.highlight.HighlightRuleScanState
 import app.shufang.reader.ui.components.AppDropdownMenu
+import app.shufang.reader.ui.components.AppDropdownMenuItem
 import app.shufang.reader.ui.components.ConfigurableBottomSheetBackHandler
 import app.shufang.reader.ui.components.PillSlider
 import app.shufang.reader.ui.components.adaptiveSheetFrame
@@ -1099,51 +1099,57 @@ private fun RuleFontSelector(
         color = AppColors.TextSecondary,
         modifier = Modifier.padding(top = 4.dp)
     )
-    Box(Modifier.fillMaxWidth()) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp)
-                .clip(AppRoundedCornerShape(12.dp))
-                .background(AppColors.BgGray)
-                .pressClickable(onClickLabel = stringResource(R.string.highlight_rule_font)) { expanded = true }
-                .padding(horizontal = 14.dp),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            Text(
-                selected.label,
-                color = if (effectiveCurrentFontType.isBlank()) AppColors.TextSecondary else AppColors.TextPrimary,
-                fontFamily = selected.family,
-                fontSize = AppType.BodySmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(end = 28.dp)
-            )
-            Icon(
-                imageVector = AppIcons.CaretDown,
-                contentDescription = null,
-                tint = AppColors.TextSecondary,
-                modifier = Modifier.align(Alignment.CenterEnd).size(18.dp)
-            )
-        }
-        AppDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            option.label,
-                            color = if (option.key == effectiveCurrentFontType) AppColors.Accent else AppColors.TextPrimary,
-                            fontFamily = option.family,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    },
-                    onClick = {
-                        expanded = false
-                        selectOption(option)
-                    }
+    AppDropdownMenu(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        modifier = Modifier.fillMaxWidth(),
+        width = 220.dp,
+        anchor = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+                    .clip(AppRoundedCornerShape(12.dp))
+                    .background(AppColors.BgGray)
+                    .pressClickable(onClickLabel = stringResource(R.string.highlight_rule_font)) { expanded = true }
+                    .padding(horizontal = 14.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Text(
+                    selected.label,
+                    color = if (effectiveCurrentFontType.isBlank()) AppColors.TextSecondary else AppColors.TextPrimary,
+                    fontFamily = selected.family,
+                    fontSize = AppType.BodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(end = 28.dp)
+                )
+                Icon(
+                    imageVector = AppIcons.CaretDown,
+                    contentDescription = null,
+                    tint = AppColors.TextSecondary,
+                    modifier = Modifier.align(Alignment.CenterEnd).size(18.dp)
                 )
             }
+        }
+    ) {
+        options.forEach { option ->
+            AppDropdownMenuItem(
+                selected = option.key == effectiveCurrentFontType,
+                text = {
+                    Text(
+                        option.label,
+                        color = if (option.key == effectiveCurrentFontType) AppColors.Accent else AppColors.TextPrimary,
+                        fontFamily = option.family,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                onClick = {
+                    expanded = false
+                    selectOption(option)
+                }
+            )
         }
     }
 }

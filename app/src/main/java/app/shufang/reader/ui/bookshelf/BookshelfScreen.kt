@@ -102,6 +102,7 @@ import app.shufang.reader.domain.model.BookDeleteMode
 import app.shufang.reader.domain.model.BookshelfLayout
 import app.shufang.reader.domain.model.FolderMoveResult
 import app.shufang.reader.domain.model.LibraryFolder
+import app.shufang.reader.shufang.feature.markdowneditor.MarkdownEditorLauncher
 import app.shufang.reader.ui.animation.AppEasing
 import app.shufang.reader.ui.animation.BookReaderTransitionPhase
 import app.shufang.reader.ui.animation.LocalBookReaderAnchorScope
@@ -1353,6 +1354,7 @@ private fun BookshelfHeader(
     var moreOpen by remember { mutableStateOf(false) }
     var filterOpen by remember { mutableStateOf(false) }
     var editMoreOpen by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     val sortLastReadLabel = stringResource(R.string.bookshelf_sort_last_read)
     val sortDateAddedLabel = stringResource(R.string.bookshelf_sort_date_added)
@@ -1362,7 +1364,7 @@ private fun BookshelfHeader(
     val layoutGroupLabel = stringResource(R.string.bookshelf_layout)
     val sortGroupLabel = stringResource(R.string.bookshelf_sort_group)
     val moreItems = buildList {
-        add(ShelfMenuItem(stringResource(R.string.edit), AppIcons.PencilSimple, onSelect = onEditToggle))
+        add(ShelfMenuItem(stringResource(R.string.bookshelf_batch_select), AppIcons.Check, onSelect = onEditToggle))
         if (onAddBook != null) {
             add(ShelfMenuItem(stringResource(R.string.bookshelf_import_book), AppIcons.Plus, onSelect = onAddBook))
         }
@@ -1431,21 +1433,22 @@ private fun BookshelfHeader(
                 } else {
                     ShelfCircleButton(
                         icon = AppIcons.PencilSimple,
-                        contentDescription = stringResource(R.string.edit),
-                        onClick = onEditToggle
+                        contentDescription = stringResource(R.string.bookshelf_new_markdown_note),
+                        onClick = {
+                            context.startActivity(MarkdownEditorLauncher.newDocumentIntent(context))
+                        }
                     )
                     Spacer(Modifier.width(8.dp))
-                    Box {
+                    ShelfPopupMenu(
+                        expanded = moreOpen,
+                        onDismiss = { moreOpen = false },
+                        items = moreItems,
+                        width = 244.dp
+                    ) {
                         ShelfCircleButton(
                             icon = AppIcons.DotsThreeVertical,
                             contentDescription = stringResource(R.string.more_options),
                             onClick = { moreOpen = !moreOpen }
-                        )
-                        ShelfPopupMenu(
-                            expanded = moreOpen,
-                            onDismiss = { moreOpen = false },
-                            items = moreItems,
-                            width = 244.dp
                         )
                     }
                 }
@@ -1484,18 +1487,17 @@ private fun BookshelfHeader(
                         onClick = onHideSelected,
                         enabled = selectedCount > 0
                     )
-                    Box {
+                    ShelfPopupMenu(
+                        expanded = editMoreOpen,
+                        onDismiss = { editMoreOpen = false },
+                        items = editMoreItems,
+                        width = 224.dp
+                    ) {
                         ShelfCircleButton(
                             icon = AppIcons.DotsThreeVertical,
                             contentDescription = stringResource(R.string.more_options),
                             onClick = { editMoreOpen = !editMoreOpen },
                             enabled = selectedCount > 0
-                        )
-                        ShelfPopupMenu(
-                            expanded = editMoreOpen,
-                            onDismiss = { editMoreOpen = false },
-                            items = editMoreItems,
-                            width = 224.dp
                         )
                     }
                     Spacer(Modifier.weight(1f))
@@ -1523,17 +1525,16 @@ private fun BookshelfHeader(
                         modifier = Modifier.weight(1f)
                     )
                     Spacer(Modifier.width(8.dp))
-                    Box {
+                    ShelfPopupMenu(
+                        expanded = filterOpen,
+                        onDismiss = { filterOpen = false },
+                        items = filterItems,
+                        width = 224.dp
+                    ) {
                         ShelfCircleButton(
                             icon = AppIcons.ListBullets,
                             contentDescription = stringResource(R.string.shelf_more_filters),
                             onClick = { filterOpen = !filterOpen }
-                        )
-                        ShelfPopupMenu(
-                            expanded = filterOpen,
-                            onDismiss = { filterOpen = false },
-                            items = filterItems,
-                            width = 224.dp
                         )
                     }
                 }

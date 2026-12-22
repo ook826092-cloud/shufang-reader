@@ -31,12 +31,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -55,6 +58,7 @@ import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.util.AppBrowser
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
 import ui.feice.mochi.basic.MochiActivityIndicator
 import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiButton
@@ -88,6 +92,8 @@ fun WebBookmarksScreen(
     val clippingIds by viewModel.clippingIds.collectAsStateWithLifecycle()
 
     val toastState = rememberMochiToastState()
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
     LaunchedEffect(message) {
         val notice = message ?: return@LaunchedEffect
         val arg = notice.arg
@@ -157,6 +163,15 @@ fun WebBookmarksScreen(
                     onFavorite = viewModel::toggleFavorite,
                     onRefresh = viewModel::refresh,
                     onClip = viewModel::clip,
+                    onCopyLink = { url ->
+                        clipboard.setText(AnnotatedString(url))
+                        scope.launch {
+                            toastState.show(
+                                title = resources.getString(R.string.web_bookmark_copy_link_success),
+                                durationMillis = 2000
+                            )
+                        }
+                    },
                     onDelete = viewModel::delete
                 )
             }
@@ -348,6 +363,7 @@ private fun BookmarkGrid(
     onFavorite: (Long) -> Unit,
     onRefresh: (Long) -> Unit,
     onClip: (WebBookmarkEntity) -> Unit,
+    onCopyLink: (String) -> Unit,
     onDelete: (Long) -> Unit
 ) {
     val context = LocalContext.current
@@ -368,6 +384,7 @@ private fun BookmarkGrid(
                     items = listOf(
                         MochiItem(stringResource(R.string.wb_menu_refresh)),
                         MochiItem(if (isClipping) stringResource(R.string.wb_menu_clipping) else stringResource(R.string.wb_menu_clip)),
+                        MochiItem(stringResource(R.string.web_bookmark_copy_link)),
                         MochiItem(stringResource(R.string.wb_menu_open_browser)),
                         MochiItem(stringResource(R.string.delete), destructive = true)
                     ),
@@ -375,8 +392,9 @@ private fun BookmarkGrid(
                         when (index) {
                             0 -> onRefresh(bookmark.id)
                             1 -> onClip(bookmark)
-                            2 -> AppBrowser.openExternally(context, bookmark.url)
-                            3 -> onDelete(bookmark.id)
+                            2 -> onCopyLink(bookmark.url)
+                            3 -> AppBrowser.openExternally(context, bookmark.url)
+                            4 -> onDelete(bookmark.id)
                         }
                     }
                 ) {

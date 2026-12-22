@@ -43,7 +43,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items as lazyListItems
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -74,11 +73,8 @@ import app.shufang.reader.R
 import app.shufang.reader.ui.animation.AppEasing
 import app.shufang.reader.ui.components.ConfigurableBackHandler
 import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassMenuItem
-import app.shufang.reader.ui.components.LiquidGlassMenuSpec
 import app.shufang.reader.ui.components.LocalPredictiveBackEnabled
 import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
 import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
@@ -95,6 +91,7 @@ import com.kyant.backdrop.backdrops.LayerBackdrop
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import app.shufang.reader.ui.components.AppDropdownMenu
+import app.shufang.reader.ui.components.AppDropdownMenuItem
 import app.shufang.reader.ui.components.DisclosureChevron
 import app.shufang.reader.ui.components.EmptyState
 
@@ -512,103 +509,56 @@ private fun FolderBooksSortButton(
     onSortModeChange: (FolderBooksSortMode) -> Unit,
     onSortAscendingChange: (Boolean) -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-    val menuHost = LocalLiquidGlassMenuHost.current
     var sortExpanded by remember { mutableStateOf(false) }
-    var sortAnchorBounds by remember { mutableStateOf(Rect.Zero) }
     val isDefaultSort = sortMode == FolderBooksSortMode.NAME && sortAscending
     val ascendingLabel = stringResource(R.string.folder_books_sort_ascending)
     val descendingLabel = stringResource(R.string.folder_books_sort_descending)
-    val modeLabels = FolderBooksSortMode.entries.associateWith { sortModeLabel(it) }
 
-    DisposableEffect(menuHost) {
-        onDispose { if (sortExpanded) menuHost?.dismiss() }
-    }
-
-    Box {
-        LiquidGlassIconButton(
-            imageVector = AppIcons.SortAscending,
-            contentDescription = stringResource(R.string.import_sort),
-            onClick = {
-                if (menuHost != null && sortAnchorBounds != Rect.Zero) {
-                    if (sortExpanded) {
-                        menuHost.dismiss()
-                    } else {
-                        sortExpanded = true
-                        menuHost.show(
-                            LiquidGlassMenuSpec(
-                                anchorBounds = sortAnchorBounds,
-                                width = 196.dp,
-                                maxVisibleItems = 8,
-                                onDismiss = { sortExpanded = false },
-                                items = FolderBooksSortMode.entries.map { mode ->
-                                    LiquidGlassMenuItem(
-                                        label = modeLabels.getValue(mode),
-                                        selected = mode == sortMode,
-                                        onClick = { onSortModeChange(mode) }
-                                    )
-                                } + listOf(
-                                    LiquidGlassMenuItem(
-                                        label = ascendingLabel,
-                                        selected = sortAscending,
-                                        onClick = { onSortAscendingChange(true) }
-                                    ),
-                                    LiquidGlassMenuItem(
-                                        label = descendingLabel,
-                                        selected = !sortAscending,
-                                        onClick = { onSortAscendingChange(false) }
-                                    )
-                                )
-                            )
-                        )
-                    }
-                } else {
-                    sortExpanded = true
-                }
-            },
-            size = 44.dp,
-            iconSize = 20.dp,
-            contentColor = if (isDefaultSort) AppColors.TextPrimary else AppColors.Accent,
-            normalContainerColor = AppColors.BgGray,
-            liquidContainerColor = AppColors.CardBg,
-            liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f),
-            modifier = Modifier.liquidGlassMenuAnchor().onGloballyPositioned { sortAnchorBounds = it.boundsInRoot() }
-        )
-
-        if (menuHost == null) {
-            AppDropdownMenu(
-                expanded = sortExpanded,
-                onDismissRequest = { sortExpanded = false },
-                modifier = Modifier.width(196.dp)
-            ) {
-                FolderBooksSortMode.entries.forEach { mode ->
-                    FolderBooksSortMenuItem(
-                        label = sortModeLabel(mode),
-                        selected = mode == sortMode,
-                        onClick = {
-                            sortExpanded = false
-                            onSortModeChange(mode)
-                        }
-                    )
-                }
-                FolderBooksSortMenuItem(
-                    label = ascendingLabel,
-                    selected = sortAscending,
-                    onClick = {
-                        sortExpanded = false
-                        onSortAscendingChange(true)
-                    }
-                )
-                FolderBooksSortMenuItem(
-                    label = descendingLabel,
-                    selected = !sortAscending,
-                    onClick = {
-                        sortExpanded = false
-                        onSortAscendingChange(false)
-                    }
-                )
-            }
+    AppDropdownMenu(
+        expanded = sortExpanded,
+        onExpandedChange = { sortExpanded = it },
+        width = 208.dp,
+        anchor = {
+            LiquidGlassIconButton(
+                imageVector = AppIcons.SortAscending,
+                contentDescription = stringResource(R.string.import_sort),
+                onClick = { sortExpanded = !sortExpanded },
+                size = 44.dp,
+                iconSize = 20.dp,
+                contentColor = if (isDefaultSort) AppColors.TextPrimary else AppColors.Accent,
+                normalContainerColor = AppColors.BgGray,
+                liquidContainerColor = AppColors.CardBg,
+                liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f),
+                modifier = Modifier
+            )
         }
+    ) {
+        FolderBooksSortMode.entries.forEach { mode ->
+            FolderBooksSortMenuItem(
+                label = sortModeLabel(mode),
+                selected = mode == sortMode,
+                onClick = {
+                    sortExpanded = false
+                    onSortModeChange(mode)
+                }
+            )
+        }
+        FolderBooksSortMenuItem(
+            label = ascendingLabel,
+            selected = sortAscending,
+            onClick = {
+                sortExpanded = false
+                onSortAscendingChange(true)
+            }
+        )
+        FolderBooksSortMenuItem(
+            label = descendingLabel,
+            selected = !sortAscending,
+            onClick = {
+                sortExpanded = false
+                onSortAscendingChange(false)
+            }
+        )
     }
 }
 
@@ -618,7 +568,8 @@ private fun FolderBooksSortMenuItem(
     selected: Boolean,
     onClick: () -> Unit
 ) {
-    DropdownMenuItem(
+    AppDropdownMenuItem(
+        selected = selected,
         text = {
             Text(
                 text = label,
@@ -626,19 +577,7 @@ private fun FolderBooksSortMenuItem(
                 fontSize = AppType.BodySmall
             )
         },
-        onClick = onClick,
-        trailingIcon = if (selected) {
-            {
-                Icon(
-                    imageVector = AppIcons.CheckFilled,
-                    contentDescription = null,
-                    tint = AppColors.Accent,
-                    modifier = Modifier.size(18.dp)
-                )
-            }
-        } else {
-            null
-        }
+        onClick = onClick
     )
 }
 

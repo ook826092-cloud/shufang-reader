@@ -34,6 +34,7 @@ import app.shufang.reader.BuildConfig
 import app.shufang.reader.ui.icons.AppIcons
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -144,15 +145,12 @@ import app.shufang.reader.ui.theme.drawAppShape
 import androidx.compose.ui.draw.blur
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Surface
 import app.shufang.reader.ui.components.AnnotationTagSheet
 import app.shufang.reader.ui.components.AnnotationTagChips
 import app.shufang.reader.ui.components.AnnotationListFilters
 import app.shufang.reader.ui.bookshelf.ReadingMarkFilter
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -187,6 +185,7 @@ import androidx.compose.ui.Modifier
 import ui.feice.mochi.shape.MochiRoundedRectangle
 import ui.feice.mochi.effect.glow.mochiPressIndication
 import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiAlign
 import ui.feice.mochi.basic.MochiSheet
 import ui.feice.mochi.basic.MochiSheetDetent
 import ui.feice.mochi.basic.rememberMochiSheetState
@@ -292,6 +291,8 @@ import app.shufang.reader.ui.components.ShufangTextField
 import androidx.compose.ui.text.font.FontFamily
 import app.shufang.reader.ui.components.LocalLiquidGlassContrastEnabled
 import app.shufang.reader.ui.components.LiquidGlassMenuItem
+import app.shufang.reader.ui.components.MochiGlassMenuItem
+import app.shufang.reader.ui.components.MochiGlassPopupMenu
 import app.shufang.reader.shufang.feature.pageflip.PageFlip
 import app.shufang.reader.shufang.feature.pageflip.PageFlipEntry
 import app.shufang.reader.shufang.feature.pageflip.PageFlipGridScreen
@@ -5046,6 +5047,13 @@ private fun ReaderScreenContent(
         onEditBookmarkTags = annotationTagState::editBookmark,
         onEditBookmarkRemark = { bm, remark, tags -> viewModel.updateBookmarkRemarkAndTags(bm.syncId, remark, tags) },
         onCreateTag = viewModel::createAnnotationTag,
+        onOpenPageFlip = {
+            if (pageFlipAvailable) {
+                showPageFlip = true
+            } else {
+                AppToastBus.show(resources.getString(R.string.page_flip_unavailable_hint))
+            }
+        },
         onDismiss = { showToc = false; requestCloseToc = false }
     )
     }
@@ -8421,13 +8429,24 @@ internal fun FloatingReaderMenu(
     // Modified by 随身书房 (2026-12-21): M2.2 —— iOS 27 Apple Books 底栏 HUD：
     // 细进度条 + 94% 实底章节胶囊（点击开目录）+ 44dp `…` 圆钮（收拢全部工具）。
     val eInkMode = LocalEInkMode.current
-    val menuHost = LocalLiquidGlassMenuHost.current
-    val moreMenuId = remember { Any() }
-    var moreAnchorBounds by remember { mutableStateOf(Rect.Zero) }
-    val isMoreExpanded = menuHost?.activeMenu?.sourceId == moreMenuId
+    var moreOpen by remember { mutableStateOf(false) }
+    val overflowMenuItems = overflowItems.map { item ->
+        MochiGlassMenuItem(
+            label = item.label,
+            icon = item.icon,
+            selected = item.isSelected(),
+            destructive = item.destructive,
+            dividerBefore = item.dividerBefore,
+            groupTitle = item.groupTitle,
+            subtitle = item.subtitle,
+            enabled = item.enabled,
+            onClick = item.onClick
+        )
+    }
     val alpha0 = remember { Animatable(0f) }
     val offset0 = remember { Animatable(40f) }
     LaunchedEffect(visible, eInkMode) {
+        if (!visible) moreOpen = false
         if (eInkMode) {
             alpha0.snapTo(if (visible) 1f else 0f)
             offset0.snapTo(if (visible) 0f else 40f)
@@ -8543,34 +8562,28 @@ internal fun FloatingReaderMenu(
                 modifier = Modifier
             )
             Spacer(Modifier.width(ReaderChromeTokens.SmallGap))
-            ReaderChromeCircleButton(
-                icon = AppIcons.DotsThreeVertical,
-                contentDescription = moreLabel,
-                onClick = {
-                    if (menuHost != null && moreAnchorBounds != Rect.Zero && overflowItems.isNotEmpty()) {
-                        menuHost.toggle(
-                            LiquidGlassMenuSpec(
-                                anchorBounds = moreAnchorBounds,
-                                sourceId = moreMenuId,
-                                width = 224.dp,
-                                items = overflowItems,
-                                anchorCornerRadius = 22.dp,
-                                surfaceColor = container,
-                                contentColor = capsuleContentColor,
-                                forceSolid = forceSolidCapsules
-                            )
-                        )
-                    }
-                },
-                container = container,
-                contentColor = capsuleContentColor,
-                enabled = visible,
-                active = isMoreExpanded,
-                accent = catalogProgressColor,
-                modifier = Modifier
-                    .liquidGlassMenuAnchor(moreMenuId)
-                    .onGloballyPositioned { moreAnchorBounds = it.boundsInWindow() },
-                iconSize = ReaderChromeTokens.LargeIcon
+            MochiGlassPopupMenu(
+                expanded = moreOpen && visible && overflowMenuItems.isNotEmpty(),
+                onExpandedChange = { open -> moreOpen = open },
+                items = overflowMenuItems,
+                width = 244.dp,
+                maxHeight = 480.dp,
+                align = MochiAlign.End,
+                anchorCornerRadius = 22.dp,
+                anchor = {
+                    ReaderChromeCircleButton(
+                        icon = AppIcons.DotsThreeVertical,
+                        contentDescription = moreLabel,
+                        onClick = { moreOpen = !moreOpen },
+                        container = container,
+                        contentColor = capsuleContentColor,
+                        enabled = visible,
+                        active = moreOpen,
+                        accent = catalogProgressColor,
+                        modifier = Modifier,
+                        iconSize = ReaderChromeTokens.LargeIcon
+                    )
+                }
             )
         }
     }
@@ -10577,6 +10590,7 @@ internal fun updateContinuousAnnotations(
     }
 }
 
+@SuppressLint("ComposeParameterOrder")
 @Composable
 private fun TocSheet(
     visible: Boolean,
@@ -10595,6 +10609,8 @@ private fun TocSheet(
     onEditBookmarkRemark: (app.shufang.reader.domain.model.Bookmark, String, List<String>) -> Unit = { _, _, _ -> },
     onCreateTag: (suspend (String) -> Unit)? = null,
     onEditBookmarkTags: (app.shufang.reader.domain.model.Bookmark) -> Unit,
+    /** 目录头部四宫格入口：关闭目录后直达页面总览。 */
+    onOpenPageFlip: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     // Keep fold choices while this book's reader remains open, including across sheet reopens.
@@ -10693,6 +10709,7 @@ private fun TocSheet(
     }
 
     var isClosing by remember { mutableStateOf(false) }
+    var pendingOpenPageFlip by remember { mutableStateOf(false) }
     var pendingJumpEntry by remember { mutableStateOf<app.shufang.reader.util.parser.TocEntry?>(null) }
     var pendingJumpBookmark by remember {
         mutableStateOf<app.shufang.reader.domain.model.Bookmark?>(null)
@@ -10713,6 +10730,10 @@ private fun TocSheet(
             pendingJumpEntry = null
             pendingJumpBookmark?.let(onBookmarkClick)
             pendingJumpBookmark = null
+            if (pendingOpenPageFlip) {
+                pendingOpenPageFlip = false
+                onOpenPageFlip?.invoke()
+            }
             onDismiss()
         }
     }
@@ -10742,6 +10763,18 @@ private fun TocSheet(
                 },
                 actions = {
                     Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (onOpenPageFlip != null) {
+                            ui.feice.mochi.basic.MochiBarIconButton(onClick = {
+                                pendingOpenPageFlip = true
+                                isClosing = true
+                            }) {
+                                ControlIcon(
+                                    AppIcons.SquaresFour,
+                                    stringResource(R.string.page_flip_title),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
                         ui.feice.mochi.basic.MochiBarIconButton(onClick = {
                             val target = if (activeSection == "toc") visibleEntries else sortedBookmarks
                             if (target.isNotEmpty()) {
@@ -10844,7 +10877,7 @@ private fun TocSheet(
                                         )
                                 ) {
                                     if (isFoldable) {
-                                        IconButton(
+                                        ui.feice.mochi.basic.MochiBarIconButton(
                                             onClick = toggleCollapse,
                                             modifier = Modifier.size(40.dp)
                                         ) {

@@ -27,6 +27,14 @@
     <string name="browser_page_untitled">网页</string>
     <string name="browser_reload">刷新</string>
     <string name="browser_stop_loading">停止加载</string>
+    <string name="browser_menu_copy_link">复制链接</string>
+    <string name="browser_menu_desktop">请求桌面网站</string>
+    <string name="browser_menu_open_external">在默认浏览器中打开</string>
+    <string name="browser_address_hint">搜索或输入网址</string>
+    <string name="browser_menu_forward">前进</string>
+    <string name="browser_menu_share">分享</string>
+    <string name="web_bookmark_copy_link">复制链接</string>
+    <string name="web_bookmark_copy_link_success">已复制链接</string>
     <string name="page_flip_unavailable_hint">当前模式暂不支持页面总览，切换为分页模式即可查看</string>
     <string name="markdown_pick_entry_title">选择 Markdown 主入口</string>
     <string name="markdown_pick_entry_message">ZIP 内有多个 Markdown 文件，请选择要作为正文的入口文件（相对路径图片会随主入口一起解析）：</string>

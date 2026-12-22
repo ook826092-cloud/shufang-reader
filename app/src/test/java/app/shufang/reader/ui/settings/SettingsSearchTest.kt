@@ -69,7 +69,8 @@ class SettingsSearchTest {
         assertEquals(R.string.category_webdav, findSettings(index, "  WEBdav ").first().entry.title)
         assertTrue(findSettings(index, "ziti").any { it.entry.title == R.string.label_app_font_size })
         assertTrue(findSettings(index, "zt").any { it.entry.title == R.string.label_app_font_size })
-        assertTrue(findSettings(index, "tiaoseqi").any { it.entry.title == R.string.theme_palette_title })
+        assertTrue(findSettings(index, "zhu ti se").any { it.entry.title == R.string.label_app_accent_color })
+        assertTrue(index.none { it.entry.title == R.string.theme_palette_title })
         assertTrue(index.none { it.entry.title == R.string.liquid_glass_hdr_highlight })
         assertTrue(index.none { it.id == "category_feedback" })
     }

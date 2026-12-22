@@ -126,6 +126,8 @@ import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.platform.testTag
 import app.shufang.reader.ui.layout.currentAdaptiveWindowInfo
 import app.shufang.reader.ui.components.LocalMainNavigationInsets
+import app.shufang.reader.ui.components.LocalShufangMenuBackdropState
+import app.shufang.reader.ui.components.LocalShufangMochiBackdrop
 import app.shufang.reader.ui.components.MainNavigationInsets
 import app.shufang.reader.ui.animation.rememberBookReaderTransitionState
 import app.shufang.reader.ui.reader.EpubComicSwitchDialog
@@ -1369,6 +1371,12 @@ fun MainNavGraph(
                     .then(themedNavigationBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier)
                     .then(Modifier.mochiBackdropSource(mochiDockBackdrop))
             ) {
+            // 2026-12-22：此 Box 已常驻录制 mochiDockBackdrop，直接把同一份背景源提供给页面内所有
+            // mochi 液态玻璃弹出菜单（并关闭主题根的按需录制，避免双重录制）。
+            CompositionLocalProvider(
+                LocalShufangMochiBackdrop provides mochiDockBackdrop,
+                LocalShufangMenuBackdropState provides null
+            ) {
             NavHost(
                 navController = navController,
                 startDestination = mainStartDestination,
@@ -1698,6 +1706,7 @@ fun MainNavGraph(
                 }
             }
 
+            }
             }
             // Main tabs live outside NavHost so opening a book does not dispose them. Rebuilding
             // the whole shelf on the way back cost one long frame right as the close began.

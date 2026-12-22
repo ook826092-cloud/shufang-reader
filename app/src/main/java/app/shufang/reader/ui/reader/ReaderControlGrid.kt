@@ -1,5 +1,8 @@
+@file:Suppress("FunctionNaming", "LongMethod", "CyclomaticComplexMethod", "MagicNumber", "MaxLineLength")
+
 package app.shufang.reader.ui.reader
 
+import android.annotation.SuppressLint
 import app.shufang.reader.domain.model.ReaderLayoutTarget
 import androidx.compose.animation.core.Animatable
 import app.shufang.reader.ui.theme.usesFlatLumiChrome
@@ -87,7 +90,10 @@ import app.shufang.reader.ui.components.LiquidGlassMenuItem
 import app.shufang.reader.ui.components.LiquidGlassMenuSpec
 import app.shufang.reader.ui.components.LiquidGlassSurface
 import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
+import app.shufang.reader.ui.components.MochiGlassMenuItem
+import app.shufang.reader.ui.components.MochiGlassPopupMenu
 import app.shufang.reader.ui.components.liquidGlassMenuAnchor
+import ui.feice.mochi.basic.MochiAlign
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
@@ -639,6 +645,7 @@ internal fun ReaderTopBarModule(
  * Top bar of a customized menu: one grid across the screen that also holds the back button and the
  * title. More always comes last and lists every available feature placed in neither bar.
  */
+@SuppressLint("MochiGradientBackground")
 @Composable
 internal fun ReaderCustomTopBar(
     title: String,
@@ -650,46 +657,40 @@ internal fun ReaderCustomTopBar(
     bgColor: Color
 ) {
     val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
-    val menuHost = LocalLiquidGlassMenuHost.current
-    val moreMenuId = remember { Any() }
-    var moreAnchorBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    var moreOpen by remember { mutableStateOf(false) }
     val maxRows = rememberReaderControlMaxRows(rememberReaderBarCell(ReaderBar.TOP), reserved = 120.dp)
     val slots = layout.visibleSlots(binding)
     val moreControls = readerMoreMenuControls(binding.kind, layout, bottomLayout, binding.isAvailable)
     val moreLabels = moreControls.map { stringResource(it.labelRes()) }
     val customizeLabel = stringResource(R.string.reader_customization_title)
     val latestBinding by rememberUpdatedState(binding)
-
-    fun openMore() {
-        if (menuHost == null || moreAnchorBounds == androidx.compose.ui.geometry.Rect.Zero) return
-        val items = buildList {
-            moreControls.forEachIndexed { index, control ->
-                add(
-                    LiquidGlassMenuItem(
-                        label = moreLabels[index],
-                        icon = control.icon(latestBinding.isActive(control)),
-                        selectedState = if (control.isToggle) ({ latestBinding.isActive(control) }) else null,
-                        onClick = { latestBinding.perform(control) }
-                    )
+    // 2026-12-22：阅读器顶栏 `…` 更多菜单升级为 mochi-compose 液态玻璃弹出菜单，
+    // 按功能分组画 0.5dp 细线，44dp 紧凑行高 + 440dp 可滚动上限，避免底部项被截断。
+    val moreMenuItems = buildList {
+        var previousGroup: ReaderControlGroup? = null
+        moreControls.forEachIndexed { index, control ->
+            val group = control.group
+            add(
+                MochiGlassMenuItem(
+                    label = moreLabels[index],
+                    icon = control.icon(latestBinding.isActive(control)),
+                    selected = control.isToggle && latestBinding.isActive(control),
+                    dividerBefore = index > 0 && previousGroup != null && previousGroup != group,
+                    onClick = { latestBinding.perform(control) }
                 )
-            }
-            binding.onCustomize?.let { customize ->
-                add(LiquidGlassMenuItem(customizeLabel, AppIcons.SquaresFour,
-                    dividerBefore = moreControls.isNotEmpty(), onClick = customize))
-            }
-        }
-        menuHost.toggle(
-            LiquidGlassMenuSpec(
-                anchorBounds = moreAnchorBounds,
-                sourceId = moreMenuId,
-                width = 196.dp,
-                items = items,
-                anchorCornerRadius = 18.dp,
-                surfaceColor = bgColor,
-                contentColor = style.content,
-                forceSolid = style.forceSolid
             )
-        )
+            previousGroup = group
+        }
+        binding.onCustomize?.let { customize ->
+            add(
+                MochiGlassMenuItem(
+                    label = customizeLabel,
+                    icon = AppIcons.SquaresFour,
+                    dividerBefore = moreControls.isNotEmpty(),
+                    onClick = customize
+                )
+            )
+        }
     }
 
     Box(
@@ -728,16 +729,26 @@ internal fun ReaderCustomTopBar(
         ) { slot ->
             when (slot.control) {
                 ReaderControl.BACK -> ReaderTopBarModule(slot, title, binding, style, enabled = true, onClick = onBack)
-                ReaderControl.MORE -> ReaderTopBarModule(
-                    slot = slot,
-                    title = title,
-                    binding = binding,
-                    style = style,
-                    enabled = true,
-                    onClick = ::openMore,
-                    modifier = Modifier
-                        .liquidGlassMenuAnchor(moreMenuId)
-                        .onGloballyPositioned { moreAnchorBounds = it.boundsInWindow() }
+                ReaderControl.MORE -> MochiGlassPopupMenu(
+                    expanded = moreOpen,
+                    onExpandedChange = { moreOpen = it },
+                    items = moreMenuItems,
+                    modifier = Modifier.fillMaxSize(),
+                    width = 232.dp,
+                    maxHeight = 480.dp,
+                    align = MochiAlign.End,
+                    anchorCornerRadius = 18.dp,
+                    anchor = {
+                        ReaderTopBarModule(
+                            slot = slot,
+                            title = title,
+                            binding = binding,
+                            style = style,
+                            enabled = true,
+                            onClick = { moreOpen = !moreOpen },
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 )
                 else -> ReaderTopBarModule(slot, title, binding, style, enabled = true)
             }

@@ -36,12 +36,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
 import app.shufang.reader.ui.components.DisclosureChevron
 import app.shufang.reader.ui.components.PillSlider
+import app.shufang.reader.ui.components.ProvideMochiMenuBackdrop
 import app.shufang.reader.ui.components.SettingsIconTile
 import app.shufang.reader.ui.components.SettingsIconTileGap
 import app.shufang.reader.ui.components.SettingsIconTileSize
@@ -336,14 +339,8 @@ internal fun DropdownSettingRow(
     val colors = MochiDropdownDefaults.dropdownColors(
         buttonColor = Color.Transparent,
         buttonContentColor = AppColors.TextSecondary,
-        panelColor = AppColors.CardBg,
         panelContentColor = AppColors.TextPrimary,
-        selectedColor = AppColors.BgGray,
-        selectedContentColor = AppColors.TextPrimary,
-        highlightColor = AppColors.TextPrimary.copy(alpha = 0.06f),
-        destructiveColor = AppColors.Destructive,
-        shadowColor = Color.Transparent,
-        glowColor = Color.Transparent
+        destructiveColor = AppColors.Destructive
     )
     val behavior = remember {
         MochiDropdownDefaults.behavior(
@@ -390,38 +387,40 @@ internal fun DropdownSettingRow(
                 )
             }
         }
-        MochiDropdown(
-            expanded = expanded,
-            onExpandedChange = { expanded = it },
-            items = items,
-            onItemClick = { index ->
-                options.getOrNull(index)?.let { onSelect(it.first) }
-                expanded = false
-            },
-            modifier = Modifier.heightIn(min = 44.dp),
-            enabled = enabled,
-            selectedIndex = selectedIndex,
-            colors = colors,
-            behavior = behavior,
-            menuWidth = 220.dp,
-            buttonPadding = PaddingValues(horizontal = 8.dp),
-            buttonMinHeight = 44.dp,
-            buttonCornerRadius = 10.dp
-        ) {
-            Text(
-                text = selectedLabel,
-                fontSize = AppType.Subhead,
-                color = AppColors.TextSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Spacer(Modifier.width(4.dp))
-            ControlIcon(
-                AppIcons.CaretDown,
-                contentDescription = null,
-                modifier = Modifier.size(14.dp),
-                tint = AppColors.TextSecondary.copy(alpha = 0.7f)
-            )
+        ProvideMochiMenuBackdrop(expanded) {
+            MochiDropdown(
+                expanded = expanded,
+                onExpandedChange = { expanded = it },
+                items = items,
+                onItemClick = { index ->
+                    options.getOrNull(index)?.let { onSelect(it.first) }
+                    expanded = false
+                },
+                modifier = Modifier.heightIn(min = 44.dp),
+                enabled = enabled,
+                selectedIndex = selectedIndex,
+                colors = colors,
+                behavior = behavior,
+                menuWidth = 220.dp,
+                buttonPadding = PaddingValues(horizontal = 8.dp),
+                buttonMinHeight = 44.dp,
+                buttonCornerRadius = 10.dp
+            ) {
+                Text(
+                    text = selectedLabel,
+                    fontSize = AppType.Subhead,
+                    color = AppColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.width(4.dp))
+                ControlIcon(
+                    AppIcons.CaretDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = AppColors.TextSecondary.copy(alpha = 0.7f)
+                )
+            }
         }
     }
 }
@@ -583,14 +582,47 @@ internal fun SettingsAlertDialog(
             )
         )
     }.toImmutableList()
+    // iOS 26 / 27.2 弹窗：标题与说明居中排布，主操作胶囊跟随主题强调色（不再用黑实心块）。
     MochiDialog(
         visible = visible,
         onDismissRequest = onDismissRequest,
-        title = title,
+        title = "",
         actions = actions,
         modifier = modifier,
-        message = message,
-        icon = icon,
-        content = content
+        content = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (icon != null) {
+                    Spacer(Modifier.height(4.dp))
+                    icon()
+                }
+                if (title.isNotEmpty()) {
+                    Text(
+                        text = title,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppColors.TextPrimary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (message != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = message,
+                        fontSize = 15.sp,
+                        color = AppColors.TextSecondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (content != null) {
+                    Spacer(Modifier.height(6.dp))
+                    content()
+                }
+            }
+        }
     )
 }

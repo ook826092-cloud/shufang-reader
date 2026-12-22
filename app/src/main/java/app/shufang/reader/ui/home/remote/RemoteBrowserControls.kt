@@ -7,20 +7,14 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -28,17 +22,14 @@ import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
 import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassMenuItem
-import app.shufang.reader.ui.components.LiquidGlassMenuSpec
 import app.shufang.reader.ui.components.LiquidGlassSurface
-import app.shufang.reader.ui.components.LocalLiquidGlassMenuHost
-import app.shufang.reader.ui.components.liquidGlassMenuAnchor
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRadius
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.components.AppDropdownMenu
+import app.shufang.reader.ui.components.AppDropdownMenuItem
 
 /** DEFAULT keeps the catalog's own order, which OPDS servers often curate (newest, popular). */
 enum class RemoteSortMode { DEFAULT, NAME, SIZE, TIME, FORMAT }
@@ -62,9 +53,7 @@ internal fun RemoteSortButton(
     onModeChange: (RemoteSortMode) -> Unit,
     onAscendingChange: (Boolean) -> Unit
 ) {
-    val menuHost = LocalLiquidGlassMenuHost.current
     var expanded by remember { mutableStateOf(false) }
-    var anchor by remember { mutableStateOf(Rect.Zero) }
     val labels = RemoteSortMode.entries.associateWith { sortLabel(it) }
     val ascendingLabel = stringResource(R.string.folder_books_sort_ascending)
     val descendingLabel = stringResource(R.string.folder_books_sort_descending)
@@ -80,62 +69,36 @@ internal fun RemoteSortButton(
         emptyList()
     }
 
-    DisposableEffect(menuHost) { onDispose { if (expanded) menuHost?.dismiss() } }
-    Box {
-        LiquidGlassIconButton(
-            imageVector = AppIcons.SortAscending,
-            contentDescription = stringResource(R.string.import_sort),
-            onClick = {
-                if (menuHost != null && anchor != Rect.Zero) {
-                    if (expanded) {
-                        menuHost.dismiss()
-                    } else {
-                        expanded = true
-                        menuHost.show(
-                            LiquidGlassMenuSpec(
-                                anchorBounds = anchor,
-                                width = 196.dp,
-                                maxVisibleItems = 8,
-                                onDismiss = { expanded = false },
-                                items = options.map { (label, selected, action) ->
-                                    LiquidGlassMenuItem(label = label, selected = selected, onClick = action)
-                                }
-                            )
-                        )
-                    }
-                } else {
-                    expanded = true
+    AppDropdownMenu(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+        width = 208.dp,
+        anchor = {
+            LiquidGlassIconButton(
+                imageVector = AppIcons.SortAscending,
+                contentDescription = stringResource(R.string.import_sort),
+                onClick = { expanded = !expanded },
+                size = 44.dp,
+                iconSize = 20.dp,
+                contentColor = if (mode == RemoteSortMode.DEFAULT) AppColors.TextPrimary else AppColors.Accent,
+                normalContainerColor = AppColors.BgGray,
+                liquidContainerColor = AppColors.CardBg,
+                liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f),
+                modifier = Modifier
+            )
+        }
+    ) {
+        options.forEach { (label, selected, action) ->
+            AppDropdownMenuItem(
+                selected = selected,
+                text = {
+                    Text(label, color = if (selected) AppColors.Accent else AppColors.TextPrimary, fontSize = AppType.BodySmall)
+                },
+                onClick = {
+                    expanded = false
+                    action()
                 }
-            },
-            size = 44.dp,
-            iconSize = 20.dp,
-            contentColor = if (mode == RemoteSortMode.DEFAULT) AppColors.TextPrimary else AppColors.Accent,
-            normalContainerColor = AppColors.BgGray,
-            liquidContainerColor = AppColors.CardBg,
-            liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f),
-            modifier = Modifier.liquidGlassMenuAnchor().onGloballyPositioned { anchor = it.boundsInRoot() }
-        )
-        if (menuHost == null) {
-            AppDropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-                modifier = Modifier.width(196.dp)
-            ) {
-                options.forEach { (label, selected, action) ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(label, color = if (selected) AppColors.Accent else AppColors.TextPrimary, fontSize = AppType.BodySmall)
-                        },
-                        onClick = {
-                            expanded = false
-                            action()
-                        },
-                        trailingIcon = if (selected) {
-                            { Icon(AppIcons.CheckFilled, null, tint = AppColors.Accent, modifier = Modifier.size(18.dp)) }
-                        } else null
-                    )
-                }
-            }
+            )
         }
     }
 }
