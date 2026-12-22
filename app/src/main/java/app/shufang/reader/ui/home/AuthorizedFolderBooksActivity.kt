@@ -7,21 +7,16 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import app.shufang.reader.data.local.DataStoreManager
-import app.shufang.reader.domain.model.DEFAULT_APP_ACCENT_HEX
-import app.shufang.reader.ui.components.LiquidGlassDialogHost
-import app.shufang.reader.ui.components.LocalLiquidGlassBackdrop
-import app.shufang.reader.ui.components.LiquidGlassMenuHost
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.EBookReaderTheme
 import app.shufang.reader.ui.theme.MotionPreference
@@ -36,10 +31,8 @@ import app.shufang.reader.ui.animation.finishWithPush
  * 授权文件夹书籍页 —— 独立 Activity。
  *
  * 页面进出使用 Android 系统转场。
- *
- * 玻璃折射：这里刻意不提供窗口级 Backdrop（LiquidGlassDialogHost 不传 backdrop），
- * 页面顶部的返回/刷新等玻璃控件只使用可读的材质回退，不会折射本页自身内容；
- * 只有浮在滚动列表之上的“确认并导入”按钮使用列表捕获层，见 5.2 Backdrop 所有权。
+ * 迁移为 mochi-compose 页面壳后，不再需要窗口级 LiquidGlass 菜单/弹窗宿主：
+ * 排序菜单走 AppDropdownMenu（MochiPopoverBox），列表与底部操作条走纯冷灰画布 + 分组白卡。
  */
 @AndroidEntryPoint
 class AuthorizedFolderBooksActivity : ComponentActivity() {
@@ -116,44 +109,22 @@ class AuthorizedFolderBooksActivity : ComponentActivity() {
                 motionPreference = MotionPreference.fromStoredValue(motionPreferenceValue)
             ) {
                 app.shufang.reader.ui.components.AppMochiToastHost()
-                // One page backdrop, captured from the scrollable book list inside the route.
-                // Anchored menus and dialogs refract that capture; the page's own controls keep the
-                // material fallback so nothing samples a layer that contains itself — a
-                // self-referencing RenderNode tree crashes HWUI (see the design spec, 5.2).
-                val pageBackdrop = rememberLayerBackdrop()
-                val glassBackdrop = pageBackdrop.takeIf {
-                    effectiveTheme == "liquid_glass" && !eInkMode
-                }
-                Surface(modifier = Modifier.fillMaxSize(), color = AppColors.PageBg) {
-                    // Anchored glass menus (sort) need a host; without one the sort button just
-                    // toggled its state and nothing was ever drawn.
-                    LiquidGlassMenuHost(
-                        modifier = Modifier.fillMaxSize(),
-                        backdrop = glassBackdrop
-                    ) {
-                        LiquidGlassDialogHost(
-                            modifier = Modifier.fillMaxSize(),
-                            backdrop = glassBackdrop
-                        ) {
-                            CompositionLocalProvider(LocalLiquidGlassBackdrop provides null) {
-                                AuthorizedFolderBooksRoute(
-                                    predictiveBackEnabled = predictiveBackEnabled && !eInkMode,
-                                    contentBackdrop = glassBackdrop,
-                                    onExit = { finishWithPush() },
-                                    onConfirmSelection = { uris ->
-                                        setResult(
-                                            RESULT_OK,
-                                            Intent().putStringArrayListExtra(
-                                                EXTRA_SELECTED_URIS,
-                                                ArrayList(uris)
-                                            )
-                                        )
-                                        finish()
-                                    }
+                // 旧 LiquidGlass 菜单/弹窗宿主退场：本页排序菜单与弹窗全部走 mochi-compose 自有浮层。
+                Box(modifier = Modifier.fillMaxSize().background(AppColors.PageBg)) {
+                    AuthorizedFolderBooksRoute(
+                        predictiveBackEnabled = predictiveBackEnabled && !eInkMode,
+                        onExit = { finishWithPush() },
+                        onConfirmSelection = { uris ->
+                            setResult(
+                                RESULT_OK,
+                                Intent().putStringArrayListExtra(
+                                    EXTRA_SELECTED_URIS,
+                                    ArrayList(uris)
                                 )
-                            }
+                            )
+                            finish()
                         }
-                    }
+                    )
                 }
             }
         }

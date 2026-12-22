@@ -1,3 +1,5 @@
+@file:Suppress("FunctionNaming", "LongMethod", "MaxLineLength", "MagicNumber")
+
 package app.shufang.reader.ui.home
 
 import app.shufang.reader.ui.icons.ControlIcon
@@ -22,20 +24,24 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
-import app.shufang.reader.ui.components.AppLoadingIndicator
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.LiquidGlassSurface
 import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.*
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiSurface
 
-/** Shared toolbar and status line for local and remote book selection. */
+/**
+ * Shared toolbar and status line for local and remote book selection.
+ * 顶栏操作统一为 mochi-compose 44dp 玻璃圆钮，搜索胶囊为白底纯色 MochiSurface，零旧玻璃装饰线。
+ */
 @Composable
 internal fun BookPickerHeader(
     path: String,
@@ -54,8 +60,7 @@ internal fun BookPickerHeader(
     onSearchSubmit: () -> Unit = {}
 ) {
     val layoutModeLabel = stringResource(R.string.import_layout_mode)
-    // Same structure as the Library header: one toolbar row (search + a tidy cluster of equal
-    // round tools), then one quiet status line with the text action on the right.
+    val refreshLabel = stringResource(R.string.import_folder_books_refresh)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -83,32 +88,39 @@ internal fun BookPickerHeader(
             Spacer(Modifier.width(AppSpace.sm))
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 sortControl()
-                LiquidGlassIconButton(
-                    imageVector = if (layoutMode == 1) AppIcons.List else AppIcons.SquaresFour,
-                    contentDescription = layoutModeLabel,
+                MochiBarIconButton(
                     onClick = onLayoutModeChange,
-                    size = 44.dp,
-                    iconSize = 20.dp,
-                    normalContainerColor = AppColors.BgGray,
-                    liquidContainerColor = AppColors.CardBg,
-                    liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f)
-                )
+                    modifier = Modifier.semantics(mergeDescendants = true) {}
+                ) {
+                    ControlIcon(
+                        imageVector = if (layoutMode == 1) AppIcons.List else AppIcons.SquaresFour,
+                        contentDescription = layoutModeLabel,
+                        tint = AppColors.TextPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
                 if (isScanning) {
-                    Box(modifier = Modifier.size(44.dp).clip(CircleShape).background(AppColors.BgGray),
-                        contentAlignment = Alignment.Center) {
-                        AppLoadingIndicator(size = 28.dp, background = AppColors.BgGray)
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(CircleShape)
+                            .background(AppColors.CardBg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        MochiActivityIndicator(size = 24.dp, color = AppColors.TextSecondary)
                     }
                 } else {
-                    LiquidGlassIconButton(
-                        imageVector = AppIcons.ArrowClockwise,
-                        contentDescription = stringResource(R.string.import_folder_books_refresh),
+                    MochiBarIconButton(
                         onClick = onRefresh,
-                        size = 44.dp,
-                        iconSize = 20.dp,
-                        normalContainerColor = AppColors.BgGray,
-                        liquidContainerColor = AppColors.CardBg,
-                        liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f)
-                    )
+                        modifier = Modifier.semantics(mergeDescendants = true) {}
+                    ) {
+                        ControlIcon(
+                            imageVector = AppIcons.ArrowClockwise,
+                            contentDescription = refreshLabel,
+                            tint = AppColors.TextPrimary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
             }
         }
@@ -122,13 +134,23 @@ internal fun BookPickerHeader(
         ) {
             Column(Modifier.weight(1f)) {
                 if (path.isNotBlank()) {
-                    Text(path, color = AppColors.TextSecondary, fontSize = AppType.Caption2,
-                        maxLines = 1, overflow = TextOverflow.StartEllipsis)
+                    Text(
+                        text = path,
+                        color = AppColors.TextSecondary,
+                        fontSize = AppType.Caption2,
+                        maxLines = 1,
+                        overflow = TextOverflow.StartEllipsis
+                    )
                 }
-                Text(levelSummary, color = AppColors.TextSecondary, fontSize = AppType.Footnote,
-                    fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    text = levelSummary,
+                    color = AppColors.TextSecondary,
+                    fontSize = AppType.Footnote,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-
         }
         Spacer(Modifier.height(AppSpace.xs))
     }
@@ -158,15 +180,11 @@ private fun BookPickerSearchPill(
             keyboardController?.hide()
         }
     }
-    LiquidGlassSurface(
-        controlEdge = true,
-        shape = CircleShape,
-        fallbackColor = AppColors.BgGray,
-        contentScrimColor = AppColors.CardBg.copy(alpha = 0.58f),
-        onClick = if (expanded) null else onExpand,
-        effectPadding = 1.dp,
+    MochiSurface(
         modifier = modifier,
-        contentAlignment = Alignment.Center
+        shape = CircleShape,
+        color = AppColors.CardBg,
+        onClick = if (expanded) null else onExpand
     ) {
         if (expanded || contentAlpha > 0f) {
             Row(
@@ -249,4 +267,3 @@ private fun BookPickerSearchPill(
         }
     }
 }
-
