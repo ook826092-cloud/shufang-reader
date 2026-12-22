@@ -1,5 +1,7 @@
 package app.shufang.reader
 
+// Modified by 随身书房 (2026-12-22): 进程启动后在后台执行一次内置纯中文样书播种
+// （Issue #43）。
 import app.shufang.reader.domain.model.NotePhotos
 import app.shufang.reader.util.diagnostics.StartupTrace
 import android.app.Application
@@ -69,6 +71,9 @@ class EBookReaderApp : Application(), Application.ActivityLifecycleCallbacks, Co
     @Inject
     lateinit var editionAccess: dagger.Lazy<app.shufang.reader.edition.PremiumAccess>
 
+    @Inject
+    lateinit var bundledBooksInstaller: dagger.Lazy<app.shufang.reader.shufang.feature.bundled.BundledBooksInstaller>
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -102,6 +107,22 @@ class EBookReaderApp : Application(), Application.ActivityLifecycleCallbacks, Co
         ))
         registerActivityLifecycleCallbacks(this)
         tracePerformance("Shufang.start.webdav_scheduler") { webdavAutoSyncScheduler.start() }
+        // 首次安装自动把内置两本纯中文原创样书放入书架；
+        // 按书 ID 只播种一次，删除后不复活。
+        applicationScope.launch(Dispatchers.IO) {
+            runCatching { bundledBooksInstaller.get().installMissing() }
+                .onFailure { error ->
+                    diagnosticLogger.log(
+                        category = "app",
+                        event = "bundled_books_install_failed",
+                        level = DiagnosticLevel.WARN,
+                        throwable = error
+                    )
+                }
+                .onSuccess {
+                    diagnosticLogger.log("app", "bundled_books_checked", DiagnosticLevel.INFO)
+                }
+        }
         applicationScope.launch(Dispatchers.IO) {
             val folder = java.io.File(filesDir, NotePhotos.DIR)
             // Keep a grace period for in-flight saves, restores and concurrent readers.
