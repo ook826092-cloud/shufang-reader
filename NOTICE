@@ -89,3 +89,17 @@ Lumi includes an adapted Miuix progressive blur subset:
     License: Apache License 2.0
     Source adaptations and modifications: third_party/backdrop/NOTICE
     Complete license: app/src/main/assets/licenses/android-liquid-glass-apache-2.0.txt
+
+foliate-js is bundled as an optional experimental rendering engine under
+app/src/main/assets/foliate_fallback/ (MIT License):
+
+    Project: foliate-js
+    Source: https://github.com/johnfactotum/foliate-js
+    Revision: 78914aef4466eb960965702401634c2cb348e9b1
+    Copyright: Copyright (c) 2022 John Factotum
+    License text: app/src/main/assets/foliate_fallback/vendor/foliate-js/LICENSE
+    Local patch: paginator.js null-body guard (see vendor/foliate-js/UPSTREAM.md)
+
+    @zip.js/zip.js 2.8.22 (BSD-3-Clause, Copyright (c) 2023, Gildas Lormeau)
+    fflate 0.8.2 (MIT, Copyright (c) 2020 Arjun Barrett)
+    Combined license texts: app/src/main/assets/foliate_fallback/vendor/LICENSES.txt

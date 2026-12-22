@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- M3 #50：foliate-js 实验备用渲染内核（设置开关 + 阅读器最简外壳） -->
+    <string name="reader_engine_foliate_on_summary">已开启：打开 EPUB / MOBI / AZW3 / FB2 等书籍时由 foliate-js 实验内核渲染；关闭开关即可回退默认阅读内核。</string>
+    <string name="reader_engine_foliate_enabled_toast">已开启 foliate-js 备用内核，重新打开书籍后生效</string>
+    <string name="reader_engine_foliate_disabled_toast">已关闭 foliate-js 备用内核，已回退默认阅读内核</string>
+    <string name="reader_engine_foliate_loading">正在加载 foliate-js 备用内核…</string>
+    <string name="reader_engine_foliate_failed_title">备用内核未能打开这本书</string>
+    <string name="reader_engine_foliate_failed_fallback">改用默认内核</string>
+    <string name="reader_engine_foliate_footnote_title">脚注</string>
+    <string name="reader_engine_foliate_progress">已读 %1$d%%</string>
+    <string name="reader_engine_foliate_badge">foliate-js 实验内核</string>
+    <string name="reader_engine_foliate_toc_empty">本书没有可用目录</string>
+    <string name="reader_engine_foliate_unsupported_webview">当前系统 WebView 不支持消息桥接，无法启用备用内核</string>
+    <string name="reader_engine_foliate_renderer_gone">备用内核渲染进程已退出，请重试或改用默认内核</string>
+</resources>
