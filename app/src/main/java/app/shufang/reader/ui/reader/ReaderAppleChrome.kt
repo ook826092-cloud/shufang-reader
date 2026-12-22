@@ -46,7 +46,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
@@ -69,11 +68,19 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import app.shufang.reader.ui.components.LocalLiquidGlassContrastEnabled
+import app.shufang.reader.ui.components.LocalLiquidGlassControlEdgeEnabled
+import app.shufang.reader.ui.components.LocalLiquidGlassControlEdgeForceCanvas
+import app.shufang.reader.ui.components.ios26OpticalEdgeBrush
+import app.shufang.reader.ui.components.ios26StaticGlassLayers
+import app.shufang.reader.ui.components.liquidGlassContrastScrim
+import app.shufang.reader.ui.components.liquidGlassControlEdge
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalEInkMode
+import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import ui.feice.mochi.shape.MochiRoundedRectangle
 
@@ -117,6 +124,9 @@ internal object ReaderChromeTokens {
 
 /** 听书页与读完页的专属中性色（纯白 / 冷灰 / OLED 黑，拒绝米黄与脏渐变）。 */
 internal object ReaderChromePalette {
+    /** HUD 冷白 / OLED 深灰基底（防透字 94% / 92% 叠加后仍 ≥ 88%）。 */
+    val LightGlassBase = Color(0xFFF8F9FB)
+    val DarkGlassBase = Color(0xFF1C1C1E)
     val TtsLightBackground = Color(0xFFF2F3F5)
     val TtsDarkBackground = Color(0xFF0E0F12)
     val TtsLightForeground = Color(0xFF1C1C1E)
@@ -150,7 +160,7 @@ internal fun readerChromeFill(
 ): Color {
     if (LocalEInkMode.current || forceSolid) return AppColors.CardBg
     val dark = paper.luminance() < 0.4f
-    val base = if (dark) Color(0xFF1C1C1E) else Color.White
+    val base = if (dark) ReaderChromePalette.DarkGlassBase else ReaderChromePalette.LightGlassBase
     val veil = scrim.copy(alpha = scrim.alpha * 0.5f)
     val tinted = if (scrim.alpha > 0f) veil.compositeOver(base) else base
     return tinted.copy(alpha = if (soft) ReaderChromeTokens.SoftFillAlpha else ReaderChromeTokens.FillAlpha)
@@ -163,13 +173,42 @@ internal fun readerChromeContent(paper: Color, forceSolid: Boolean = false): Col
     return if (paper.luminance() < 0.4f) Color.White else Color(0xFF1C1C1E)
 }
 
-/** 0.5dp 发丝线墨色；选中时切到主题强调色。 */
+/**
+ * R6（2026-12-23）阅读器 HUD 光学表面，与确认框共用同一套「无 backdrop 静态冷白 / 深色玻璃」语言：
+ * - [readerChromeFill] 已给 94% / 92% 防透字实底，顶部冷白液面高光只会抬高不透明度；
+ * - 顶部高光 → 透明 → 底部极淡冷灰压边，形成细腻层次，零暖黄、零投影；
+ * - 0.5dp 光学棱边（[liquidGlassControlEdge]）替代生硬单线描边；光学能力不可用时退回渐变描边；
+ * - 高对比模式叠加中性遮罩；墨水屏 / 强制实底（不透明容器）退回平实底 + 0.5dp 发丝线。
+ * 只读绘制，不捕获、不提供任何 backdrop，不触碰 MochiMenuAnchorContent 无环守卫。
+ */
 @Composable
-internal fun readerChromeHairline(
-    contentColor: Color,
-    active: Boolean = false,
-    accent: Color = AppColors.Accent
-): Color = if (active) accent.copy(alpha = 0.42f) else contentColor.copy(alpha = ReaderChromeTokens.HairlineAlpha)
+internal fun Modifier.readerChromeSurface(
+    shape: Shape,
+    container: Color,
+    hairlineColor: Color? = null
+): Modifier {
+    val isDark = container.luminance() < 0.4f
+    val edgeFallback = hairlineColor ?: (if (isDark) Color.White else Color.Black)
+        .copy(alpha = ReaderChromeTokens.HairlineAlpha)
+    val translucent = container.alpha < 0.99f
+    if (!translucent) {
+        return this
+            .background(container, shape)
+            .border(ReaderChromeTokens.Hairline, edgeFallback, shape)
+    }
+    val sheen = Color.White.copy(alpha = if (isDark) 0.08f else 0.26f)
+    val shade = if (isDark) Color.Black.copy(alpha = 0.10f) else Color(0xFF9BA0A8).copy(alpha = 0.06f)
+    val contrast = liquidGlassContrastScrim(LocalLiquidGlassContrastEnabled.current, container)
+    val layered = this.ios26StaticGlassLayers(shape, container, sheen, shade, contrast)
+    val opticalEdge = LocalLiquidGlassControlEdgeEnabled.current && LocalLiquidGlassCapability.current.supported
+    return layered.then(
+        if (opticalEdge) {
+            Modifier.liquidGlassControlEdge(shape, container, isDark, LocalLiquidGlassControlEdgeForceCanvas.current)
+        } else {
+            Modifier.border(ReaderChromeTokens.Hairline, ios26OpticalEdgeBrush(isDark), shape)
+        }
+    )
+}
 
 /** 克制的按压缩放：0.97f、可中断 spring、无 Ripple。 */
 @Composable
@@ -218,16 +257,16 @@ internal fun ReaderChromeCircleButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val haptic = LocalHapticFeedback.current
-    val edge = hairlineColor ?: readerChromeHairline(contentColor, active, accent)
     val tint = if (active) accent else contentColor
+    val fill = if (active) accent.copy(alpha = ReaderChromeTokens.TintAlpha).compositeOver(container) else container
+    val edge = hairlineColor ?: if (active) accent.copy(alpha = 0.42f) else contentColor.copy(alpha = ReaderChromeTokens.HairlineAlpha)
     Box(
         modifier = modifier
             .size(size)
             .readerPress(interactionSource, enabled = enabled, label = "readerChromeCircleButton")
             .graphicsLayer { alpha = if (enabled) 1f else ReaderChromeTokens.QuietAlpha }
             .clip(CircleShape)
-            .background(if (active) accent.copy(alpha = ReaderChromeTokens.TintAlpha).compositeOver(container) else container, CircleShape)
-            .border(ReaderChromeTokens.Hairline, edge, CircleShape)
+            .readerChromeSurface(CircleShape, fill, edge)
             .then(
                 if (enabled) {
                     Modifier.combinedClickable(
@@ -279,8 +318,7 @@ internal fun ReaderChromeCapsule(
             .readerPress(interactionSource, enabled = enabled && onClick != null, label = "readerChromeCapsule")
             .graphicsLayer { alpha = if (enabled) 1f else ReaderChromeTokens.QuietAlpha }
             .clip(shape)
-            .background(container, shape)
-            .border(ReaderChromeTokens.Hairline, edge, shape)
+            .readerChromeSurface(shape, container, edge)
             .then(
                 if (onClick != null && enabled) {
                     Modifier.clickable(
@@ -378,15 +416,15 @@ internal fun ReaderChromeActionCapsule(
         ).size.width.toDp()
     }
     val tint = if (active) accent else contentColor
-    val edge = hairlineColor ?: readerChromeHairline(contentColor, active, accent)
+    val fill = if (active) accent.copy(alpha = ReaderChromeTokens.TintAlpha).compositeOver(container) else container
+    val edge = hairlineColor ?: if (active) accent.copy(alpha = 0.42f) else contentColor.copy(alpha = ReaderChromeTokens.HairlineAlpha)
     Box(
         modifier = modifier
             .heightIn(min = minHeight)
             .readerPress(interactionSource, enabled = enabled, label = "readerChromeActionCapsule")
             .graphicsLayer { alpha = if (enabled) 1f else ReaderChromeTokens.QuietAlpha }
             .clip(CircleShape)
-            .background(if (active) accent.copy(alpha = ReaderChromeTokens.TintAlpha).compositeOver(container) else container, CircleShape)
-            .border(ReaderChromeTokens.Hairline, edge, CircleShape)
+            .readerChromeSurface(CircleShape, fill, edge)
             .then(
                 if (enabled) {
                     Modifier.clickable(

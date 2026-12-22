@@ -4,17 +4,17 @@ package app.shufang.reader.ui.bookshelf
 
 import ui.feice.mochi.shape.MochiRoundedRectangle
 // Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— Apple Books 长按菜单：
-// 浮起书封 + 两张纯白 16dp 卡片（信息面板 / 动作面板），零液态玻璃、零阴影、零楷体、零负字距。
+// 浮起书封 + 书信息 / 操作分组卡，零阴影、零楷体、零负字距。
+// Modified by 随身书房 (2026-12-23): R6 硬伤二连清 —— 告别手搓死白面板 + 500dp 估高：
+// 两张分组卡统一走 16dp 连续圆角冷白玻璃（ios26ColdGlass* + 0.5dp 光学棱边），
+// 0.5dp 左缩进细线对齐文字列，44dp 热区；SubcomposeLayout 实测面板高度后定位，零截断。
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -27,30 +27,25 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -91,7 +86,6 @@ sealed class ContextMenuAction {
 }
 
 private val ContextMenuPanelShape = MochiRoundedRectangle(16.dp)
-private val ContextMenuListMaxHeight = 360.dp
 
 @Composable
 fun BookContextMenuOverlay(
@@ -248,23 +242,27 @@ private fun ContextMenuLayout(
     onEditInfo: () -> Unit
 ) {
     val density = LocalDensity.current
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val screenWidthDp = maxWidth
-        val screenHeightDp = maxHeight
-        val coverLeftDp = with(density) { coverBounds.left.toDp() }
-        val coverTopDp = with(density) { coverBounds.top.toDp() }
-        val coverBottomDp = with(density) { coverBounds.bottom.toDp() }
-        val coverWidthDp = with(density) { coverBounds.width.toDp() }
-        val horizontalMargin = 12.dp
+    val statusBarTopPx = WindowInsets.statusBars.getTop(density)
+    val horizontalMargin = 12.dp
+    val panelGap = 12.dp
+    val bottomMargin = 24.dp
+    // 自适应高度：先用 SubcomposeLayout 实测两张卡片的真实高度，再按书封位置决定展开方向，
+    // 不再用 500dp 估高；高度超过可视区时整列可滚动，菜单项零截断。
+    SubcomposeLayout(modifier = Modifier.fillMaxSize()) { constraints ->
+        val screenWidthDp = constraints.maxWidth.toDp()
+        val screenHeightDp = constraints.maxHeight.toDp()
+        val coverLeftDp = coverBounds.left.toDp()
+        val coverTopDp = coverBounds.top.toDp()
+        val coverBottomDp = coverBounds.bottom.toDp()
+        val coverWidthDp = coverBounds.width.toDp()
         val regularPanelWidth = minOf(190.dp, (screenWidthDp - horizontalMargin * 2).coerceAtLeast(140.dp))
-        val regularPanelGap = 12.dp
         val availableLeft = coverLeftDp - horizontalMargin
         val availableRight = screenWidthDp - (coverLeftDp + coverWidthDp) - horizontalMargin
-        val canFitRegularLeft = availableLeft >= regularPanelWidth + regularPanelGap
-        val canFitRegularRight = availableRight >= regularPanelWidth + regularPanelGap
+        val canFitRegularLeft = availableLeft >= regularPanelWidth + panelGap
+        val canFitRegularRight = availableRight >= regularPanelWidth + panelGap
         val compactMiddle = !canFitRegularLeft && !canFitRegularRight
         val panelWidth = if (compactMiddle) minOf(160.dp, regularPanelWidth) else regularPanelWidth
-        val horizontalPanelGap = if (compactMiddle) 8.dp else regularPanelGap
+        val horizontalPanelGap = if (compactMiddle) 8.dp else panelGap
         val placePanelOnRight = when {
             canFitRegularRight -> true
             canFitRegularLeft -> false
@@ -277,51 +275,60 @@ private fun ContextMenuLayout(
         }
         val maxPanelX = (screenWidthDp - panelWidth - horizontalMargin).coerceAtLeast(horizontalMargin)
         val panelX = desiredPanelX.coerceIn(horizontalMargin, maxPanelX)
-        val estimatedMenuHeight = 500.dp
-        val bottomMargin = 24.dp
-        val topMargin = with(density) { WindowInsets.statusBars.getTop(this).toDp() } + 8.dp
+        val topMargin = statusBarTopPx.toDp() + 8.dp
         val maxMenuHeight = (screenHeightDp - topMargin - bottomMargin).coerceAtLeast(180.dp)
-        val maxPanelY = (screenHeightDp - minOf(estimatedMenuHeight, maxMenuHeight) - bottomMargin)
-            .coerceAtLeast(topMargin)
-        val desiredPanelY = if (coverTopDp + estimatedMenuHeight > screenHeightDp - bottomMargin) {
-            coverBottomDp - estimatedMenuHeight
+        val panelWidthPx = panelWidth.roundToPx()
+        val panelMeasurables = subcompose("bookContextMenuPanel") {
+            Column(
+                modifier = Modifier
+                    .width(panelWidth)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                BookInfoPanel(
+                    book = book,
+                    alpha = menuAlpha,
+                    compact = compactMiddle,
+                    onEditInfo = onEditInfo,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                MenuActionsPanel(
+                    modifier = Modifier.fillMaxWidth(),
+                    actionsAlpha = actionsAlpha,
+                    compact = compactMiddle,
+                    isFavorite = book.isFavorite,
+                    isPinned = book.isPinned,
+                    hasCustomCover = app.shufang.reader.util.FileUtils.isCustomCover(book.coverPath),
+                    isReadingFinished = book.isReadingFinished,
+                    hiddenLibrary = hiddenLibrary,
+                    canToggleHidden = canToggleHidden,
+                    canArchive = canArchive,
+                    canToggleWantToRead = canToggleWantToRead,
+                    canExport = canExport,
+                    canEditMarkdown = canEditMarkdown,
+                    isWantToRead = book.isWantToRead,
+                    onAction = onAction
+                )
+            }
+        }
+        val placeable = panelMeasurables.first().measure(
+            Constraints(
+                minWidth = panelWidthPx,
+                maxWidth = panelWidthPx,
+                minHeight = 0,
+                maxHeight = maxMenuHeight.roundToPx()
+            )
+        )
+        val panelHeightDp = placeable.height.toDp()
+        val maxPanelY = (screenHeightDp - panelHeightDp - bottomMargin).coerceAtLeast(topMargin)
+        val desiredPanelY = if (coverTopDp + panelHeightDp > screenHeightDp - bottomMargin) {
+            coverBottomDp - panelHeightDp
         } else {
             coverTopDp
         }
         val panelY = desiredPanelY.coerceIn(topMargin, maxPanelY)
-
-        Column(
-            modifier = Modifier
-                .offset(x = panelX, y = panelY)
-                .width(panelWidth)
-                .heightIn(max = maxMenuHeight)
-                .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            BookInfoPanel(
-                book = book,
-                alpha = menuAlpha,
-                compact = compactMiddle,
-                onEditInfo = onEditInfo,
-                modifier = Modifier.fillMaxWidth()
-            )
-            MenuActionsPanel(
-                modifier = Modifier.fillMaxWidth(),
-                actionsAlpha = actionsAlpha,
-                compact = compactMiddle,
-                isFavorite = book.isFavorite,
-                isPinned = book.isPinned,
-                hasCustomCover = app.shufang.reader.util.FileUtils.isCustomCover(book.coverPath),
-                isReadingFinished = book.isReadingFinished,
-                hiddenLibrary = hiddenLibrary,
-                canToggleHidden = canToggleHidden,
-                canArchive = canArchive,
-                canToggleWantToRead = canToggleWantToRead,
-                canExport = canExport,
-                canEditMarkdown = canEditMarkdown,
-                isWantToRead = book.isWantToRead,
-                onAction = onAction
-            )
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            placeable.place(panelX.roundToPx(), panelY.roundToPx())
         }
     }
 }
@@ -344,8 +351,7 @@ private fun BookInfoPanel(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(ContextMenuPanelShape)
-            .background(AppColors.CardBg, ContextMenuPanelShape)
+            .shelfContextMenuCard(ContextMenuPanelShape)
             .padding(if (compact) 12.dp else 16.dp)
     ) {
         Text(
@@ -366,7 +372,7 @@ private fun BookInfoPanel(
             overflow = TextOverflow.Ellipsis
         )
         Spacer(Modifier.height(12.dp))
-        ShelfHairline(startInset = 0.dp, color = AppColors.Divider)
+        ShelfHairline(startInset = 24.dp, color = AppColors.Divider)
         Spacer(Modifier.height(4.dp))
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -480,32 +486,19 @@ private fun MenuActionsPanel(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(ContextMenuPanelShape)
-            .background(AppColors.CardBg, ContextMenuPanelShape)
+            .shelfContextMenuCard(ContextMenuPanelShape)
+            .padding(vertical = listPadding)
     ) {
-        val density = LocalDensity.current
-        var rowHeightPx by remember { mutableIntStateOf(0) }
-        val rowWithGap = with(density) { (rowHeightPx + with(density) { 2.dp.toPx() }).toDp() }
-        val fullHeight = rowWithGap * menuItems.size + listPadding * 2
-        val maxListHeight = if (rowHeightPx > 0) minOf(fullHeight, ContextMenuListMaxHeight) else ContextMenuListMaxHeight
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 48.dp, max = maxListHeight),
-            contentPadding = PaddingValues(vertical = listPadding),
-            verticalArrangement = Arrangement.spacedBy(0.dp)
-        ) {
-            itemsIndexed(menuItems, key = { _, item -> item.label }) { index, item ->
-                if (index > 0) {
-                    ShelfHairline(startInset = if (compact) 36.dp else 42.dp)
-                }
-                ContextMenuActionRow(
-                    item = item,
-                    compact = compact,
-                    modifier = if (index == 0) Modifier.onSizeChanged { rowHeightPx = it.height } else Modifier,
-                    onClick = { onAction(item.action) }
-                )
+        menuItems.forEachIndexed { index, item ->
+            if (index > 0) {
+                // 0.5dp 左缩进细线对齐操作文字列（水平内边距 + 图标宽 + 间距）。
+                ShelfHairline(startInset = if (compact) 36.dp else 44.dp)
             }
+            ContextMenuActionRow(
+                item = item,
+                compact = compact,
+                onClick = { onAction(item.action) }
+            )
         }
     }
 }

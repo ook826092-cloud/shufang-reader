@@ -213,6 +213,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.SolidColor
@@ -6063,7 +6064,11 @@ private fun ReaderScreenContent(
                             )
                             .align(Alignment.BottomCenter)
                             .graphicsLayer { alpha = menuAlpha.value }
-                            .background(menuBgColor.copy(alpha = if (eInkMode) 1f else ReaderChromeTokens.FillAlpha))
+                            .readerChromeSurface(
+                                shape = RectangleShape,
+                                container = menuBgColor.copy(alpha = if (eInkMode) 1f else ReaderChromeTokens.FillAlpha),
+                                hairlineColor = menuContentColor.copy(alpha = ReaderChromeTokens.HairlineAlpha)
+                            )
                     )
 
                 // 胶囊菜单
@@ -8037,7 +8042,11 @@ internal fun ReaderTopBar(
         modifier = Modifier
             .fillMaxWidth()
             .height(if (sideRailItemSize != null) 88.dp else 96.dp)
-            .background(if (eInk) bgColor else bgColor.copy(alpha = ReaderChromeTokens.FillAlpha))
+            .readerChromeSurface(
+                shape = RectangleShape,
+                container = if (eInk) bgColor else bgColor.copy(alpha = ReaderChromeTokens.FillAlpha),
+                hairlineColor = contentColor.copy(alpha = ReaderChromeTokens.HairlineAlpha)
+            )
     ) {
         Row(
             modifier = Modifier
@@ -12070,11 +12079,9 @@ private fun DraggableScrollbar(
                     .align(Alignment.TopCenter)
                     .padding(top = 10.dp)
                     .clip(AppRoundedCornerShape(20.dp))
-                    .background(AppColors.CardBg.copy(alpha = ReaderChromeTokens.FillAlpha))
-                    .border(
-                        ReaderChromeTokens.Hairline,
-                        AppColors.TextPrimary.copy(alpha = ReaderChromeTokens.HairlineAlpha),
-                        AppRoundedCornerShape(20.dp)
+                    .readerChromeSurface(
+                        shape = AppRoundedCornerShape(20.dp),
+                        container = AppColors.CardBg.copy(alpha = ReaderChromeTokens.FillAlpha)
                     )
                     .padding(horizontal = 14.dp, vertical = 6.dp)
             ) {

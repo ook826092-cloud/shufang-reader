@@ -528,7 +528,10 @@ fun LiquidGlassAlertDialog(
  * - 居中加粗标题 + 居中简短副标题；
  * - 按钮逐行竖向排列，每行 52dp 热区，行间 0.5dp #E5E5EA / #38383A 细线；
  * - 删除红 #FF3B30、取消 / 主操作 Apple 蓝 #007AFF；
- * - 浅色 / 深色都铺液态玻璃底板 + 光学棱边，弹入为克制弹簧缩放。
+ * - R6（2026-12-23）：Dialog 独立窗口无法采样页面 backdrop，确认框不再退回 90% 纯白 +
+ *   白渐变的生硬实白卡，也不依赖 LiquidGlassCapability 分支；统一走 [ios26StaticGlassSurface]
+ *   的静态冷白 / 深色玻璃（94–95% 防透字底线 + 顶部液面高光 + 底部冷灰压边 + 0.5dp 光学棱边），
+ *   弹入仍为克制弹簧缩放。
  */
 @Composable
 private fun Ios26LiquidAlertDialog(
@@ -546,6 +549,9 @@ private fun Ios26LiquidAlertDialog(
         LaunchedEffect(Unit) {
             if (motion) entrance.animateTo(1f, spring(dampingRatio = 0.80f, stiffness = 420f))
         }
+        val surfaceBase = ios26AlertGlassBase()
+        val surfaceHighlight = ios26AlertGlassHighlight()
+        val surfaceShade = ios26AlertGlassShade()
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -553,14 +559,7 @@ private fun Ios26LiquidAlertDialog(
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center
         ) {
-            LiquidGlassSurface(
-                forceGlass = true,
-                controlEdge = true,
-                interactive = false,
-                role = AppSurfaceRole.Overlay,
-                shape = alertShape,
-                fallbackColor = ios26GlassBase(),
-                contentScrimColor = ios26GlassHighlight(),
+            Box(
                 modifier = Modifier
                     .widthIn(max = AppPresentation.AlertMaxWidth)
                     .fillMaxWidth()
@@ -571,6 +570,12 @@ private fun Ios26LiquidAlertDialog(
                         scaleY = 0.92f + 0.08f * p
                         alpha = p
                     }
+                    .ios26StaticGlassSurface(
+                        shape = alertShape,
+                        baseColor = surfaceBase,
+                        highlightColor = surfaceHighlight,
+                        shadeColor = surfaceShade
+                    )
             ) {
                 Ios26AlertCardContent(title = titleText, text = text, actions = actions)
             }
@@ -636,6 +641,12 @@ private fun Ios26AlertActionRow(action: AppDialogAction) {
         animationSpec = spring(dampingRatio = 0.80f, stiffness = 900f),
         label = "ios26AlertActionPress"
     )
+    // 按压反馈：弹簧缩微 + 渐显的 6% 中性色按压底色（减弱动态效果时仍保留底色反馈）。
+    val pressFill by animateFloatAsState(
+        targetValue = if (pressed && action.enabled) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.86f, stiffness = 1200f),
+        label = "ios26AlertActionFill"
+    )
     val ink = when {
         !action.enabled -> AppColors.TextSecondary.copy(alpha = 0.45f)
         action.contentColor != null -> action.contentColor
@@ -649,7 +660,7 @@ private fun Ios26AlertActionRow(action: AppDialogAction) {
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
-            .background(if (pressed && action.enabled) AppColors.TextPrimary.copy(alpha = 0.05f) else Color.Transparent)
+            .background(AppColors.TextPrimary.copy(alpha = 0.06f * pressFill))
             .clickable(
                 enabled = action.enabled,
                 interactionSource = interaction,
