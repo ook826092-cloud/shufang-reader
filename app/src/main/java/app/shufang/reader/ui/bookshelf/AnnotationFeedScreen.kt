@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -97,6 +98,7 @@ import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiBarIconButton
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.time.LocalDate
@@ -173,11 +175,17 @@ internal fun AnnotationFeedScreen(
                 title = stringResource(R.string.annotation_feed_title),
                 onBack = onNavigateBack,
                 actions = {
-                    ShelfCircleButton(
-                        icon = AppIcons.MagnifyingGlass,
-                        contentDescription = stringResource(R.string.search),
-                        onClick = { if (searchOpen) closeSearch() else openSearch() }
-                    )
+                    MochiBarIconButton(
+                        onClick = { if (searchOpen) closeSearch() else openSearch() },
+                        modifier = Modifier.size(44.dp).semantics(mergeDescendants = true) {}
+                    ) {
+                        ControlIcon(
+                            AppIcons.MagnifyingGlass,
+                            stringResource(R.string.search),
+                            modifier = Modifier.size(19.dp),
+                            tint = AppColors.TextPrimary
+                        )
+                    }
                     app.shufang.reader.edition.EditionAnnotationFeedExportButton(
                         entries = uiState.entries,
                         enabled = !uiState.isLoading && uiState.entries.isNotEmpty()
@@ -554,7 +562,7 @@ private fun FeedBookHeader(book: Book) {
 @Composable
 private fun RuleHighlightToggle(count: Int, shown: Boolean, onToggle: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
-    val shape = AppRoundedCornerShape(12.dp)
+    val shape = AppRoundedCornerShape(16.dp)
     Row(
         modifier = Modifier
             .fillMaxWidth()

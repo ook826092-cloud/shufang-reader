@@ -51,13 +51,9 @@ import app.shufang.reader.domain.model.HighlightRule
 import app.shufang.reader.highlight.HighlightRuleCodec
 import app.shufang.reader.highlight.HighlightRuleImportAnalysis
 import app.shufang.reader.replacement.ReplacementRule
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
 import app.shufang.reader.ui.components.AppDropdownMenu
 import app.shufang.reader.ui.components.AppDropdownMenuItem
 import app.shufang.reader.ui.components.GroupedRowDivider
-import app.shufang.reader.ui.components.LiquidGlassAlertDialog
-import app.shufang.reader.ui.components.LiquidGlassButton
 import app.shufang.reader.ui.components.LocalLiquidGlassBackdrop
 import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.icons.AppIcons
@@ -77,8 +73,14 @@ import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.withContext
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.basic.MochiIconButton
 
 /** DetailActivity categories of the three rule management pages. */
@@ -283,22 +285,29 @@ private fun RuleManagementContent(
     if (pendingDelete.isNotEmpty()) {
         val ids = pendingDelete
         val ruleTitle = ids.singleOrNull()?.let { id -> allRules.firstOrNull { it.id == id }?.title }
-        LiquidGlassAlertDialog(
+        val message = if (ruleTitle == null) stringResource(R.string.rules_delete_confirm_message, ids.size)
+            else stringResource(R.string.rules_delete_one_message, ruleTitle)
+        MochiDialog(
+            visible = true,
             onDismissRequest = { pendingDelete = emptySet() },
-            titleText = stringResource(R.string.rules_delete_confirm_title),
-            text = {
-                val message = if (ruleTitle == null) stringResource(R.string.rules_delete_confirm_message, ids.size)
-                    else stringResource(R.string.rules_delete_one_message, ruleTitle)
-                Text(message, color = AppColors.TextSecondary)
-            },
-            actions = listOf(
-                AppDialogAction(stringResource(R.string.delete), {
-                    pendingDelete = emptySet()
-                    scope.launch {
-                        if (saveRuleChange(context) { onDelete(ids) }) selected = selected - ids
+            title = stringResource(R.string.rules_delete_confirm_title),
+            message = message,
+            actions = persistentListOf(
+                MochiDialogAction(
+                    label = stringResource(R.string.cancel),
+                    role = MochiDialogActionRole.Cancel,
+                    onClick = { pendingDelete = emptySet() }
+                ),
+                MochiDialogAction(
+                    label = stringResource(R.string.delete),
+                    role = MochiDialogActionRole.Destructive,
+                    onClick = {
+                        pendingDelete = emptySet()
+                        scope.launch {
+                            if (saveRuleChange(context) { onDelete(ids) }) selected = selected - ids
+                        }
                     }
-                }, AppDialogActionRole.Destructive),
-                AppDialogAction(stringResource(R.string.cancel), { pendingDelete = emptySet() }, AppDialogActionRole.Cancel)
+                )
             )
         )
     }
@@ -355,16 +364,25 @@ internal fun RuleCommandGrid(commands: List<RuleCommandSpec>) {
 @Composable
 private fun RuleCommand(command: RuleCommandSpec, modifier: Modifier) {
     val color = if (command.destructive) AppColors.Destructive else AppColors.TextPrimary
-    LiquidGlassButton(
+    val contentColor = if (command.enabled) color else AppColors.TextSecondary
+    val tonal = MochiButtonDefaults.colors(MochiButtonStyle.Tonal)
+    MochiButton(
         onClick = command.onClick,
         enabled = command.enabled,
-        tintedColor = AppColors.CardBg,
-        contentColor = color,
-        modifier = modifier
+        style = MochiButtonStyle.Tonal,
+        colors = tonal.copy(
+            container = AppColors.CardBg,
+            content = color,
+            disabledContainer = AppColors.CardBg,
+            disabledContent = AppColors.TextSecondary
+        ),
+        cornerRadius = 14.dp,
+        minHeight = 48.dp,
+        modifier = modifier.semantics(mergeDescendants = true) {}
     ) {
-        Icon(command.icon, null, Modifier.size(18.dp), tint = color)
+        Icon(command.icon, null, Modifier.size(18.dp), tint = contentColor)
         Spacer(Modifier.width(6.dp))
-        Text(command.label, fontSize = AppType.BodySmall, fontWeight = FontWeight.Medium, color = color,
+        Text(command.label, fontSize = AppType.BodySmall, fontWeight = FontWeight.Medium, color = contentColor,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -582,16 +600,25 @@ internal fun TxtTocRulesManagementDetail(viewModel: SettingsViewModel) {
     }
 
     if (compatNoticeVisible && !noticeAcknowledged) {
-        LiquidGlassAlertDialog(
+        MochiDialog(
+            visible = true,
             onDismissRequest = { compatNoticeVisible = false },
-            titleText = stringResource(R.string.txt_toc_compat_notice_title),
-            text = { Text(stringResource(R.string.txt_toc_compat_notice_body), color = AppColors.TextSecondary) },
-            actions = listOf(
-                AppDialogAction(stringResource(R.string.txt_toc_compat_notice_confirm), {
-                    compatNoticeVisible = false
-                    viewModel.acknowledgeTxtTocCompatNotice()
-                }, AppDialogActionRole.Primary),
-                AppDialogAction(stringResource(R.string.cancel), { compatNoticeVisible = false }, AppDialogActionRole.Cancel)
+            title = stringResource(R.string.txt_toc_compat_notice_title),
+            message = stringResource(R.string.txt_toc_compat_notice_body),
+            actions = persistentListOf(
+                MochiDialogAction(
+                    label = stringResource(R.string.cancel),
+                    role = MochiDialogActionRole.Cancel,
+                    onClick = { compatNoticeVisible = false }
+                ),
+                MochiDialogAction(
+                    label = stringResource(R.string.txt_toc_compat_notice_confirm),
+                    role = MochiDialogActionRole.Primary,
+                    onClick = {
+                        compatNoticeVisible = false
+                        viewModel.acknowledgeTxtTocCompatNotice()
+                    }
+                )
             )
         )
     }
@@ -683,29 +710,41 @@ private fun HighlightRulesManagementDetail(viewModel: SettingsViewModel, onEdit:
     )
 
     preview?.let { (bytes, analysis) ->
-        LiquidGlassAlertDialog(
+        MochiDialog(
+            visible = true,
             onDismissRequest = { preview = null },
-            titleText = stringResource(R.string.highlight_rules_import_preview),
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.highlight_rules_import_valid, analysis.supported), color = AppColors.TextPrimary)
-                    Text(stringResource(R.string.highlight_rules_import_duplicate, analysis.duplicates), color = AppColors.TextSecondary)
-                    Text(stringResource(R.string.highlight_rules_import_conflict, analysis.conflicts), color = AppColors.TextSecondary)
-                    Text(stringResource(R.string.highlight_rules_import_unsupported, analysis.unsupported), color = AppColors.TextSecondary)
-                }
-            },
-            actions = listOf(
-                AppDialogAction(stringResource(R.string.highlight_rules_import_keep), {
-                    preview = null
-                    runImport(bytes, false)
-                }),
-                AppDialogAction(stringResource(R.string.highlight_rules_import_replace), {
-                    preview = null
-                    runImport(bytes, true)
-                }, AppDialogActionRole.Secondary),
-                AppDialogAction(stringResource(R.string.cancel), { preview = null }, AppDialogActionRole.Cancel)
+            title = stringResource(R.string.highlight_rules_import_preview),
+            actions = persistentListOf(
+                MochiDialogAction(
+                    label = stringResource(R.string.cancel),
+                    role = MochiDialogActionRole.Cancel,
+                    onClick = { preview = null }
+                ),
+                MochiDialogAction(
+                    label = stringResource(R.string.highlight_rules_import_keep),
+                    role = MochiDialogActionRole.Primary,
+                    onClick = {
+                        preview = null
+                        runImport(bytes, false)
+                    }
+                ),
+                MochiDialogAction(
+                    label = stringResource(R.string.highlight_rules_import_replace),
+                    role = MochiDialogActionRole.Destructive,
+                    onClick = {
+                        preview = null
+                        runImport(bytes, true)
+                    }
+                )
             )
-        )
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.highlight_rules_import_valid, analysis.supported), color = AppColors.TextPrimary)
+                Text(stringResource(R.string.highlight_rules_import_duplicate, analysis.duplicates), color = AppColors.TextSecondary)
+                Text(stringResource(R.string.highlight_rules_import_conflict, analysis.conflicts), color = AppColors.TextSecondary)
+                Text(stringResource(R.string.highlight_rules_import_unsupported, analysis.unsupported), color = AppColors.TextSecondary)
+            }
+        }
     }
 }
 

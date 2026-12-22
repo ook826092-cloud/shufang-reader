@@ -50,6 +50,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -72,6 +73,7 @@ import app.shufang.reader.ui.excerpt.ExcerptLauncher
 import app.shufang.reader.ui.excerpt.ExcerptRequest
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
+import app.shufang.reader.ui.reader.InsetHairline
 import app.shufang.reader.ui.reader.NoteInputSheet
 import app.shufang.reader.ui.reader.resolveReaderHighlightColor
 import app.shufang.reader.ui.theme.AppColors
@@ -81,6 +83,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiSegmentedControl
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -318,17 +322,24 @@ fun BookNotesScreen(
                 .padding(end = 16.dp, bottom = 16.dp)
         ) {
             val exporting = uiState.isExporting || savingFile
-            ShelfCircleButton(
-                icon = if (savedFile) AppIcons.Check else AppIcons.DownloadSimple,
-                contentDescription = stringResource(R.string.export_bookmarks),
+            MochiBarIconButton(
                 onClick = exportClick,
                 enabled = exportEnabled && !exporting,
-                size = 56.dp,
-                iconSize = 23.dp,
-                container = if (exportEnabled) AppColors.Accent else AppColors.BgGray,
-                tint = if (exportEnabled) Color.White else AppColors.TextSecondary,
-                bordered = false
-            )
+                modifier = Modifier.size(56.dp).semantics(mergeDescendants = true) {},
+                colors = MochiButtonDefaults.barColors().copy(
+                    container = AppColors.Accent,
+                    content = Color.White,
+                    disabledContainer = AppColors.BgGray,
+                    disabledContent = AppColors.TextSecondary
+                )
+            ) {
+                ControlIcon(
+                    imageVector = if (savedFile) AppIcons.Check else AppIcons.DownloadSimple,
+                    contentDescription = stringResource(R.string.export_bookmarks),
+                    modifier = Modifier.size(23.dp),
+                    tint = if (exportEnabled && !exporting) Color.White else AppColors.TextSecondary
+                )
+            }
             if (exporting) {
                 MochiActivityIndicator(Modifier.align(Alignment.Center))
             }
@@ -399,11 +410,17 @@ internal fun ShelfPageHeader(
             .heightIn(min = 52.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        ShelfCircleButton(
-            icon = leadingIcon,
-            contentDescription = stringResource(if (leadingIcon == AppIcons.X) R.string.close else R.string.back),
-            onClick = onBack
-        )
+        MochiBarIconButton(
+            onClick = onBack,
+            modifier = Modifier.size(44.dp).semantics(mergeDescendants = true) {}
+        ) {
+            ControlIcon(
+                imageVector = leadingIcon,
+                contentDescription = stringResource(if (leadingIcon == AppIcons.X) R.string.close else R.string.back),
+                modifier = Modifier.size(20.dp),
+                tint = AppColors.TextPrimary
+            )
+        }
         Spacer(Modifier.width(10.dp))
         Text(
             text = title,
@@ -630,7 +647,7 @@ internal fun HighlightNoteItem(
             }
             if (!isLast) {
                 Spacer(Modifier.height(10.dp))
-                ShelfHairline(startInset = 0.dp)
+                InsetHairline(startIndent = 0.dp)
             }
         }
     }
@@ -702,7 +719,7 @@ internal fun BookmarkItem(
             }
             if (!isLast) {
                 Spacer(Modifier.height(10.dp))
-                ShelfHairline(startInset = 0.dp)
+                InsetHairline(startIndent = 0.dp)
             }
         }
     }

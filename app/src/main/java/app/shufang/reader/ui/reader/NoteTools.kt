@@ -1,4 +1,4 @@
-@file:Suppress("UnusedParameter")
+@file:Suppress("UnusedParameter", "FunctionNaming", "MagicNumber", "LongMethod", "CyclomaticComplexMethod")
 
 package app.shufang.reader.ui.reader
 
@@ -10,7 +10,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.*
-import app.shufang.reader.ui.components.LiquidGlassSurface
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
@@ -55,6 +54,8 @@ import kotlinx.coroutines.*
 import java.io.File
 import java.security.DigestOutputStream
 import java.security.MessageDigest
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
 import ui.feice.mochi.basic.MochiButtonStyle
 import ui.feice.mochi.basic.MochiIconButton
 
@@ -171,22 +172,28 @@ internal fun NoteTools(draft: NoteDraft, forceSolid: Boolean = false, onTags: ()
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         @Composable fun RowScope.action(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, active: Boolean = false, click: () -> Unit) {
             val fill = if (active) AppColors.Accent.copy(alpha = .12f) else AppColors.BgGray
-            LiquidGlassSurface(
-                modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                shape = AppRoundedCornerShape(50),
-                fallbackColor = fill,
-                contentScrimColor = if (active) fill else AppColors.CardBg.copy(alpha = .24f),
-                forceFallback = true,
-                controlEdge = true,
+            val tonal = MochiButtonDefaults.colors(MochiButtonStyle.Tonal)
+            MochiButton(
+                onClick = click,
                 enabled = !draft.busy,
-                onClick = click
+                style = MochiButtonStyle.Tonal,
+                colors = tonal.copy(
+                    container = fill,
+                    content = ink,
+                    disabledContainer = fill,
+                    disabledContent = ink
+                ),
+                cornerRadius = 22.dp,
+                minHeight = 44.dp,
+                contentPadding = PaddingValues(0.dp),
+                modifier = Modifier.weight(1f).heightIn(min = 44.dp).semantics(mergeDescendants = true) {}
             ) {
                 Row(Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
                     if (icon == AppIcons.CaretDown) Box(Modifier.size(10.dp).background(tint, CircleShape))
                     else Icon(icon, null, Modifier.size(17.dp), tint = ink)
                     Text(label, Modifier.weight(1f, fill = false).padding(horizontal = 4.dp),
-                        color = ink, fontSize = AppType.BodySmall)
+                        color = ink, fontSize = AppType.BodySmall, maxLines = 1)
                     if (icon == AppIcons.CaretDown) Icon(icon, null, Modifier.size(13.dp)
                         .graphicsLayer { rotationZ = rotation.value }, tint = ink)
                 }
@@ -206,13 +213,9 @@ internal fun NoteTools(draft: NoteDraft, forceSolid: Boolean = false, onTags: ()
         action(stringResource(R.string.note_tool_tags), AppIcons.Tag) { collapse(); onTags() }
     }
     NoteExpansion(draft.expanded, motion) {
-        LiquidGlassSurface(
-            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-            shape = AppRoundedCornerShape(24.dp),
-            fallbackColor = AppColors.BgGray,
-            forceFallback = true,
-            contentScrimColor = AppColors.CardBg.copy(alpha = .24f),
-            interactive = false
+        Column(
+            Modifier.fillMaxWidth().padding(top = 8.dp).clip(AppRoundedCornerShape(24.dp))
+                .background(AppColors.BgGray)
         ) {
             Column(Modifier.fillMaxWidth().heightIn(max = 160.dp).verticalScroll(rememberScrollState()).padding(6.dp)) {
                 Row {

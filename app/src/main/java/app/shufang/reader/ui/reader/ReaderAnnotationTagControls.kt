@@ -1,3 +1,5 @@
+@file:Suppress("FunctionNaming", "MagicNumber")
+
 package app.shufang.reader.ui.reader
 
 import androidx.compose.animation.AnimatedVisibility
@@ -10,8 +12,6 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import app.shufang.reader.ui.components.LiquidGlassTextButton
-import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
 import com.kyant.backdrop.Backdrop
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,10 +30,9 @@ import app.shufang.reader.domain.model.Bookmark
 import app.shufang.reader.domain.model.Note
 import app.shufang.reader.ui.animation.VisualMotion.tween
 import app.shufang.reader.ui.components.AnnotationTagSheet
-import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
+import ui.feice.mochi.basic.MochiBarButton
 
 @Stable
 internal class ReaderAnnotationTagState {
@@ -78,14 +77,10 @@ internal fun BoxScope.ReaderAnnotationTagControls(
             fadeOut(tween(140)) + slideOutVertically(tween(180)) { it / 2 }
         } else ExitTransition.None
     ) {
-        ProvideLiquidGlassBackdrop(backdrop) {
-            LiquidGlassTextButton(
-                text = stringResource(R.string.annotation_tag_add),
-                onClick = { quickTarget?.let(onQuickClick) },
-                tintedColor = AppColors.CardBg,
-                contentColor = AppColors.TextPrimary
-            )
-        }
+        MochiBarButton(
+            text = stringResource(R.string.annotation_tag_add),
+            onClick = { quickTarget?.let(onQuickClick) }
+        )
     }
     if (editingTarget != null) {
         val (syncId, isBookmark) = editingTarget

@@ -1,6 +1,9 @@
+@file:Suppress("FunctionNaming", "MagicNumber")
+
 package app.shufang.reader.ui.reader
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,19 +22,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
 import app.shufang.reader.ui.components.AppBottomSheet
 import app.shufang.reader.ui.components.AppSheetHeader
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassSegmentedControl
 import app.shufang.reader.ui.components.appSheetMaxHeight
 import app.shufang.reader.ui.components.appSheetPadding
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.settings.RuleManagement
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiButtonStyle
 
 /** The reader's rule sheets; each opens on its own and links only to its own management page. */
 internal enum class ReaderRuleTab(val titleRes: Int, val managementCategory: String) {
@@ -68,11 +73,20 @@ internal fun ReaderRulesSheet(
                     title = stringResource(tab.titleRes),
                     onClose = onDismiss,
                     actions = {
-                        LiquidGlassButton(
+                        val tonal = MochiButtonDefaults.colors(MochiButtonStyle.Tonal)
+                        MochiButton(
                             onClick = { context.startActivity(RuleManagement.intent(context, tab.managementCategory)) },
-                            compact = true,
-                            tintedColor = AppColors.BgGray,
-                            contentColor = AppColors.TextPrimary
+                            style = MochiButtonStyle.Tonal,
+                            colors = tonal.copy(
+                                container = AppColors.BgGray,
+                                content = AppColors.TextPrimary,
+                                disabledContainer = AppColors.BgGray,
+                                disabledContent = AppColors.TextSecondary
+                            ),
+                            cornerRadius = 22.dp,
+                            minHeight = 44.dp,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                            modifier = Modifier.semantics(mergeDescendants = true) {}
                         ) {
                             Icon(AppIcons.Gear, null, Modifier.size(16.dp), tint = AppColors.TextPrimary)
                             Spacer(Modifier.width(6.dp))
