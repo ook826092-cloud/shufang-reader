@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -58,6 +59,7 @@ import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
+import app.shufang.reader.ui.theme.AppShapes
 import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
 import coil3.compose.AsyncImage
@@ -71,8 +73,23 @@ private val SettingsMiuixPageMargin = 16.dp
 private val SettingsGlyphBadgeSize = 28.dp
 private val SettingsGlyphBadgeRadius = 8.dp
 private val SettingsBadgeGlyphSize = 16.dp
-private val SettingsSectionTitleMargin = PaddingValues(start = 32.dp, end = 32.dp, top = 18.dp, bottom = 8.dp)
+private val SettingsSectionTitleMargin = PaddingValues(start = 32.dp, end = 32.dp, top = 24.dp, bottom = 8.dp)
 private val SettingsRowDividerInset = 52.dp
+
+/** 每行 28×28dp 连续圆角彩标取用的克制 Apple 系统色（浅色 / OLED 两档）。 */
+private data class SettingsBadgeHue(val light: Color, val dark: Color)
+
+@Composable
+private fun SettingsBadgeHue.color(): Color = if (ShufangTheme.colors.isDark) dark else light
+
+private object SettingsBadgeColors {
+    val Blue = SettingsBadgeHue(Color(0xFF007AFF), Color(0xFF0A84FF))
+    val Indigo = SettingsBadgeHue(Color(0xFF5856D6), Color(0xFF5E5CE6))
+    val Purple = SettingsBadgeHue(Color(0xFFAF52DE), Color(0xFFBF5AF2))
+    val Green = SettingsBadgeHue(Color(0xFF34C759), Color(0xFF30D158))
+    val Orange = SettingsBadgeHue(Color(0xFFFF9500), Color(0xFFFF9F0A))
+    val Gray = SettingsBadgeHue(Color(0xFF8E8E93), Color(0xFF98989F))
+}
 
 /**
  * Settings home：MIUI X 兜底白卡 + 紧凑单行设置项（miuix 0.9.4），
@@ -167,7 +184,7 @@ fun SettingsScreen(
             modifier = modifier,
             searchEntries = searchEntries,
             overview = {
-                Spacer(Modifier.height(AppSpace.sm))
+                Spacer(Modifier.height(AppSpace.md))
                 ShufangMiuixCard(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -191,19 +208,20 @@ fun SettingsScreen(
                 ) {
                     SettingsLinkRow(
                         icon = AppIcons.FolderOpen,
-                        label = stringResource(R.string.authorized_folders_title)
+                        label = stringResource(R.string.authorized_folders_title),
+                        badge = SettingsBadgeColors.Blue
                     ) {
                         context.startActivity(Intent(context, AuthorizedFoldersActivity::class.java))
                     }
                     ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
                     SettingsLinkRow(
                         icon = AppIcons.FileText,
-                        label = stringResource(R.string.toolbox_entry_title)
+                        label = stringResource(R.string.toolbox_entry_title),
+                        badge = SettingsBadgeColors.Indigo
                     ) {
                         context.startActivity(ToolboxLauncher.createIntent(context))
                     }
                 }
-                Spacer(Modifier.height(AppSpace.md))
             },
             preferences = {
                 app.shufang.reader.edition.EditionTagManagementSettingsEntry()
@@ -216,12 +234,14 @@ fun SettingsScreen(
                     SettingsLinkRow(
                         icon = AppIcons.BookOpen,
                         label = stringResource(R.string.title_reading_settings),
+                        badge = SettingsBadgeColors.Orange,
                         showRuleBadge = true
                     ) { openCategory("reading") }
                     ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
                     SettingsLinkRow(
                         icon = AppIcons.Sun,
-                        label = stringResource(R.string.category_display)
+                        label = stringResource(R.string.category_display),
+                        badge = SettingsBadgeColors.Blue
                     ) { openCategory("display") }
                 }
                 SettingsHomeSectionTitle(R.string.settings_home_section_data)
@@ -232,17 +252,20 @@ fun SettingsScreen(
                 ) {
                     SettingsLinkRow(
                         icon = AppIcons.Shield,
-                        label = stringResource(R.string.category_privacy)
+                        label = stringResource(R.string.category_privacy),
+                        badge = SettingsBadgeColors.Indigo
                     ) { openCategory("privacy") }
                     ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
                     SettingsLinkRow(
                         icon = AppIcons.Archive,
-                        label = stringResource(R.string.category_storage)
+                        label = stringResource(R.string.category_storage),
+                        badge = SettingsBadgeColors.Green
                     ) { openCategory("storage") }
                     ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
                     SettingsLinkRow(
                         icon = AppIcons.ArrowCounterClockwise,
-                        label = stringResource(R.string.category_backup)
+                        label = stringResource(R.string.category_backup),
+                        badge = SettingsBadgeColors.Purple
                     ) { openCategory("backup") }
                 }
                 SettingsHomeSectionTitle(R.string.settings_home_section_services)
@@ -253,12 +276,14 @@ fun SettingsScreen(
                 ) {
                     SettingsLinkRow(
                         icon = AppIcons.Lightning,
-                        label = stringResource(R.string.category_third_party_services)
+                        label = stringResource(R.string.category_third_party_services),
+                        badge = SettingsBadgeColors.Purple
                     ) { openCategory("third_party_services") }
                     ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
                     SettingsLinkRow(
                         icon = AppIcons.Globe,
-                        label = stringResource(R.string.remote_library_opds_title)
+                        label = stringResource(R.string.remote_library_opds_title),
+                        badge = SettingsBadgeColors.Blue
                     ) {
                         context.startActivity(
                             app.shufang.reader.ui.home.remote.RemoteLibraryActivity.createIntent(
@@ -269,7 +294,8 @@ fun SettingsScreen(
                     ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
                     SettingsLinkRow(
                         icon = AppIcons.Cloud,
-                        label = stringResource(R.string.remote_library_webdav_title)
+                        label = stringResource(R.string.remote_library_webdav_title),
+                        badge = SettingsBadgeColors.Indigo
                     ) {
                         context.startActivity(
                             app.shufang.reader.ui.home.remote.RemoteLibraryActivity.createIntent(
@@ -287,7 +313,7 @@ fun SettingsScreen(
                     SettingsLinkRow(
                         icon = AppIcons.Pulse,
                         label = stringResource(R.string.log_center_title),
-                        emphasized = false
+                        badge = SettingsBadgeColors.Gray
                     ) {
                         context.startActivity(Intent(context, LogCenterActivity::class.java))
                     }
@@ -295,13 +321,13 @@ fun SettingsScreen(
                     SettingsLinkRow(
                         icon = AppIcons.Info,
                         label = stringResource(R.string.category_about),
-                        emphasized = false
+                        badge = SettingsBadgeColors.Gray
                     ) { openCategory("about") }
                     ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
                     SettingsLinkRow(
                         icon = AppIcons.Heart.regular,
                         label = stringResource(R.string.category_sponsor),
-                        emphasized = false
+                        badge = SettingsBadgeColors.Gray
                     ) {
                         context.startActivity(Intent(context, SponsorActivity::class.java))
                     }
@@ -343,29 +369,22 @@ private fun SettingsHomeSectionTitle(@StringRes title: Int) {
     )
 }
 
-/** 统一克制的小圆角图标徽章：主功能用强调色，系统信息类退到次级灰，不再花花绿绿。 */
+/** 原生 iOS 设置页圆角彩标：28×28dp 连续圆角 + 克制 Apple 系统色 + 白色细线矢量图标。 */
 @Composable
-private fun SettingsGlyphBadge(icon: ImageVector, emphasized: Boolean) {
-    val colors = ShufangTheme.colors
-    val shape = AppRoundedCornerShape(SettingsGlyphBadgeRadius)
-    val container = if (emphasized) {
-        colors.accent.copy(alpha = 0.12f)
-    } else {
-        colors.textSecondary.copy(alpha = 0.10f)
-    }
-    val tint = if (emphasized) colors.accent else colors.textSecondary
+private fun SettingsGlyphBadge(icon: ImageVector, badge: SettingsBadgeHue) {
+    val shape = AppShapes.rounded(SettingsGlyphBadgeRadius, continuous = true)
     Box(
         modifier = Modifier
             .size(SettingsGlyphBadgeSize)
             .clip(shape)
-            .background(container, shape),
+            .background(badge.color(), shape),
         contentAlignment = Alignment.Center
     ) {
         ControlIcon(
             imageVector = icon,
             contentDescription = null,
             modifier = Modifier.size(SettingsBadgeGlyphSize),
-            tint = tint
+            tint = Color.White
         )
     }
 }
@@ -450,14 +469,16 @@ fun ThirdPartyServicesDetail(viewModel: SettingsViewModel, modifier: Modifier = 
             ) {
                 SettingsLinkRow(
                     icon = AppIcons.Book,
-                    label = stringResource(R.string.dictionary_title)
+                    label = stringResource(R.string.dictionary_title),
+                    badge = SettingsBadgeColors.Blue
                 ) {
                     app.shufang.reader.dictionary.openDictionarySettings(context)
                 }
                 ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
                 SettingsLinkRow(
                     icon = AppIcons.Translate,
-                    label = stringResource(R.string.translation_title)
+                    label = stringResource(R.string.translation_title),
+                    badge = SettingsBadgeColors.Purple
                 ) {
                     app.shufang.reader.translation.openTranslationSettings(context)
                 }
@@ -475,6 +496,7 @@ fun ThirdPartyServicesDetail(viewModel: SettingsViewModel, modifier: Modifier = 
                 SettingsLinkRow(
                     icon = AppIcons.SpeakerHigh,
                     label = stringResource(R.string.category_external_tts),
+                    badge = SettingsBadgeColors.Orange,
                     summary = when {
                         uiState.externalTtsSettings.enabled &&
                             uiState.ttsProviderSelection == app.shufang.reader.tts.TtsProviderSelection.AiModel ->
@@ -502,6 +524,7 @@ fun ThirdPartyServicesDetail(viewModel: SettingsViewModel, modifier: Modifier = 
                 SettingsLinkRow(
                     icon = AppIcons.ArrowsClockwise,
                     label = stringResource(R.string.category_webdav),
+                    badge = SettingsBadgeColors.Indigo,
                     summary = when {
                         uiState.webdavConfig.enabled -> stringResource(R.string.webdav_enabled_status)
                         else -> stringResource(R.string.webdav_not_configured)
@@ -514,7 +537,8 @@ fun ThirdPartyServicesDetail(viewModel: SettingsViewModel, modifier: Modifier = 
                 ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
                 SettingsLinkRow(
                     icon = AppIcons.Globe,
-                    label = stringResource(R.string.remote_library_opds_title)
+                    label = stringResource(R.string.remote_library_opds_title),
+                    badge = SettingsBadgeColors.Blue
                 ) {
                     context.startActivity(
                         app.shufang.reader.ui.home.remote.RemoteLibraryActivity.createIntent(
@@ -525,7 +549,8 @@ fun ThirdPartyServicesDetail(viewModel: SettingsViewModel, modifier: Modifier = 
                 ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
                 SettingsLinkRow(
                     icon = AppIcons.Cloud,
-                    label = stringResource(R.string.remote_library_webdav_title)
+                    label = stringResource(R.string.remote_library_webdav_title),
+                    badge = SettingsBadgeColors.Indigo
                 ) {
                     context.startActivity(
                         app.shufang.reader.ui.home.remote.RemoteLibraryActivity.createIntent(
@@ -543,13 +568,13 @@ fun ThirdPartyServicesDetail(viewModel: SettingsViewModel, modifier: Modifier = 
 private fun SettingsLinkRow(
     icon: ImageVector,
     label: String,
+    badge: SettingsBadgeHue,
     modifier: Modifier = Modifier,
-    emphasized: Boolean = true,
     summary: String? = null,
     showRuleBadge: Boolean = false,
     onClick: () -> Unit
 ) {
-    val badge: @Composable () -> Unit = if (showRuleBadge) {
+    val endBadge: @Composable () -> Unit = if (showRuleBadge) {
         {
             val model = app.shufang.reader.ui.discovery()
             if (model.unread("cleanup") || model.unread("toc")) {
@@ -564,7 +589,7 @@ private fun SettingsLinkRow(
         modifier = modifier,
         summary = summary,
         onClick = onClick,
-        startAction = { SettingsGlyphBadge(icon = icon, emphasized = emphasized) },
-        endContent = { badge() }
+        startAction = { SettingsGlyphBadge(icon = icon, badge = badge) },
+        endContent = { endBadge() }
     )
 }
