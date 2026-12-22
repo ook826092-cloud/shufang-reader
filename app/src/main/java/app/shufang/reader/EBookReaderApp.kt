@@ -32,6 +32,7 @@ import app.shufang.reader.util.diagnostics.DiagnosticLogger
 import app.shufang.reader.util.diagnostics.DiagnosticLoggerRegistry
 import app.shufang.reader.util.ErrorHandler
 import app.shufang.reader.util.performance.tracePerformance
+import app.shufang.reader.shufang.feature.diagnostics.HistoricalExitReasonCollector
 import app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
 import app.shufang.reader.shufang.feature.diagnostics.perf.ShufangPerfMonitor
 
@@ -92,7 +93,9 @@ class EBookReaderApp : Application(), Application.ActivityLifecycleCallbacks, Co
         installDiagnosticExceptionHandler()
         // 双日志诊断中心：链式挂在既有诊断异常处理器外层（记录后无条件转发，不吞上游处理器）。
         // 必须先于任何网络客户端创建，后续 OkHttpClient 才能在构造时挂上请求日志拦截器。
-        ShufangLogCenter.getOrInit(applicationContext, BuildConfig.VERSION_NAME)
+        val logCenter = ShufangLogCenter.getOrInit(applicationContext, BuildConfig.VERSION_NAME)
+        // Native 闪退 / ANR 等进程级退出不走 UncaughtExceptionHandler，冷启动时后台补齐历史退出原因。
+        HistoricalExitReasonCollector.collectAsync(applicationContext, logCenter)
         ShufangPerfMonitor.getOrInit(applicationContext, BuildConfig.VERSION_NAME).onApplicationCreated(this)
         tracePerformance("Shufang.start.dictionary") { dictionaryRepository.get().start() }
         ErrorHandler.installDiagnosticLogger(diagnosticLogger)

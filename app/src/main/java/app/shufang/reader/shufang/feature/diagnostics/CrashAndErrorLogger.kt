@@ -316,6 +316,8 @@ class CrashAndErrorLogger(
     /**
      * 业务逻辑层主动上报报错（总开关开启时写入）。
      *
+     * @param stackTrace 无 [Throwable] 时的原始文本堆栈（如系统历史退出 trace）；
+     *   传入后优先使用它作为堆栈内容
      * @return 成功写入的条目；关闭或写入失败返回 null
      */
     fun recordError(
@@ -323,14 +325,16 @@ class CrashAndErrorLogger(
         message: String,
         throwable: Throwable? = null,
         source: ErrorSource = ErrorSource.BUSINESS,
-        extra: Map<String, String> = emptyMap()
+        extra: Map<String, String> = emptyMap(),
+        stackTrace: String? = null
     ): ErrorLogEntry? = recordInternal(
         source = source,
         tag = tag,
         message = message,
         throwable = throwable,
         threadName = Thread.currentThread().name,
-        extra = extra
+        extra = extra,
+        stackTrace = stackTrace
     )
 
     /** 记录未捕获崩溃（由 [ChainedUncaughtExceptionHandler] 同步调用）。 */
@@ -369,7 +373,8 @@ class CrashAndErrorLogger(
         message: String,
         throwable: Throwable?,
         threadName: String,
-        extra: Map<String, String>
+        extra: Map<String, String>,
+        stackTrace: String? = null
     ): ErrorLogEntry? {
         if (!engine.policy.enabled) return null
         val timestamp = clock()
@@ -383,7 +388,7 @@ class CrashAndErrorLogger(
         val sanitizedTag = redactor.sanitizeText(rawTag, 64)
         val rawMessage = message.ifBlank { throwable?.message.orEmpty() }.replace('\n', ' ')
         val sanitizedMessage = redactor.sanitizeText(rawMessage, 1024)
-        val fullStack = throwable?.let(::formatStackTrace).orEmpty()
+        val fullStack = stackTrace ?: throwable?.let(::formatStackTrace).orEmpty()
         val sanitizedStack = redactor.sanitizeStackTrace(fullStack)
         val sanitizedThread = redactor.sanitizeText(threadName.ifBlank { "unknown" }, 128)
         val rawBreadcrumbs = breadcrumbs.snapshot()
