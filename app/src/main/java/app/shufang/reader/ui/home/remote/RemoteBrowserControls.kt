@@ -16,12 +16,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
 import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LiquidGlassIconButton
 import app.shufang.reader.ui.components.LiquidGlassSurface
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.theme.AppColors
@@ -30,6 +30,7 @@ import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.components.AppDropdownMenu
 import app.shufang.reader.ui.components.AppDropdownMenuItem
+import ui.feice.mochi.basic.MochiBarIconButton
 
 /** DEFAULT keeps the catalog's own order, which OPDS servers often curate (newest, popular). */
 enum class RemoteSortMode { DEFAULT, NAME, SIZE, TIME, FORMAT }
@@ -74,18 +75,17 @@ internal fun RemoteSortButton(
         onExpandedChange = { expanded = it },
         width = 208.dp,
         anchor = {
-            LiquidGlassIconButton(
-                imageVector = AppIcons.SortAscending,
-                contentDescription = stringResource(R.string.import_sort),
+            MochiBarIconButton(
                 onClick = { expanded = !expanded },
-                size = 44.dp,
-                iconSize = 20.dp,
-                contentColor = if (mode == RemoteSortMode.DEFAULT) AppColors.TextPrimary else AppColors.Accent,
-                normalContainerColor = AppColors.BgGray,
-                liquidContainerColor = AppColors.CardBg,
-                liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f),
-                modifier = Modifier
-            )
+                modifier = Modifier.semantics(mergeDescendants = true) {}
+            ) {
+                ControlIcon(
+                    imageVector = AppIcons.SortAscending,
+                    contentDescription = stringResource(R.string.import_sort),
+                    modifier = Modifier.size(20.dp),
+                    tint = if (mode == RemoteSortMode.DEFAULT) AppColors.TextPrimary else AppColors.Accent
+                )
+            }
         }
     ) {
         options.forEach { (label, selected, action) ->

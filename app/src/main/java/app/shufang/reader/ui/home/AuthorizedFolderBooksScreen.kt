@@ -1,28 +1,37 @@
-@file:Suppress("UnusedParameter")
+@file:Suppress(
+    "FunctionNaming",
+    "TooManyFunctions",
+    "LongMethod",
+    "LongParameterList",
+    "MagicNumber",
+    "MaxLineLength",
+    "UnusedParameter",
+    "UnusedPrivateProperty",
+    "UnusedPrivateMember",
+    "SpreadOperator",
+    "ComplexCondition",
+    "CyclomaticComplexMethod"
+)
 
 package app.shufang.reader.ui.home
 
 import app.shufang.reader.ui.components.AppToastBus
-
-import androidx.compose.runtime.setValue
-import app.shufang.reader.ui.components.AppLoadingIndicator
-import app.shufang.reader.ui.components.LocalCollapsingPageTopInset
 import app.shufang.reader.ui.components.CollapsingPageScaffold
-
-import androidx.compose.foundation.layout.heightIn
-import app.shufang.reader.ui.components.shufangCardSurface
-import app.shufang.reader.ui.components.liquidGlassMenuAnchor
-
+import app.shufang.reader.ui.components.ConfigurableBackHandler
+import app.shufang.reader.ui.components.DisclosureChevron
+import app.shufang.reader.ui.components.LocalCollapsingPageBottomInset
+import app.shufang.reader.ui.components.LocalCollapsingPageTopInset
+import app.shufang.reader.ui.components.LocalPredictiveBackEnabled
+import app.shufang.reader.ui.components.AppDropdownMenu
+import app.shufang.reader.ui.components.AppDropdownMenuItem
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
-import app.shufang.reader.ui.animation.VisualMotion.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -35,6 +44,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -43,59 +53,65 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.lazy.items as lazyListItems
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.draw.shadow
 import androidx.hilt.navigation.compose.hiltViewModel
 import app.shufang.reader.R
 import app.shufang.reader.ui.animation.AppEasing
-import app.shufang.reader.ui.components.ConfigurableBackHandler
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.LocalPredictiveBackEnabled
-import app.shufang.reader.ui.components.LiquidGlassIconButton
-import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
+import app.shufang.reader.ui.animation.VisualMotion.tween
+import app.shufang.reader.ui.bookshelf.shelfPress
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
-import app.shufang.reader.ui.theme.AppRadius
-import app.shufang.reader.ui.theme.AppSpace
 import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.util.FileUtils
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
-import com.kyant.backdrop.backdrops.LayerBackdrop
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
-import app.shufang.reader.ui.components.AppDropdownMenu
-import app.shufang.reader.ui.components.AppDropdownMenuItem
-import app.shufang.reader.ui.components.DisclosureChevron
-import app.shufang.reader.ui.components.EmptyState
+import ui.feice.mochi.basic.MochiActivityIndicator
+import ui.feice.mochi.basic.MochiBarIconButton
+import ui.feice.mochi.basic.MochiCheckbox
+import ui.feice.mochi.basic.MochiEmptyState
+import ui.feice.mochi.list.MochiListDefaults
+import ui.feice.mochi.list.mochiListDivider
+import ui.feice.mochi.list.mochiListSection
+import ui.feice.mochi.list.rows
+import ui.feice.mochi.shape.MochiRoundedRectangle
+
+private val FolderBooksPageMargin = 16.dp
+private val FolderBooksRowHorizontalPadding = 16.dp
+private val FolderBooksRowVerticalPadding = 10.dp
+private val FolderBooksCoverWidth = 40.dp
+private val FolderBooksCoverHeight = 56.dp
+private val FolderBooksRowGap = 12.dp
+private val FolderBooksRowDividerInset =
+    FolderBooksRowHorizontalPadding + FolderBooksCoverWidth + FolderBooksRowGap
+private val FolderBooksListMinHeight = 76.dp
+private val FolderBooksCoverShape = MochiRoundedRectangle(6.dp)
 
 /**
  * State of the folder books page. Lives in the Activity so the system back gesture, the header
@@ -104,7 +120,6 @@ import app.shufang.reader.ui.components.EmptyState
 @Composable
 internal fun AuthorizedFolderBooksRoute(
     predictiveBackEnabled: Boolean,
-    contentBackdrop: LayerBackdrop? = null,
     onExit: () -> Unit,
     onConfirmSelection: (Set<String>) -> Unit,
     viewModel: HomeViewModel = hiltViewModel()
@@ -290,8 +305,6 @@ internal fun AuthorizedFolderBooksRoute(
         selection = effectiveSelection,
         importedUris = importedUris,
         coverPaths = knownCovers,
-        contentBackdrop = contentBackdrop,
-        levelTransitionModifier = levelTransitionModifier,
         isScanning = uiState.authorizedFolderScanning,
         emptyLabel = when {
             showingSearchResults -> stringResource(R.string.search_no_results)
@@ -324,13 +337,15 @@ internal fun AuthorizedFolderBooksRoute(
             closeSearch()
             viewModel.refreshAuthorizedFolders(context)
         },
+        modifier = levelTransitionModifier,
         onConfirm = { onConfirmSelection(effectiveSelection) }
     )
 }
 
 /**
  * File-manager style page for the books remembered inside the authorized folders. One level is
- * shown at a time: folders open into the next level, books are picked with the accent outline.
+ * shown at a time: folders open into the next level, books are picked into the import selection.
+ * 纯冷灰画布 + mochi-compose 分组白卡与 0.5dp 左缩进细线；列表 / 2 列 / 3 列三种布局共用同一套选择语义。
  */
 @Composable
 internal fun AuthorizedFolderBooksScreen(
@@ -343,8 +358,6 @@ internal fun AuthorizedFolderBooksScreen(
     selection: Set<String>,
     importedUris: Set<String>,
     coverPaths: Map<String, String?>,
-    contentBackdrop: LayerBackdrop? = null,
-    levelTransitionModifier: Modifier = Modifier,
     isScanning: Boolean,
     emptyLabel: String,
     isSearching: Boolean,
@@ -364,6 +377,7 @@ internal fun AuthorizedFolderBooksScreen(
     onSearchQueryChange: (String) -> Unit,
     onSearchClose: () -> Unit,
     onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
     onConfirm: () -> Unit
 ) {
     val motionEnabled = LocalMotionEnabled.current
@@ -378,18 +392,16 @@ internal fun AuthorizedFolderBooksScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = AppSpace.lg, vertical = AppSpace.md)
+                        .padding(horizontal = FolderBooksPageMargin, vertical = 12.dp)
                 ) {
-                    ProvideLiquidGlassBackdrop(null) {
-                        BookPickerSelectionBar(
-                            confirmText = if (selection.isEmpty()) stringResource(R.string.import_confirm)
-                                else stringResource(R.string.folder_import_count, selection.size),
-                            confirmEnabled = selection.isNotEmpty(),
-                            selectAllEnabled = levelBooks.isNotEmpty(),
-                            onConfirm = onConfirm,
-                            onSelectAll = onSelectAll
-                        )
-                    }
+                    BookPickerSelectionBar(
+                        confirmText = if (selection.isEmpty()) stringResource(R.string.import_confirm)
+                            else stringResource(R.string.folder_import_count, selection.size),
+                        confirmEnabled = selection.isNotEmpty(),
+                        selectAllEnabled = levelBooks.isNotEmpty(),
+                        onConfirm = onConfirm,
+                        onSelectAll = onSelectAll
+                    )
                 }
             },
             title = breadcrumb.lastOrNull()?.name ?: stringResource(R.string.import_select_folder_books),
@@ -421,7 +433,7 @@ internal fun AuthorizedFolderBooksScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
-                    .then(levelTransitionModifier)
+                    .then(modifier)
             ) {
                 // Directory levels swap instantly; only the list/grid switch is animated so rows
                 // never re-enter and appear to twitch when the page opens.
@@ -445,7 +457,6 @@ internal fun AuthorizedFolderBooksScreen(
                     label = "folderBooksLayout"
                 ) { (layoutModeForLevel, _) ->
                     FolderBooksLevel(
-                        topPadding = LocalCollapsingPageTopInset.current,
                         items = items,
                         filesByKey = filesByKey,
                         pathByKey = pathByKey,
@@ -456,7 +467,8 @@ internal fun AuthorizedFolderBooksScreen(
                         importedUris = importedUris,
                         coverPaths = coverPaths,
                         onOpenFolder = onOpenFolder,
-                        onToggleBook = onToggleBook
+                        onToggleBook = onToggleBook,
+                        topPadding = LocalCollapsingPageTopInset.current
                     )
                 }
             }
@@ -464,7 +476,6 @@ internal fun AuthorizedFolderBooksScreen(
     }
 }
 
-@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 internal fun FolderBooksHeader(
     path: String,
@@ -517,18 +528,17 @@ private fun FolderBooksSortButton(
         onExpandedChange = { sortExpanded = it },
         width = 208.dp,
         anchor = {
-            LiquidGlassIconButton(
-                imageVector = AppIcons.SortAscending,
-                contentDescription = stringResource(R.string.import_sort),
+            MochiBarIconButton(
                 onClick = { sortExpanded = !sortExpanded },
-                size = 44.dp,
-                iconSize = 20.dp,
-                contentColor = if (isDefaultSort) AppColors.TextPrimary else AppColors.Accent,
-                normalContainerColor = AppColors.BgGray,
-                liquidContainerColor = AppColors.CardBg,
-                liquidScrimColor = AppColors.CardBg.copy(alpha = 0.58f),
-                modifier = Modifier
-            )
+                modifier = Modifier.semantics(mergeDescendants = true) {}
+            ) {
+                ControlIcon(
+                    imageVector = AppIcons.SortAscending,
+                    contentDescription = stringResource(R.string.import_sort),
+                    modifier = Modifier.size(20.dp),
+                    tint = if (isDefaultSort) AppColors.TextPrimary else AppColors.Accent
+                )
+            }
         }
     ) {
         FolderBooksSortMode.entries.forEach { mode ->
@@ -579,6 +589,7 @@ private fun FolderBooksSortMenuItem(
     )
 }
 
+@ReadOnlyComposable
 @Composable
 private fun sortModeLabel(mode: FolderBooksSortMode): String = stringResource(
     when (mode) {
@@ -591,7 +602,6 @@ private fun sortModeLabel(mode: FolderBooksSortMode): String = stringResource(
 
 @Composable
 private fun FolderBooksLevel(
-    topPadding: androidx.compose.ui.unit.Dp = 0.dp,
     items: List<FolderBooksItem>,
     filesByKey: Map<String, AuthorizedFolderFile>,
     pathByKey: Map<String, String>,
@@ -602,67 +612,62 @@ private fun FolderBooksLevel(
     importedUris: Set<String>,
     coverPaths: Map<String, String?>,
     onOpenFolder: (FolderBooksNode) -> Unit,
-    onToggleBook: (AuthorizedFolderFile) -> Unit
+    onToggleBook: (AuthorizedFolderFile) -> Unit,
+    topPadding: Dp = 0.dp
 ) {
-    if (items.isEmpty()) {
-        Box(Modifier.fillMaxSize().padding(top = topPadding)) {
+    val contentPadding = PaddingValues(
+        start = FolderBooksPageMargin,
+        end = FolderBooksPageMargin,
+        top = topPadding + 8.dp,
+        bottom = LocalCollapsingPageBottomInset.current + 24.dp
+    )
+    when {
+        items.isEmpty() -> Box(Modifier.fillMaxSize().padding(top = topPadding)) {
             FolderBooksEmptyState(isScanning = isScanning, emptyText = emptyLabel)
         }
-        return
-    }
-    if (layoutMode == 1) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(
-                start = AppSpace.lg,
-                end = AppSpace.lg,
-                top = topPadding + AppSpace.xs,
-                bottom = app.shufang.reader.ui.components.LocalCollapsingPageBottomInset.current + AppSpace.lg
-            ),
-            verticalArrangement = Arrangement.spacedBy(AppSpace.sm)
-        ) {
-            lazyListItems(items, key = { it.key }) { item ->
-                Box(Modifier.animateItem()) {
-                if (item.isFolder) {
-                    FolderBooksFolderRow(folder = item.folder!!, onClick = onOpenFolder)
-                } else {
-                    item.file?.let { input -> filesByKey[input.key] }?.let { file ->
-                        FolderBooksBookRow(
-                            file = file,
-                            isSelected = file.uri.toString() in selectedUris,
-                            isImported = file.uri.toString() in importedUris,
-                            coverPath = coverPaths[file.uri.toString()],
-                            relativePath = pathByKey[file.uri.toString()].orEmpty(),
-                            onClick = { onToggleBook(file) }
-                        )
+        layoutMode == 1 -> {
+            val listColors = MochiListDefaults.colors(divider = AppColors.Divider)
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = contentPadding
+            ) {
+                mochiListSection(key = "folder-books-level", colors = listColors) {
+                    rows(items, key = { it.key }) { item ->
+                        val folder = item.folder
+                        val file = item.file?.let { input -> filesByKey[input.key] }
+                        if (item.isFolder && folder != null) {
+                            FolderBooksFolderRow(folder = folder, onClick = onOpenFolder)
+                        } else if (file != null) {
+                            FolderBooksBookRow(
+                                file = file,
+                                isSelected = file.uri.toString() in selectedUris,
+                                isImported = file.uri.toString() in importedUris,
+                                coverPath = coverPaths[file.uri.toString()],
+                                relativePath = pathByKey[file.uri.toString()].orEmpty(),
+                                onClick = { onToggleBook(file) }
+                            )
+                        }
                     }
-                }
                 }
             }
         }
-        return
-    }
-    LazyVerticalGrid(
-        columns = GridCells.Fixed(layoutMode),
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(
-            start = AppSpace.lg,
-            end = AppSpace.lg,
-            top = topPadding + AppSpace.xs,
-            bottom = app.shufang.reader.ui.components.LocalCollapsingPageBottomInset.current + AppSpace.lg
-        ),
-        horizontalArrangement = Arrangement.spacedBy(AppSpace.sm),
-        verticalArrangement = Arrangement.spacedBy(AppSpace.md)
-    ) {
-        items(items, key = { it.key }) { item ->
-            if (item.isFolder) {
-                FolderBooksFolderTile(
-                    folder = item.folder!!,
-                    compact = layoutMode == 3,
-                    onClick = onOpenFolder
-                )
-            } else {
-                item.file?.let { input -> filesByKey[input.key] }?.let { file ->
+        else -> LazyVerticalGrid(
+            columns = GridCells.Fixed(layoutMode),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = contentPadding,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            items(items, key = { it.key }) { item ->
+                val folder = item.folder
+                val file = item.file?.let { input -> filesByKey[input.key] }
+                if (item.isFolder && folder != null) {
+                    FolderBooksFolderTile(
+                        folder = folder,
+                        compact = layoutMode == 3,
+                        onClick = onOpenFolder
+                    )
+                } else if (file != null) {
                     FolderBooksBookTile(
                         file = file,
                         isSelected = file.uri.toString() in selectedUris,
@@ -681,26 +686,36 @@ private fun FolderBooksLevel(
 @Composable
 private fun FolderBooksEmptyState(
     isScanning: Boolean,
-    emptyText: String
+    emptyText: String,
+    modifier: Modifier = Modifier
 ) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(AppSpace.sm)
-        ) {
-            if (isScanning) {
-                AppLoadingIndicator(size = 32.dp)
-            }
-            if (isScanning) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        if (isScanning) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                MochiActivityIndicator(size = 32.dp, color = AppColors.TextSecondary)
                 Text(
                     text = emptyText,
                     color = AppColors.TextSecondary,
                     fontSize = AppType.BodySmall,
+                    textAlign = TextAlign.Center,
                     maxLines = 3
                 )
-            } else {
-                EmptyState(message = emptyText, icon = AppIcons.FolderOpen)
             }
+        } else {
+            MochiEmptyState(
+                title = emptyText,
+                icon = {
+                    ControlIcon(
+                        imageVector = AppIcons.FolderOpen,
+                        contentDescription = null,
+                        tint = AppColors.TextSecondary,
+                        modifier = Modifier.size(40.dp)
+                    )
+                }
+            )
         }
     }
 }
@@ -708,40 +723,43 @@ private fun FolderBooksEmptyState(
 @Composable
 private fun FolderBooksFolderRow(
     folder: FolderBooksNode,
-    onClick: (FolderBooksNode) -> Unit
+    onClick: (FolderBooksNode) -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clip(AppRoundedCornerShape(AppRadius.md))
-            .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
+            .mochiListDivider(inset = FolderBooksRowDividerInset)
+            .heightIn(min = FolderBooksListMinHeight)
+            .shelfPress(interaction, pressedScale = 0.985f, label = "folderBooksFolderRow")
             .clickable(
+                interactionSource = interaction,
                 indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) { onClick(folder) }
-            .padding(AppSpace.sm),
-        verticalAlignment = Alignment.CenterVertically
+                role = Role.Button,
+                onClick = { onClick(folder) }
+            )
+            .padding(horizontal = FolderBooksRowHorizontalPadding, vertical = FolderBooksRowVerticalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FolderBooksRowGap)
     ) {
-        FolderThumb(modifier = Modifier.width(40.dp).height(56.dp))
-        Spacer(Modifier.width(AppSpace.sm))
-        Column(modifier = Modifier.weight(1f)) {
+        FolderThumb(modifier = Modifier.width(FolderBooksCoverWidth).height(FolderBooksCoverHeight))
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = folder.name,
                 color = AppColors.TextPrimary,
-                fontSize = AppType.BodySmall,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = AppType.Body,
+                fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.height(2.dp))
             Text(
                 text = stringResource(R.string.folder_books_folder_count, folder.bookCount),
                 color = AppColors.TextSecondary,
-                fontSize = AppType.Caption,
+                fontSize = AppType.Footnote,
                 maxLines = 1
             )
         }
-        Spacer(Modifier.width(AppSpace.sm))
         DisclosureChevron()
     }
 }
@@ -753,56 +771,56 @@ private fun FolderBooksBookRow(
     isImported: Boolean,
     coverPath: String?,
     relativePath: String,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .border(
-                width = 1.5.dp,
-                color = AppColors.Accent.copy(alpha = if (isSelected) 1f else 0f),
-                shape = AppRoundedCornerShape(AppRadius.md)
-            )
-            .clip(AppRoundedCornerShape(AppRadius.md))
-            .shufangCardSurface(shape = AppRoundedCornerShape(AppRadius.md))
+            .background(if (isSelected) AppColors.Accent.copy(alpha = 0.07f) else Color.Transparent)
+            .mochiListDivider(inset = FolderBooksRowDividerInset)
+            .heightIn(min = FolderBooksListMinHeight)
+            .shelfPress(interaction, pressedScale = 0.985f, label = "folderBooksBookRow")
             .clickable(
+                interactionSource = interaction,
                 indication = null,
-                interactionSource = remember { MutableInteractionSource() },
+                role = Role.Button,
                 onClick = onClick
             )
-            .padding(AppSpace.sm),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(horizontal = FolderBooksRowHorizontalPadding, vertical = FolderBooksRowVerticalPadding),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FolderBooksRowGap)
     ) {
         ImportBookCoverArt(
             book = file.toSelectedImportBook(),
-            shape = AppRoundedCornerShape(AppRadius.sm),
+            shape = FolderBooksCoverShape,
             placeholderFontSize = AppType.Caption,
             coverPathOverride = coverPath,
             modifier = Modifier
-                .width(40.dp)
-                .height(56.dp)
+                .width(FolderBooksCoverWidth)
+                .height(FolderBooksCoverHeight)
         )
-        Spacer(Modifier.width(AppSpace.sm))
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 text = file.name.substringBeforeLast('.', missingDelimiterValue = file.name),
                 color = AppColors.TextPrimary,
-                fontSize = AppType.BodySmall,
-                fontWeight = FontWeight.SemiBold,
+                fontSize = AppType.Body,
+                fontWeight = FontWeight.Medium,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
-            Spacer(Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = file.bookMeta(),
                     color = AppColors.TextSecondary,
-                    fontSize = AppType.Caption,
+                    fontSize = AppType.Footnote,
                     maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 if (isImported) {
-                    Spacer(Modifier.width(AppSpace.xs))
+                    Spacer(Modifier.width(6.dp))
                     ImportedBadge()
                 }
             }
@@ -816,9 +834,7 @@ private fun FolderBooksBookRow(
                 )
             }
         }
-        Spacer(Modifier.width(AppSpace.sm))
-        SelectionIndicator(isSelected = isSelected)
-        Spacer(Modifier.width(AppSpace.sm))
+        MochiCheckbox(checked = isSelected, onCheckedChange = null)
     }
 }
 
@@ -826,30 +842,35 @@ private fun FolderBooksBookRow(
 private fun FolderBooksFolderTile(
     folder: FolderBooksNode,
     compact: Boolean,
-    onClick: (FolderBooksNode) -> Unit
+    onClick: (FolderBooksNode) -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clip(AppRoundedCornerShape(AppRadius.lg))
+            .shelfPress(interaction, pressedScale = 0.97f, label = "folderBooksFolderTile")
             .clickable(
+                interactionSource = interaction,
                 indication = null,
-                interactionSource = remember { MutableInteractionSource() }
-            ) { onClick(folder) }
-            .padding(AppSpace.sm)
+                role = Role.Button,
+                onClick = { onClick(folder) }
+            )
+            .padding(2.dp)
     ) {
         FolderThumb(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(0.72f),
-            iconSize = if (compact) 28.dp else 34.dp
+            iconSize = if (compact) 28.dp else 32.dp,
+            containerColor = AppColors.CardBg
         )
-        Spacer(Modifier.height(AppSpace.sm))
+        Spacer(Modifier.height(8.dp))
         Text(
             text = folder.name,
             color = AppColors.TextPrimary,
             fontSize = if (compact) AppType.Caption else AppType.BodySmall,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -870,39 +891,51 @@ private fun FolderBooksBookTile(
     coverPath: String?,
     relativePath: String,
     compact: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Column(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .border(
-                width = 1.5.dp,
-                color = AppColors.Accent.copy(alpha = if (isSelected) 1f else 0f),
-                shape = AppRoundedCornerShape(AppRadius.lg)
-            )
-            .clip(AppRoundedCornerShape(AppRadius.lg))
+            .shelfPress(interaction, pressedScale = 0.97f, label = "folderBooksBookTile")
             .clickable(
+                interactionSource = interaction,
                 indication = null,
-                interactionSource = remember { MutableInteractionSource() },
+                role = Role.Button,
                 onClick = onClick
             )
-            .padding(AppSpace.sm)
+            .padding(2.dp)
     ) {
-        ImportBookCoverArt(
-            book = file.toSelectedImportBook(),
-            shape = AppRoundedCornerShape(AppRadius.md),
-            placeholderFontSize = if (compact) AppType.Caption else AppType.BodySmall,
-            coverPathOverride = coverPath,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(0.72f)
-        )
-        Spacer(Modifier.height(AppSpace.sm))
+        ) {
+            ImportBookCoverArt(
+                book = file.toSelectedImportBook(),
+                shape = MochiRoundedRectangle(8.dp),
+                placeholderFontSize = if (compact) AppType.Caption else AppType.BodySmall,
+                coverPathOverride = coverPath,
+                modifier = Modifier.fillMaxSize()
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(6.dp)
+                    .clip(CircleShape)
+                    .background(AppColors.CardBg.copy(alpha = 0.92f))
+                    .padding(2.dp)
+            ) {
+                MochiCheckbox(checked = isSelected, onCheckedChange = null)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
         Text(
             text = file.name.substringBeforeLast('.', missingDelimiterValue = file.name),
             color = AppColors.TextPrimary,
             fontSize = if (compact) AppType.Caption else AppType.BodySmall,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Medium,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -916,7 +949,7 @@ private fun FolderBooksBookTile(
                 overflow = TextOverflow.Ellipsis
             )
             if (isImported) {
-                Spacer(Modifier.width(AppSpace.xs))
+                Spacer(Modifier.width(6.dp))
                 ImportedBadge()
             }
         }
@@ -935,15 +968,16 @@ private fun FolderBooksBookTile(
 @Composable
 private fun FolderThumb(
     modifier: Modifier = Modifier,
-    iconSize: androidx.compose.ui.unit.Dp = 24.dp
+    iconSize: Dp = 24.dp,
+    containerColor: Color = AppColors.BgGray
 ) {
     Box(
         modifier = modifier
-            .clip(AppRoundedCornerShape(AppRadius.sm))
-            .background(AppColors.BgGray),
+            .clip(FolderBooksCoverShape)
+            .background(containerColor),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
+        ControlIcon(
             imageVector = AppIcons.Folder,
             contentDescription = null,
             tint = AppColors.Accent,
@@ -952,19 +986,13 @@ private fun FolderThumb(
     }
 }
 
-/** Compact radio-style marker: selected rows show a white check inside the accent circle. */
-@Composable
-private fun SelectionIndicator(isSelected: Boolean) {
-    app.shufang.reader.ui.components.ShufangCheckbox(checked = isSelected, onCheckedChange = null, size = 20.dp)
-}
-
 @Composable
 private fun ImportedBadge() {
     Box(
         modifier = Modifier
-            .clip(AppRoundedCornerShape(AppRadius.full))
+            .clip(CircleShape)
             .background(AppColors.Accent.copy(alpha = 0.14f))
-            .padding(horizontal = 5.dp, vertical = 1.dp)
+            .padding(horizontal = 6.dp, vertical = 1.dp)
     ) {
         Text(
             text = stringResource(R.string.import_folder_books_imported),

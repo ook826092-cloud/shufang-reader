@@ -22,16 +22,20 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
 import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.icons.directionalIcon
 import app.shufang.reader.ui.theme.*
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import ui.feice.mochi.basic.MochiButtonDefaults
+import ui.feice.mochi.basic.MochiIconButton
 
 /** Saved as a fraction so changes in density, font size and title wrapping preserve the position. */
 @Stable
@@ -241,8 +245,20 @@ internal fun CollapsingPageScaffold(
         Column(Modifier.align(Alignment.TopCenter).fillMaxWidth()) {
             Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = AppSpace.md).then(headerDragModifier),
                 verticalAlignment = Alignment.CenterVertically) {
-                LiquidGlassIconButton(directionalIcon(AppIcons.ArrowLeft, AppIcons.ArrowRight),
-                    stringResource(R.string.back), onBack, modifier = Modifier.pagePushToolbarItem(), settingsBackButton = true)
+                // 顶部统一 mochi-compose 玻璃圆钮：48dp 圆（与顶栏 48dp 分段/tab 等高对齐）。
+                MochiIconButton(
+                    onClick = onBack,
+                    modifier = Modifier.pagePushToolbarItem().semantics(mergeDescendants = true) {},
+                    colors = MochiButtonDefaults.barColors(),
+                    size = 48.dp
+                ) {
+                    ControlIcon(
+                        imageVector = directionalIcon(AppIcons.ArrowLeft, AppIcons.ArrowRight),
+                        contentDescription = stringResource(R.string.back),
+                        modifier = Modifier.size(20.dp),
+                        tint = AppColors.TextPrimary
+                    )
+                }
                 Box(Modifier.weight(1f).padding(horizontal = AppSpace.sm), contentAlignment = Alignment.Center) {
                     CollapsingPageSmallTitle(title, { state.progress })
                 }

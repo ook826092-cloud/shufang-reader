@@ -49,7 +49,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -201,13 +200,13 @@ internal fun CollapsingSettingsScaffold(
                         onClick = onBack,
                         modifier = Modifier
                             .pagePushToolbarItem()
-                            .semantics { contentDescription = backLabel },
+                            .semantics(mergeDescendants = true) {},
                         colors = MochiButtonDefaults.barColors(),
                         size = 48.dp
                     ) {
                         ControlIcon(
                             imageVector = directionalIcon(AppIcons.ArrowLeft, AppIcons.ArrowRight),
-                            contentDescription = null,
+                            contentDescription = backLabel,
                             modifier = Modifier.size(20.dp),
                             tint = AppColors.TextPrimary
                         )

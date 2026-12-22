@@ -1,15 +1,11 @@
 @file:Suppress("MagicNumber")
 package app.shufang.reader.ui.components
 
-import app.shufang.reader.ui.components.AppDialogAction
-import app.shufang.reader.ui.components.AppDialogActionRole
 import app.shufang.reader.ui.icons.AppIcons
 
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +25,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,6 +37,11 @@ import app.shufang.reader.domain.model.BookDeleteMode
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.LocalCoverReadingProgressEnabled
 import app.shufang.reader.ui.theme.AppType
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 
 @Composable
 fun CloudBookDownloadDialog(
@@ -53,22 +55,24 @@ fun CloudBookDownloadDialog(
     } else {
         stringResource(R.string.book_download_size_unknown)
     }
-    LiquidGlassAlertDialog(
+    MochiDialog(
+        visible = true,
         onDismissRequest = onDismiss,
-        titleText = stringResource(R.string.book_download_title, book.title),
-        text = { Text(stringResource(R.string.book_download_confirm, size)) },
-        actions = listOf(
-            AppDialogAction(
-                text = stringResource(R.string.download_book_file),
-                onClick = onDownload,
-                role = AppDialogActionRole.Primary
+        title = stringResource(R.string.book_download_title, book.title),
+        message = stringResource(R.string.book_download_confirm, size),
+        actions = persistentListOf(
+            MochiDialogAction(
+                label = stringResource(R.string.cancel),
+                role = MochiDialogActionRole.Cancel,
+                onClick = onDismiss
             ),
-            AppDialogAction(
-                text = stringResource(R.string.cancel),
-                onClick = onDismiss,
-                role = AppDialogActionRole.Cancel
+            MochiDialogAction(
+                label = stringResource(R.string.download_book_file),
+                role = MochiDialogActionRole.Primary,
+                onClick = onDownload
             )
-        ))
+        )
+    )
 }
 
 @Composable
@@ -79,59 +83,70 @@ fun CloudAwareBookDeleteDialog(
     onDismiss: () -> Unit,
     onDelete: (BookDeleteMode) -> Unit
 ) {
-    LiquidGlassAlertDialog(
+    val dialogActions = buildList {
+        if (hasRemoteBooks) {
+            if (hasLocalCopies) {
+                add(MochiDialogAction(
+                    label = stringResource(R.string.delete_local_only),
+                    role = MochiDialogActionRole.Destructive,
+                    onClick = { onDelete(BookDeleteMode.LOCAL_ONLY) }
+                ))
+                add(MochiDialogAction(
+                    label = stringResource(R.string.delete_cloud_only),
+                    role = MochiDialogActionRole.Destructive,
+                    onClick = { onDelete(BookDeleteMode.CLOUD_ONLY) }
+                ))
+            }
+            add(MochiDialogAction(
+                label = stringResource(R.string.delete_local_and_cloud),
+                role = MochiDialogActionRole.Destructive,
+                onClick = { onDelete(BookDeleteMode.LOCAL_AND_CLOUD) }
+            ))
+            add(MochiDialogAction(
+                label = stringResource(R.string.force_delete),
+                role = MochiDialogActionRole.Destructive,
+                onClick = { onDelete(BookDeleteMode.FORCE_LOCAL_AND_CLOUD) }
+            ))
+        } else {
+            add(MochiDialogAction(
+                label = stringResource(R.string.delete),
+                role = MochiDialogActionRole.Destructive,
+                onClick = { onDelete(BookDeleteMode.LOCAL_ONLY) }
+            ))
+        }
+        add(MochiDialogAction(
+            label = stringResource(R.string.cancel),
+            role = MochiDialogActionRole.Cancel,
+            onClick = onDismiss
+        ))
+    }.toImmutableList()
+    MochiDialog(
+        visible = true,
         onDismissRequest = onDismiss,
-        titleText = if (bookCount == 1) {
+        title = if (bookCount == 1) {
             stringResource(R.string.delete_book)
         } else {
             stringResource(R.string.delete_selected_books_title)
         },
-        text = {
-            Column(
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = if (hasRemoteBooks) {
-                        stringResource(R.string.delete_cloud_book_choice, bookCount)
-                    } else {
-                        stringResource(R.string.delete_selected_books_confirm, bookCount)
-                    },
-                    color = AppColors.TextSecondary,
-                    fontSize = AppType.Footnote,
-                    lineHeight = 18.sp
-                )
-                // 强制删除说明只在真的存在云端副本需要清理时出现，普通本地删除不再堆长段废话。
-                if (hasRemoteBooks) {
-                    Text(
-                        text = stringResource(R.string.force_delete_hint),
-                        color = AppColors.TextSecondary.copy(alpha = 0.82f),
-                        fontSize = AppType.Caption,
-                        lineHeight = 16.sp
-                    )
-                }
-            }
+        message = if (hasRemoteBooks) {
+            stringResource(R.string.delete_cloud_book_choice, bookCount)
+        } else {
+            stringResource(R.string.delete_selected_books_confirm, bookCount)
         },
-        actions = buildList {
-            if (hasRemoteBooks) {
-                if (hasLocalCopies) {
-                    add(AppDialogAction(stringResource(R.string.delete_local_only),
-                        { onDelete(BookDeleteMode.LOCAL_ONLY) }, AppDialogActionRole.Destructive))
-                }
-                if (hasLocalCopies) {
-                    add(AppDialogAction(stringResource(R.string.delete_cloud_only),
-                        { onDelete(BookDeleteMode.CLOUD_ONLY) }, AppDialogActionRole.Destructive))
-                }
-                add(AppDialogAction(stringResource(R.string.delete_local_and_cloud),
-                    { onDelete(BookDeleteMode.LOCAL_AND_CLOUD) }, AppDialogActionRole.Destructive))
-                add(AppDialogAction(stringResource(R.string.force_delete),
-                    { onDelete(BookDeleteMode.FORCE_LOCAL_AND_CLOUD) }, AppDialogActionRole.Destructive))
-            } else {
-                add(AppDialogAction(stringResource(R.string.delete),
-                    { onDelete(BookDeleteMode.LOCAL_ONLY) }, AppDialogActionRole.Destructive))
-            }
-            add(AppDialogAction(stringResource(R.string.cancel), onDismiss, AppDialogActionRole.Cancel))
-        })
+        actions = dialogActions
+    ) {
+        // 强制删除说明只在真的存在云端副本需要清理时出现，普通本地删除不再堆长段废话。
+        if (hasRemoteBooks) {
+            Text(
+                text = stringResource(R.string.force_delete_hint),
+                color = AppColors.TextSecondary,
+                fontSize = AppType.Caption,
+                lineHeight = 16.sp,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
 }
 
 /** Cover status follows the progress preference; cloud affordances remain visible in both modes. */
