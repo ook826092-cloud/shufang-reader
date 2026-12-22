@@ -468,11 +468,11 @@ internal fun StatisticsScreen(
                         Text(stringResource(R.string.stats_top_books), style = textStyles.titleSmall, color = colors.textPrimary)
                         Spacer(Modifier.height(6.dp))
                         topBooks.forEachIndexed { index, item ->
-                            if (index > 0) StatRowDivider(startInset = 24.dp)
+                            if (index > 0) StatRowDivider(startInset = 68.dp)
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .heightIn(min = 52.dp)
+                                    .heightIn(min = 62.dp)
                                     .padding(vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -482,6 +482,8 @@ internal fun StatisticsScreen(
                                     color = if (index == 0) AppleBlue else colors.textSecondary,
                                     modifier = Modifier.width(24.dp)
                                 )
+                                InsightsBookCover(item.book, Modifier.size(36.dp, 50.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(
                                         text = item.book.title,
