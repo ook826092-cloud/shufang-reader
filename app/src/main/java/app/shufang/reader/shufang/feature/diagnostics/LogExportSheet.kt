@@ -124,7 +124,7 @@ internal fun ExportCard(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(40.dp)
+                        .height(44.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(palette.bgGray)
                         .clickable { onExportClick(format) },

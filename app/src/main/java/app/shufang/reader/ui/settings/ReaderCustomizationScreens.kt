@@ -776,25 +776,33 @@ private fun EditableModule(
                 )
         )
         if (layout.canRemove(slot.id)) {
+            // 44dp 透明命中盒朝模块内侧展开，16dp 灰色角标保持在原角落不变。
             Box(
                 Modifier
                     .align(Alignment.TopStart)
                     .offset((-3).dp, (-3).dp)
-                    .size(16.dp)
-                    .clip(CircleShape)
-                    .background(Color(0xFF8E8E93))
-                    .clickable(onClick = onRemove),
-                contentAlignment = Alignment.Center
+                    .size(44.dp)
+                    .clickable(onClick = onRemove)
             ) {
-                Box(Modifier.size(width = 8.dp, height = 1.5.dp).background(Color.White, CircleShape))
+                Box(
+                    Modifier
+                        .align(Alignment.TopStart)
+                        .size(16.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFF8E8E93)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(Modifier.size(width = 8.dp, height = 1.5.dp).background(Color.White, CircleShape))
+                }
             }
         }
         // Resize handle on the corner that moves: away from the edge the bar grows from.
         if (slot.control.allowedSizes.size > 1) {
+            // 44dp 透明命中盒朝模块内侧展开，20dp 缩放手柄弧线保持在原角落不变。
             Box(
                 Modifier
                     .align(if (bottomUp) Alignment.TopEnd else Alignment.BottomEnd)
-                    .size(20.dp)
+                    .size(44.dp)
                     .pointerInput(slot.id, bottomUp, rtl) {
                         var start = slot.size
                         var total = Offset.Zero
@@ -818,29 +826,35 @@ private fun EditableModule(
                             onDragCancel = { latestResizeEnd(null) }
                         )
                     }
-                    .drawBehind {
-                        val stroke = 2.dp.toPx()
-                        val inset = stroke * 1.5f
-                        val arcSize = Size(size.width * 1.1f, size.height * 1.1f)
-                        val left = if (rtl) inset else size.width - inset - arcSize.width
-                        val top = if (bottomUp) inset else size.height - inset - arcSize.height
-                        val startAngle = when {
-                            bottomUp && rtl -> 180f
-                            bottomUp -> 270f
-                            rtl -> 90f
-                            else -> 0f
+            ) {
+                Box(
+                    Modifier
+                        .align(if (bottomUp) Alignment.TopEnd else Alignment.BottomEnd)
+                        .size(20.dp)
+                        .drawBehind {
+                            val stroke = 2.dp.toPx()
+                            val inset = stroke * 1.5f
+                            val arcSize = Size(size.width * 1.1f, size.height * 1.1f)
+                            val left = if (rtl) inset else size.width - inset - arcSize.width
+                            val top = if (bottomUp) inset else size.height - inset - arcSize.height
+                            val startAngle = when {
+                                bottomUp && rtl -> 180f
+                                bottomUp -> 270f
+                                rtl -> 90f
+                                else -> 0f
+                            }
+                            drawArc(
+                                color = style.content.copy(alpha = 0.7f),
+                                startAngle = startAngle,
+                                sweepAngle = 90f,
+                                useCenter = false,
+                                topLeft = Offset(left, top),
+                                size = arcSize,
+                                style = Stroke(width = stroke, cap = StrokeCap.Round)
+                            )
                         }
-                        drawArc(
-                            color = style.content.copy(alpha = 0.7f),
-                            startAngle = startAngle,
-                            sweepAngle = 90f,
-                            useCenter = false,
-                            topLeft = Offset(left, top),
-                            size = arcSize,
-                            style = Stroke(width = stroke, cap = StrokeCap.Round)
-                        )
-                    }
-            )
+                )
+            }
         }
     }
 }

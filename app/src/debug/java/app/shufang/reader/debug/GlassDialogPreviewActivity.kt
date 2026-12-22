@@ -84,13 +84,7 @@ class GlassDialogPreviewActivity : ComponentActivity() {
                                 AppDialogAction(if (intent.getBooleanExtra("longLabels", false)) "继续并应用这些阅读设置" else "继续", { nested = true }),
                                 AppDialogAction("取消", { open = false }, AppDialogActionRole.Cancel)
                             )
-                        ) else if (open && presentation == "editor") LiquidGlassDialog(
-                            onDismissRequest = { open = false }
-                        ) {
-                            EditInputDialog("编辑书籍", listOf(Triple("书名", "输入书名", "阅读与生活"),
-                                Triple("作者", "输入作者", "Shufang")),
-                                onBack = { open = false }, onConfirm = { open = false })
-                        } else if (open && presentation == "sheet") LiquidGlassDialog(
+                        ) else if (open && presentation == "sheet") LiquidGlassDialog(
                             onDismissRequest = { open = false }, alignment = Alignment.BottomCenter,
                             shape = AppRoundedCornerShape(AppPresentation.SheetCorner)
                         ) {

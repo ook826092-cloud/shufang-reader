@@ -11,7 +11,6 @@ import app.shufang.reader.data.local.DataStoreManager
 import app.shufang.reader.domain.repository.BookRepository
 import app.shufang.reader.domain.model.normalizeAppAccentHex
 import app.shufang.reader.domain.model.AppFontSize
-import app.shufang.reader.domain.model.AppIconStyle
 import app.shufang.reader.domain.model.AppUiIconStyle
 import app.shufang.reader.domain.model.BookOpenTransition
 import app.shufang.reader.domain.model.CatalogProgressScope
@@ -675,18 +674,6 @@ class SettingsViewModel @Inject constructor(
     }
 
     // ─── 显示与外观 ───
-
-    fun saveAppIconStyle(style: String) {
-        if (!app.shufang.reader.domain.model.ShufangEasterEgg.canSelect(style, _uiState.value.shufangEasterEggUnlocked)) return
-        val normalized = AppIconStyle.normalize(style, _uiState.value.shufangEasterEggUnlocked)
-        if (_uiState.value.appIconStyle == normalized) return
-        _uiState.value = _uiState.value.copy(appIconStyle = normalized)
-        viewModelScope.launch {
-            if (!dataStoreManager.saveAppIconStyle(normalized)) {
-                AppToastBus.show(context.getString(R.string.icon_style_change_failed))
-            }
-        }
-    }
 
     fun saveAppUiIconStyle(style: String) {
         val normalized = AppUiIconStyle.normalize(style)

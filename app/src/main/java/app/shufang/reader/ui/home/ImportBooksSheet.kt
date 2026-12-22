@@ -461,8 +461,9 @@ private fun ImportSheetFrame(
             MochiSheetHeader(
                 title = title,
                 navigationIcon = {
+                    // 走 Sheet 自身收起动画，动画结束由 MochiSheet 回调 onDismiss。
                     MochiBarIconButton(
-                        onClick = onDismiss,
+                        onClick = { sheetState.hide() },
                         modifier = Modifier.semantics(mergeDescendants = true) {}
                     ) {
                         ControlIcon(

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +53,9 @@ internal fun AnnotationListFilters(
     selectedLine: Int?, onLineSelected: (Int?) -> Unit, showLines: Boolean,
     modifier: Modifier = Modifier
 ) {
-    Row(modifier.fillMaxWidth().padding(vertical = 6.dp),
+    // 筛选胶囊视觉仍是 32dp；minimumInteractiveComponentSize 把每枚的排版热区撑到 48dp，
+    // 原本的上下 6dp 行距由热区本身吸收，整条筛选栏保持紧凑。
+    Row(modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         AnnotationFilterMenu(
@@ -143,7 +146,8 @@ private fun <T> AnnotationFilterMenu(
     val textColors = MochiButtonDefaults.colors(MochiButtonStyle.Text)
     MochiButton(
         onClick = { host?.toggle(spec) },
-        modifier = modifier.liquidGlassMenuAnchor(sourceId)
+        // 最小交互尺寸包在锚点之外：排版热区 48dp，锚点与胶囊视觉仍是 32dp，菜单弹出位置不变。
+        modifier = modifier.minimumInteractiveComponentSize().liquidGlassMenuAnchor(sourceId)
             .onGloballyPositioned { bounds = it.boundsInRoot() }
             .animateContentSize(animationSpec = spring(stiffness = 400f, visibilityThreshold = IntSize(1, 1)))
             .semantics(mergeDescendants = true) {},

@@ -458,8 +458,17 @@ internal fun ShufangInlineBanner(
         Text(message, color = AppColors.TextPrimary, fontSize = AppType.Footnote, modifier = Modifier.weight(1f))
         if (actionLabel != null && onAction != null) {
             Spacer(Modifier.width(8.dp))
-            Text(actionLabel, color = tone, fontSize = AppType.Footnote, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.clip(AppRoundedCornerShape(AppRadius.sm)).lumiRowClickable(onClick = onAction).padding(horizontal = 8.dp, vertical = 6.dp))
+            // 文字动作保持原字号，外层 44dp 透明命中盒保证足够热区。
+            Box(
+                modifier = Modifier
+                    .clip(AppRoundedCornerShape(AppRadius.sm))
+                    .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                    .lumiRowClickable(onClick = onAction)
+                    .padding(horizontal = 8.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(actionLabel, color = tone, fontSize = AppType.Footnote, fontWeight = FontWeight.SemiBold)
+            }
         }
     }
 }
