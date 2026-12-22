@@ -68,6 +68,10 @@ import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import app.shufang.reader.ui.theme.LocalLiquidGlassCapability
 import com.kyant.backdrop.Backdrop
 import ui.feice.mochi.basic.MochiProgressBar
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.rememberMochiSheetState
 
 /**
  * Note / highlight text sheet with optional tag chips and a draft photo strip.
@@ -148,113 +152,80 @@ private fun NoteInputSheetContent(
     onCreateTag: (suspend (String) -> Unit)?
 ) {
     ReconcileAnnotationTagDraft(tags, onTagsChange)
-    val sheetOffset = remember { Animatable(1f) }
     val focusRequester = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    var isClosing by remember { mutableStateOf(false) }
     var showTagSheet by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val draft = remember { saveDraft?.let { NoteDraft(context.applicationContext, editedNote) } }
     DisposableEffect(draft) { onDispose { draft?.discard() } }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler {
-        if (draft?.expanded == true) draft.expanded = false else if (draft?.busy != true) isClosing = true
-    }
-
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
     LaunchedEffect(Unit) {
-        sheetOffset.snapTo(1f)
-        sheetOffset.animateBottomSheetIn()
         focusRequester.requestFocus()
         keyboard?.show()
     }
-    LaunchedEffect(requestClose, draft?.busy) {
-        if (requestClose && !isClosing && draft?.busy != true) isClosing = true
-    }
-    LaunchedEffect(isClosing) {
-        if (isClosing) {
-            sheetOffset.animateBottomSheetOut()
+    val closeSheet: () -> Unit = {
+        if (draft?.busy != true) {
             keyboard?.hide()
-            onDismiss()
+            sheetState.hide()
+        }
+    }
+    LaunchedEffect(requestClose, draft?.busy) {
+        if (requestClose && draft?.busy != true) {
+            keyboard?.hide()
+            sheetState.hide()
         }
     }
 
-    Box(Modifier.fillMaxSize().imePadding()) {
-        Box(
-            Modifier.fillMaxSize()
-                .background(AppColors.Scrim.copy(alpha = 0.22f * (1f - sheetOffset.value.coerceIn(0f, 1f))))
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
-                    if (draft?.busy != true) isClosing = true
-                }
-        )
-        val sheetShape = AppRoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
-        val darkSheet = LocalIsDarkTheme.current
-        val eInk = LocalEInkMode.current
-        val forceGlassSheet = !eInk && LocalLiquidGlassCapability.current.supported
-        LiquidGlassSurface(
-            forceGlass = forceGlassSheet,
-            controlEdge = forceGlassSheet,
-            interactive = false,
-            shape = sheetShape,
-            fallbackColor = if (eInk) AppColors.CardBg else ios26GlassBase(),
-            backdrop = glassBackdrop,
-            contentScrimColor = if (eInk) {
-                Color.Transparent
-            } else if (forceSolid) {
-                if (darkSheet) Color.White.copy(alpha = 0.04f) else Color.White.copy(alpha = 0.14f)
-            } else {
-                ios26GlassHighlight()
+    // MochiSheet 已内置键盘避让（等价 imePadding），内容无需再叠 imePadding，拖到全屏档时由面板自行让出键盘高度。
+    MochiSheet(
+        state = sheetState,
+        onDismiss = {
+            keyboard?.hide()
+            onDismiss()
+        },
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        MochiSheetHeader(
+            title = title ?: stringResource(R.string.reader_notes),
+            navigationIcon = {
+                SheetCircleButton(
+                    icon = AppIcons.X,
+                    contentDescription = stringResource(R.string.cancel),
+                    onClick = closeSheet,
+                    containerColor = AppColors.BgGray.copy(alpha = 0.9f)
+                )
             },
-            forceFallback = eInk,
-            modifier = adaptiveSheetFrame(
-                heightFraction = if (draft == null) 0.9f else null,
-                maxHeight = if (draft != null) 560.dp else 440.dp,
-                maxWidth = 600.dp
-            ).materialBottomSheetMotion(
-                entryOffset = sheetOffset.value,
-                predictiveBackProgress = predictiveBackProgress
-            )
-        ) {
-            // 完整 imePadding 已在根 Box 上，键盘弹出时整张玻璃纸面自动上浮，绝不吞字。
-            Column(
-                Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp)
-            ) {
-                AppleSheetGrabber(Modifier.align(Alignment.CenterHorizontally))
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SheetCircleButton(
-                        icon = AppIcons.X,
-                        contentDescription = stringResource(R.string.cancel),
-                        onClick = { if (draft?.busy != true) isClosing = true },
-                        containerColor = AppColors.BgGray.copy(alpha = 0.9f)
-                    )
-                    Text(
-                        text = title ?: stringResource(R.string.reader_notes),
-                        fontSize = AppType.Headline,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AppColors.TextPrimary,
-                        textAlign = TextAlign.Center,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f).padding(horizontal = 10.dp)
-                    )
-                    SheetCircleButton(
-                        icon = AppIcons.Check,
-                        contentDescription = stringResource(R.string.confirm),
-                        onClick = {
-                            if (draft != null && saveDraft != null) {
-                                draft.run(scope) {
-                                    draft.commit(saveDraft)
-                                    onConfirm()
-                                    isClosing = true
-                                }
-                            } else {
+            actions = {
+                SheetCircleButton(
+                    icon = AppIcons.Check,
+                    contentDescription = stringResource(R.string.confirm),
+                    onClick = {
+                        if (draft != null && saveDraft != null) {
+                            draft.run(scope) {
+                                draft.commit(saveDraft)
                                 onConfirm()
-                                isClosing = true
+                                closeSheet()
                             }
-                        },
-                        containerColor = AppColors.Accent,
-                        contentColor = AppColors.OnAccent
-                    )
-                }
+                        } else {
+                            onConfirm()
+                            closeSheet()
+                        }
+                    },
+                    containerColor = AppColors.Accent,
+                    contentColor = AppColors.OnAccent
+                )
+            }
+        )
+        Column(
+            Modifier.fillMaxWidth().weight(1f).navigationBarsPadding().padding(horizontal = 20.dp),
+            verticalArrangement = Arrangement.Bottom
+        ) {
                 if (!quoteText.isNullOrBlank()) {
                     // iOS 备忘录质感摘录条：3dp Apple 蓝细竖线 + 最多三行优雅预览，不占大片空间。
                     Row(
@@ -286,7 +257,7 @@ private fun NoteInputSheetContent(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Column(Modifier.weight(1f, fill = draft == null).verticalScroll(rememberScrollState())) {
+                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                     if (draft != null) {
                         val activeSlot = readerHighlightSlotForColor(draft.color)
                         Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
@@ -375,17 +346,16 @@ private fun NoteInputSheetContent(
                     if (draft.busy) MochiProgressBar(Modifier.fillMaxWidth(), color = AppColors.Accent, height = 3.dp)
                     NoteTools(draft, forceSolid) { showTagSheet = true }
                 }
-            }
         }
-        if (showTagSheet) {
-            AnnotationTagSheet(
-                selected = tags,
-                onCreate = onCreateTag,
-                backdrop = glassBackdrop,
-                available = availableTags,
-                onSave = { onTagsChange(it) },
-                onDismiss = { showTagSheet = false }
-            )
-        }
+    }
+    if (showTagSheet) {
+        AnnotationTagSheet(
+            selected = tags,
+            onCreate = onCreateTag,
+            backdrop = glassBackdrop,
+            available = availableTags,
+            onSave = { onTagsChange(it) },
+            onDismiss = { showTagSheet = false }
+        )
     }
 }

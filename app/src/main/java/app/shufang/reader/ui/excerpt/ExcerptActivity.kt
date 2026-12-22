@@ -36,6 +36,9 @@ import app.shufang.reader.ui.components.animateBottomSheetOut
 import app.shufang.reader.ui.components.materialBottomSheetMotion
 import app.shufang.reader.ui.components.adaptiveSheetFrame
 import app.shufang.reader.ui.theme.*
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.rememberMochiSheetState
 import com.kyant.backdrop.Backdrop
 import com.kyant.backdrop.backdrops.layerBackdrop
 import dagger.hilt.android.AndroidEntryPoint
@@ -160,32 +163,25 @@ class ExcerptActivity : ComponentActivity() {
 
 @Composable
 fun ExcerptSheet(request: ExcerptRequest, onClose: () -> Unit, glassBackdrop: Backdrop? = null) {
-    val offset = remember { Animatable(1f) }
-    var closing by remember { mutableStateOf(false) }
-    val animateSheet = LocalMotionEnabled.current && !LocalEInkMode.current
-    val backProgress = ConfigurableBottomSheetBackHandler { closing = true }
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.86f
-    LaunchedEffect(animateSheet) {
-        if (animateSheet) offset.animateBottomSheetIn() else offset.snapTo(0f)
-    }
-    LaunchedEffect(closing, animateSheet) {
-        if (closing) {
-            if (animateSheet) offset.animateBottomSheetOut() else offset.snapTo(1f)
-            onClose()
-        }
-    }
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().background(AppColors.Scrim.copy(alpha = 0.20f * (1f - offset.value.coerceIn(0f, 1f))))
-            .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { closing = true })
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(maxHeight = maxHeight).materialBottomSheetMotion(offset.value, backProgress),
-            fallbackColor = AppColors.CardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner),
-            backdrop = glassBackdrop
-        ) {
-            ExcerptPreview(request, onClose = { closing = true },
-                modifier = Modifier.fillMaxWidth().height(maxHeight), handleBack = false, presentation = ExcerptPresentation.SHEET)
-        }
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onClose,
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        ExcerptPreview(
+            request,
+            onClose = { sheetState.hide() },
+            modifier = Modifier.fillMaxWidth().height(maxHeight),
+            handleBack = false,
+            presentation = ExcerptPresentation.SHEET
+        )
     }
 }
 

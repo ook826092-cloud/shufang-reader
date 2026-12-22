@@ -1,9 +1,6 @@
 package app.shufang.reader.ui.reader
 
-import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -15,15 +12,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.platform.LocalConfiguration
 import app.shufang.reader.R
 import app.shufang.reader.domain.model.ReaderImageAdjustments
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixBottomSheet
 import app.shufang.reader.ui.components.*
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
 import androidx.compose.ui.graphics.Color
-import app.shufang.reader.ui.theme.AppPresentation
-import app.shufang.reader.ui.theme.AppRoundedCornerShape
+import ui.feice.mochi.basic.MochiButton
+import ui.feice.mochi.basic.MochiButtonStyle
 
 @Composable
 internal fun RasterImageAdjustmentSheet(
@@ -35,31 +32,35 @@ internal fun RasterImageAdjustmentSheet(
     onShowReaderStatusBarChange: (Boolean) -> Unit,
     onReset: () -> Unit, onDismiss: () -> Unit
 ) {
-    val offset = remember { Animatable(1f) }
-    var closing by remember { mutableStateOf(false) }
-    val backProgress = ConfigurableBottomSheetBackHandler { closing = true }
-    LaunchedEffect(Unit) { if (eInk) offset.snapTo(0f) else offset.animateBottomSheetIn() }
-    LaunchedEffect(closing) {
-        if (closing) { if (!eInk) offset.animateBottomSheetOut(); onDismiss() }
-    }
-    Box(Modifier.fillMaxSize()) {
-        Box(Modifier.fillMaxSize().clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { closing = true })
-        LiquidGlassColumnSheetContainer(
-            modifier = adaptiveSheetFrame(maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.65f)
-                .materialBottomSheetMotion(offset.value, backProgress),
-            contentModifier = Modifier.navigationBarsPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-            fallbackColor = AppColors.CardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner)
-        ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.reader_image_adjustment), Modifier.weight(1f), fontSize = 18.sp, color = AppColors.TextPrimary)
-                LiquidGlassTextButton(
-                    text = stringResource(R.string.confirm),
-                    onClick = { closing = true },
-                    modifier = Modifier.height(40.dp)
+    // 紧凑自适应高度半弹层（miuix OverlayBottomSheet）：内容多高就占多高，自带跟手拖动/返回/点遮罩关闭。
+    var sheetShown by remember { mutableStateOf(true) }
+    ShufangMiuixBottomSheet(
+        show = sheetShown,
+        onDismissRequest = { sheetShown = false },
+        onDismissFinished = onDismiss,
+        title = stringResource(R.string.reader_image_adjustment),
+        endAction = {
+            MochiButton(
+                onClick = { sheetShown = false },
+                style = MochiButtonStyle.Text,
+                minHeight = 44.dp
+            ) {
+                Text(
+                    stringResource(R.string.confirm),
+                    fontSize = AppType.BodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = AppColors.Accent
                 )
             }
-            Spacer(Modifier.height(20.dp))
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp)
+        ) {
             ReaderStatusBarToggle(onShowReaderStatusBarChange)
             Spacer(Modifier.height(20.dp))
             Text(stringResource(R.string.reader_raster_horizontal_crop), fontSize = AppType.BodySmall,

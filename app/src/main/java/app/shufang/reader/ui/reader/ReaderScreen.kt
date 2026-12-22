@@ -5114,6 +5114,24 @@ private fun ReaderScreenContent(
             requestCloseTheme = true
             showAdvancedSheet = true
         },
+        // 渐进式披露：低频阅读增强与替换规则收进 Aa 「更多排版 → 辅助阅读与规则」。
+        lineGuideAvailable = lineGuideAvailable,
+        currentLineGuideEnabled = uiState.lineGuideEnabled,
+        autoReadingAvailable = autoReadingAvailable,
+        autoReadingActive = autoReadingActive,
+        bionicReadingAvailable = readerFormatSupportsText(uiState.book?.format?.name.orEmpty()) && !isMarkdownNative,
+        currentBionicReadingEnabled = uiState.bionicReadingEnabled,
+        replacementRulesAvailable = uiState.book?.format.supportsReplacementRules() == true && !uiState.epubComicReader,
+        onLineGuideToggle = {
+            clearActiveTextSelection()
+            viewModel.saveLineGuideEnabled(!viewModel.uiState.value.lineGuideEnabled)
+        },
+        onAutoReadingToggle = { setAutoReading(!autoReadingActive) },
+        onBionicReadingEnabledChange = { viewModel.saveBionicReadingEnabled(it) },
+        onOpenReplacementRules = {
+            requestCloseTheme = true
+            rulesSheetTab = ReaderRuleTab.REPLACEMENT
+        },
         eInkModeEnabled = eInkMode,
         onDismiss = {
             if (!requestCloseTheme) {
@@ -5777,28 +5795,8 @@ private fun ReaderScreenContent(
                     if (supportsHighlightRules) add(LiquidGlassMenuItem(stringResource(R.string.highlight_rules_title), AppIcons.Code, dividerBefore = true) {
                         viewModel.hideMenu(); rulesSheetTab = ReaderRuleTab.HIGHLIGHT
                     })
-                    if (uiState.book?.format.supportsReplacementRules() == true && !uiState.epubComicReader) {
-                        add(LiquidGlassMenuItem(stringResource(R.string.replacement_title), AppIcons.ArrowsLeftRight) {
-                            viewModel.hideMenu(); rulesSheetTab = ReaderRuleTab.REPLACEMENT
-                        })
-                    }
-                    if (lineGuideAvailable) add(LiquidGlassMenuItem(stringResource(R.string.line_guide), AppIcons.Rows,
-                        selectedState = { uiState.lineGuideEnabled }) {
-                        clearActiveTextSelection()
-                        viewModel.saveLineGuideEnabled(!viewModel.uiState.value.lineGuideEnabled)
-                        viewModel.hideMenu()
-                    })
-                    if (autoReadingAvailable) add(LiquidGlassMenuItem(stringResource(R.string.auto_reading), AppIcons.Speedometer,
-                        selectedState = { autoReadingActive }) {
-                        setAutoReading(!autoReadingActive)
-                        viewModel.hideMenu()
-                    })
-                    if (readerFormatSupportsText(uiState.book?.format?.name.orEmpty())) {
-                        add(LiquidGlassMenuItem(stringResource(R.string.bionic_reading), AppIcons.TextB,
-                            selectedState = { uiState.bionicReadingEnabled }) {
-                            viewModel.saveBionicReadingEnabled(!viewModel.uiState.value.bionicReadingEnabled)
-                        })
-                    }
+                    // 低频阅读增强（逐行导读 / 自动阅读 / 仿生阅读）与替换规则已收进 Aa「更多排版 → 辅助阅读与规则」，
+                    // `…` 主层只保留 6 项高频入口（渐进式披露，不删功能）。
                     if (isTxtBook) {
                         add(LiquidGlassMenuItem(stringResource(R.string.reader_edit), AppIcons.PencilSimple, dividerBefore = true) { openTxtEditor() })
                         add(LiquidGlassMenuItem(stringResource(R.string.reader_switch_encoding), AppIcons.TextAa) {
@@ -12834,56 +12832,35 @@ private fun ReplaceInputSheet(
     if (!visible) return
 
     var replacement by remember { mutableStateOf("") }
-    val sheetOffset = remember { Animatable(1f) }
-    var isClosing by remember { mutableStateOf(false) }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler { isClosing = true }
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Medium),
+        initial = MochiSheetDetent.Medium
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    LaunchedEffect(requestClose) { if (requestClose) sheetState.hide() }
+    val closeSheet = { sheetState.hide() }
 
-    LaunchedEffect(visible) {
-        if (visible) {
-            sheetOffset.snapTo(1f)
-            sheetOffset.animateBottomSheetIn()
-        }
-    }
-
-    LaunchedEffect(requestClose) {
-        if (requestClose && !isClosing) isClosing = true
-    }
-
-    LaunchedEffect(isClosing) {
-        if (isClosing) {
-            sheetOffset.animateBottomSheetOut()
-            onDismiss()
-        }
-    }
-
-    Box(Modifier.fillMaxSize()) {
-        // 遮罩
-        Box(
-            Modifier.fillMaxSize()
-                .background(
-                    AppColors.Scrim.copy(
-                        alpha = 0.20f * (1f - sheetOffset.value.coerceIn(0f, 1f))
-                    )
-                )
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { isClosing = true }
-        )
-
-        // 底部弹出容器（自适应高度）；平板为居中卡片
-        LiquidGlassSheetContainer(
-            modifier = adaptiveSheetFrame()
-                .materialBottomSheetMotion(sheetOffset.value, predictiveBackProgress),
-            contentModifier = Modifier
-                .imePadding()
-                .navigationBarsPadding()
-                .padding(24.dp),
-            fallbackColor = AppColors.CardBg,
-            shape = AppRoundedCornerShape(topStart = AppPresentation.SheetCorner, topEnd = AppPresentation.SheetCorner),
-            backdrop = glassBackdrop
-        ) {
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
             val replaceAccent = Color(0xFFFF6268)
-            Column {
+            Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(24.dp)) {
                 // 标题栏
-                ui.feice.mochi.basic.MochiSheetHeader(title = stringResource(R.string.menu_replace), navigationIcon = { ui.feice.mochi.basic.MochiBarIconButton(onClick = { isClosing = true }) { ControlIcon(AppIcons.X, stringResource(R.string.close), modifier = Modifier.size(20.dp)) } })
+                ui.feice.mochi.basic.MochiSheetHeader(
+                    title = stringResource(R.string.menu_replace),
+                    navigationIcon = {
+                        ui.feice.mochi.basic.MochiBarIconButton(onClick = { closeSheet() }) {
+                            ControlIcon(
+                                AppIcons.X,
+                                stringResource(R.string.close),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                )
 
                 Spacer(Modifier.height(18.dp))
 
@@ -12975,7 +12952,7 @@ private fun ReplaceInputSheet(
                     LiquidGlassButton(
                         onClick = {
                             onReplaceAll(replacement)
-                            isClosing = true
+                            closeSheet()
                         },
                         modifier = Modifier
                             .weight(1f)
@@ -12999,7 +12976,7 @@ private fun ReplaceInputSheet(
                     LiquidGlassButton(
                         onClick = {
                             onReplaceCurrent(replacement)
-                            isClosing = true
+                            closeSheet()
                         },
                         modifier = Modifier
                             .weight(1f)
@@ -13022,7 +12999,6 @@ private fun ReplaceInputSheet(
                     }
                 }
             }
-        }
     }
 }
 

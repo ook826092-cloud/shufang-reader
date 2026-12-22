@@ -39,6 +39,7 @@ import app.shufang.reader.shufang.feature.diagnostics.perf.PerfMonitorController
 import app.shufang.reader.shufang.feature.diagnostics.perf.PerfMonitorSettingsSection
 import app.shufang.reader.shufang.feature.diagnostics.perf.sharePerfReportFile
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButton
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixBottomSheet
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixButtonStyle
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixCard
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixDialog
@@ -46,6 +47,9 @@ import app.shufang.reader.shufang.ui.miuix.ShufangMiuixDivider
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixDropdown
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixSwitchRow
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme
+import app.shufang.reader.ui.icons.AppIcons
+import app.shufang.reader.ui.icons.ControlIcon
+import ui.feice.mochi.basic.MochiBarIconButton
 import kotlinx.coroutines.delay
 
 private const val PERF_REFRESH_INTERVAL_MS = 1500L
@@ -74,70 +78,33 @@ internal fun MochiLogSettingsSheet(
     palette: LogCenterPalette,
     perfController: PerfMonitorController? = null
 ) {
-    BackHandler(onBack = onDismiss)
+    // 紧凑自适应高度半弹层（miuix OverlayBottomSheet）：自带跟手拖动/返回/点遮罩关闭，
+    // 不再手写遮罩 + 圆角 + 抓手。
     val context = LocalContext.current
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.9f).dp
-    val sheetShape = RoundedCornerShape(
-        topStart = 26.dp,
-        topEnd = 26.dp,
-        bottomStart = 0.dp,
-        bottomEnd = 0.dp
-    )
-    ShufangMiuixTheme {
-        Box(modifier = Modifier.fillMaxSize()) {
-            // 遮罩：点击空白处关闭
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(palette.scrim)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = onDismiss
-                    )
-            )
-            Column(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .heightIn(max = maxHeight)
-                    .clip(sheetShape)
-                    .background(palette.sheetBg)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {}
-                    )
-                    .navigationBarsPadding()
-            ) {
-                // 居中抓手
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 6.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(width = 36.dp, height = 5.dp)
-                            .background(palette.textSecondary.copy(alpha = 0.3f), RoundedCornerShape(2.5.dp))
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.log_settings_title),
-                    color = palette.textPrimary,
-                    fontSize = 17.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp, bottom = 12.dp)
+    var sheetShown by remember { mutableStateOf(true) }
+    ShufangMiuixBottomSheet(
+        show = sheetShown,
+        onDismissRequest = { sheetShown = false },
+        onDismissFinished = onDismiss,
+        title = stringResource(R.string.log_settings_title),
+        startAction = {
+            MochiBarIconButton(onClick = { sheetShown = false }) {
+                ControlIcon(
+                    imageVector = AppIcons.X,
+                    contentDescription = stringResource(R.string.close),
+                    modifier = Modifier.size(18.dp),
+                    tint = palette.textPrimary
                 )
+            }
+        }
+    ) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 16.dp),
+                        .navigationBarsPadding()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(SettingsCardSpacing)
                 ) {
                     ShufangMiuixCard(
@@ -249,8 +216,6 @@ internal fun MochiLogSettingsSheet(
                     )
                     Spacer(modifier = Modifier.height(18.dp))
                 }
-            }
-        }
     }
 }
 

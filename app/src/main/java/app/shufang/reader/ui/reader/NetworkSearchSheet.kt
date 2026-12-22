@@ -63,8 +63,13 @@ import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppType
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import kotlinx.collections.immutable.toImmutableList
+import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiProgressBar
+import ui.feice.mochi.basic.MochiSheet
+import ui.feice.mochi.basic.MochiSheetDetent
+import ui.feice.mochi.basic.MochiSheetHeader
+import ui.feice.mochi.basic.rememberMochiSheetState
 
 /**
  * In-reader web search drawer. Pure-white top-rounded bottom sheet with a centred title,
@@ -77,18 +82,13 @@ internal fun NetworkSearchSheet(
     initialQuery: String,
     onDismiss: () -> Unit
 ) {
-    val sheetOffset = remember { Animatable(1f) }
-    var isMounted by remember { mutableStateOf(false) }
-    LaunchedEffect(visible) {
-        if (visible) {
-            isMounted = true
-            sheetOffset.animateBottomSheetIn()
-        } else if (isMounted) {
-            sheetOffset.animateBottomSheetOut()
-            isMounted = false
-        }
-    }
-    if (!isMounted) return
+    if (!visible) return
+    val sheetState = rememberMochiSheetState(
+        detents = listOf(MochiSheetDetent.Large),
+        initial = MochiSheetDetent.Large
+    )
+    LaunchedEffect(sheetState) { sheetState.show() }
+    val closeSheet = { sheetState.hide() }
 
     val context = LocalContext.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -169,10 +169,8 @@ internal fun NetworkSearchSheet(
     }
 
     fun goBackOrDismiss() {
-        if (webView.canGoBack()) webView.goBack() else onDismiss()
+        if (webView.canGoBack()) webView.goBack() else sheetState.hide()
     }
-    BackHandler(enabled = true) { if (visible) goBackOrDismiss() }
-    val predictiveBackProgress = ConfigurableBottomSheetBackHandler { onDismiss() }
 
     val engineLabels = mapOf(
         CoverSearchEngine.BING to stringResource(R.string.cover_search_engine_bing),
@@ -181,46 +179,32 @@ internal fun NetworkSearchSheet(
     )
     val engines = CoverSearchEngine.entries
 
-    Box(Modifier.fillMaxSize()) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(AppColors.Scrim.copy(alpha = 0.18f))
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) { onDismiss() }
-        )
-        Box(
-            adaptiveSheetFrame(heightFraction = 0.90f)
-                .materialBottomSheetMotion({ sheetOffset.value }, predictiveBackProgress)
-                .clip(AppRoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
-                .background(AppColors.CardBg)
-                .clickable(indication = null, interactionSource = remember { MutableInteractionSource() }) {
-                    // Consume taps so they do not dismiss the sheet underneath.
+    MochiSheet(
+        state = sheetState,
+        onDismiss = onDismiss,
+        color = AppColors.CardBg,
+        grabber = true
+    ) {
+        MochiSheetHeader(
+            title = stringResource(R.string.menu_web_search),
+            navigationIcon = {
+                MochiBarIconButton(onClick = { closeSheet() }) {
+                    ControlIcon(
+                        imageVector = AppIcons.X,
+                        contentDescription = stringResource(R.string.close),
+                        modifier = Modifier.size(18.dp),
+                        tint = AppColors.TextPrimary
+                    )
                 }
-        ) {
+            }
+        )
             Column(
                 Modifier
-                    .fillMaxSize()
-                    .imePadding()
+                    .fillMaxWidth()
+                    .weight(1f)
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp)
             ) {
-                AppleSheetGrabber(Modifier.align(Alignment.CenterHorizontally))
-                Box(Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
-                    SheetCircleButton(
-                        icon = AppIcons.X,
-                        contentDescription = stringResource(R.string.close),
-                        onClick = onDismiss,
-                        modifier = Modifier.align(Alignment.CenterStart)
-                    )
-                    Text(
-                        text = stringResource(R.string.menu_web_search),
-                        fontSize = AppType.Headline,
-                        fontWeight = FontWeight.SemiBold,
-                        color = AppColors.TextPrimary,
-                        maxLines = 1,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
                 Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -297,6 +281,5 @@ internal fun NetworkSearchSheet(
                 )
                 Spacer(Modifier.height(10.dp))
             }
-        }
     }
 }

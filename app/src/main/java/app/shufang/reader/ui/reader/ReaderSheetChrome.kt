@@ -10,29 +10,24 @@
 
 package app.shufang.reader.ui.reader
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,17 +46,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.zIndex
 import app.shufang.reader.R
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.AppType
-import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonDefaults
-import ui.feice.mochi.basic.MochiButtonStyle
+import kotlinx.collections.immutable.persistentListOf
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 
 /** iOS 26 grabber shared by every reader sheet: 36×5dp capsule, top-centred. */
 @Composable
@@ -182,60 +176,9 @@ internal fun ReaderSheetHeader(
 }
 
 /**
- * Flat pure-white dialog card drawn inside the current window (no platform Dialog window),
- * for hosts that run under a single Compose test/preview surface.
+ * iOS 26 风格确认对话框：走 mochi-compose [MochiDialog] 招牌引擎（玻璃/纯白卡片、
+ * 胶囊滑选按钮、预见式返回），取代原先每处手搓的纯白 [Dialog] 卡片。
  */
-@Composable
-internal fun SheetOverlayCard(
-    onDismissRequest: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    BackHandler { onDismissRequest() }
-    Box(Modifier.fillMaxSize().zIndex(30f), contentAlignment = Alignment.Center) {
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.20f))
-                .clickable(
-                    indication = null,
-                    interactionSource = remember { MutableInteractionSource() }
-                ) { onDismissRequest() }
-        )
-        Column(
-            modifier
-                .padding(24.dp)
-                .fillMaxWidth()
-                .widthIn(max = 340.dp)
-                .clip(AppRoundedCornerShape(26.dp))
-                .background(AppColors.CardBg)
-                .padding(horizontal = 22.dp, vertical = 20.dp),
-            content = content
-        )
-    }
-}
-
-/** Flat pure-white dialog card rendered through a platform Dialog window. */
-@Composable
-internal fun SheetDialogCard(
-    onDismissRequest: () -> Unit,
-    modifier: Modifier = Modifier,
-    content: @Composable ColumnScope.() -> Unit
-) {
-    Dialog(onDismissRequest = onDismissRequest) {
-        Column(
-            modifier
-                .fillMaxWidth()
-                .widthIn(max = 340.dp)
-                .clip(AppRoundedCornerShape(26.dp))
-                .background(AppColors.CardBg)
-                .padding(horizontal = 22.dp, vertical = 20.dp),
-            content = content
-        )
-    }
-}
-
-/** Minimal iOS-style confirmation dialog on pure white. */
 @Composable
 internal fun SheetAlertDialog(
     title: String,
@@ -247,58 +190,26 @@ internal fun SheetAlertDialog(
     dismissLabel: String = stringResource(R.string.cancel),
     content: @Composable ColumnScope.() -> Unit = {}
 ) {
-    SheetDialogCard(onDismissRequest = onDismiss) {
-        Text(
-            title,
-            fontSize = AppType.Headline,
-            fontWeight = FontWeight.SemiBold,
-            color = AppColors.TextPrimary,
-            modifier = Modifier.fillMaxWidth()
+    val actions = persistentListOf(
+        MochiDialogAction(
+            label = dismissLabel,
+            role = MochiDialogActionRole.Cancel,
+            onClick = onDismiss
+        ),
+        MochiDialogAction(
+            label = confirmLabel,
+            role = if (destructive) MochiDialogActionRole.Destructive else MochiDialogActionRole.Primary,
+            onClick = onConfirm
         )
-        if (message != null) {
-            Spacer(Modifier.height(8.dp))
-            Text(message, fontSize = AppType.BodySmall, color = AppColors.TextSecondary)
-        }
-        Spacer(Modifier.height(12.dp))
-        content()
-        Spacer(Modifier.height(18.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MochiButton(
-                onClick = onDismiss,
-                style = MochiButtonStyle.Tonal,
-                modifier = Modifier.weight(1f),
-                minHeight = 46.dp,
-                contentPadding = PaddingValues(horizontal = 12.dp)
-            ) {
-                Text(
-                    dismissLabel,
-                    fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = AppColors.TextPrimary,
-                    maxLines = 1
-                )
-            }
-            val filledColors = MochiButtonDefaults.colors(MochiButtonStyle.Filled).let { base ->
-                if (destructive) base.copy(container = AppColors.Destructive, content = Color.White) else base
-            }
-            MochiButton(
-                onClick = onConfirm,
-                style = MochiButtonStyle.Filled,
-                colors = filledColors,
-                modifier = Modifier.weight(1f),
-                minHeight = 46.dp,
-                contentPadding = PaddingValues(horizontal = 12.dp)
-            ) {
-                Text(
-                    confirmLabel,
-                    fontSize = AppType.BodySmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White,
-                    maxLines = 1
-                )
-            }
-        }
-    }
+    )
+    MochiDialog(
+        visible = true,
+        onDismissRequest = onDismiss,
+        title = title,
+        message = message,
+        actions = actions,
+        content = { content() }
+    )
 }
 
 /** Filled/tonal capsule text button whose semantics merge into one clickable node. */
