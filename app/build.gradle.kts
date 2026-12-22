@@ -193,6 +193,8 @@ android {
             kotlin.directories += if (premiumEdition) "src/premium/test" else "src/oss/test"
         }
     }
+    // Modified by 随身书房 (2026-12-22): 内置样书 EPUB 已是压缩包，避免 AAPT 二次压缩并加快 assets 读取。
+    androidResources.noCompress += "epub"
     if (premiumEdition) androidResources.noCompress += "tflite"
     packaging {
         resources {

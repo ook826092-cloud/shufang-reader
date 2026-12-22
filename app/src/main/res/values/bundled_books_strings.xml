@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 内置纯中文样书的回退文案（Issue #43）；正文元数据优先取 EPUB 内嵌信息。 -->
+<resources>
+    <string name="bundled_book_xumingyuan_title">许明远</string>
+    <string name="bundled_book_guide_title">随身书房使用指南</string>
+    <string name="bundled_book_author">随身书房</string>
+</resources>

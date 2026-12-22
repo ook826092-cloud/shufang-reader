@@ -1,5 +1,7 @@
 package app.shufang.reader.data.local
 
+// Modified by 随身书房 (2026-12-22): 内置纯中文样书改用按书 ID 记录的首次安装种子状态
+// （bundled_books_seeded_ids），替代已删除的旧多语言预置样书版本号；不进入可迁移备份。
 import app.shufang.reader.replacement.BookReplacementRules
 import app.shufang.reader.replacement.ReplacementRule
 import app.shufang.reader.replacement.SharedReplacementRules
@@ -599,9 +601,7 @@ class DataStoreManager @Inject constructor(
         private val HAS_SEEN_WELCOME = booleanPreferencesKey("has_seen_welcome")
         private val COMPLETED_WELCOME_INSTALL_TIME = longPreferencesKey("completed_welcome_install_time")
         private val HAS_COMPLETED_WELCOME_LANGUAGE_SETUP = booleanPreferencesKey("has_completed_welcome_language_setup")
-        private val BUILTIN_GUIDES_SEEDED_VERSION = intPreferencesKey("builtin_guides_seeded_version")
-        private val BUILTIN_GUIDES_FOLDER_COVER_VERSION =
-            intPreferencesKey("builtin_guides_folder_cover_version")
+        private val BUNDLED_BOOKS_SEEDED_IDS = stringSetPreferencesKey("bundled_books_seeded_ids")
         private val READER_FIRST_OPEN_HINT_ACKNOWLEDGEMENT_COUNT =
             intPreferencesKey("reader_first_open_hint_acknowledgement_count")
         private val READER_FIRST_OPEN_HINTS_DISABLED =
@@ -3333,20 +3333,14 @@ class DataStoreManager @Inject constructor(
         LaunchThemeController.updateWelcomeCompletedInstallTime(context, installTime)
     }
 
-    /** Version of the bundled multi-language Shufang guide already installed in the library. */
-    val builtinGuidesSeededVersion: Flow<Int> =
-        context.dataStore.data.map { preferences -> preferences[BUILTIN_GUIDES_SEEDED_VERSION] ?: 0 }
+    /** 已成功写入书库的内置样书 ID；每本书只播种一次，用户删除后不复活。 */
+    val bundledBooksSeededIds: Flow<Set<String>> =
+        context.dataStore.data.map { preferences -> preferences[BUNDLED_BOOKS_SEEDED_IDS] ?: emptySet() }
 
-    suspend fun markBuiltinGuidesSeeded(version: Int) {
-        context.dataStore.edit { preferences -> preferences[BUILTIN_GUIDES_SEEDED_VERSION] = version }
-    }
-
-    val builtinGuidesFolderCoverVersion: Flow<Int> =
-        context.dataStore.data.map { preferences -> preferences[BUILTIN_GUIDES_FOLDER_COVER_VERSION] ?: 0 }
-
-    suspend fun markBuiltinGuidesFolderCoverSeeded(version: Int) {
+    suspend fun markBundledBookSeeded(bookId: String) {
         context.dataStore.edit { preferences ->
-            preferences[BUILTIN_GUIDES_FOLDER_COVER_VERSION] = version
+            val seeded = preferences[BUNDLED_BOOKS_SEEDED_IDS] ?: emptySet()
+            preferences[BUNDLED_BOOKS_SEEDED_IDS] = seeded + bookId
         }
     }
 
@@ -3913,6 +3907,7 @@ class DataStoreManager @Inject constructor(
             "completed_welcome_install_time",
             "has_completed_welcome_language_setup",
             "builtin_guides_seeded_version",
+            "bundled_books_seeded_ids",
             "external_tts_consent_version",
             "external_tts_consent_accepted_at",
             "preferred_tts_engine",
