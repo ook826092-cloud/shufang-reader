@@ -73,13 +73,13 @@ import app.shufang.reader.ui.animation.OverscrollBounceState
 import app.shufang.reader.ui.animation.mainTabEntrance
 import app.shufang.reader.ui.animation.pagePushToolbarItem
 import app.shufang.reader.ui.components.CoverAmbientGlow
+import app.shufang.reader.ui.components.MainTabGlassButtonSurface
+import app.shufang.reader.ui.components.MainTabGlassIconButton
 import app.shufang.reader.ui.components.MainTabHeader
 import app.shufang.reader.ui.components.MainTabTitle
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.statistics.insightsDate
-import ui.feice.mochi.basic.MochiButtonStyle
-import ui.feice.mochi.basic.MochiIconButton
 import ui.feice.mochi.theme.MochiTheme
 import java.io.File
 import java.time.LocalDate
@@ -400,7 +400,7 @@ private fun HomeCompactTopBar(
     }
 }
 
-/** 顶栏右侧 44dp 圆钮：在读清单（带数量角标）+ 头像（进设置）。 */
+/** 顶栏右侧 44dp 通透玻璃圆钮：在读清单（带数量角标）+ 头像（进设置）。 */
 @Composable
 private fun HomeHeaderActions(
     avatarUri: String?,
@@ -413,19 +413,12 @@ private fun HomeHeaderActions(
     val settingsLabel = stringResource(R.string.settings)
     if (onToReadClick != null) {
         Box(Modifier.pagePushToolbarItem()) {
-            MochiIconButton(
+            MainTabGlassIconButton(
+                icon = AppIcons.ListBullets,
+                contentDescription = toReadLabel,
                 onClick = onToReadClick,
-                style = MochiButtonStyle.Tonal,
-                size = 44.dp,
-                modifier = Modifier.semantics { contentDescription = toReadLabel }
-            ) {
-                ControlIcon(
-                    imageVector = AppIcons.ListBullets,
-                    contentDescription = null,
-                    tint = colors.textPrimary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+                tint = colors.textPrimary
+            )
             if (toReadCount > 0) {
                 Box(
                     Modifier
@@ -449,10 +442,8 @@ private fun HomeHeaderActions(
         }
         Spacer(Modifier.width(10.dp))
     }
-    MochiIconButton(
+    MainTabGlassButtonSurface(
         onClick = onAvatarClick,
-        style = MochiButtonStyle.Tonal,
-        size = 44.dp,
         modifier = Modifier.pagePushToolbarItem().semantics { contentDescription = settingsLabel }
     ) {
         if (avatarUri != null) {
