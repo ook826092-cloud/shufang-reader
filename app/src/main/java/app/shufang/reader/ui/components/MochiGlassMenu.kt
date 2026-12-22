@@ -121,7 +121,9 @@ internal fun MochiGlassPopupMenu(
             align = align,
             anchorCornerRadius = anchorCornerRadius,
             contentPadding = MenuPanelPadding,
-            anchor = anchor
+            // 锚点画在页面录制层内，必须屏蔽页面背景源，防止玻璃锚点自采样形成 RenderNode 环；
+            // 菜单浮层面板在兄弟 OverlayHost 中，仍用外层 ProvideMochiMenuBackdrop 提供的页面源真折射。
+            anchor = { MochiMenuAnchorContent { anchor() } }
         )
     }
 }

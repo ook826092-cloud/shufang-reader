@@ -1379,6 +1379,9 @@ fun MainNavGraph(
             ) {
             // 2026-12-22：此 Box 已常驻录制 mochiDockBackdrop，直接把同一份背景源提供给页面内所有
             // mochi 液态玻璃弹出菜单（并关闭主题根的按需录制，避免双重录制）。
+            // 无环说明：菜单面板在 DecorView 下的兄弟 OverlayHost 里合成（不在本录制层内），只有锚点
+            // 会画进本 Box；锚点已由 MochiMenuAnchorContent 屏蔽为 LocalMochiBackdrop = null，
+            // 因此 mochiDockBackdrop 的录制层 L 内不会出现 drawLayer(L) 自引用（证明见 MochiMenuBackdrop.kt）。
             CompositionLocalProvider(
                 LocalShufangMochiBackdrop provides mochiDockBackdrop,
                 LocalShufangMenuBackdropState provides null

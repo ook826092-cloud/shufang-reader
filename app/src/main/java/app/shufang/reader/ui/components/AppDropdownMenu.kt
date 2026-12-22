@@ -84,7 +84,8 @@ internal fun AppDropdownMenu(
             align = MochiAlign.End,
             anchorCornerRadius = anchorCornerRadius,
             contentPadding = contentPadding,
-            anchor = anchor
+            // 锚点在页面录制层内：强制 LocalMochiBackdrop = null（见 MochiMenuBackdrop.kt 无环证明）。
+            anchor = { MochiMenuAnchorContent { anchor() } }
         )
     }
 }
