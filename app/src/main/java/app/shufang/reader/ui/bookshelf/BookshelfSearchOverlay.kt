@@ -81,6 +81,9 @@ import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
 import app.shufang.reader.data.sync.BookDownloadState
 import app.shufang.reader.domain.model.Book
+import app.shufang.reader.ui.components.LiquidGlassSurface
+import app.shufang.reader.ui.components.ios26GlassBase
+import app.shufang.reader.ui.components.ios26GlassHighlight
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
@@ -88,10 +91,11 @@ import app.shufang.reader.ui.theme.AppRoundedCornerShape
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.ui.animation.VisualMotion.spring
-import ui.feice.mochi.basic.MochiSearchBar
 
 /**
- * 书架第二行的只读搜索触发器：真正的 [MochiSearchBar] 外观 + 透明点击层，
+ * 书架第二行的只读搜索触发器：通透浅玻璃胶囊（[LiquidGlassSurface] 半透明白 + 顶部高光 +
+ * 0.5dp 光学棱边）。mochi 的 MochiSearchBar 玻璃在没有页面背景源时会回落成死灰实底，
+ * 这里改用 app 统一 iOS 26 玻璃管线（只读 kyant backdrop，与 mochi LocalMochiBackdrop 无关）；
  * 点一下直接进入全屏搜索（不在原位弹键盘）。
  */
 @Composable
@@ -101,31 +105,42 @@ internal fun BookshelfSearchLauncher(
     modifier: Modifier = Modifier
 ) {
     val searchLabel = stringResource(R.string.library_search_placeholder)
-    val interactionSource = remember { MutableInteractionSource() }
-    Box(
+    LiquidGlassSurface(
+        shape = CircleShape,
+        fallbackColor = ios26GlassBase(),
+        contentScrimColor = ios26GlassHighlight(),
+        forceGlass = true,
+        controlEdge = true,
+        onClick = onClick,
+        pressFeedbackEnabled = true,
         modifier = modifier
             .fillMaxWidth()
+            .height(44.dp)
             .onGloballyPositioned { onBoundsChanged(it.boundsInRoot()) }
+            .semantics { contentDescription = searchLabel },
+        contentAlignment = Alignment.CenterStart
     ) {
-        MochiSearchBar(
-            query = "",
-            onQueryChange = {},
-            placeholder = searchLabel,
-            modifier = Modifier.fillMaxWidth()
-        )
-        Box(
+        Row(
             modifier = Modifier
-                .matchParentSize()
-                .clip(CircleShape)
-                .combinedClickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    role = Role.Button,
-                    onClickLabel = stringResource(R.string.search),
-                    onClick = onClick
-                )
-                .semantics { contentDescription = searchLabel }
-        )
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ControlIcon(
+                imageVector = AppIcons.MagnifyingGlass,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+                tint = AppColors.TextSecondary
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = searchLabel,
+                color = AppColors.TextSecondary,
+                fontSize = 16.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
     }
 }
 

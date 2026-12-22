@@ -83,7 +83,6 @@ import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppRoundedCornerShape
-import java.util.UUID
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -153,6 +152,10 @@ internal fun MarkdownEditorScreen(
     var draftPersisted by remember { mutableStateOf(false) }
     var draftCheckedKey by remember { mutableStateOf<String?>(null) }
     var addedToLibrary by remember { mutableStateOf(false) }
+    val assetStore = remember { MarkdownEditorAssetStore(context) }
+    val assetKey = MarkdownEditorAssetStore.assetKeyFor(documentUri)
+    val assetDirectory = remember(assetKey) { assetStore.directoryFor(assetKey) }
+    var showAttachSheet by remember { mutableStateOf(false) }
 
     val defaultUntitled = stringResource(R.string.md_editor_untitled)
     val displayTitle = documentTitle.ifBlank { defaultUntitled }
@@ -188,7 +191,7 @@ internal fun MarkdownEditorScreen(
     fun startNewDocument() {
         documentUri = null
         documentTitle = ""
-        draftKey = "new:" + UUID.randomUUID()
+        draftKey = MarkdownDraftPolicy.NEW_DOCUMENT_DRAFT_KEY
         draftPersisted = false
         pendingDraft = null
         draftCheckedKey = null
@@ -242,12 +245,25 @@ internal fun MarkdownEditorScreen(
 
     fun commitSave(uri: Uri, kind: SaveKind) {
         val snapshotText = engine.state.text
+        val savedDraftKey = draftKey
+        val adoptsAsDocument = kind == SaveKind.SAVE || documentUri == null
+        val previousAssetKey = MarkdownEditorAssetStore.assetKeyFor(documentUri)
+        val nextDraftKey = if (adoptsAsDocument) {
+            MarkdownDraftPolicy.draftKeyForUri(uri.toString())
+        } else {
+            savedDraftKey
+        }
+        val nextAssetKey = if (adoptsAsDocument) MarkdownEditorAssetStore.assetKeyFor(uri) else previousAssetKey
         scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 val written = MarkdownDocumentIo.write(context, uri, snapshotText)
                 if (written) {
                     MarkdownDocumentIo.takePersistablePermissions(context, uri)
-                    draftStore.delete(draftKey)
+                    if (adoptsAsDocument) {
+                        draftStore.delete(savedDraftKey)
+                        if (nextDraftKey != savedDraftKey) draftStore.delete(nextDraftKey)
+                        if (previousAssetKey != nextAssetKey) assetStore.migrate(previousAssetKey, nextAssetKey)
+                    }
                 }
                 written
             }
@@ -255,6 +271,7 @@ internal fun MarkdownEditorScreen(
                 val name = withContext(Dispatchers.IO) { MarkdownDocumentIo.displayName(context, uri) }
                 if (kind == SaveKind.SAVE || documentUri == null) {
                     documentUri = uri
+                    draftKey = nextDraftKey
                     if (name != null) documentTitle = name
                     engine.markSaved()
                     state = engine.state
@@ -298,7 +315,7 @@ internal fun MarkdownEditorScreen(
                 documentUri = uri
                 documentTitle = withContext(Dispatchers.IO) { MarkdownDocumentIo.displayName(context, uri) }
                     ?: defaultUntitled
-                val nextKey = "uri:$uri"
+                val nextKey = MarkdownDraftPolicy.draftKeyForUri(uri.toString())
                 if (draftKey != nextKey) {
                     draftKey = nextKey
                     draftPersisted = false
@@ -329,6 +346,55 @@ internal fun MarkdownEditorScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
         if (uri != null) openUri(uri)
+    }
+
+    fun attachUri(uri: Uri, isImage: Boolean) {
+        val resourceKey = MarkdownEditorAssetStore.assetKeyFor(documentUri)
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                val attachedDisplayName = MarkdownDocumentIo.displayName(context, uri)
+                val attachedMimeType = runCatching { context.contentResolver.getType(uri) }.getOrNull()
+                assetStore.copyFromUri(
+                    context = context,
+                    resourceKey = resourceKey,
+                    uri = uri,
+                    rawDisplayName = attachedDisplayName,
+                    mimeType = attachedMimeType,
+                    isImage = isImage
+                )
+            }
+            result.onSuccess { asset ->
+                val label = if (isImage) {
+                    resources.getString(R.string.md_editor_attach_image_alt)
+                } else {
+                    asset.displayName
+                }
+                val snippet = if (isImage) {
+                    MarkdownEditCommands.imageMarkdown(label, asset.relativePath)
+                } else {
+                    MarkdownEditCommands.linkMarkdown(label, asset.relativePath)
+                }
+                if (engine.insertSnippet(snippet)) {
+                    state = engine.state
+                    fieldValue = TextFieldValue(state.text, TextRange(state.selectionStart, state.selectionEnd))
+                    AppToastBus.show(resources.getString(R.string.md_editor_attach_inserted, asset.relativePath))
+                }
+            }.onFailure {
+                AppToastBus.show(resources.getString(R.string.md_editor_attach_failed))
+            }
+        }
+    }
+
+    val insertImageLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) attachUri(uri, isImage = true)
+    }
+
+    val insertFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) attachUri(uri, isImage = false)
     }
 
     fun requestSave(kind: SaveKind) {
@@ -371,13 +437,14 @@ internal fun MarkdownEditorScreen(
         }
     }
 
-    LaunchedEffect(draftKey, state.text, state.savedText, isLoading, draftCheckedKey) {
+    LaunchedEffect(draftKey, state.text, state.savedText, documentTitle, isLoading, draftCheckedKey) {
         if (isLoading || draftCheckedKey != draftKey) return@LaunchedEffect
         val text = engine.state.text
         val savedText = engine.state.savedText
         if (!MarkdownDraftPolicy.shouldAutoSave(text, savedText)) {
+            // 回到已保存基线时只撤掉状态，不在这里删草稿文件：点遮罩关掉「恢复草稿」弹窗
+            // 不应意外把尚未恢复的草稿删掉；草稿只由保存成功 / 明确丢弃 / 不保存退出清除。
             draftPersisted = false
-            withContext(Dispatchers.IO) { draftStore.delete(draftKey) }
             return@LaunchedEffect
         }
         draftPersisted = false
@@ -391,7 +458,8 @@ internal fun MarkdownEditorScreen(
                     savedText = savedText,
                     selectionStart = selection.selectionStart,
                     selectionEnd = selection.selectionEnd,
-                    updatedAtMillis = System.currentTimeMillis()
+                    updatedAtMillis = System.currentTimeMillis(),
+                    title = documentTitle
                 )
             )
         }
@@ -502,7 +570,8 @@ internal fun MarkdownEditorScreen(
                             MarkdownPreviewPane(
                                 markdown = state.text,
                                 isDark = isDark,
-                                modifier = Modifier.fillMaxSize()
+                                modifier = Modifier.fillMaxSize(),
+                                assetRootDirectory = assetDirectory
                             )
                         }
                     }
@@ -519,6 +588,7 @@ internal fun MarkdownEditorScreen(
                         onCommand = { applyCommand(it) },
                         onUndo = { applyUndo() },
                         onRedo = { applyRedo() },
+                        onAttach = { showAttachSheet = true },
                         modifier = Modifier.fillMaxWidth().weight(1f)
                     )
                 }
@@ -586,6 +656,56 @@ internal fun MarkdownEditorScreen(
                 }
             }
         }
+
+        if (showAttachSheet) {
+            val attachSheetState = rememberMochiSheetState(detents = listOf(MochiSheetDetent.Large))
+            LaunchedEffect(attachSheetState) { attachSheetState.show() }
+            MochiSheet(state = attachSheetState, onDismiss = { showAttachSheet = false }) {
+                MochiSheetHeader(
+                    title = stringResource(R.string.md_editor_attach_title),
+                    navigationIcon = {
+                        MochiBarIconButton(onClick = { showAttachSheet = false }) {
+                            ControlIcon(
+                                imageVector = AppIcons.X,
+                                contentDescription = stringResource(R.string.close),
+                                modifier = Modifier.size(20.dp),
+                                tint = AppColors.TextPrimary
+                            )
+                        }
+                    }
+                )
+                MochiSheetContent {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(MochiRoundedRectangle(16.dp))
+                            .background(AppColors.CardBg)
+                    ) {
+                        EditorMenuItem(
+                            text = stringResource(R.string.md_editor_attach_image),
+                            onClick = {
+                                showAttachSheet = false
+                                runCatching { insertImageLauncher.launch(arrayOf("image/*")) }
+                                    .onFailure {
+                                        AppToastBus.show(resources.getString(R.string.md_editor_attach_failed))
+                                    }
+                            }
+                        )
+                        EditorMenuHairline()
+                        EditorMenuItem(
+                            text = stringResource(R.string.md_editor_attach_file),
+                            onClick = {
+                                showAttachSheet = false
+                                runCatching { insertFileLauncher.launch(arrayOf("*/*")) }
+                                    .onFailure {
+                                        AppToastBus.show(resources.getString(R.string.md_editor_attach_failed))
+                                    }
+                            }
+                        )
+                    }
+                }
+            }
+        }
     }
 
     val confirmKind = confirmAction
@@ -611,8 +731,17 @@ internal fun MarkdownEditorScreen(
                 onClick = {
                     val action = confirmKind
                     confirmAction = null
-                    if (action == PendingConfirm.EXIT) deleteDraftAsync(draftKey)
-                    if (action != null) performDocumentAction(action)
+                    if (action != null) {
+                        if (action == PendingConfirm.EXIT) {
+                            deleteDraftAsync(draftKey)
+                            performDocumentAction(action)
+                        } else {
+                            scope.launch {
+                                withContext(Dispatchers.IO) { draftStore.delete(draftKey) }
+                                performDocumentAction(action)
+                            }
+                        }
+                    }
                 }
             ),
             MochiDialogAction(
@@ -640,6 +769,7 @@ internal fun MarkdownEditorScreen(
                     val draft = draftToRestore
                     pendingDraft = null
                     if (draft != null) {
+                        if (draft.title.isNotBlank()) documentTitle = draft.title
                         if (engine.restoreDraft(draft)) {
                             state = engine.state
                             fieldValue = TextFieldValue(
@@ -676,6 +806,7 @@ private fun EditorBody(
     onCommand: (MarkdownToolbarCommand) -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
+    onAttach: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(modifier) {
@@ -775,6 +906,11 @@ private fun EditorBody(
                     )
                 }
                 ToolbarSeparator()
+                EditorToolButton(
+                    contentDescription = stringResource(R.string.md_editor_toolbar_attach),
+                    icon = AppIcons.Image,
+                    onClick = onAttach
+                )
                 EditorToolButton(
                     contentDescription = stringResource(R.string.md_editor_toolbar_undo),
                     icon = AppIcons.ArrowCounterClockwise,

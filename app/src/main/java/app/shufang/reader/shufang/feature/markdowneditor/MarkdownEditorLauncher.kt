@@ -30,20 +30,18 @@ object MarkdownEditorLauncher {
         "application/octet-stream"
     )
 
-    private const val PREFIX_NEW = "new:"
-    private const val PREFIX_URI = "uri:"
     private const val PREFIX_IMPORT = "import:"
 
     fun newDocumentIntent(context: Context, title: String? = null): Intent =
         baseIntent(context)
             .putExtra(EXTRA_TITLE, title)
             .putExtra(EXTRA_ADD_TO_LIBRARY, true)
-            .putExtra(EXTRA_DRAFT_KEY, PREFIX_NEW + UUID.randomUUID())
+            .putExtra(EXTRA_DRAFT_KEY, MarkdownDraftPolicy.NEW_DOCUMENT_DRAFT_KEY)
 
     fun openDocumentIntent(context: Context, uri: Uri): Intent =
         baseIntent(context)
             .putExtra(EXTRA_DOCUMENT_URI, uri.toString())
-            .putExtra(EXTRA_DRAFT_KEY, PREFIX_URI + uri)
+            .putExtra(EXTRA_DRAFT_KEY, MarkdownDraftPolicy.draftKeyForUri(uri.toString()))
 
     fun editBeforeImportIntent(context: Context, title: String, markdown: String): Intent =
         baseIntent(context)

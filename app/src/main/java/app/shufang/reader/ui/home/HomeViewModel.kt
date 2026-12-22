@@ -149,8 +149,7 @@ data class HomeUiState(
     val isSearchActive: Boolean = false,
     val sortBy: SortBy = SortBy.DATE_ADDED,
     val bookshelfCustomOrder: List<String>? = null,
-    /** Bookshelf filter and folder last used, restored once when the bookshelf opens. */
-    val bookshelfLastFilter: String = "all",
+    /** Bookshelf folder last used, restored once when the bookshelf opens. */
     val bookshelfLastFolderId: String? = null,
     val bookshelfLocationLoaded: Boolean = false,
     /** True once the tag and folder lists reflect the database, not the empty initial state. */
@@ -366,32 +365,27 @@ class HomeViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
     private val initialLibraryValidationReady = MutableStateFlow(false)
-    private val bookshelfSelection = MutableStateFlow<BookshelfSelection?>(null)
-    internal val preparedBookshelf = combine(uiState, bookshelfSelection) { state, selection ->
+    internal val preparedBookshelf = uiState.map { state ->
         if (state.isLoading || !state.bookshelfLocationLoaded || !state.bookshelfLayoutModeLoaded ||
             !state.bookshelfSortLoaded ||
             !state.foldersLoaded || !state.tagsLoaded
-        ) return@combine null
-        val location = selection ?: state.savedBookshelfSelection()
+        ) return@map null
+        val location = state.savedBookshelfSelection()
         BookshelfListingInput(
             state.books, state.folders, state.bookFolderLinks, state.tags, state.bookTagLinks,
-            location.folderId, location.filter
+            location.folderId
         ) to state.hiddenBooks
     }.filterNotNull()
         .distinctUntilChanged()
         .map { (input, hiddenBooks) ->
             PreparedBookshelf(
-                BookshelfSelection(input.folderId, input.filter),
+                BookshelfSelection(input.folderId),
                 hiddenBooks,
                 tracePerformance("Shufang.library.shelf_listing") { input.prepare() }
             )
         }
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    internal fun setBookshelfSelection(selection: BookshelfSelection) {
-        bookshelfSelection.value = selection
-    }
 
     internal suspend fun warmInitialGridCovers(windowWidthPx: Int, homeIsVisible: () -> Boolean) {
         val shelf = preparedBookshelf.filterNotNull().first().listing
@@ -742,7 +736,6 @@ class HomeViewModel @Inject constructor(
             // Read once: afterwards the bookshelf itself owns the live location.
             val location = dataStoreManager.bookshelfLocation.first()
             _uiState.value = _uiState.value.copy(
-                bookshelfLastFilter = location.filter,
                 bookshelfLastFolderId = location.folderId,
                 bookshelfLocationLoaded = true
             )
@@ -755,10 +748,6 @@ class HomeViewModel @Inject constructor(
                 )
             }
         }
-    }
-
-    fun saveBookshelfFilter(filter: String) {
-        viewModelScope.launch { dataStoreManager.saveBookshelfFilter(filter) }
     }
 
     fun saveBookshelfFolder(folderId: String?) {

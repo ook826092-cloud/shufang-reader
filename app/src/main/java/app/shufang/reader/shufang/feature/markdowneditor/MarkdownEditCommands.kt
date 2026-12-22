@@ -1,4 +1,12 @@
-@file:Suppress("MagicNumber", "ReturnCount", "CyclomaticComplexMethod", "LongMethod", "NestedBlockDepth", "TooManyFunctions")
+@file:Suppress(
+    "MagicNumber",
+    "ReturnCount",
+    "CyclomaticComplexMethod",
+    "LongMethod",
+    "NestedBlockDepth",
+    "TooManyFunctions",
+    "ComplexCondition"
+)
 
 package app.shufang.reader.shufang.feature.markdowneditor
 
@@ -57,6 +65,31 @@ internal object MarkdownEditCommands {
         val lineEnd = text.indexOf('\n', lineStart).let { if (it < 0) text.length else it }
         val body = stripIndent(text.substring(lineStart, lineEnd)).second
         return headingLevelOf(body)
+    }
+
+    /** 在光标 / 选区处原样插入一段 Markdown（附件链接等），插入后光标落在新文本末尾。 */
+    fun insertAtSelection(snapshot: HyphenEditSnapshot, snippet: String): HyphenEditSnapshot {
+        val normalized = snapshot.normalized()
+        val text = normalized.text
+        val start = normalized.selectionStart.coerceIn(0, text.length)
+        val end = normalized.selectionEnd.coerceIn(start, text.length)
+        val inserted = text.substring(0, start) + snippet + text.substring(end)
+        val cursor = (start + snippet.length).coerceIn(0, inserted.length)
+        return HyphenEditSnapshot(inserted, cursor, cursor)
+    }
+
+    /** 生成 `![图片](相对路径)`：alt 与路径都做安全转义。 */
+    fun imageMarkdown(alt: String, relativePath: String): String =
+        "![${MarkdownAssetNames.escapeLinkLabel(alt)}](${formatDestination(relativePath)})"
+
+    /** 生成 `[原文件名](相对路径)`。 */
+    fun linkMarkdown(label: String, relativePath: String): String =
+        "[${MarkdownAssetNames.escapeLinkLabel(label)}](${formatDestination(relativePath)})"
+
+    private fun formatDestination(path: String): String {
+        val needsBrackets = path.any { it.isWhitespace() || it == '(' || it == ')' || it == '<' || it == '>' }
+        if (!needsBrackets) return path
+        return "<" + path.replace("<", "%3C").replace(">", "%3E") + ">"
     }
 
     /** 按字符统计（不计空白），供底部统计栏使用。 */

@@ -107,6 +107,24 @@ class MarkdownEditorEngine(
         return true
     }
 
+    /** 在光标 / 选区处插入附件 Markdown（图片 / 文件链接）；预览态返回 false。 */
+    fun insertSnippet(snippet: String): Boolean {
+        if (!state.isEditable || snippet.isEmpty()) return false
+        val before = snapshot()
+        val result = MarkdownEditCommands.insertAtSelection(before, snippet)
+        if (result.text == state.text) return true
+        history.recordBeforeChange(before, force = true)
+        history.clearRedo()
+        state = state.copy(
+            text = result.text,
+            selectionStart = result.selectionStart,
+            selectionEnd = result.selectionEnd,
+            canUndo = history.canUndo,
+            canRedo = history.canRedo
+        )
+        return true
+    }
+
     /** 撤销；预览态返回 false（只读，不允许改字）。 */
     fun undo(): Boolean {
         if (!state.isEditable) return false

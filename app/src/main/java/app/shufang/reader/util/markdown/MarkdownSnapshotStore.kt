@@ -41,7 +41,7 @@ object MarkdownSnapshotStore {
 
     internal fun createWithMetadata(
         context: Context, bookId: String, source: String, parentUri: String?, isolated: Boolean = false,
-        zipEntry: String? = null
+        zipEntry: String? = null, fallbackAssetDirectory: File? = null
     ): CreatedSnapshot {
         val stage = File(bookRoot(context, bookId), "stage-${UUID.randomUUID()}").apply { mkdirs() }
         try {
@@ -54,20 +54,9 @@ object MarkdownSnapshotStore {
                 assets = extracted.first
                 chosenZipEntry = extracted.second
             } else {
-                BookFileAccess.openInputStream(context, source).use { input -> markdown.outputStream().use { copyBounded(input, it, MAX_DOCUMENT) } }
-                assets = JSONObject()
-                val parsedForAssets = app.shufang.reader.util.markdown.native.MarkdownNativeParser.inspect(markdown.readText(Charsets.UTF_8))
-                var total = markdown.length()
-                parsedForAssets.images.forEach { src ->
-                    val relative = MarkdownRenderer.safeRelativePath(src) ?: return@forEach
-                    if (relative.substringAfterLast('.', "").lowercase() !in imageExtensions || assets.length() >= MAX_ENTRIES - 2) return@forEach
-                    val input = resolveAsset(context, source, parentUri, relative) ?: return@forEach
-                    val target = File(stage, "assets/$relative")
-                    target.parentFile?.mkdirs()
-                    // Missing images are non-fatal; resource-limit failures must not discard the document.
-                    val copied = runCatching { input.use { stream -> target.outputStream().use { copyBounded(stream, it, MAX_PACKAGE - total) } } }.isSuccess
-                    if (copied) { total += target.length(); assets.put(relative, sha256(target)) } else target.delete()
-                }
+                assets = copyLocalMarkdownWithAssets(
+                    context, source, parentUri, stage, markdown, fallbackAssetDirectory
+                )
             }
             val raw = markdown.readText(Charsets.UTF_8)
             val parsed = app.shufang.reader.util.markdown.native.MarkdownNativeParser.inspect(raw)
@@ -83,6 +72,54 @@ object MarkdownSnapshotStore {
             File(stage, "manifest.json").writeText(manifest.toString())
             return CreatedSnapshot(commit(stage, bookRoot(context, bookId), isolated), BookNameMetadata(parsed.title, parsed.author))
         } catch (error: Throwable) { stage.deleteRecursively(); throw error }
+    }
+
+    /**
+     * Copies a plain Markdown source plus sibling (or editor-asset fallback) local images into the
+     * snapshot stage and returns the manifest `assets` map.
+     */
+    private fun copyLocalMarkdownWithAssets(
+        context: Context,
+        source: String,
+        parentUri: String?,
+        stage: File,
+        markdown: File,
+        fallbackAssetDirectory: File?
+    ): JSONObject {
+        BookFileAccess.openInputStream(context, source).use { input ->
+            markdown.outputStream().use { copyBounded(input, it, MAX_DOCUMENT) }
+        }
+        val assets = JSONObject()
+        val parsedForAssets =
+            app.shufang.reader.util.markdown.native.MarkdownNativeParser.inspect(markdown.readText(Charsets.UTF_8))
+        var total = markdown.length()
+        parsedForAssets.images.forEach { src ->
+            val relative = MarkdownRenderer.safeRelativePath(src) ?: return@forEach
+            if (relative.substringAfterLast('.', "").lowercase() !in imageExtensions ||
+                assets.length() >= MAX_ENTRIES - 2
+            ) {
+                return@forEach
+            }
+            val input = resolveAsset(context, source, parentUri, relative, fallbackAssetDirectory)
+                ?: return@forEach
+            val target = File(stage, "assets/$relative")
+            target.parentFile?.mkdirs()
+            // Missing images are non-fatal; resource-limit failures must not discard the document.
+            val copied = runCatching { copyIntoFile(input, target, MAX_PACKAGE - total) }.isSuccess
+            if (copied) {
+                total += target.length()
+                assets.put(relative, sha256(target))
+            } else {
+                target.delete()
+            }
+        }
+        return assets
+    }
+
+    private fun copyIntoFile(input: InputStream, target: File, limit: Long) {
+        input.use { stream ->
+            target.outputStream().buffered().use { output -> copyBounded(stream, output, limit) }
+        }
     }
 
     private fun isZipSource(context: Context, source: String): Boolean {
@@ -275,7 +312,25 @@ object MarkdownSnapshotStore {
         } catch (error: Throwable) { stage.deleteRecursively(); throw error }
     }
 
-    private fun resolveAsset(context: Context, source: String, parentUri: String?, path: String): InputStream? = runCatching {
+    /** 编辑器复制到文稿资源目录（不位于 SAF 源旁）的本地图片兜底读取；仍做规范路径防穿越。 */
+    private fun resolveFallbackAsset(directory: File?, path: String): InputStream? = runCatching {
+        val root = directory?.canonicalFile ?: return@runCatching null
+        if (!root.isDirectory) return@runCatching null
+        val asset = File(root, path).canonicalFile
+        if (!asset.toPath().startsWith(root.toPath()) || !asset.isFile) return@runCatching null
+        asset.inputStream()
+    }.getOrNull()
+
+    private fun resolveAsset(
+        context: Context,
+        source: String,
+        parentUri: String?,
+        path: String,
+        fallbackDirectory: File? = null
+    ): InputStream? = resolvePrimaryAsset(context, source, parentUri, path)
+        ?: resolveFallbackAsset(fallbackDirectory, path)
+
+    private fun resolvePrimaryAsset(context: Context, source: String, parentUri: String?, path: String): InputStream? = runCatching {
         if (!BookFileAccess.isContentUri(source)) {
             val root = File(source).canonicalFile.parentFile ?: return@runCatching null
             val asset = File(root, path).canonicalFile

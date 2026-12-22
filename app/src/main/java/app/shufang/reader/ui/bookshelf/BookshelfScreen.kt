@@ -1,7 +1,7 @@
 @file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod", "LongParameterList", "MagicNumber", "MaxLineLength", "UnusedParameter", "UnusedPrivateProperty", "UnusedPrivateMember", "SpreadOperator", "ComplexCondition", "CyclomaticComplexMethod")
 
 // Modified by 随身书房 (2026-12-21): M2.1 书架层全量重写 —— 真刀实枪的 Apple Books / iOS 26 书架：
-// · 顶部大标题（系统无衬线、零负字距）+ 44dp 圆钮 + MochiSearchBar 触发器 + MochiSegmentedControl；
+// · 顶部大标题（系统无衬线、零负字距）+ 44dp 玻璃圆钮 + 玻璃搜索胶囊（不再有分段筛选栏 / 顶部统计小字）；
 // · 唯一的无字大书封网格（默认 2 列 / 紧凑 3 列 / 编辑多选 / 拖拽草稿全部共用，零版式跳变）；
 // · 列表模式：iOS 纯白分组卡 + 0.5dp 左缩进细线 + 68dp 紧凑行；
 // · 彻底删除旧 BookGridItem / FolderGridItem / AnimatedBookGridItem / FolderListItem / AddBook 旧皮、
@@ -118,11 +118,14 @@ import app.shufang.reader.ui.components.CoverAmbientGlow
 import app.shufang.reader.ui.components.DeferredLoadingIndicator
 import app.shufang.reader.ui.components.LazyGridReorderState
 import app.shufang.reader.ui.components.LazyListReorderState
+import app.shufang.reader.ui.components.LiquidGlassSurface
 import app.shufang.reader.ui.components.LocalMainNavigationInsets
 import app.shufang.reader.ui.components.MainTabHeader
 import app.shufang.reader.ui.components.MainTabTitle
 import app.shufang.reader.ui.components.MochiJoinedCapsuleItem
 import app.shufang.reader.ui.components.MochiJoinedGlassCapsule
+import app.shufang.reader.ui.components.ios26GlassBase
+import app.shufang.reader.ui.components.ios26GlassHighlight
 import app.shufang.reader.ui.components.rememberLazyGridReorderState
 import app.shufang.reader.ui.components.rememberLazyListReorderState
 import app.shufang.reader.ui.components.reorderableItemMotion
@@ -139,11 +142,9 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import ui.feice.mochi.basic.MochiBarIconButton
 import ui.feice.mochi.basic.MochiDialog
 import ui.feice.mochi.basic.MochiDialogAction
 import ui.feice.mochi.basic.MochiDialogActionRole
-import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.basic.MochiTextField
 
 @Composable
@@ -179,12 +180,9 @@ fun BookshelfScreen(
     val savedSelection = if (uiState.bookshelfLocationLoaded && uiState.bookshelfLayoutModeLoaded &&
         uiState.foldersLoaded && uiState.tagsLoaded
     ) remember(
-        uiState.bookshelfLastFilter, uiState.bookshelfLastFolderId, uiState.bookshelfLayoutMode,
+        uiState.bookshelfLastFolderId, uiState.bookshelfLayoutMode,
         uiState.folders, uiState.tags
     ) { uiState.savedBookshelfSelection() } else null
-    var selectedFilter by rememberSaveable(stateSaver = BookshelfFilterSaver) {
-        mutableStateOf(savedSelection?.filter ?: BookshelfFilter.All)
-    }
     val changeLayout: (Int) -> Unit = { mode -> viewModel.setBookshelfLayoutMode(mode) }
     var currentFolderId by rememberSaveable {
         mutableStateOf(
@@ -198,18 +196,12 @@ fun BookshelfScreen(
     LaunchedEffect(savedSelection, requestedFolderId) {
         val saved = savedSelection ?: return@LaunchedEffect
         if (bookshelfLocationRestored) return@LaunchedEffect
-        if (selectedFilter == BookshelfFilter.All) {
-            selectedFilter = saved.filter
-        }
         if (currentFolderId == null) {
             currentFolderId = requestedFolderId?.takeIf { id -> uiState.folders.any { it.id == id } }
                 ?: saved.folderId.takeIf { requestedFolderId == null }
             renderedFolderId = currentFolderId
         }
         bookshelfLocationRestored = true
-    }
-    LaunchedEffect(selectedFilter, bookshelfLocationRestored) {
-        if (bookshelfLocationRestored) viewModel.saveBookshelfFilter(selectedFilter.encode())
     }
     LaunchedEffect(currentFolderId, bookshelfLocationRestored) {
         if (bookshelfLocationRestored) viewModel.saveBookshelfFolder(currentFolderId)
@@ -414,10 +406,10 @@ fun BookshelfScreen(
     val emptyListing = remember { BookshelfListing() }
     val visibleListing = preparedListing?.takeIf {
         it.hiddenBooks == uiState.hiddenBooks && it.selection.folderId == renderedFolderId &&
-            (bookshelfLocationRestored || it.selection == BookshelfSelection(renderedFolderId, selectedFilter))
+            (bookshelfLocationRestored || it.selection == BookshelfSelection(renderedFolderId))
     }
     val listing = visibleListing?.listing ?: emptyListing
-    val listingReady = visibleListing?.selection == BookshelfSelection(renderedFolderId, selectedFilter)
+    val listingReady = visibleListing?.selection == BookshelfSelection(renderedFolderId)
     LaunchedEffect(currentFolderId, motionEnabled, eInkMode) {
         if (currentFolderId == renderedFolderId) return@LaunchedEffect
         if (eInkMode) {
@@ -430,7 +422,7 @@ fun BookshelfScreen(
             folderTransitionOffset.snapTo(0f)
             folderTransitionAlpha.animateTo(0f, tween(70, easing = AppEasing.Standard))
             renderedFolderId = currentFolderId
-            snapshotFlow { preparedListing?.selection == BookshelfSelection(renderedFolderId, selectedFilter) }.first { it }
+            snapshotFlow { preparedListing?.selection == BookshelfSelection(renderedFolderId) }.first { it }
             folderTransitionAlpha.snapTo(0f)
             folderTransitionAlpha.animateTo(1f, tween(90, easing = AppEasing.Standard))
             return@LaunchedEffect
@@ -441,7 +433,7 @@ fun BookshelfScreen(
             launch { folderTransitionOffset.animateTo(32f * direction, tween(180, easing = AppEasing.Accelerate)) }
         }
         renderedFolderId = currentFolderId
-        snapshotFlow { preparedListing?.selection == BookshelfSelection(renderedFolderId, selectedFilter) }.first { it }
+        snapshotFlow { preparedListing?.selection == BookshelfSelection(renderedFolderId) }.first { it }
         folderTransitionAlpha.snapTo(0f)
         folderTransitionOffset.snapTo(-32f * direction)
         coroutineScope {
@@ -461,7 +453,6 @@ fun BookshelfScreen(
     val allFolderCounts = listing.totalFolderCounts
     val displayedFolderCounts = listing.folderCounts
     val displayedFolderFinishedCounts = listing.finishedFolderCounts
-    val finishedBookCount = listing.finishedBookCount
     val folderPreviewBooks = listing.folderPreviews
     val tagIdsByBook = listing.tagIdsByBook
     val tagNamesByBook = listing.tagNamesByBook
@@ -492,7 +483,7 @@ fun BookshelfScreen(
             currentFolderId = parentId
         }
     }
-    LaunchedEffect(effectiveLayoutMode, selectedFilter) {
+    LaunchedEffect(effectiveLayoutMode) {
         expandedListBookId = null
         expandedListFolderId = null
         if (contextMenuState.phase != ContextMenuPhase.Idle) contextMenuState.dismiss()
@@ -662,25 +653,6 @@ fun BookshelfScreen(
         }
     }
 
-    val filterTabs = buildList {
-        add(BookshelfFilterTab(BookshelfFilter.All, stringResource(R.string.filter_all)))
-        add(BookshelfFilterTab(BookshelfFilter.Favorites, stringResource(R.string.filter_favorites)))
-        add(BookshelfFilterTab(BookshelfFilter.EpubMobi, stringResource(R.string.shelf_segment_epub)))
-        add(BookshelfFilterTab(BookshelfFilter.Pdf, stringResource(R.string.format_pdf)))
-        add(BookshelfFilterTab(BookshelfFilter.Txt, stringResource(R.string.format_txt)))
-        add(BookshelfFilterTab(BookshelfFilter.Markdown, stringResource(R.string.format_markdown)))
-        add(BookshelfFilterTab(BookshelfFilter.Comic, stringResource(R.string.format_cbz)))
-        uiState.tags.forEach { tag ->
-            add(BookshelfFilterTab(BookshelfFilter.Tag(tag.id), tag.name))
-        }
-    }
-    LaunchedEffect(uiState.tags, uiState.tagsLoaded) {
-        if (!uiState.tagsLoaded) return@LaunchedEffect
-        val activeTagFilter = selectedFilter as? BookshelfFilter.Tag
-        if (activeTagFilter != null && uiState.tags.none { it.id == activeTagFilter.tagId }) {
-            selectedFilter = BookshelfFilter.All
-        }
-    }
     LaunchedEffect(uiState.folderMessage) {
         uiState.folderMessage?.let { message ->
             onMessage(message)
@@ -792,19 +764,14 @@ fun BookshelfScreen(
                     ) {
                         BookshelfHeader(
                             folderPath = currentPath,
-                            libraryBookCount = uiState.books.size,
-                            libraryFinishedBookCount = finishedBookCount,
                             isEditing = isEditing,
                             selectedCount = selectedBookIds.size,
                             allSelected = isEditing && filteredBooks.isNotEmpty() &&
                                 filteredBooks.all { it.id in selectedBookIds },
-                            selectedFilter = selectedFilter,
-                            filterTabs = filterTabs,
                             layoutMode = effectiveLayoutMode,
                             sortBy = uiState.sortBy,
                             isWebdavSyncing = uiState.isWebdavSyncing,
                             onNavigateToFolder = navigateToFolder,
-                            onFilterSelected = { selectedFilter = it },
                             onEditToggle = {
                                 isEditing = !isEditing
                                 expandedListBookId = null
@@ -1328,23 +1295,18 @@ fun BookshelfScreen(
     }
 }
 
-// ─── 顶部栏（Apple HIG 大标题 + MochiSearchBar + MochiSegmentedControl） ───
+// ─── 顶部栏（Apple HIG 大标题 + 通透玻璃搜索胶囊） ───
 
 @Composable
 private fun BookshelfHeader(
     folderPath: List<LibraryFolder>,
-    libraryBookCount: Int,
-    libraryFinishedBookCount: Int,
     isEditing: Boolean,
     selectedCount: Int,
     allSelected: Boolean,
-    selectedFilter: BookshelfFilter,
-    filterTabs: List<BookshelfFilterTab>,
     layoutMode: Int,
     sortBy: SortBy,
     isWebdavSyncing: Boolean,
     onNavigateToFolder: (String?) -> Unit,
-    onFilterSelected: (BookshelfFilter) -> Unit,
     onEditToggle: () -> Unit,
     onDeleteSelected: () -> Unit,
     onTagSelected: () -> Unit,
@@ -1460,9 +1422,7 @@ private fun BookshelfHeader(
         // M2.3：书架头统一走 MainTabHeader —— 与主页 / 统计同一 24dp 页边、同一标题基线、零负字距。
         // 头部底色让位给外层画布 + 封面氛围光晕（不再自铺不透明 PageBg，否则会盖住顶部色雾）。
         MainTabHeader(
-            eyebrow = if (folderPath.isEmpty()) {
-                stringResource(R.string.bookshelf_library_summary, libraryBookCount, libraryFinishedBookCount)
-            } else null,
+            eyebrow = null,
             horizontalPadding = 24.dp,
             trailing = {
                 if (onAddBook != null && !isEditing) {
@@ -1506,7 +1466,8 @@ private fun BookshelfHeader(
                                     contentKey = "shelf_more",
                                     onClick = { moreOpen = !moreOpen }
                                 )
-                            )
+                            ),
+                            useLiquidGlass = true
                         )
                     }
                 }
@@ -1578,23 +1539,6 @@ private fun BookshelfHeader(
                     onBoundsChanged = onSearchBoundsChanged,
                     modifier = Modifier.fillMaxWidth()
                 )
-                val primary = remember { listOf(BookshelfFilter.All, BookshelfFilter.Favorites, BookshelfFilter.EpubMobi, BookshelfFilter.Pdf) }
-                val extra = selectedFilter.takeUnless { filter -> primary.any { it == filter } }
-                val segmentFilters = if (extra != null) primary + extra else primary
-                val segmentLabels = persistentListOf(
-                    *segmentFilters.map { filter ->
-                        filterTabs.firstOrNull { it.filter == filter }?.label
-                            ?: stringResource(R.string.filter_all)
-                    }.toTypedArray()
-                )
-                val selectedIndex = segmentFilters.indexOf(selectedFilter).coerceAtLeast(0)
-                Spacer(Modifier.height(8.dp))
-                MochiSegmentedControl(
-                    selectedIndex = selectedIndex,
-                    onSelect = { index -> segmentFilters.getOrNull(index)?.let(onFilterSelected) },
-                    items = segmentLabels,
-                    modifier = Modifier.fillMaxWidth()
-                )
             }
             Spacer(Modifier.height(4.dp))
             syncBanner()
@@ -1602,7 +1546,11 @@ private fun BookshelfHeader(
     }
 }
 
-/** 书架顶栏 44dp 玻璃圆钮：统一走 mochi-compose [MochiBarIconButton]，与其它 Tab 顶栏质感一致。 */
+/**
+ * 书架顶栏 44dp 通透玻璃圆钮：走 app 统一 iOS 26 玻璃管线（[LiquidGlassSurface] 半透明白 +
+ * 顶部高光渐变 + 0.5dp 光学棱边），替代 mochi 玻璃在无页面背景源时回落的死灰实底。
+ * 使用 kyant backdrop（与 mochi LocalMochiBackdrop 无关），不会破坏 MochiMenuAnchorContent 无环守卫。
+ */
 @Composable
 private fun ShelfGlassIconButton(
     icon: ImageVector,
@@ -1612,7 +1560,18 @@ private fun ShelfGlassIconButton(
     enabled: Boolean = true,
     tint: Color = AppColors.TextPrimary
 ) {
-    MochiBarIconButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+    LiquidGlassSurface(
+        shape = CircleShape,
+        fallbackColor = ios26GlassBase(),
+        contentScrimColor = ios26GlassHighlight(),
+        forceGlass = true,
+        controlEdge = true,
+        enabled = enabled,
+        onClick = onClick,
+        pressFeedbackEnabled = true,
+        modifier = modifier.size(44.dp),
+        contentAlignment = Alignment.Center
+    ) {
         ControlIcon(
             imageVector = icon,
             contentDescription = contentDescription,
@@ -2192,57 +2151,6 @@ private enum class PendingFolderMenuActionType {
 private data class PendingFolderMenuAction(
     val type: PendingFolderMenuActionType,
     val folder: LibraryFolder
-)
-
-internal sealed interface BookshelfFilter {
-    data object All : BookshelfFilter
-    data object EpubMobi : BookshelfFilter
-    data object Pdf : BookshelfFilter
-    data object Markdown : BookshelfFilter
-    data object Txt : BookshelfFilter
-    data object Comic : BookshelfFilter
-    data object Favorites : BookshelfFilter
-    data class Tag(val tagId: String) : BookshelfFilter
-
-    fun encode(): String = when (this) {
-        All -> "all"
-        EpubMobi -> "epub_mobi"
-        Pdf -> "pdf"
-        Markdown -> "markdown"
-        Txt -> "txt"
-        Comic -> "comic"
-        Favorites -> "favorites"
-        is Tag -> TAG_PREFIX + tagId
-    }
-
-    companion object {
-        private const val TAG_PREFIX = "tag:"
-
-        fun decode(value: String?): BookshelfFilter = when {
-            value == null -> All
-            value.startsWith(TAG_PREFIX) ->
-                value.removePrefix(TAG_PREFIX).takeIf { it.isNotEmpty() }?.let(::Tag) ?: All
-            else -> when (value) {
-                "epub_mobi" -> EpubMobi
-                "pdf" -> Pdf
-                "markdown" -> Markdown
-                "txt" -> Txt
-                "comic" -> Comic
-                "favorites" -> Favorites
-                else -> All
-            }
-        }
-    }
-}
-
-private val BookshelfFilterSaver = androidx.compose.runtime.saveable.Saver<BookshelfFilter, String>(
-    save = { it.encode() },
-    restore = { BookshelfFilter.decode(it) }
-)
-
-private data class BookshelfFilterTab(
-    val filter: BookshelfFilter,
-    val label: String
 )
 
 private val listReorderKey: (Book) -> String = { "list_${it.id}" }

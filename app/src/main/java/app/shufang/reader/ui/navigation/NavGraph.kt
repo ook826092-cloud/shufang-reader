@@ -604,7 +604,6 @@ fun MainNavGraph(
     var isPreparingImport by remember { mutableStateOf(false) }
     var importPreparationGeneration by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
-    val resources = androidx.compose.ui.platform.LocalResources.current
     var transientMessage by remember { mutableStateOf<String?>(null) }
     var showArchivedNotice by remember { mutableStateOf(false) }
     var markdownZipPick by remember { mutableStateOf<MarkdownZipPickRequest?>(null) }
@@ -2106,18 +2105,6 @@ fun MainNavGraph(
                         importLauncher.launch(arrayOf("*/*"))
                     }.onFailure { error ->
                         transientMessage = context.getString(
-                            R.string.import_failed,
-                            error.message.orEmpty()
-                        )
-                    }
-                },
-                onImportPwaPackages = {
-                    runCatching {
-                        context.startActivity(
-                            app.shufang.reader.shufang.feature.pwa.PwaLauncher.importIntent(context)
-                        )
-                    }.onFailure { error ->
-                        transientMessage = resources.getString(
                             R.string.import_failed,
                             error.message.orEmpty()
                         )

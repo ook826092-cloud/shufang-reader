@@ -8,14 +8,15 @@ import java.security.MessageDigest
 import org.json.JSONException
 import org.json.JSONObject
 
-/** 自动草稿：记录文稿键、当前文本、保存基线、选区与写入时间。 */
+/** 自动草稿：记录文稿键、当前文本、保存基线、选区、写入时间与（可选的）标题。 */
 data class MarkdownDraft(
     val documentKey: String,
     val text: String,
     val savedText: String,
     val selectionStart: Int,
     val selectionEnd: Int,
-    val updatedAtMillis: Long
+    val updatedAtMillis: Long,
+    val title: String = ""
 )
 
 /** 文件名规范化（纯逻辑，可单测）：去掉路径分隔符与控制字符并补齐 `.md` 后缀。 */
@@ -47,6 +48,7 @@ object MarkdownDraftCodec {
     private const val KEY_SELECTION_START = "selectionStart"
     private const val KEY_SELECTION_END = "selectionEnd"
     private const val KEY_UPDATED_AT = "updatedAtMillis"
+    private const val KEY_TITLE = "title"
 
     fun encode(draft: MarkdownDraft): String = JSONObject()
         .put(KEY_DOCUMENT, draft.documentKey)
@@ -55,6 +57,7 @@ object MarkdownDraftCodec {
         .put(KEY_SELECTION_START, draft.selectionStart)
         .put(KEY_SELECTION_END, draft.selectionEnd)
         .put(KEY_UPDATED_AT, draft.updatedAtMillis)
+        .put(KEY_TITLE, draft.title)
         .toString()
 
     fun decode(raw: String): MarkdownDraft? {
@@ -69,7 +72,8 @@ object MarkdownDraftCodec {
                 savedText = obj.optString(KEY_SAVED_TEXT),
                 selectionStart = obj.optInt(KEY_SELECTION_START, 0),
                 selectionEnd = obj.optInt(KEY_SELECTION_END, 0),
-                updatedAtMillis = obj.optLong(KEY_UPDATED_AT, 0L)
+                updatedAtMillis = obj.optLong(KEY_UPDATED_AT, 0L),
+                title = obj.optString(KEY_TITLE, "")
             )
         } catch (ignored: JSONException) {
             null
@@ -79,6 +83,13 @@ object MarkdownDraftCodec {
 
 /** 草稿恢复策略（纯函数，可单测）。 */
 object MarkdownDraftPolicy {
+    /** 新建文稿的固定草稿键：重新打开编辑器即可找回上次未保存的新文稿草稿。 */
+    const val NEW_DOCUMENT_DRAFT_KEY: String = "new_doc_draft"
+    private const val URI_DRAFT_KEY_PREFIX: String = "uri:"
+
+    /** 已保存文稿 / 本地 SAF 文稿按 URI 生成稳定草稿键；同一文档重开必命中同一份草稿。 */
+    fun draftKeyForUri(uri: String): String = URI_DRAFT_KEY_PREFIX + uri
+
     /** 只有草稿确实含有与保存基线不同的内容、且与当前已加载内容不同，才提示恢复。 */
     fun shouldOfferRestore(draft: MarkdownDraft?, currentSavedText: String): Boolean =
         draft != null && draft.text.isNotEmpty() && draft.text != draft.savedText && draft.text != currentSavedText

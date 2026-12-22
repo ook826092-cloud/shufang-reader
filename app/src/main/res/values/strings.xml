@@ -69,10 +69,7 @@
     <string name="clear">清除</string>
 
     <!-- 格式 -->
-    <string name="format_pdf">PDF</string>
-    <string name="format_txt">TXT</string>
     <string name="format_cbz">CBZ</string>
-    <string name="format_markdown">Markdown</string>
     <string name="markdown_source_updated">Markdown 源文件已更新</string>
     <string name="markdown_source_updated_body">原 Markdown 文件有变化。更新阅读内容后，无法重新定位的笔记会保留并标记为原文已变化。</string>
     <string name="markdown_source_update">更新阅读内容</string>
@@ -109,6 +106,13 @@
     <string name="md_editor_toolbar_bullet_list">无序列表</string>
     <string name="md_editor_toolbar_task_list">任务清单</string>
     <string name="md_editor_toolbar_link">链接</string>
+    <string name="md_editor_toolbar_attach">插入图片或引用文件</string>
+    <string name="md_editor_attach_title">插入</string>
+    <string name="md_editor_attach_image">插入图片</string>
+    <string name="md_editor_attach_file">引用文件</string>
+    <string name="md_editor_attach_image_alt">图片</string>
+    <string name="md_editor_attach_inserted">已插入 %1$s</string>
+    <string name="md_editor_attach_failed">无法读取所选文件</string>
     <string name="md_editor_toolbar_undo">撤销</string>
     <string name="md_editor_toolbar_redo">重做</string>
     <string name="md_editor_stats">%1$s 字 · %2$s 行</string>
@@ -391,7 +395,6 @@
     <string name="bookshelf_title">书库</string>
     <string name="bookshelf_new_markdown_note">新建 Markdown 笔记</string>
     <string name="bookshelf_batch_select">多选</string>
-    <string name="bookshelf_library_summary">共%1$d本，已读完%2$d本</string>
     <string name="bookshelf_book_counts_summary">%1$d 本  已读%2$d本</string>
     <string name="filter_all">全部</string>
     <string name="filter_favorites">收藏</string>
@@ -1151,9 +1154,8 @@
     <string name="epub_image_saved_to_gallery">已保存到相册</string>
     <string name="epub_image_save_failed">图片保存失败</string>
     <string name="epub_image_load_failed">图片加载失败</string>
-    <string name="import_select_files">选择文件（书籍 / ZIP / HTML）</string>
-    <string name="import_pwa_packages">网页迷你应用 / 图文包</string>
-    <string name="import_package_location_hint">可在书架「+ › 网页迷你应用 / 图文包」中再次打开</string>
+    <string name="import_select_files">选择文件（书籍 / MD ZIP）</string>
+    <string name="import_package_location_hint">可在「网页」Tab 中再次打开</string>
     <string name="import_authorize_directory">授权一个书籍文件夹</string>
     <string name="import_select_folder_books">选择文件夹书籍</string>
     <string name="import_folder_books_refresh">刷新</string>
@@ -1740,7 +1742,12 @@
     <string name="wb_menu_clip">存为离线文章</string>
     <string name="wb_menu_open_browser">在默认浏览器中打开</string>
     <string name="wb_refresh_failed">上次刷新失败：%1$s</string>
-    <string name="wb_add_sheet_title">添加网页收藏</string>
+    <string name="wb_add_sheet_title">添加网页</string>
+    <string name="wb_add_link_entry">添加网页链接</string>
+    <string name="wb_add_link_entry_subtitle">粘贴链接，抓取标题、摘要和封面</string>
+    <string name="wb_add_pwa_entry">导入网页应用（PWA / HTML）</string>
+    <string name="wb_add_pwa_entry_subtitle">选择 .zip 网页应用或 .html 离线页面</string>
+    <string name="wb_import_pwa_failed">无法打开网页应用导入页</string>
     <string name="wb_add_sheet_message">粘贴一个网页链接，随身书房会抓取标题、摘要和封面，生成收藏卡片。</string>
     <string name="wb_add_sheet_confirm">抓取收藏卡片</string>
     <string name="wb_open_webpage_action">在随身书房中打开网页</string>
@@ -1914,7 +1921,6 @@
     <string name="shelf_select_book">选择《%1$s》</string>
     <string name="shelf_search_bing">在必应搜索「%1$s」</string>
     <string name="shelf_search_bing_hint">用内置浏览器查看必应搜索结果</string>
-    <string name="shelf_segment_epub">EPUB</string>
     <!-- 阅读器 HUD（M2.2 Apple Books 极简浮层） -->
     <string name="reader_page_chapter_label">%1$d / %2$d · 第%3$d章 %4$d</string>
     <string name="reader_markdown_engine_fallback">离线内核暂不可用，已切回原生渲染</string>

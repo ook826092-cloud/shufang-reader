@@ -1,4 +1,4 @@
-@file:Suppress("FunctionNaming", "TooManyFunctions")
+@file:Suppress("FunctionNaming", "TooManyFunctions", "LongMethod")
 package app.shufang.reader.shufang.feature.webbookmark
 
 // Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 收藏 Tab 对齐参考图 3：
@@ -6,6 +6,8 @@ package app.shufang.reader.shufang.feature.webbookmark
 // 左下 favicon/来源 + 右下心形喜欢；全部文案走 strings.xml 八套语言。
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -36,21 +39,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shufang.reader.R
 import app.shufang.reader.shufang.design.ShufangTheme
+import app.shufang.reader.shufang.feature.pwa.PwaLauncher
 import app.shufang.reader.shufang.ui.LocalShufangBrowserState
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixBottomSheet
 import app.shufang.reader.shufang.ui.rememberDockContentBottomPadding
+import app.shufang.reader.ui.bookshelf.shelfPress
 import app.shufang.reader.ui.components.lumiRowClickable
 import app.shufang.reader.ui.components.MainTabHeader
 import app.shufang.reader.ui.components.MainTabTitle
@@ -185,6 +193,19 @@ fun WebBookmarksScreen(
                     addSheetVisible = false
                     linkInput = ""
                     viewModel.ingest(input)
+                }
+            },
+            onImportPwa = {
+                addSheetVisible = false
+                runCatching {
+                    context.startActivity(PwaLauncher.importIntent(context))
+                }.onFailure {
+                    scope.launch {
+                        toastState.show(
+                            title = resources.getString(R.string.wb_import_pwa_failed),
+                            durationMillis = 2400
+                        )
+                    }
                 }
             }
         )
@@ -422,13 +443,20 @@ private fun AddLinkSheet(
     linkInput: String,
     onLinkChange: (String) -> Unit,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit
+    onConfirm: () -> Unit,
+    onImportPwa: () -> Unit
 ) {
     val colors = ShufangTheme.colors
     val textStyles = MochiTheme.textStyles
     // 本地影子开关：关闭时先播收起动画，动画结束（onDismissFinished）再通知外层卸载，避免瞬间闪没。
     var sheetShown by remember { mutableStateOf(true) }
-    LaunchedEffect(show) { if (show) sheetShown = true }
+    var linkFormVisible by remember { mutableStateOf(true) }
+    LaunchedEffect(show) {
+        if (show) {
+            sheetShown = true
+            linkFormVisible = true
+        }
+    }
     // 紧凑自适应高度半弹层（miuix OverlayBottomSheet）：内容多高就占多高，弹键盘时整张卡片随 imePadding
     // 抬到键盘上方；不再用整屏 Large MochiSheet 叠第二层 imePadding（会把正文视口压成 0 高变纯白空白）。
     ShufangMiuixBottomSheet(
@@ -446,35 +474,133 @@ private fun AddLinkSheet(
             modifier = Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text(
-                text = stringResource(R.string.wb_add_sheet_message),
-                style = textStyles.subhead,
-                color = colors.textSecondary
-            )
-            MochiTextField(
-                value = linkInput,
-                onValueChange = onLinkChange,
-                placeholder = "https://example.com/article",
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Uri,
-                    imeAction = ImeAction.Done
-                ),
-                keyboardActions = KeyboardActions(
-                    onDone = { if (linkInput.isNotBlank()) onConfirm() }
-                ),
-                modifier = Modifier.fillMaxWidth()
-            )
-            MochiButton(
-                onClick = onConfirm,
-                enabled = linkInput.isNotBlank(),
-                style = MochiButtonStyle.Filled,
-                modifier = Modifier.fillMaxWidth(),
-                minHeight = 50.dp
+            // 干净分组白卡：添加网页链接 / 导入网页应用（PWA / HTML）并排，0.5dp 细线分隔。
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(CardShape)
+                    .background(colors.card)
             ) {
-                Text(stringResource(R.string.wb_add_sheet_confirm), style = textStyles.labelLarge)
+                WebAddEntryRow(
+                    icon = AppIcons.Link,
+                    title = stringResource(R.string.wb_add_link_entry),
+                    subtitle = stringResource(R.string.wb_add_link_entry_subtitle),
+                    onClick = { linkFormVisible = !linkFormVisible }
+                )
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 64.dp)
+                        .height(0.5.dp)
+                        .background(colors.separator)
+                )
+                WebAddEntryRow(
+                    icon = AppIcons.Globe,
+                    title = stringResource(R.string.wb_add_pwa_entry),
+                    subtitle = stringResource(R.string.wb_add_pwa_entry_subtitle),
+                    onClick = {
+                        sheetShown = false
+                        onImportPwa()
+                    }
+                )
+            }
+            if (linkFormVisible) {
+                Text(
+                    text = stringResource(R.string.wb_add_sheet_message),
+                    style = textStyles.subhead,
+                    color = colors.textSecondary
+                )
+                MochiTextField(
+                    value = linkInput,
+                    onValueChange = onLinkChange,
+                    placeholder = "https://example.com/article",
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Uri,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = { if (linkInput.isNotBlank()) onConfirm() }
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                MochiButton(
+                    onClick = onConfirm,
+                    enabled = linkInput.isNotBlank(),
+                    style = MochiButtonStyle.Filled,
+                    modifier = Modifier.fillMaxWidth(),
+                    minHeight = 50.dp
+                ) {
+                    Text(stringResource(R.string.wb_add_sheet_confirm), style = textStyles.labelLarge)
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun WebAddEntryRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    val colors = ShufangTheme.colors
+    val textStyles = MochiTheme.textStyles
+    val interaction = remember { MutableInteractionSource() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 60.dp)
+            .shelfPress(interaction, pressedScale = 0.97f, label = "webAddEntryRow")
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                role = Role.Button,
+                onClick = onClick
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .clip(MochiRoundedRectangle(11.dp))
+                .background(colors.groupedBackground),
+            contentAlignment = Alignment.Center
+        ) {
+            ControlIcon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(19.dp),
+                tint = ShufangTheme.colorScheme.primary
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = textStyles.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = colors.textPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = textStyles.footnote,
+                color = colors.textSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        ControlIcon(
+            imageVector = AppIcons.CaretRight,
+            contentDescription = null,
+            modifier = Modifier.size(14.dp),
+            tint = colors.textSecondary
+        )
     }
 }
 

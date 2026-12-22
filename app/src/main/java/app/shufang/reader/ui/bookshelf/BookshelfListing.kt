@@ -2,7 +2,6 @@ package app.shufang.reader.ui.bookshelf
 
 import app.shufang.reader.domain.model.Book
 import app.shufang.reader.domain.model.BookFolderLink
-import app.shufang.reader.domain.model.BookFormat
 import app.shufang.reader.domain.model.BookTagLink
 import app.shufang.reader.domain.model.FolderPreviewPlanner
 import app.shufang.reader.domain.model.LibraryFolder
@@ -10,16 +9,10 @@ import app.shufang.reader.domain.model.LibraryFolderAncestry
 import app.shufang.reader.domain.model.LibraryTag
 import app.shufang.reader.ui.home.HomeUiState
 
-internal data class BookshelfSelection(val folderId: String?, val filter: BookshelfFilter)
+internal data class BookshelfSelection(val folderId: String?)
 
-internal fun HomeUiState.savedBookshelfSelection(): BookshelfSelection {
-    val filter = BookshelfFilter.decode(bookshelfLastFilter)
-    return BookshelfSelection(
-        folderId = bookshelfLastFolderId?.takeIf { id -> folders.any { it.id == id } },
-        filter = filter.takeUnless { it is BookshelfFilter.Tag && tags.none { tag -> tag.id == it.tagId } }
-            ?: BookshelfFilter.All
-    )
-}
+internal fun HomeUiState.savedBookshelfSelection(): BookshelfSelection =
+    BookshelfSelection(folderId = bookshelfLastFolderId?.takeIf { id -> folders.any { it.id == id } })
 
 internal data class PreparedBookshelf(
     val selection: BookshelfSelection,
@@ -33,8 +26,7 @@ internal data class BookshelfListingInput(
     val folderLinks: List<BookFolderLink>,
     val tags: List<LibraryTag>,
     val tagLinks: List<BookTagLink>,
-    val folderId: String?,
-    val filter: BookshelfFilter
+    val folderId: String?
 )
 
 internal data class BookshelfListing(
@@ -64,10 +56,7 @@ internal fun BookshelfListingInput.prepare(): BookshelfListing {
     val visibleLinks = folderLinks.filter { it.bookId in booksById }
     val folderByBook = visibleLinks.associate { it.bookId to it.folderId }
     val ancestry = LibraryFolderAncestry(folders)
-    val matchingIds = if (filter == BookshelfFilter.All) booksById.keys else {
-        books.asSequence().filter { book -> filter.matches(book, tagIdsByBook[book.id].orEmpty()) }
-            .mapTo(HashSet()) { it.id }
-    }
+    val matchingIds = booksById.keys
     val totalCounts = folders.associate { it.id to 0 }.toMutableMap()
     val counts = totalCounts.toMutableMap()
     val finishedCounts = totalCounts.toMutableMap()
@@ -80,7 +69,7 @@ internal fun BookshelfListingInput.prepare(): BookshelfListing {
             if (finished) finishedCounts[ancestor] = finishedCounts.getValue(ancestor) + 1
         }
     }
-    val visibleFolders = foldersWithMatchingBooks(folders, folderId, counts, filter != BookshelfFilter.All)
+    val visibleFolders = foldersWithMatchingBooks(folders, folderId, counts, filterActive = false)
     val livePreviews = FolderPreviewPlanner.selectBookIdsByFolder(books, visibleFolders, visibleLinks, ancestry)
     val folderPreviews = visibleFolders.associate { folder ->
         val preview = livePreviews.getValue(folder.id).ifEmpty { folder.previewBookIds.orEmpty() }
@@ -101,15 +90,4 @@ internal fun BookshelfListingInput.prepare(): BookshelfListing {
         tagIdsByBook = tagIdsByBook,
         tagNamesByBook = tagNamesByBook
     )
-}
-
-private fun BookshelfFilter.matches(book: Book, tagIds: Set<String>): Boolean = when (this) {
-    BookshelfFilter.All -> true
-    BookshelfFilter.EpubMobi -> book.isEpubMobi()
-    BookshelfFilter.Pdf -> book.format == BookFormat.PDF
-    BookshelfFilter.Markdown -> book.format == BookFormat.MARKDOWN
-    BookshelfFilter.Txt -> book.format == BookFormat.TXT
-    BookshelfFilter.Comic -> book.format == BookFormat.CBZ
-    BookshelfFilter.Favorites -> book.isFavorite
-    is BookshelfFilter.Tag -> tagId in tagIds
 }
