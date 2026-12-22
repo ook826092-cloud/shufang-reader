@@ -41,8 +41,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import android.content.Context
+import android.content.SharedPreferences
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
@@ -138,6 +141,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import app.shufang.reader.ui.reader.resolveReaderPaperColor
 import app.shufang.reader.ui.reader.ReaderScreen
 import app.shufang.reader.ui.reader.ReaderViewModel
+import app.shufang.reader.shufang.feature.foliate.FoliateReaderLabPrefs
+import app.shufang.reader.shufang.feature.foliate.FoliateReaderScreen
 import app.shufang.reader.ui.statistics.StatisticsScreen
 import app.shufang.reader.ui.statistics.StatisticsViewModel
 import app.shufang.reader.domain.model.BookFormat
@@ -347,6 +352,26 @@ private fun ReaderRouter(
     contentMounted[0] = true
     // PDF and CBZ share the raster page reader; every other format uses the text engines.
     val isRasterPageFormat = documentState.book?.format?.isRasterPageFormat == true || documentState.epubComicReader
+    // M3 #50：阅读内核实验室开关（独立 SharedPreferences）。开启后支持的格式由 foliate-js 实验内核渲染；
+    // 监听偏好变更，开关关闭或渲染失败点击「改用默认内核」时当场回退默认 ReaderScreen。
+    val readerContext = LocalContext.current
+    val foliateLabBundled = remember(readerContext) { FoliateReaderLabPrefs.isBundled(readerContext) }
+    var foliateLabEnabled by remember(readerContext) { mutableStateOf(FoliateReaderLabPrefs.isEnabled(readerContext)) }
+    DisposableEffect(readerContext) {
+        val prefs = readerContext.applicationContext.getSharedPreferences(
+            FoliateReaderLabPrefs.PREFS_NAME,
+            Context.MODE_PRIVATE
+        )
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == FoliateReaderLabPrefs.KEY_ENABLED) {
+                foliateLabEnabled = prefs.getBoolean(FoliateReaderLabPrefs.KEY_ENABLED, false)
+            }
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val isFoliateReader = !isRasterPageFormat && foliateLabEnabled && foliateLabBundled &&
+        FoliateReaderLabPrefs.isSupported(documentState.book?.format)
     val isAppDarkTheme = LocalIsDarkTheme.current
     val appTheme = LocalAppThemeVariant.current
     val appAccentColor = LocalAppAccentHex.current
@@ -406,6 +431,14 @@ private fun ReaderRouter(
                     readerActive = readerActive,
                     consumeListeningResume = resumeListeningWhenVisible,
                     viewModel = viewModel
+                )
+            } else if (isFoliateReader) {
+                FoliateReaderScreen(
+                    bookId = bookId,
+                    viewModel = viewModel,
+                    readerActive = readerActive,
+                    onNavigateBack = leaveReader,
+                    onFirstContentDrawn = reportFirstContent
                 )
             } else {
                 ReaderScreen(

@@ -7,8 +7,8 @@
     <string name="settings_section_listening">听书</string>
     <string name="settings_section_reader_lab">阅读内核实验室</string>
     <string name="reader_engine_foliate_title">使用 foliate-js 备用阅读内核（实验性）</string>
-    <string name="reader_engine_foliate_unavailable">备用核尚未打包入当前版本（foliate-js 资源包待 Draft PR #13 合入），当前仍使用默认阅读内核。</string>
-    <string name="reader_engine_foliate_not_wired">备用核资源已打包，但阅读器接线与真机回归尚未完成，暂不启用切换。</string>
+    <string name="reader_engine_foliate_unavailable">备用核资源尚未打包入当前版本，当前仍使用默认阅读内核。</string>
+    <string name="reader_engine_foliate_not_wired">已关闭：当前使用默认原生阅读内核；开启后 EPUB / MOBI / AZW3 / FB2 书籍将由 foliate-js 渲染。</string>
     <string name="settings_section_listening_behavior">听书行为</string>
     <string name="settings_section_app_appearance">应用外观</string>
     <string name="settings_section_app_fonts">应用字体</string>

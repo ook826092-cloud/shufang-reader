@@ -227,9 +227,6 @@ fun ReadingSettingsDetail(viewModel: SettingsViewModel, modifier: Modifier = Mod
             ?.label
             ?: stringResource(R.string.tts_engine_unavailable)
     }
-    val foliateFallbackBundled = remember(context) {
-        runCatching { context.assets.open("foliate_fallback/index.html").close() }.isSuccess
-    }
     val selectedEngineKey = when (val selection = uiState.ttsProviderSelection) {
         TtsProviderSelection.SystemDefault -> "system"
         TtsProviderSelection.AiModel -> "ai"
@@ -419,24 +416,11 @@ fun ReadingSettingsDetail(viewModel: SettingsViewModel, modifier: Modifier = Mod
             }
         }
 
-        // Issue #50：阅读内核实验室入口。如实展示 foliate-js 备用核的打包/接线状态，
-        // 未内置资源包时禁用开关，绝不做一个点了完全没反应的假开关。
+        // Issue #50：阅读内核实验室入口。真实 foliate-js 备用核开关放在独立实验室模块
+        // （shufang/feature/foliate/ReaderLabSettings.kt），资源未内置时自动禁用并如实说明。
         SettingsSectionTitle(stringResource(R.string.settings_section_reader_lab), "reading_lab")
         DetailCard {
-            SettingsSwitchRow(
-                label = stringResource(R.string.reader_engine_foliate_title),
-                checked = false,
-                onCheckedChange = null,
-                supportingText = stringResource(
-                    if (foliateFallbackBundled) {
-                        R.string.reader_engine_foliate_not_wired
-                    } else {
-                        R.string.reader_engine_foliate_unavailable
-                    }
-                ),
-                searchLabel = R.string.reader_engine_foliate_title,
-                enabled = false
-            )
+            app.shufang.reader.shufang.feature.foliate.ReaderLabFoliateSwitch()
         }
 
         MovedSettingsLink(
