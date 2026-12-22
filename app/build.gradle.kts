@@ -371,6 +371,8 @@ dependencies {
 
     // PDF text extraction and persistent background conversion
     implementation("com.tom-roush:pdfbox-android:2.0.27.0")
+    // AES-256 加密备份 ZIP（M3 #44；Apache-2.0，Java 8 字节码，无传递依赖）
+    implementation("net.lingala.zip4j:zip4j:2.12.0")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("androidx.hilt:hilt-work:1.4.0")
     ksp("androidx.hilt:hilt-compiler:1.4.0")

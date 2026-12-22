@@ -86,6 +86,9 @@ import app.shufang.reader.domain.model.LongPressSelectionRange
 import app.shufang.reader.domain.model.appAccentHex
 import app.shufang.reader.domain.model.normalizeAppAccentHex
 import app.shufang.reader.domain.model.parseAppAccentArgb
+import app.shufang.reader.shufang.feature.encryptedbackup.EncryptedBackupCreateDialog
+import app.shufang.reader.shufang.feature.encryptedbackup.EncryptedBackupException
+import app.shufang.reader.shufang.feature.encryptedbackup.EncryptedBackupRestoreDialog
 import app.shufang.reader.tts.ExternalTtsConfig
 import app.shufang.reader.tts.FloatingSubtitleSettings
 import app.shufang.reader.tts.FloatingSubtitleStyle
@@ -1909,6 +1912,12 @@ fun BackupRestoreDetail(viewModel: SettingsViewModel, modifier: Modifier = Modif
     val backupPickerFailureText = stringResource(R.string.backup_failed, genericErrorText)
     val restorePickerFailureText = stringResource(R.string.restore_failed, genericErrorText)
     var showRestoreConfirmation by rememberSaveable { mutableStateOf(false) }
+    // 加密备份的密码只放在弹层内 remember 状态里，不进 rememberSaveable、不落盘。
+    var encryptedBackupUri by remember { mutableStateOf<Uri?>(null) }
+    var encryptedRestoreUri by remember { mutableStateOf<Uri?>(null) }
+    var encryptedRestoreError by remember { mutableStateOf(false) }
+    var encryptedRestoreInFlight by remember { mutableStateOf(false) }
+    val restoreWrongPasswordText = stringResource(R.string.encrypted_backup_wrong_password)
 
     val backupLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip")
@@ -1920,12 +1929,24 @@ fun BackupRestoreDetail(viewModel: SettingsViewModel, modifier: Modifier = Modif
         }
     }
 
+    val encryptedBackupLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/zip")
+    ) { uri: Uri? ->
+        uri?.let { encryptedBackupUri = it }
+    }
+
     val restoreLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
-        uri?.let {
+        uri?.let { picked ->
             scope.launch {
-                runCatching { viewModel.restore(it) }
+                runCatching { viewModel.restore(picked) }
+                    .onFailure { error ->
+                        if (error is EncryptedBackupException.PasswordRequired) {
+                            encryptedRestoreError = false
+                            encryptedRestoreUri = picked
+                        }
+                    }
             }
         }
     }
@@ -1944,6 +1965,25 @@ fun BackupRestoreDetail(viewModel: SettingsViewModel, modifier: Modifier = Modif
                     ).format(java.util.Date())
                     runCatching {
                         backupLauncher.launch("shufang_backup_$timestamp.zip")
+                    }.onFailure {
+                        AppToastBus.show(backupPickerFailureText, long = true)
+                    }
+                }
+            )
+            SettingsDivider(inset = SettingsDividerInset.Glyph)
+            SettingsRow(
+                title = stringResource(R.string.encrypted_backup_action),
+                subtitle = stringResource(R.string.encrypted_backup_action_summary),
+                icon = AppIcons.Lock,
+                showChevron = false,
+                enabled = !uiState.isProcessing,
+                onClick = {
+                    val timestamp = java.text.SimpleDateFormat(
+                        "yyyyMMdd_HHmmss",
+                        java.util.Locale.getDefault()
+                    ).format(java.util.Date())
+                    runCatching {
+                        encryptedBackupLauncher.launch("shufang_backup_encrypted_$timestamp.zip")
                     }.onFailure {
                         AppToastBus.show(backupPickerFailureText, long = true)
                     }
@@ -2058,6 +2098,65 @@ fun BackupRestoreDetail(viewModel: SettingsViewModel, modifier: Modifier = Modif
             dismissLabel = stringResource(R.string.cancel)
         )
     }
+
+    EncryptedBackupCreateDialog(
+        visible = encryptedBackupUri != null,
+        onDismissRequest = { encryptedBackupUri = null },
+        onConfirm = { password ->
+            val targetUri = encryptedBackupUri
+            encryptedBackupUri = null
+            if (targetUri == null) {
+                password.fill('\u0000')
+            } else {
+                scope.launch {
+                    try {
+                        runCatching { viewModel.backupEncrypted(targetUri, password) }
+                    } finally {
+                        password.fill('\u0000')
+                    }
+                }
+            }
+        }
+    )
+
+    EncryptedBackupRestoreDialog(
+        visible = encryptedRestoreUri != null,
+        busy = encryptedRestoreInFlight || uiState.isProcessing,
+        errorText = if (encryptedRestoreError) restoreWrongPasswordText else null,
+        onPasswordEdited = { if (encryptedRestoreError) encryptedRestoreError = false },
+        onDismissRequest = {
+            if (!encryptedRestoreInFlight && !uiState.isProcessing) {
+                encryptedRestoreUri = null
+                encryptedRestoreError = false
+            }
+        },
+        onConfirm = { password ->
+            val sourceUri = encryptedRestoreUri
+            if (sourceUri == null) {
+                password.fill('\u0000')
+            } else {
+                encryptedRestoreError = false
+                encryptedRestoreInFlight = true
+                scope.launch {
+                    try {
+                        runCatching { viewModel.restore(sourceUri, password) }
+                            .onSuccess {
+                                encryptedRestoreUri = null
+                                encryptedRestoreError = false
+                            }
+                            .onFailure { error ->
+                                val wrongPassword = error is EncryptedBackupException.WrongPassword
+                                encryptedRestoreError = wrongPassword
+                                if (!wrongPassword) encryptedRestoreUri = null
+                            }
+                    } finally {
+                        password.fill('\u0000')
+                        encryptedRestoreInFlight = false
+                    }
+                }
+            }
+        }
+    )
 }
 
 // ─── 关于应用 ────────────────────────────────────────────────

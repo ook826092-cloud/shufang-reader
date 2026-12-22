@@ -63,6 +63,7 @@ import app.shufang.reader.tts.TtsProviderSelection
 import app.shufang.reader.tts.FloatingSubtitleSettings
 import app.shufang.reader.service.FloatingSubtitleOverlayController
 import app.shufang.reader.data.backup.BackupArchiveManager
+import app.shufang.reader.shufang.feature.encryptedbackup.EncryptedBackupException
 import app.shufang.reader.util.parser.TxtTocRule
 import app.shufang.reader.util.parser.TxtTocRuleImportResult
 import app.shufang.reader.util.parser.TxtTocRuleKey
@@ -1239,53 +1240,95 @@ class SettingsViewModel @Inject constructor(
 
     // ─── 备份 ───
 
-    suspend fun backup(outputUri: Uri): String {
+    suspend fun backup(outputUri: Uri): String = backupInternal(outputUri, null)
+
+    /** 加密备份：密码仅在本次调用内存流转，返回前在 ViewModel 与编解码层两处清零。 */
+    suspend fun backupEncrypted(outputUri: Uri, password: CharArray): String {
+        try {
+            return backupInternal(outputUri, password)
+        } finally {
+            password.fill('\u0000')
+        }
+    }
+
+    private suspend fun backupInternal(outputUri: Uri, password: CharArray?): String {
+        val encrypted = password != null
         _uiState.value = _uiState.value.copy(
             isProcessing = true,
-            backupStatus = context.getString(R.string.backup_in_progress),
+            backupStatus = context.getString(
+                if (encrypted) R.string.encrypted_backup_in_progress else R.string.backup_in_progress
+            ),
             backupFailed = false
         )
         try {
-            val result = backupArchiveManager.create(outputUri)
+            val result = if (password != null) {
+                backupArchiveManager.createEncrypted(outputUri, password)
+            } else {
+                backupArchiveManager.create(outputUri)
+            }
             val sizeStr = formatFileSize(result.sizeBytes)
-
             _uiState.value = _uiState.value.copy(
                 isProcessing = false,
-                backupStatus = context.getString(R.string.backup_complete, sizeStr),
+                backupStatus = context.getString(
+                    if (encrypted) R.string.encrypted_backup_complete else R.string.backup_complete,
+                    sizeStr
+                ),
                 backupFailed = false
             )
             return sizeStr
         } catch (e: Exception) {
             _uiState.value = _uiState.value.copy(
                 isProcessing = false,
-                backupStatus = context.getString(R.string.backup_failed, e.message ?: context.getString(R.string.error)),
+                backupStatus = context.getString(
+                    if (encrypted) R.string.encrypted_backup_failed else R.string.backup_failed,
+                    backupErrorMessage(e)
+                ),
                 backupFailed = true
             )
             throw e
         }
     }
 
-    suspend fun restore(inputUri: Uri) {
+    /**
+     * 恢复备份：支持旧的非加密 ZIP 与 AES-256 加密备份。
+     * 未提供密码且备份已加密时抛 [EncryptedBackupException.PasswordRequired]，由界面弹出密码输入弹层。
+     */
+    suspend fun restore(inputUri: Uri, password: CharArray? = null) {
         _uiState.value = _uiState.value.copy(
             isProcessing = true,
-            backupStatus = context.getString(R.string.restore_in_progress),
+            backupStatus = context.getString(
+                if (password != null) R.string.encrypted_backup_restore_in_progress else R.string.restore_in_progress
+            ),
             backupFailed = false
         )
         try {
-            backupArchiveManager.restore(inputUri)
+            backupArchiveManager.restore(inputUri, password)
             _uiState.value = _uiState.value.copy(
                 isProcessing = false,
                 backupStatus = context.getString(R.string.restore_success),
                 backupFailed = false
             )
+        } catch (e: EncryptedBackupException.PasswordRequired) {
+            // 不是失败：只是需要用户输入密码，清空状态后交由界面弹出密码框。
+            _uiState.value = _uiState.value.copy(isProcessing = false, backupStatus = "", backupFailed = false)
+            throw e
         } catch (e: Exception) {
             _uiState.value = _uiState.value.copy(
                 isProcessing = false,
-                backupStatus = context.getString(R.string.restore_failed, e.message ?: context.getString(R.string.error)),
+                backupStatus = context.getString(R.string.restore_failed, backupErrorMessage(e)),
                 backupFailed = true
             )
             throw e
+        } finally {
+            password?.fill('\u0000')
         }
+    }
+
+    private fun backupErrorMessage(error: Throwable): String = when (error) {
+        is EncryptedBackupException.WrongPassword -> context.getString(R.string.encrypted_backup_wrong_password)
+        is EncryptedBackupException.CorruptArchive -> context.getString(R.string.encrypted_backup_corrupt)
+        is EncryptedBackupException.UnsafeEntryPath -> context.getString(R.string.encrypted_backup_unsafe_entry)
+        else -> error.message ?: context.getString(R.string.error)
     }
 
     fun clearBackupStatus() {
