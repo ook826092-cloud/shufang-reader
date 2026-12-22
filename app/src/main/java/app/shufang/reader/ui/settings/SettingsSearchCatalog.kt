@@ -141,11 +141,6 @@ internal fun settingsSearchCatalog(
     display.section(R.string.settings_section_app_appearance, "display_appearance", "ying yong wai guan")
     display.row(R.string.label_app_theme, "ying yong zhu ti")
     if (showAccentColor) display.row(R.string.label_app_accent_color, "zhu ti se | qiang diao se")
-    display.row(
-        R.string.theme_palette_title,
-        "zi ding yi zhu ti tiao se | tiao se qi | pei se | zhu ti pei se",
-        "调色", "主题调色", "自定义主题"
-    )
     display.row(R.string.label_dark_mode, "shen se mo shi | an se mo shi | ye jian mo shi", "深色模式", "夜间模式", "夜間模式", "Dark mode")
     display.section(R.string.settings_section_app_fonts, "display_fonts", "ying yong zi ti | zi ti")
     display.row(R.string.label_global_font, "quan ju zi ti | zi ti")

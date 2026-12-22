@@ -7,6 +7,7 @@ package app.shufang.reader.shufang.ui
 //   彻底杜绝库内「关闭 ×」与「停止加载 ×」左右双胞胎）；
 // - 底部工具栏由 MochiBrowserView 自行贴齐导航栏安全区；右下叠层胶囊「存为离线文章」不变。
 
+import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -21,6 +22,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -30,22 +32,39 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -59,18 +78,25 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.shufang.reader.R
 import app.shufang.reader.shufang.design.ShufangTheme
 import app.shufang.reader.shufang.design.ShufangThemeColors
+import app.shufang.reader.shufang.feature.webbookmark.BingSearchHelper
 import app.shufang.reader.shufang.feature.webclipper.WebClipOutcome
 import app.shufang.reader.shufang.feature.webclipper.WebClipViewModel
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.LocalMotionEnabled
+import app.shufang.reader.util.AppBrowser
+import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
+import ui.feice.mochi.basic.MochiBarGroup
+import ui.feice.mochi.basic.MochiBarGroupDropdownItem
+import ui.feice.mochi.basic.MochiBarGroupItem
+import ui.feice.mochi.basic.MochiBottomToolbar
 import ui.feice.mochi.basic.MochiBrowserDefaults
 import ui.feice.mochi.basic.MochiBrowserExternalPolicy
 import ui.feice.mochi.basic.MochiBrowserSecurity
 import ui.feice.mochi.basic.MochiBrowserState
 import ui.feice.mochi.basic.MochiBrowserView
-import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiItem
 import ui.feice.mochi.basic.MochiToastHost
 import ui.feice.mochi.basic.rememberMochiToastState
 import ui.feice.mochi.theme.MochiMaterials
@@ -93,6 +119,8 @@ fun ShufangBrowserHost(
     val resources = LocalResources.current
     val colors = ShufangTheme.colors
     val toastState = rememberMochiToastState()
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
     val clipping by clipViewModel.clipping.collectAsStateWithLifecycle()
     val outcome by clipViewModel.lastOutcome.collectAsStateWithLifecycle()
 
@@ -137,8 +165,9 @@ fun ShufangBrowserHost(
                             ),
                             behavior = MochiBrowserDefaults.behavior(
                                 externalPolicy = MochiBrowserExternalPolicy.Ask,
-                                showBottomBar = true,
-                                collapseBarsOnScroll = true,
+                                // 2026-12-22：底栏由本宿主自绘（含「存为离线文章」入口菜单），不再随滚动自动收起。
+                                showBottomBar = false,
+                                collapseBarsOnScroll = false,
                                 grabber = false,
                                 hideNavigationBar = true,
                                 javaScriptEnabled = true,
@@ -160,30 +189,28 @@ fun ShufangBrowserHost(
                             colors = colors,
                             modifier = Modifier.align(Alignment.TopCenter)
                         )
+                        BrowserBottomBar(
+                            state = state,
+                            colors = colors,
+                            clipping = clipping,
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            onCopyUrl = {
+                                clipboard.setText(AnnotatedString(state.currentUrl))
+                                scope.launch {
+                                    toastState.show(
+                                        title = resources.getString(R.string.web_bookmark_copy_link_success),
+                                        durationMillis = 2000
+                                    )
+                                }
+                            },
+                            onOpenExternal = {
+                                if (state.currentUrl.isNotBlank()) {
+                                    AppBrowser.openExternally(context, state.currentUrl)
+                                }
+                            },
+                            onClip = { clipViewModel.clip(state.currentUrl) }
+                        )
                     }
-                }
-            }
-            val currentUrl = state.currentUrl
-            if (state.isVisible && currentUrl.isNotBlank() &&
-                (currentUrl.startsWith("http://", true) || currentUrl.startsWith("https://", true))
-            ) {
-                MochiButton(
-                    onClick = { clipViewModel.clip(currentUrl) },
-                    enabled = !clipping,
-                    style = MochiButtonStyle.Filled,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .navigationBarsPadding()
-                        .padding(end = 16.dp, bottom = 86.dp),
-                    minHeight = 44.dp,
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp)
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (clipping) R.string.browser_clip_in_progress else R.string.browser_clip_offline
-                        ),
-                        style = ui.feice.mochi.theme.MochiTheme.textStyles.labelLarge
-                    )
                 }
             }
             MochiToastHost(state = toastState)
@@ -215,11 +242,36 @@ private fun BrowserTopBar(
         MochiBrowserSecurity.Cleartext -> AppIcons.LockOpen
         MochiBrowserSecurity.Untrusted -> AppIcons.Warning
     }
+    var editing by remember { mutableStateOf(false) }
+    var input by remember { mutableStateOf("") }
+    val focusRequester = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    fun submit() {
+        val text = input.trim()
+        if (text.isEmpty()) return
+        state.loadUrl(resolveBrowserInput(text))
+        editing = false
+        keyboard?.hide()
+    }
+    LaunchedEffect(editing) {
+        if (editing) {
+            input = state.currentUrl.ifBlank { state.displayHost }
+            runCatching { focusRequester.requestFocus() }
+            keyboard?.show()
+        }
+    }
     Box(
         modifier = modifier
             .fillMaxWidth()
             .height(MochiBrowserDefaults.HeaderHeight)
-            .background(colors.canvas)
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        colors.canvas.copy(alpha = 0.96f),
+                        colors.canvas.copy(alpha = 0.86f)
+                    )
+                )
+            )
     ) {
         // 触摸屏障：空白区域也不让事件穿透到下层被遮住的库内旧顶栏按钮。
         Box(
@@ -236,8 +288,9 @@ private fun BrowserTopBar(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp),
-            verticalAlignment = Alignment.CenterVertically
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             BrowserChromeButton(
                 icon = AppIcons.X,
@@ -246,25 +299,98 @@ private fun BrowserTopBar(
                 onClick = { state.dismiss() }
             )
             Row(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.Center,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(40.dp)
+                    .clip(CircleShape)
+                    .background(colors.card.copy(alpha = 0.88f))
+                    .border(0.5.dp, colors.separator, CircleShape)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        enabled = !editing,
+                        role = Role.Button
+                    ) { editing = true }
+                    .semantics { contentDescription = title },
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ControlIcon(
-                    imageVector = securityIcon,
-                    contentDescription = null,
-                    modifier = Modifier.size(13.dp),
-                    tint = colors.textSecondary
-                )
-                Spacer(Modifier.width(5.dp))
-                Text(
-                    text = title,
-                    color = colors.textPrimary,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (editing) {
+                    Spacer(Modifier.width(14.dp))
+                    ControlIcon(
+                        imageVector = securityIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(13.dp),
+                        tint = colors.textSecondary
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    BasicTextField(
+                        value = input,
+                        onValueChange = { input = it },
+                        modifier = Modifier
+                            .weight(1f)
+                            .focusRequester(focusRequester),
+                        singleLine = true,
+                        textStyle = TextStyle(
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = colors.textPrimary
+                        ),
+                        cursorBrush = SolidColor(ShufangBrowserAccent),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Uri,
+                            imeAction = ImeAction.Go
+                        ),
+                        keyboardActions = KeyboardActions(onGo = { submit() })
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape)
+                            .background(ShufangBrowserAccent)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                role = Role.Button,
+                                onClick = { submit() }
+                            )
+                            .semantics { contentDescription = stringResource(R.string.confirm) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        ControlIcon(
+                            imageVector = AppIcons.ArrowRight,
+                            contentDescription = null,
+                            modifier = Modifier.size(14.dp),
+                            tint = Color.White
+                        )
+                    }
+                    Spacer(Modifier.width(6.dp))
+                } else {
+                    Spacer(Modifier.width(14.dp))
+                    ControlIcon(
+                        imageVector = securityIcon,
+                        contentDescription = null,
+                        modifier = Modifier.size(13.dp),
+                        tint = colors.textSecondary
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = title,
+                        color = colors.textPrimary,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    ControlIcon(
+                        imageVector = AppIcons.MagnifyingGlass,
+                        contentDescription = stringResource(R.string.browser_address_hint),
+                        modifier = Modifier.size(15.dp),
+                        tint = colors.textSecondary
+                    )
+                    Spacer(Modifier.width(12.dp))
+                }
             }
             BrowserChromeButton(
                 icon = if (state.isLoading) AppIcons.Stop else AppIcons.ArrowClockwise,
@@ -295,6 +421,142 @@ private fun BrowserTopBar(
     }
 }
 
+@Composable
+private fun BrowserBottomBar(
+    state: MochiBrowserState,
+    colors: ShufangThemeColors,
+    clipping: Boolean,
+    onCopyUrl: () -> Unit,
+    onOpenExternal: () -> Unit,
+    onClip: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    var moreExpanded by remember { mutableStateOf(false) }
+    val menuItems = persistentListOf(
+        MochiItem(
+            label = stringResource(if (state.isLoading) R.string.browser_stop_loading else R.string.browser_reload),
+            icon = { tint ->
+                ControlIcon(
+                    imageVector = if (state.isLoading) AppIcons.Stop else AppIcons.ArrowClockwise,
+                    contentDescription = null,
+                    modifier = Modifier.size(17.dp),
+                    tint = tint
+                )
+            }
+        ),
+        MochiItem(
+            label = stringResource(R.string.browser_menu_copy_link),
+            icon = { tint ->
+                ControlIcon(AppIcons.Link, null, Modifier.size(17.dp), tint)
+            }
+        ),
+        MochiItem(
+            label = stringResource(R.string.browser_menu_desktop),
+            icon = { tint ->
+                ControlIcon(AppIcons.Globe, null, Modifier.size(17.dp), tint)
+            }
+        ),
+        MochiItem(
+            label = stringResource(R.string.browser_menu_open_external),
+            icon = { tint ->
+                ControlIcon(AppIcons.ArrowSquareOut, null, Modifier.size(17.dp), tint)
+            }
+        ),
+        MochiItem(
+            label = stringResource(
+                if (clipping) R.string.browser_clip_in_progress else R.string.browser_clip_offline
+            ),
+            icon = { tint ->
+                ControlIcon(AppIcons.DownloadSimple, null, Modifier.size(17.dp), tint)
+            }
+        )
+    )
+    MochiBottomToolbar(modifier = modifier, edgeColor = colors.canvas) {
+        MochiBarGroup {
+            MochiBarGroupItem(onClick = { state.goBack() }, enabled = state.canGoBack) {
+                ControlIcon(
+                    imageVector = AppIcons.CaretLeft,
+                    contentDescription = stringResource(R.string.back),
+                    modifier = Modifier.size(18.dp),
+                    tint = colors.textPrimary
+                )
+            }
+            MochiBarGroupItem(onClick = { state.goForward() }, enabled = state.canGoForward) {
+                ControlIcon(
+                    imageVector = AppIcons.CaretRight,
+                    contentDescription = stringResource(R.string.browser_menu_forward),
+                    modifier = Modifier.size(18.dp),
+                    tint = colors.textPrimary
+                )
+            }
+        }
+        Spacer(Modifier.weight(1f))
+        MochiBarGroup {
+            MochiBarGroupItem(
+                onClick = { shareCurrentUrl(context, state.currentUrl) },
+                enabled = state.currentUrl.isNotBlank()
+            ) {
+                ControlIcon(
+                    imageVector = AppIcons.ShareNetwork,
+                    contentDescription = stringResource(R.string.browser_menu_share),
+                    modifier = Modifier.size(18.dp),
+                    tint = colors.textPrimary
+                )
+            }
+            MochiBarGroupItem(
+                onClick = onOpenExternal,
+                enabled = state.currentUrl.isNotBlank()
+            ) {
+                ControlIcon(
+                    imageVector = AppIcons.ArrowSquareOut,
+                    contentDescription = stringResource(R.string.browser_menu_open_external),
+                    modifier = Modifier.size(18.dp),
+                    tint = colors.textPrimary
+                )
+            }
+            MochiBarGroupDropdownItem(
+                expanded = moreExpanded,
+                onExpandedChange = { moreExpanded = it },
+                items = menuItems,
+                onItemClick = { index ->
+                    when (index) {
+                        0 -> if (state.isLoading) state.stopLoading() else state.reload()
+                        1 -> onCopyUrl()
+                        2 -> state.toggleDesktopMode()
+                        3 -> onOpenExternal()
+                        4 -> if (state.currentUrl.isNotBlank() && !clipping) onClip()
+                    }
+                }
+            ) {
+                ControlIcon(
+                    imageVector = AppIcons.DotsThreeVertical,
+                    contentDescription = stringResource(R.string.more_options),
+                    modifier = Modifier.size(18.dp),
+                    tint = colors.textPrimary
+                )
+            }
+        }
+    }
+}
+
+private fun resolveBrowserInput(raw: String): String {
+    val text = raw.trim()
+    if (text.startsWith("http://", true) || text.startsWith("https://", true)) return text
+    val hostLike = text.none { it.isWhitespace() } &&
+        (text.contains('.') || text.equals("localhost", true))
+    return if (hostLike) "https://$text" else BingSearchHelper.buildSearchUrl(text) ?: text
+}
+
+private fun shareCurrentUrl(context: Context, url: String) {
+    if (url.isBlank()) return
+    val send = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, url)
+    }
+    runCatching { context.startActivity(Intent.createChooser(send, null)) }
+}
+
 /** 44dp 热区圆形顶栏钮：纯白圆底 + 0.5dp 细线 + 0.94f 克制的按压回弹。 */
 @Composable
 private fun BrowserChromeButton(
@@ -321,7 +583,7 @@ private fun BrowserChromeButton(
                 scaleY = scale
             }
             .clip(CircleShape)
-            .background(colors.canvas)
+            .background(colors.card.copy(alpha = 0.86f))
             .border(0.5.dp, colors.separator, CircleShape)
             .clickable(
                 interactionSource = interactionSource,

@@ -12,6 +12,8 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,10 +24,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -37,6 +41,7 @@ import androidx.compose.runtime.NonRestartableComposable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,9 +52,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.platform.LocalResources
@@ -57,10 +65,12 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
@@ -75,7 +85,6 @@ import app.shufang.reader.domain.model.LongPressSelectionRange
 import app.shufang.reader.domain.model.appAccentHex
 import app.shufang.reader.domain.model.normalizeAppAccentHex
 import app.shufang.reader.domain.model.parseAppAccentArgb
-import app.shufang.reader.shufang.feature.themepalette.ThemePaletteLauncher
 import app.shufang.reader.tts.ExternalTtsConfig
 import app.shufang.reader.tts.FloatingSubtitleSettings
 import app.shufang.reader.tts.FloatingSubtitleStyle
@@ -108,6 +117,9 @@ import ui.feice.mochi.anim.MochiMotionTokens
 import ui.feice.mochi.basic.MochiActivityIndicator
 import ui.feice.mochi.basic.MochiButton
 import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiDialog
+import ui.feice.mochi.basic.MochiDialogAction
+import ui.feice.mochi.basic.MochiDialogActionRole
 import ui.feice.mochi.basic.MochiProgressBar
 import ui.feice.mochi.basic.MochiSegmentedControl
 import ui.feice.mochi.chart.MochiChartPoint
@@ -963,13 +975,6 @@ fun DisplayDetail(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
                 selected = if (uiState.eInkModeEnabled) "light" else uiState.darkMode,
                 onSelect = viewModel::saveDarkMode
             )
-            SettingsDivider()
-            SettingsNavigationRow(
-                label = stringResource(R.string.theme_palette_title),
-                icon = AppIcons.Palette,
-                searchLabel = R.string.theme_palette_title,
-                onClick = { ThemePaletteLauncher.open(context) }
-            )
             app.shufang.reader.edition.EditionCustomThemeEntry()
         }
 
@@ -1193,24 +1198,61 @@ internal fun ThemeColorDialog(
         hexInput = appAccentHex(argb)
     }
 
-    SettingsAlertDialog(
+    val dialogTitleText = dialogTitle ?: stringResource(R.string.app_accent_color_dialog_title)
+    val actions = persistentListOf(
+        MochiDialogAction(
+            label = stringResource(R.string.cancel),
+            role = MochiDialogActionRole.Cancel,
+            onClick = {}
+        ),
+        MochiDialogAction(
+            label = confirmText ?: stringResource(R.string.confirm),
+            role = MochiDialogActionRole.Primary,
+            enabled = isHexValid,
+            onClick = { onConfirm(normalizeAppAccentHex(hexInput)) }
+        )
+    )
+    val hueColors = remember {
+        listOf(0f, 60f, 120f, 180f, 240f, 300f, 360f).map { h ->
+            Color(android.graphics.Color.HSVToColor(floatArrayOf(h, 1f, 1f)))
+        }
+    }
+    val saturationBrush = Brush.horizontalGradient(
+        listOf(
+            Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, 0f, brightness / 100f))),
+            Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, 1f, brightness / 100f)))
+        )
+    )
+    val brightnessBrush = Brush.horizontalGradient(
+        listOf(
+            Color.Black,
+            Color(android.graphics.Color.HSVToColor(floatArrayOf(hue, saturation / 100f, 1f)))
+        )
+    )
+    MochiDialog(
         visible = true,
-        title = dialogTitle ?: stringResource(R.string.app_accent_color_dialog_title),
         onDismissRequest = onDismiss,
-        confirmLabel = confirmText ?: stringResource(R.string.confirm),
-        confirmEnabled = isHexValid,
-        onConfirm = { onConfirm(normalizeAppAccentHex(hexInput)) },
-        modifier = modifier,
-        dismissLabel = stringResource(R.string.cancel)
+        title = "",
+        actions = actions,
+        modifier = modifier
     ) {
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            Text(
+                text = dialogTitleText,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = AppColors.TextPrimary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(2.dp))
             Box(
                 modifier = Modifier
                     .align(Alignment.CenterHorizontally)
-                    .size(56.dp)
+                    .size(52.dp)
                     .clip(CircleShape)
                     .background(Color(previewArgb))
                     .border(0.5.dp, AppColors.Divider, CircleShape)
@@ -1219,6 +1261,7 @@ internal fun ThemeColorDialog(
                 label = stringResource(R.string.background_hue),
                 value = hue,
                 range = 0f..360f,
+                trackBrush = Brush.horizontalGradient(hueColors),
                 onValueChange = {
                     hue = it
                     updateHexFromSliders()
@@ -1228,6 +1271,7 @@ internal fun ThemeColorDialog(
                 label = stringResource(R.string.background_saturation),
                 value = saturation,
                 range = 0f..100f,
+                trackBrush = saturationBrush,
                 onValueChange = {
                     saturation = it
                     updateHexFromSliders()
@@ -1237,6 +1281,7 @@ internal fun ThemeColorDialog(
                 label = stringResource(R.string.background_lightness),
                 value = brightness,
                 range = 0f..100f,
+                trackBrush = brightnessBrush,
                 onValueChange = {
                     brightness = it
                     updateHexFromSliders()
@@ -1291,9 +1336,23 @@ private fun ThemeColorSlider(
     label: String,
     value: Float,
     range: ClosedFloatingPointRange<Float>,
+    trackBrush: Brush,
     onValueChange: (Float) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val span = (range.endInclusive - range.start).takeIf { it > 0f && it.isFinite() } ?: 1f
+    val fraction = ((value - range.start) / span).coerceIn(0f, 1f)
+    val thumbSize = 22.dp
+    val density = LocalDensity.current
+    val thumbPx = with(density) { thumbSize.toPx() }
+    var widthPx by remember { mutableIntStateOf(0) }
+    val update: (Float) -> Unit = { x ->
+        val usable = (widthPx - thumbPx).coerceAtLeast(1f)
+        val nextFraction = ((x - thumbPx / 2f) / usable).coerceIn(0f, 1f)
+        onValueChange((range.start + nextFraction * span).let { snapped ->
+            kotlin.math.round(snapped).toFloat().coerceIn(range.start, range.endInclusive)
+        })
+    }
     Column(modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -1304,14 +1363,49 @@ private fun ThemeColorSlider(
             )
             Text("${value.toInt()}", fontSize = AppType.Footnote, color = AppColors.TextSecondary)
         }
-        PillSlider(
-            value = value,
-            onValueChange = onValueChange,
-            onDragValueChange = onValueChange,
-            valueRange = range,
-            step = 1f,
-            opaqueLiquidThumb = true
-        )
+        Spacer(Modifier.height(4.dp))
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(36.dp)
+                .onSizeChanged { widthPx = it.width }
+                .pointerInput(range, widthPx) {
+                    detectTapGestures(onPress = { offset -> update(offset.x) })
+                }
+                .pointerInput(range, widthPx) {
+                    detectDragGestures { change, _ ->
+                        update(change.position.x)
+                        change.consume()
+                    }
+                },
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = thumbSize / 2)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(trackBrush)
+            )
+            Box(
+                modifier = Modifier
+                    .offset {
+                        IntOffset(
+                            x = ((widthPx - thumbPx) * fraction).roundToInt().coerceAtLeast(0),
+                            y = 0
+                        )
+                    }
+                    .size(thumbSize)
+                    .graphicsLayer {
+                        shadowElevation = 4.dp.toPx()
+                        shape = CircleShape
+                        clip = true
+                    }
+                    .background(Color.White, CircleShape)
+                    .border(0.5.dp, Color.Black.copy(alpha = 0.08f), CircleShape)
+            )
+        }
     }
 }
 

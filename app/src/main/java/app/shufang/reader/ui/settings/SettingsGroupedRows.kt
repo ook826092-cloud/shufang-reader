@@ -36,9 +36,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.shufang.reader.R
 import app.shufang.reader.ui.components.DisclosureChevron
 import app.shufang.reader.ui.components.PillSlider
@@ -580,14 +582,47 @@ internal fun SettingsAlertDialog(
             )
         )
     }.toImmutableList()
+    // iOS 26 / 27.2 弹窗：标题与说明居中排布，主操作胶囊跟随主题强调色（不再用黑实心块）。
     MochiDialog(
         visible = visible,
         onDismissRequest = onDismissRequest,
-        title = title,
+        title = "",
         actions = actions,
         modifier = modifier,
-        message = message,
-        icon = icon,
-        content = content
+        content = {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                if (icon != null) {
+                    Spacer(Modifier.height(4.dp))
+                    icon()
+                }
+                if (title.isNotEmpty()) {
+                    Text(
+                        text = title,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = AppColors.TextPrimary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (message != null) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = message,
+                        fontSize = 15.sp,
+                        color = AppColors.TextSecondary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (content != null) {
+                    Spacer(Modifier.height(6.dp))
+                    content()
+                }
+            }
+        }
     )
 }
