@@ -159,7 +159,8 @@
       catch (e) { /* 落到纯文本兜底 */ }
     }
     // 没有 DOMPurify 时：只保留转义后的纯文本，绝不直接挂 HTML
-    return '<p>' + esc(String(html || '').replace(/<[^>]*>/g, '')) + '</p>';
+    // 只匹配不含 '<' 的标签片段，防止嵌套尖括号绕过；随后 esc() 再做实体转义。
+    return '<p>' + esc(String(html || '').replace(/<[^<]*>/g, '')) + '</p>';
   }
 
   /* ======================================================================
@@ -639,7 +640,7 @@
       .replace(/`[^`]*`/g, 'x')
       .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
       .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-      .replace(/<[^>]*>/g, '')
+      .replace(/<[^<]*>/g, '')
       .replace(/^#{1,6}\s+/gm, '')
       .replace(/^\s*>\s?/gm, '')
       .replace(/[*_~|#>-]/g, '')
@@ -692,7 +693,7 @@
       if (hm) {
         var level = hm[1].length;
         var title = hm[2]
-          .replace(/<[^>]*>/g, '')
+          .replace(/<[^<]*>/g, '')
           .replace(/%%SF_[A-Z_]+_\d+%%/g, '')
           .replace(/`([^`]*)`/g, '$1')
           // 只剥离成对强调标记；词内下划线（foo_bar）按 CommonMark 原样保留给 slugify 折成连字符。

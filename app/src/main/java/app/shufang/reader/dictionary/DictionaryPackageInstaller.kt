@@ -31,11 +31,19 @@ internal object DictionaryPackageInstaller {
         ZipFile(archive).use { zip ->
             for (entry in zip.entries().asSequence()) {
                 currentCoroutineContext().ensureActive()
-                require(!entry.isDirectory && entry.name in files && seen.add(entry.name)) { "词库压缩包结构不正确" }
-                val limit = if (entry.name == "dictionary.sqlite") descriptor.installedBytes else 2L * 1024 * 1024
+                // 把归档条目名映射回固定的白名单常量，永不把外部条目名直接拼进文件路径。
+                val name: String = when (entry.name) {
+                    "dictionary.sqlite" -> "dictionary.sqlite"
+                    "metadata.json" -> "metadata.json"
+                    "licenses.txt" -> "licenses.txt"
+                    "sources.json" -> "sources.json"
+                    else -> throw IllegalArgumentException("词库压缩包结构不正确")
+                }
+                require(!entry.isDirectory && seen.add(name)) { "词库压缩包结构不正确" }
+                val limit = if (name == "dictionary.sqlite") descriptor.installedBytes else 2L * 1024 * 1024
                 var written = 0L
                 zip.getInputStream(entry).use { input ->
-                    File(stage, entry.name).outputStream().buffered().use { output ->
+                    File(stage, name).outputStream().buffered().use { output ->
                         val buffer = ByteArray(64 * 1024)
                         while (true) {
                             currentCoroutineContext().ensureActive()

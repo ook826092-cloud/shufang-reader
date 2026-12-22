@@ -38,7 +38,7 @@ class GlassRefractionStateTest {
                 attempts++
                 effects += "partial-lens"
                 padding = 24f
-                throw IllegalStateException("GPU rejected the shader")
+                error("GPU rejected the shader")
             },
             onFailure = { failures++ })
         assertFalse(draw())

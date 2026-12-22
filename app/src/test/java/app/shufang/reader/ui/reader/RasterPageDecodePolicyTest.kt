@@ -217,7 +217,7 @@ class RasterPageDecodePolicyTest {
         try {
             renderPdfWithMemoryFallback(RasterDecodeSpec(0, 4000, 6000)) {
                 attempts++
-                throw IllegalStateException("invalid PDF")
+                error("invalid PDF")
             }
         } finally {
             assertEquals(1, attempts)

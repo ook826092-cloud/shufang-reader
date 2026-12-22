@@ -120,7 +120,7 @@ internal fun layoutReaderIllustrations(
             val segment = result.subSequence(pos, following)
             val probe = StaticLayout.Builder.obtain(segment, 0, segment.length, paint, width - reserve)
                 .setIncludePad(false).setLineSpacing(extra, multiplier)
-                .setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE).build()
+                .setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_SIMPLE).build()
             if (probe.getParagraphDirection(0) != Layout.DIR_LEFT_TO_RIGHT) return null
             var count = 0
             while (count < probe.lineCount && probe.getLineStart(count) < end - pos &&

@@ -144,7 +144,7 @@ internal class SystemTtsAudioPlayer(
                             lastProgressMs = monotonicMs()
                             lastHead = head
                         } else if (monotonicMs() - lastProgressMs >= STALL_TIMEOUT_MS) {
-                            throw IllegalStateException("AudioTrack playback made no progress for 5 seconds")
+                            error("AudioTrack playback made no progress for 5 seconds")
                         }
                         delay(10)
                     }
@@ -223,11 +223,11 @@ internal class SystemTtsAudioPlayer(
                 }
                 written == 0 -> {
                     if (monotonicMs() - lastProgressMs >= STALL_TIMEOUT_MS) {
-                        throw IllegalStateException("AudioTrack.write made no progress for 5 seconds")
+                        error("AudioTrack.write made no progress for 5 seconds")
                     }
                     delay(2)
                 }
-                else -> throw IllegalStateException("AudioTrack.write returned $written")
+                else -> error("AudioTrack.write returned $written")
             }
         }
     }

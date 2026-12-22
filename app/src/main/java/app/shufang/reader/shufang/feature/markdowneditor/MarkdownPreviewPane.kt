@@ -58,6 +58,7 @@ import androidx.webkit.WebViewFeature
 import app.shufang.reader.R
 import app.shufang.reader.shufang.feature.diagnostics.ShufangLogCenter
 import app.shufang.reader.ui.components.AppToastBus
+import app.shufang.reader.ui.reader.WebViewHolder
 import app.shufang.reader.ui.reader.configureEpubWebViewSettings
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.util.markdown.MarkdownEngineAssetPathHandler
@@ -121,11 +122,12 @@ internal fun MarkdownPreviewPane(
     val currentMarkdown = rememberUpdatedState(markdown)
     val currentDark = rememberUpdatedState(isDark)
     var loadFailed by remember { mutableStateOf(false) }
-    val webView = remember {
+    val webViewHolder = remember {
         val view = WebView(context)
-        // 复用仓库共享安全配置；再直接链式关闭 content:// 与 file://（CodeQL 数据流需与构造同链）
-        view.settings.setAllowContentAccess(false)
-        view.settings.setAllowFileAccess(false)
+        val settings = view.getSettings()
+        // 复用仓库共享安全配置；再直接关闭 content:// 与 file://（CodeQL 数据流需与构造同链）
+        settings.setAllowContentAccess(false)
+        settings.setAllowFileAccess(false)
         configureEpubWebViewSettings(view)
         applyReadOnlyPreviewTweaks(view, isDark)
         val assetLoader = buildPreviewAssetLoader(context)
@@ -211,8 +213,9 @@ internal fun MarkdownPreviewPane(
             }
         }
         view.loadUrl(PREVIEW_PAGE_URL)
-        view
+        WebViewHolder(view)
     }
+    val webView = webViewHolder.value
 
     DisposableEffect(webView) {
         onDispose {
