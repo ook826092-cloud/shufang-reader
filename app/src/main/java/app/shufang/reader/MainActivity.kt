@@ -100,8 +100,6 @@ import app.shufang.reader.shufang.feature.webbookmark.SharedIntentUrlReader
 import app.shufang.reader.shufang.feature.webbookmark.WebBookmarkRepository
 import app.shufang.reader.shufang.feature.webbookmark.WebBookmarkShareUiState
 import app.shufang.reader.util.parser.BookParserFactory
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import dagger.hilt.android.AndroidEntryPoint
 import java.io.File
 import java.io.IOException
@@ -908,8 +906,6 @@ class MainActivity : ComponentActivity() {
             // M2-A：旧四主题中的 lumi_chan / liquid_glass 统一归一为随身书房冷灰白扁平主题，
             // 仅保留 Material You 可选；彻底关闭页面级实时折射玻璃。
             val effectiveAppTheme = if (storedAppTheme == "material3") "material3" else "lumi"
-            val isLiquidGlass = !eInkModeEnabled && effectiveAppTheme == "liquid_glass"
-            val mainBackdrop = rememberLayerBackdrop()
 
             // 条款/政策更新弹窗状态
             var policyDialog by remember { mutableStateOf<PendingPolicyUpdate?>(null) }
@@ -1039,7 +1035,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     LiquidGlassDialogHost(
                         modifier = Modifier.fillMaxSize(),
-                        backdrop = mainBackdrop.takeIf { isLiquidGlass }
+                        backdrop = null
                     ) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         val navController = rememberNavController()
@@ -1052,12 +1048,6 @@ class MainActivity : ComponentActivity() {
                             navVisibleEntries.map { it.destination.route }
                         )
                         val canShowStartupDialog = !onReaderRoute && !showSplash
-                        val globalGlassDialogVisible = canShowStartupDialog && (
-                            policyDialog != null ||
-                                pendingWebdavSyncUpgrade ||
-                                // 外部导入询问弹窗也是玻璃容器，同样需要在它显示期间捕获主内容，
-                                // 否则玻璃表面拿到的是一份没有内容的 backdrop，只剩半透明底色。
-                                pendingExternalImportUris.isNotEmpty())
                         app.shufang.reader.ui.layout.AdaptiveWindowLayout(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -1067,13 +1057,6 @@ class MainActivity : ComponentActivity() {
                                 .then(app.shufang.reader.util.diagnostics.startupTraceModifier(
                                     if (startupNavigation != null) "main_content" else "main_loading"
                                 ))
-                                .then(
-                                    if (isLiquidGlass && globalGlassDialogVisible) {
-                                        Modifier.layerBackdrop(mainBackdrop)
-                                    } else {
-                                        Modifier
-                                    }
-                                )
                                 .graphicsLayer {
                                     val frame = if (showSplash && splashTransitionRunning) splashFrame else null
                                     alpha = frame?.let { maxOf(it.contentAlpha, 0.001f) } ?: 1f

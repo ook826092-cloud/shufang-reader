@@ -144,14 +144,11 @@ class ExcerptActivity : ComponentActivity() {
                         finish()
                     }
                 }
-                val backdrop = com.kyant.backdrop.backdrops.rememberLayerBackdrop()
-                val activeBackdrop = backdrop.takeIf { LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current }
-                app.shufang.reader.ui.components.LiquidGlassDialogHost(backdrop = activeBackdrop) {
+                app.shufang.reader.ui.components.LiquidGlassDialogHost(backdrop = null) {
                     Box(Modifier.fillMaxSize()) {
                         Box(Modifier.matchParentSize()
-                            .then(if (activeBackdrop != null) Modifier.layerBackdrop(backdrop) else Modifier)
                             .background(AppColors.WindowBg))
-                        app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop(activeBackdrop) {
+                        app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop(null) {
                             request?.let { ExcerptPreview(it, onClose = { finishWithPush() }, modifier = Modifier.fillMaxSize(), presentation = ExcerptPresentation.FULLSCREEN) }
                         }
                     }

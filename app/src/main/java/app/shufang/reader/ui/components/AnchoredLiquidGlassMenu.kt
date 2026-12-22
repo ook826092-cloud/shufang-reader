@@ -1014,18 +1014,6 @@ private fun MenuFallbackSurface(
     matchAnchorCapsule: Boolean,
     modifier: Modifier
 ) {
-    if (forceSolid && LocalAppTheme.current == "liquid_glass") {
-        Box(
-            modifier
-                .graphicsLayer {
-                    this.shape = shape()
-                    clip = true
-                    shadowElevation = 8.dp.toPx()
-                }
-                .background(color)
-        )
-        return
-    }
     val frameShape = remember(shape) { DrawTimeShape(shape) }
     val outlineColor = AppColors.TextPrimary.copy(alpha = if (isDark) 0.14f else 0.08f)
     val shadow = when {

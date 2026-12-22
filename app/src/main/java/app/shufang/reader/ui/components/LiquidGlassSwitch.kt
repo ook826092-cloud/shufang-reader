@@ -73,7 +73,6 @@ private val LiquidSwitchHeight = 30.dp
 private val LiquidSwitchThumbWidth = 32.dp
 private val LiquidSwitchThumbHeight = 24.dp
 private val LiquidSwitchThumbInset = 3.dp
-private val LiquidSwitchThumbTravel = 20.dp
 
 @Composable
 fun LiquidGlassSwitch(
@@ -83,7 +82,6 @@ fun LiquidGlassSwitch(
     enabled: Boolean = true
 ) {
     val eInkMode = LocalEInkMode.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !eInkMode
     if (eInkMode) {
         EInkSwitch(
             checked = checked,
@@ -101,218 +99,12 @@ fun LiquidGlassSwitch(
 
     // Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 不再退回 Material 3 Switch，
     // 统一改走 mochi-compose 的 MochiSwitch（iOS 26 轨道比例、弹簧拇指、拖动与确认触觉）。
-    if (!isLiquidGlass) {
-        MochiSwitch(
-            checked = checked,
-            onCheckedChange = onCheckedChange,
-            enabled = enabled,
-            modifier = modifier
-        )
-        return
-    }
-
-    val isDark = LocalIsDarkTheme.current
-    val transparency = LocalLiquidGlassTransparency.current
-    val reduceTransparency = LocalReduceTransparency.current
-    val motionEnabled = LocalMotionEnabled.current
-    val backdrop = LocalLiquidGlassBackdrop.current
-    val density = LocalDensity.current
-    val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
-    val animationScope = rememberCoroutineScope()
-    val thumbInsetPx = with(density) { LiquidSwitchThumbInset.toPx() }
-    val travelPx = with(density) { LiquidSwitchThumbTravel.toPx() }
-    val currentChecked by rememberUpdatedState(checked)
-    val currentOnCheckedChange by rememberUpdatedState(onCheckedChange)
-    val motionState = remember(animationScope, motionEnabled) {
-        LiquidGlassDampedMotionState(
-            animationScope = animationScope,
-            initialValue = if (checked) 1f else 0f,
-            valueRange = 0f..1f,
-            motionEnabled = motionEnabled,
-            pressedScale = 1.5f
-        )
-    }
-
-    LaunchedEffect(checked, motionState) {
-        val target = if (checked) 1f else 0f
-        if (!motionState.isInteracting && abs(motionState.targetValue - target) > 0.001f) {
-            motionState.syncToValue(target)
-        }
-    }
-
-    val acceptsInput = enabled && onCheckedChange != null
-    val gestureModifier = if (acceptsInput) {
-        Modifier.pointerInput(travelPx, isLtr, motionState) {
-            awaitEachGesture {
-                val down = awaitFirstDown(requireUnconsumed = false)
-                down.consume()
-                motionState.beginInteraction()
-                val startPosition = motionState.value
-                var totalDrag = 0f
-                var hasDragged = false
-                var released = false
-
-                while (true) {
-                    val event = awaitPointerEvent()
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    val delta = change.positionChange().x
-                    if (delta != 0f) {
-                        totalDrag += delta
-                        if (hasDragged || abs(totalDrag) >= viewConfiguration.touchSlop) {
-                            hasDragged = true
-                            change.consume()
-                            val directedDrag = if (isLtr) totalDrag else -totalDrag
-                            motionState.dragTo(startPosition + directedDrag / travelPx)
-                        }
-                    }
-                    if (change.changedToUpIgnoreConsumed()) {
-                        released = true
-                        break
-                    }
-                    if (!change.pressed) break
-                }
-
-                if (released) {
-                    val targetChecked = resolveSwitchTarget(
-                        currentChecked = currentChecked,
-                        hasDragged = hasDragged,
-                        dragValue = motionState.targetValue
-                    )
-                    motionState.settleTo(if (targetChecked) 1f else 0f)
-                    if (targetChecked != currentChecked) {
-                        currentOnCheckedChange?.invoke(targetChecked)
-                    }
-                } else {
-                    motionState.cancelInteraction(if (currentChecked) 1f else 0f)
-                }
-            }
-        }
-    } else {
-        Modifier
-    }
-
-    val semanticsModifier = Modifier.semantics {
-        role = Role.Switch
-        toggleableState = ToggleableState(checked)
-        if (!enabled) disabled()
-        if (acceptsInput) {
-            onClick {
-                val targetChecked = !currentChecked
-                motionState.animateToValue(if (targetChecked) 1f else 0f)
-                currentOnCheckedChange?.invoke(targetChecked)
-                true
-            }
-        }
-    }
-
-    val position = motionState.value
-    val visualPosition = if (isLtr) position else 1f - position
-    val pressProgress = motionState.pressProgress
-    val uncheckedTrackColor = if (isDark) {
-        Color(0xFF787880).copy(alpha = 0.36f)
-    } else {
-        Color(0xFF787878).copy(alpha = 0.20f)
-    }
-    val trackColor = lerp(
-        start = uncheckedTrackColor,
-        stop = AppColors.Accent.copy(alpha = 0.72f),
-        fraction = position
-    )
-    val restingThumbAlpha = if (isDark) 0.34f else 0.68f
-    val thumbScrim = Color.White.copy(
-        alpha = restingThumbAlpha + (0.10f - restingThumbAlpha) * pressProgress
-    )
-    val trackBackdrop = rememberLayerBackdrop()
-    val sampledTrackBackdrop = if (backdrop != null) {
-        rememberBackdrop(trackBackdrop) { drawTrackBackdrop ->
-            val scaleX = 2f / 3f + (0.75f - 2f / 3f) * pressProgress
-            val scaleY = 0.75f * pressProgress
-            scale(scaleX, scaleY) { drawTrackBackdrop() }
-        }
-    } else {
-        null
-    }
-    val thumbBackdrop = if (backdrop != null && sampledTrackBackdrop != null) {
-        rememberCombinedBackdrop(backdrop, sampledTrackBackdrop)
-    } else {
-        null
-    }
-
-    Box(
+    MochiSwitch(
+        checked = checked,
+        onCheckedChange = onCheckedChange,
+        enabled = enabled,
         modifier = modifier
-            .size(LiquidSwitchWidth, LiquidSwitchHeight)
-            .then(semanticsModifier)
-            .then(gestureModifier)
-            .graphicsLayer { alpha = if (enabled) 1f else 0.48f },
-        contentAlignment = Alignment.CenterStart
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .layerBackdrop(trackBackdrop)
-                .clip(CircleShape)
-                .background(trackColor)
-                .border(
-                    LiquidGlassOutlineWidth,
-                    Color.White.copy(alpha = if (isDark) 0.10f else 0.30f),
-                    CircleShape
-                )
-        )
-
-        val thumbPositionModifier = Modifier
-            .size(width = LiquidSwitchThumbWidth, height = LiquidSwitchThumbHeight)
-            .offset {
-                IntOffset(
-                    x = (thumbInsetPx + visualPosition * travelPx).roundToInt(),
-                    y = 0
-                )
-            }
-        val thumbVisualModifier = if (thumbBackdrop != null) {
-            Modifier.drawBackdrop(
-                backdrop = thumbBackdrop,
-                shape = { CircleShape },
-                effects = {
-                    val opticalProgress = if (motionEnabled) pressProgress else 0f
-                    val blurRadius = 8.dp.toPx() *
-                        (1f - transparency) * (1f - opticalProgress)
-                    if (blurRadius > 0f) blur(blurRadius)
-                    if (!reduceTransparency) {
-                        lens(
-                            5.dp.toPx() * opticalProgress,
-                            10.dp.toPx() * opticalProgress,
-                            chromaticAberration = opticalProgress > 0.05f
-                        )
-                    }
-                },
-                highlight = {
-                    Highlight.Ambient.copy(alpha = pressProgress)
-                },
-                shadow = {
-                    Shadow(radius = 4.dp, color = Color.Black.copy(alpha = 0.05f))
-                },
-                innerShadow = {
-                    InnerShadow(radius = 4.dp * pressProgress, alpha = pressProgress)
-                },
-                layerBlock = {
-                    scaleX = motionState.scale
-                    scaleY = motionState.scale
-                    if (motionEnabled) {
-                        val velocity = kotlin.math.abs(motionState.velocity) / 50f
-                        scaleX /= 1f - (velocity * 0.75f).coerceIn(-0.2f, 0.2f)
-                        scaleY *= 1f - (velocity * 0.25f).coerceIn(-0.2f, 0.2f)
-                    }
-                },
-                onDrawSurface = { drawRect(thumbScrim) }
-            )
-        } else {
-            Modifier
-                .clip(CircleShape)
-                .background(thumbScrim)
-                .border(LiquidGlassOutlineWidth, Color.White.copy(alpha = 0.30f), CircleShape)
-        }
-
-        Box(modifier = thumbPositionModifier.then(thumbVisualModifier))
-    }
+    )
 }
 
 internal fun resolveSwitchTarget(

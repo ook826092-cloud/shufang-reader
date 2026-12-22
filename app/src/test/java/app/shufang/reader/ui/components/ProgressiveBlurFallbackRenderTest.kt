@@ -41,14 +41,14 @@ class ProgressiveBlurFallbackRenderTest {
     @get:Rule val compose = createComposeRule()
     private lateinit var view: View
 
-    private fun strip(eInk: Boolean = false, supported: Boolean = false, glass: Boolean = false, content: @Composable () -> Unit) {
+    private fun strip(eInk: Boolean = false, supported: Boolean = false, content: @Composable () -> Unit) {
         compose.setContent {
             view = LocalView.current
             CompositionLocalProvider(
                 LocalLiquidGlassCapability provides LiquidGlassCapability(supported, false),
                 LocalEInkMode provides eInk,
                 LocalReduceTransparency provides false,
-                LocalAppTheme provides if (glass) "liquid_glass" else "lumi",
+                LocalAppTheme provides "lumi",
             ) {
                 Box(Modifier.size(96.dp).background(Color.Red).testTag("strip")) { content() }
             }
@@ -86,16 +86,15 @@ class ProgressiveBlurFallbackRenderTest {
         }
     }
 
-    @Test fun bookshelfStatusKeepsTheToolbarOpaqueAndExportsItsFallback() {
-        strip(glass = true) {
-            StatusGradientOverlay(backdrop = rememberLayerBackdrop(),
-                exportedBackdrop = rememberLayerBackdrop(), height = 96.dp, solidFraction = 0.68f)
+    @Test fun bookshelfStatusFadesOpaqueWindowBgIntoContent() {
+        strip {
+            StatusGradientOverlay(height = 96.dp)
         }
         pixels { bitmap, b ->
             val x = b.center.x.toInt()
             // 随身书房默认冷灰白页面底色为 #F2F2F7（green = 242）。
-            assertTrue("opaque cool-white toolbar: ${bitmap.getPixel(x, b.top.toInt() + 60)}",
-                AndroidColor.green(bitmap.getPixel(x, b.top.toInt() + 60)) >= 240)
+            assertTrue("opaque cool-white toolbar: ${bitmap.getPixel(x, b.top.toInt() + 1)}",
+                AndroidColor.green(bitmap.getPixel(x, b.top.toInt() + 1)) >= 240)
             assertTrue(AndroidColor.green(bitmap.getPixel(x, b.bottom.toInt() - 1)) <= 3)
         }
     }

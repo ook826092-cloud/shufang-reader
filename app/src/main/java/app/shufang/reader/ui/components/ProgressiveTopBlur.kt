@@ -1,3 +1,5 @@
+@file:Suppress("UnusedParameter")
+
 package app.shufang.reader.ui.components
 
 import android.os.Build
@@ -208,9 +210,7 @@ internal fun ProgressiveSurface(
             .background(fallbackBrush))
         return
     }
-    val scale = if (sampleBlurOverLiveContent && LocalAppTheme.current == "liquid_glass") {
-        LocalLiquidGlassSamplingQuality.current.scale
-    } else 1f
+    val scale = 1f
     val blurPadding = MiuixProgressiveBlurEffect.padding(radius)
     // Reveal the native-resolution content already under the overlay at its clear edge.
     CompositionLocalProvider(LocalBackdropSamplingScale provides scale) {

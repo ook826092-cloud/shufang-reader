@@ -4,6 +4,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import app.shufang.reader.R
+import app.shufang.reader.shufang.feature.themepalette.ThemePaletteLauncher
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixArrow
+import app.shufang.reader.shufang.ui.miuix.ShufangMiuixTheme
+import app.shufang.reader.ui.settings.SettingsDivider
 import app.shufang.reader.ui.settings.SettingsSearchEntry
 import app.shufang.reader.ui.statistics.report.ReadingReportPeriod
 import app.shufang.reader.ui.toread.ToReadActivity
@@ -86,5 +92,19 @@ internal fun openEditionVocabulary(context: android.content.Context, bookId: Str
 @Composable
 internal fun EditionProvideAppCustomization(content: @Composable () -> Unit) = content()
 
+/**
+ * 显示与外观里的「自定义主题调色器」唯一入口（Issue #45）。
+ * 调用点在 `SettingsDetailScreens` 的显示与外观分组卡内，OSS 版同样可用，不再是一块 0 入口孤岛。
+ */
 @Composable
-internal fun EditionCustomThemeEntry() = Unit
+internal fun EditionCustomThemeEntry() {
+    val context = LocalContext.current
+    SettingsDivider()
+    ShufangMiuixTheme {
+        ShufangMiuixArrow(
+            title = stringResource(R.string.theme_palette_title),
+            summary = stringResource(R.string.theme_palette_entry_summary),
+            onClick = { ThemePaletteLauncher.open(context) }
+        )
+    }
+}

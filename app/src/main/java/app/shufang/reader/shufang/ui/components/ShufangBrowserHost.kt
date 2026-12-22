@@ -3,9 +3,10 @@ package app.shufang.reader.shufang.ui
 
 // Modified by 随身书房 (2026-12-22): 内置浏览器全屏净化
 // - 去掉 MochiSheet 圆角大弹层 / 抓手，直接嵌入 MochiBrowserView 占满全屏（状态栏以下）；
-// - 顶栏改为自绘极简全屏栏：左侧唯一关闭 ×、居中锁标 + 域名、右侧刷新 / 停止（停止为小方块，
-//   彻底杜绝库内「关闭 ×」与「停止加载 ×」左右双胞胎）；
-// - 底部工具栏由 MochiBrowserView 自行贴齐导航栏安全区；右下叠层胶囊「存为离线文章」不变。
+// - 顶栏改为自绘极简全屏栏：左侧唯一关闭 ×、居中锁标 + 域名（44dp 热区地址栏，44dp 提交箭头）、
+//   右侧刷新 / 停止（停止为小方块，彻底杜绝库内「关闭 ×」与「停止加载 ×」左右双胞胎）；
+// - 底部自绘工具栏（后退 / 前进 / 分享 / 外部打开 / 更多菜单，含「存为离线文章」与服务端复制链接），
+//   贴齐导航栏安全区。
 
 import android.content.Context
 import android.content.Intent
@@ -81,6 +82,7 @@ import app.shufang.reader.shufang.design.ShufangThemeColors
 import app.shufang.reader.shufang.feature.webbookmark.BingSearchHelper
 import app.shufang.reader.shufang.feature.webclipper.WebClipOutcome
 import app.shufang.reader.shufang.feature.webclipper.WebClipViewModel
+import app.shufang.reader.ui.bookshelf.shelfPress
 import app.shufang.reader.ui.icons.AppIcons
 import app.shufang.reader.ui.icons.ControlIcon
 import app.shufang.reader.ui.theme.LocalMotionEnabled
@@ -292,15 +294,22 @@ private fun BrowserTopBar(
                 colors = colors,
                 onClick = { state.dismiss() }
             )
+            val addressInteraction = remember { MutableInteractionSource() }
             Row(
                 modifier = Modifier
                     .weight(1f)
-                    .height(40.dp)
+                    .height(44.dp)
+                    .shelfPress(
+                        interactionSource = addressInteraction,
+                        enabled = !editing,
+                        pressedScale = 0.98f,
+                        label = "browserAddressBar"
+                    )
                     .clip(CircleShape)
                     .background(colors.card.copy(alpha = 0.88f))
                     .border(0.5.dp, colors.separator, CircleShape)
                     .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
+                        interactionSource = addressInteraction,
                         indication = null,
                         enabled = !editing,
                         role = Role.Button
@@ -336,13 +345,18 @@ private fun BrowserTopBar(
                         ),
                         keyboardActions = KeyboardActions(onGo = { submit() })
                     )
+                    val submitInteraction = remember { MutableInteractionSource() }
                     Box(
                         modifier = Modifier
-                            .size(28.dp)
+                            .size(44.dp)
+                            .shelfPress(
+                                interactionSource = submitInteraction,
+                                pressedScale = 0.94f,
+                                label = "browserSubmit"
+                            )
                             .clip(CircleShape)
-                            .background(ShufangBrowserAccent)
                             .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
+                                interactionSource = submitInteraction,
                                 indication = null,
                                 role = Role.Button,
                                 onClick = { submit() }
@@ -350,14 +364,22 @@ private fun BrowserTopBar(
                             .semantics { contentDescription = confirmLabel },
                         contentAlignment = Alignment.Center
                     ) {
-                        ControlIcon(
-                            imageVector = AppIcons.ArrowRight,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = Color.White
-                        )
+                        Box(
+                            modifier = Modifier
+                                .size(28.dp)
+                                .clip(CircleShape)
+                                .background(ShufangBrowserAccent),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            ControlIcon(
+                                imageVector = AppIcons.ArrowRight,
+                                contentDescription = null,
+                                modifier = Modifier.size(14.dp),
+                                tint = Color.White
+                            )
+                        }
                     }
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(2.dp))
                 } else {
                     Spacer(Modifier.width(14.dp))
                     ControlIcon(

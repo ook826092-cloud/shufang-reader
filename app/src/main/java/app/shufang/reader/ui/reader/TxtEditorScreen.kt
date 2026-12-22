@@ -136,10 +136,6 @@ fun TxtEditorScreen(
     var occluderTopPx by remember { mutableStateOf(0f) }
     var showDiscardDialog by remember { mutableStateOf(false) }
     var showReplaceAllDialog by remember { mutableStateOf(false) }
-    val searchGlassSnapshot = app.shufang.reader.ui.components.rememberWindowGlassSnapshot(
-        enabled = LocalAppTheme.current == "liquid_glass" && uiState.sheetMode != null,
-        identity = uiState.sheetMode
-    )
     var initialRevealVisible by remember { mutableStateOf(false) }
     val initialRevealAlpha = remember { Animatable(0f) }
 
@@ -516,13 +512,11 @@ fun TxtEditorScreen(
             )
         }
 
-        uiState.sheetMode?.takeIf {
-            LocalAppTheme.current != "liquid_glass" || searchGlassSnapshot.ready
-        }?.let { mode ->
+        uiState.sheetMode?.let { mode ->
             TxtEditorSearchSheet(
                 mode = mode,
                 uiState = uiState,
-                backdrop = searchGlassSnapshot.backdrop ?: backdrop,
+                backdrop = backdrop,
                 onTopChanged = { occluderTopPx = it },
                 onQueryChange = viewModel::setSearchQuery,
                 onReplacementChange = viewModel::setReplacementText,
@@ -1008,33 +1002,6 @@ private fun TxtScopeSelector(
     onSelected: (TxtSearchScope) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current) {
-        val options = listOf(TxtSearchScope.CHAPTER, TxtSearchScope.BOOK)
-        LiquidGlassSegmentedControl(
-            itemCount = options.size,
-            selectedIndex = options.indexOf(selected).coerceAtLeast(0),
-            onSelected = { onSelected(options[it]) },
-            modifier = modifier,
-            trackHeight = 40.dp,
-            trackPadding = 3.dp
-        ) { index, isSelected ->
-            Text(
-                text = stringResource(
-                    if (options[index] == TxtSearchScope.CHAPTER) {
-                        R.string.txt_editor_scope_chapter
-                    } else {
-                        R.string.txt_editor_scope_book
-                    }
-                ),
-                fontSize = AppType.Caption,
-                fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                color = if (isSelected) AppColors.TextPrimary.copy(alpha = 0.86f) else AppColors.TextSecondary,
-                maxLines = 1
-            )
-        }
-        return
-    }
-
     Row(
         modifier = modifier.clip(AppRoundedCornerShape(20.dp)).background(AppColors.BgGray).padding(3.dp)
     ) {

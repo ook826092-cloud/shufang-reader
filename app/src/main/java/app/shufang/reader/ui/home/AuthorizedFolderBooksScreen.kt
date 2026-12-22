@@ -1,3 +1,5 @@
+@file:Suppress("UnusedParameter")
+
 package app.shufang.reader.ui.home
 
 import app.shufang.reader.ui.components.AppToastBus
@@ -364,10 +366,7 @@ internal fun AuthorizedFolderBooksScreen(
     onRefresh: () -> Unit,
     onConfirm: () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val motionEnabled = LocalMotionEnabled.current
-    val backdrop = contentBackdrop ?: rememberLayerBackdrop()
-    val useBackdrop = isLiquidGlass && contentBackdrop != null
     val normalizedLayoutMode = layoutMode.coerceIn(1, 3)
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -381,7 +380,7 @@ internal fun AuthorizedFolderBooksScreen(
                         .navigationBarsPadding()
                         .padding(horizontal = AppSpace.lg, vertical = AppSpace.md)
                 ) {
-                    ProvideLiquidGlassBackdrop(backdrop.takeIf { useBackdrop }) {
+                    ProvideLiquidGlassBackdrop(null) {
                         BookPickerSelectionBar(
                             confirmText = if (selection.isEmpty()) stringResource(R.string.import_confirm)
                                 else stringResource(R.string.folder_import_count, selection.size),
@@ -423,7 +422,6 @@ internal fun AuthorizedFolderBooksScreen(
                     .weight(1f)
                     .fillMaxWidth()
                     .then(levelTransitionModifier)
-                    .then(if (useBackdrop) Modifier.layerBackdrop(backdrop) else Modifier)
             ) {
                 // Directory levels swap instantly; only the list/grid switch is animated so rows
                 // never re-enter and appear to twitch when the page opens.

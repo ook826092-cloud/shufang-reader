@@ -65,17 +65,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.shufang.reader.ui.animation.AppEasing
-import app.shufang.reader.ui.components.LiquidGlassButton
-import app.shufang.reader.ui.components.ProvideLiquidGlassBackdrop
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.LocalAppAccentColor
-import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalIsDarkTheme
 import app.shufang.reader.ui.theme.LocalMotionEnabled
-import app.shufang.reader.ui.theme.LocalReduceTransparency
-import com.kyant.backdrop.backdrops.layerBackdrop
-import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.abs
@@ -184,11 +178,6 @@ fun shufangDawnColors(): ShufangDawnColors {
 @Composable
 fun shufangDawnMotion(): Boolean = LocalMotionEnabled.current && !LocalEInkMode.current
 
-/** True when Dawn controls should be real Liquid Glass. */
-@Composable
-fun shufangDawnGlass(): Boolean =
-    LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current && !LocalReduceTransparency.current
-
 /**
  * The background: the accent as a large glow low in the page, a hue-shifted glow at the top
  * left, a small complementary glow in the far corner and a soft white highlight above centre.
@@ -222,16 +211,8 @@ fun ShufangDawnStage(
         }
     }
     Box(modifier.fillMaxSize()) {
-        if (shufangDawnGlass()) {
-            val backdrop = rememberLayerBackdrop()
-            Box(Modifier.fillMaxSize().layerBackdrop(backdrop)) {
-                CompositionLocalProvider(LocalShufangDawnBackdrop provides false) { ShufangDawnBackground(accent = accent) }
-            }
-            ProvideLiquidGlassBackdrop(backdrop) { pages() }
-        } else {
-            CompositionLocalProvider(LocalShufangDawnBackdrop provides false) { ShufangDawnBackground(accent = accent) }
-            pages()
-        }
+        CompositionLocalProvider(LocalShufangDawnBackdrop provides false) { ShufangDawnBackground(accent = accent) }
+        pages()
     }
 }
 
@@ -247,19 +228,6 @@ fun ShufangPaperCard(
 ) {
     val colors = shufangDawnColors()
     val shape = RoundedCornerShape(radius)
-    if (shufangDawnGlass()) {
-        app.shufang.reader.ui.components.LiquidGlassSurface(
-            shape = shape,
-            fallbackColor = colors.paper,
-            modifier = modifier,
-            role = app.shufang.reader.ui.theme.AppSurfaceRole.Overlay,
-            contentAlignment = Alignment.TopStart
-        ) {
-            // The glass surface does not clip its children; the card is a mask for its art.
-            Box(Modifier.fillMaxSize().clip(shape), content = content)
-        }
-        return
-    }
     val ink = LocalEInkMode.current
     Box(
         modifier
@@ -309,18 +277,6 @@ fun ShufangDawnButton(
             overflow = TextOverflow.Ellipsis
         )
     }
-    if (style != ShufangDawnButtonStyle.Quiet && shufangDawnGlass()) {
-        val content = if (ink) AppColors.OnAccent else colors.ink
-        LiquidGlassButton(
-            onClick = onClick,
-            modifier = modifier.heightIn(min = 54.dp),
-            enabled = enabled,
-            shape = RoundedCornerShape(percent = 50),
-            tintedColor = if (ink) AppColors.Accent else null,
-            contentColor = content
-        ) { label(content) }
-        return
-    }
     DawnPressable(onClick, enabled, modifier.heightIn(min = 54.dp), fill = when {
         ink -> colors.buttonFill
         frosted -> frostedFill()
@@ -359,8 +315,7 @@ fun ShufangDawnArrowButton(
         animationSpec = if (motion) tween(420, easing = AppEasing.Smooth) else tween(0),
         label = "dawnArrowWidth"
     )
-    val glass = shufangDawnGlass()
-    val content = if (glass) AppColors.OnAccent else colors.buttonContent
+    val content = colors.buttonContent
     val inner: @Composable RowScope.() -> Unit = {
         if (expanded) {
             Text(label, color = content, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
@@ -372,20 +327,8 @@ fun ShufangDawnArrowButton(
         .width(width)
         .height(58.dp)
         .semantics { contentDescription = label }
-    if (glass) {
-        LiquidGlassButton(
-            onClick = onClick,
-            modifier = sized.graphicsLayer { alpha = if (enabled) 1f else 0.45f },
-            enabled = enabled,
-            shape = RoundedCornerShape(percent = 50),
-            tintedColor = AppColors.Accent,
-            contentColor = content,
-            content = inner
-        )
-    } else {
-        DawnPressable(onClick, enabled, sized, fill = colors.buttonFill, border = null) {
-            Row(verticalAlignment = Alignment.CenterVertically, content = inner)
-        }
+    DawnPressable(onClick, enabled, sized, fill = colors.buttonFill, border = null) {
+        Row(verticalAlignment = Alignment.CenterVertically, content = inner)
     }
 }
 

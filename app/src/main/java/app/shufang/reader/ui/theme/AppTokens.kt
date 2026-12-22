@@ -54,14 +54,15 @@ val LocalCoverReadingProgressEnabled = staticCompositionLocalOf { false }
 @SuppressLint("ComposeCompositionLocalUsage")
 val LocalResolvedCustomPalette = staticCompositionLocalOf<ResolvedCustomPaletteColors?> { null }
 
-/** Adds the optional high-contrast edge. Content cards can also use it under Liquid Glass. */
+/** Adds the optional high-contrast edge. */
 @Composable
+@Suppress("UnusedParameter")
 fun Modifier.cardOutline(
     shape: Shape,
     includeLiquidGlass: Boolean = false,
     fallback: Color = Color.Unspecified
 ): Modifier {
-    val enabled = LocalCardOutlinesEnabled.current && (includeLiquidGlass || LocalAppTheme.current != "liquid_glass")
+    val enabled = LocalCardOutlinesEnabled.current
     val color = if (enabled) {
         if (LocalIsDarkTheme.current) Color.White else Color.Black
     } else fallback

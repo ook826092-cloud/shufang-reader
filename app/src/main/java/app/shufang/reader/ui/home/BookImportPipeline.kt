@@ -9,6 +9,11 @@ import app.shufang.reader.domain.model.BookFormat
 import app.shufang.reader.domain.model.FolderNameValidator
 import app.shufang.reader.domain.repository.BookRepository
 import app.shufang.reader.domain.repository.FolderRepository
+import app.shufang.reader.shufang.feature.pwa.PackageImportResult
+import app.shufang.reader.shufang.feature.pwa.PackageImportRouter
+import app.shufang.reader.shufang.feature.pwa.PwaZipKind
+import app.shufang.reader.shufang.feature.pwa.containsLocalImages
+import app.shufang.reader.shufang.feature.pwa.packageImportError
 import app.shufang.reader.util.AuthorizedStorageManager
 import app.shufang.reader.util.FileUtils
 import app.shufang.reader.util.markdown.MarkdownEnginePolicy
@@ -22,6 +27,7 @@ import app.shufang.reader.util.word.WordEpubCache
 import app.shufang.reader.util.word.WordException
 import app.shufang.reader.util.word.userMessage
 import java.io.File
+import java.util.UUID
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
@@ -74,7 +80,14 @@ class BookImportPipeline @Inject constructor(
 
     enum class Status { IMPORTED, DUPLICATE, UNSUPPORTED, FAILED }
 
-    data class Outcome(val document: Document, val status: Status, val bookId: String? = null, val failureMessage: String? = null)
+    data class Outcome(
+        val document: Document,
+        val status: Status,
+        val bookId: String? = null,
+        val failureMessage: String? = null,
+        /** 导入的是网页迷你应用 / Markdown 图文包时的安装结果（不入书库，归属迷你应用页）。 */
+        val packageResult: PackageImportResult? = null
+    )
 
     data class Result(val outcomes: List<Outcome>) {
         val imported: Int get() = outcomes.count { it.status == Status.IMPORTED }
@@ -97,6 +110,13 @@ class BookImportPipeline @Inject constructor(
             currentCoroutineContext().ensureActive()
             val extension = FileUtils.getFileExtension(document.name)
             val directFormat = BookFormat.fromExtension(extension)?.takeIf { extension in BookFormat.importExtensions }
+            if (directFormat == null) {
+                val packageOutcome = importPackagedApp(context, document, extension)
+                if (packageOutcome != null) {
+                    outcomes += packageOutcome
+                    return@forEach
+                }
+            }
             var zipFormat: BookFormat? = null
             var zipEntry: String? = document.markdownZipEntry
             if (directFormat == null && MarkdownZipPackage.isZipName(document.name)) {
@@ -285,6 +305,97 @@ class BookImportPipeline @Inject constructor(
     }
 
     /**
+     * 书架主导入流的统一自动识别：
+     * - `.html` / `.htm` → 单个网页页面装为网页迷你应用；
+     * - `.zip` 含根 `manifest.json` / 根 HTML → 网页迷你应用（PWA）；
+     * - `.zip` 含 `.md` 与本地图片 → Markdown 图文包（保留目录与图片）；
+     * - 其余 `.zip` 返回 null，继续走旧的 Markdown 书 / 不支持分支。
+     */
+    @Suppress("ReturnCount")
+    private suspend fun importPackagedApp(context: Context, document: Document, extension: String): Outcome? {
+        val isHtml = extension == "html" || extension == "htm"
+        val isZip = extension == "zip"
+        if (!isHtml && !isZip) return null
+        val localFile = document.localFile
+        val tempFile = withContext(Dispatchers.IO) { preparePackageFile(context, document) }
+        if (tempFile == null) {
+            return Outcome(
+                document,
+                Status.FAILED,
+                failureMessage = context.getString(R.string.pwa_home_import_failed)
+            )
+        }
+        try {
+            val router = PackageImportRouter.forApp(context)
+            if (isHtml) {
+                return packageOutcome(context, document, router.importHtml(tempFile, document.name))
+            }
+            val inspection = router.inspectZip(tempFile)
+            if (inspection.error != null) {
+                return Outcome(
+                    document,
+                    Status.FAILED,
+                    failureMessage = packageImportError(context, inspection.error)
+                )
+            }
+            val shouldInstall = inspection.kind == PwaZipKind.PWA || inspection.containsLocalImages()
+            if (!shouldInstall) return null
+            return packageOutcome(context, document, router.importZip(tempFile, document.name))
+        } finally {
+            if (tempFile != localFile) runCatching { tempFile.delete() }
+        }
+    }
+
+    private fun packageOutcome(
+        context: Context,
+        document: Document,
+        result: PackageImportResult
+    ): Outcome = when (result) {
+        is PackageImportResult.PwaInstalled, is PackageImportResult.MarkdownPackInstalled ->
+            Outcome(document, Status.IMPORTED, packageResult = result)
+        is PackageImportResult.Rejected -> Outcome(
+            document,
+            Status.FAILED,
+            failureMessage = packageImportError(context, result.error)
+        )
+    }
+
+    /** 分流器与安装器都要求本地 ZIP / HTML 文件；内容 URI 先限大小拷到 cache 临时文件。 */
+    @Suppress("ReturnCount", "MagicNumber", "LoopWithTooManyJumpStatements")
+    private fun preparePackageFile(context: Context, document: Document): File? {
+        document.localFile?.takeIf { it.isFile }?.let { return it }
+        val uri = document.uri
+        if (uri.scheme == "file") {
+            return uri.path?.let(::File)?.takeIf { it.isFile }
+        }
+        val temp = runCatching { File(context.cacheDir, "package-import-${UUID.randomUUID()}.tmp") }.getOrNull()
+            ?: return null
+        val copied = runCatching {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                temp.outputStream().use { output ->
+                    val buffer = ByteArray(32 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read < 0) break
+                        if (read == 0) continue
+                        total += read
+                        if (total > MAX_PACKAGE_IMPORT_BYTES) return@use false
+                        output.write(buffer, 0, read)
+                    }
+                    output.flush()
+                    true
+                }
+            } ?: false
+        }.getOrDefault(false)
+        if (!copied || !temp.isFile || temp.length() <= 0L) {
+            runCatching { temp.delete() }
+            return null
+        }
+        return temp
+    }
+
+    /**
      * The library book a download would duplicate: by the remembered remote import, the document
      * key, or (after the one-time hash backfill) identical content.
      */
@@ -324,5 +435,6 @@ class BookImportPipeline @Inject constructor(
 
     companion object {
         private const val NO_URI = "shufang:no-uri"
+        private const val MAX_PACKAGE_IMPORT_BYTES = 384L * 1024L * 1024L
     }
 }

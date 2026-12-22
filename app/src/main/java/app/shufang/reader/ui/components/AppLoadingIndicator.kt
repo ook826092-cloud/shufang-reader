@@ -1,10 +1,8 @@
+@file:Suppress("UnusedParameter")
+
 package app.shufang.reader.ui.components
 
 import android.animation.ValueAnimator
-import android.graphics.BlendMode
-import android.graphics.BlendModeColorFilter
-import android.graphics.RenderEffect
-import android.graphics.Shader
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
@@ -31,16 +29,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asComposeRenderEffect
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.CornerRounding
@@ -53,11 +46,9 @@ import androidx.graphics.shapes.pill
 import androidx.graphics.shapes.star
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.LocalAppTheme
-import app.shufang.reader.ui.theme.LocalAppThemeVariant
 import app.shufang.reader.ui.theme.LocalEInkMode
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import app.shufang.reader.ui.theme.LocalMotionPreference
-import app.shufang.reader.ui.theme.LocalReduceTransparency
 import kotlinx.coroutines.delay
 
 @Composable
@@ -82,13 +73,9 @@ internal fun AppLoadingIndicator(
     animate: Boolean = true
 ) {
     val theme = LocalAppTheme.current
-    val variant = LocalAppThemeVariant.current
     val eInk = LocalEInkMode.current
-    val glass = variant == "liquid_glass" && theme == "liquid_glass"
-    val surface = background.compositeOver(AppColors.WindowBg)
     val color = when {
         eInk -> Color.Black
-        glass -> glassLoadingColor(surface)
         theme == "material3" -> MaterialTheme.colorScheme.primary
         else -> AppColors.Accent
     }
@@ -110,12 +97,6 @@ internal fun AppLoadingIndicator(
     }
 
     when {
-        glass -> {
-            val shadow = if (!LocalReduceTransparency.current) {
-                Modifier.loadingSilhouetteShadow(lightGlyph = color == Color.White)
-            } else Modifier
-            MorphingLoadingGlyph(indicator.then(shadow), color, ExpressiveLoadingMorphs)
-        }
         theme == "material3" -> MorphingLoadingGlyph(indicator, color, ExpressiveLoadingMorphs)
         else -> MorphingLoadingGlyph(indicator, color, FlatLoadingMorphs)
     }
@@ -205,22 +186,4 @@ private fun rememberSystemLoadingMotionEnabled(): Boolean {
         snapshotFlow { scale.scaleFactor > 0f }.collect { enabled = it }
     }
     return enabled
-}
-
-@Composable
-private fun Modifier.loadingSilhouetteShadow(lightGlyph: Boolean): Modifier {
-    val density = LocalDensity.current
-    val radius = with(density) { 3.dp.toPx() }
-    val offset = with(density) { 1.dp.toPx() }
-    val tint = (if (lightGlyph) Color.White else Color.Black).copy(alpha = 0.10f)
-    val effect = remember(radius, offset, tint) {
-        val silhouette = RenderEffect.createColorFilterEffect(
-            BlendModeColorFilter(tint.toArgb(), BlendMode.SRC_IN)
-        )
-        val feathered = RenderEffect.createBlurEffect(radius, radius, silhouette, Shader.TileMode.DECAL)
-        val shadow = RenderEffect.createOffsetEffect(0f, offset, feathered)
-        val glyph = RenderEffect.createOffsetEffect(0f, 0f)
-        RenderEffect.createBlendModeEffect(shadow, glyph, BlendMode.SRC_OVER).asComposeRenderEffect()
-    }
-    return graphicsLayer { renderEffect = effect }
 }

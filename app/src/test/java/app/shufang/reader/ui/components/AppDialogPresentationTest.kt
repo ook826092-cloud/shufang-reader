@@ -98,51 +98,48 @@ class AppDialogPresentationTest {
         val nested = mutableStateOf(false)
         val open = mutableStateOf(true)
         val dark = mutableStateOf(false)
-        lateinit var host: LiquidGlassDialogHostState
         lateinit var view: View
         compose.setContent {
             view = LocalView.current
             EBookReaderTheme(darkTheme = dark.value) {
-                CompositionLocalProvider(LocalAppTheme provides "liquid_glass",
+                CompositionLocalProvider(LocalAppTheme provides "lumi",
                     LocalLiquidGlassCapability provides LiquidGlassCapability(false, false)) {
-                    val backdrop = rememberLayerBackdrop()
-                    LiquidGlassDialogHost(backdrop = backdrop, modifier = Modifier.fillMaxSize()) {
-                        host = LocalLiquidGlassDialogHost.current!!
-                        Box(Modifier.fillMaxSize().background(AppColors.WindowBg).layerBackdrop(backdrop)) {
-                            Text("页面内容", Modifier.testTag("page_content"))
-                        }
-                        if (open.value) LiquidGlassAlertDialog(
-                            onDismissRequest = { open.value = false }, titleText = "保存阅读设置？",
-                            text = { Text("更改将应用到当前书籍。") },
-                            modifier = Modifier.testTag("alert_card"),
-                            actions = listOf(AppDialogAction("继续", { nested.value = true }),
-                                AppDialogAction("取消", { open.value = false }, AppDialogActionRole.Cancel))
-                        )
-                        if (nested.value) LiquidGlassAlertDialog(
-                            onDismissRequest = { nested.value = false }, titleText = "确认保存",
-                            actions = listOf(AppDialogAction("返回", { nested.value = false }))
-                        )
+                    Box(Modifier.fillMaxSize().background(AppColors.WindowBg)) {
+                        Text("页面内容", Modifier.testTag("page_content"))
                     }
+                    if (open.value) LiquidGlassAlertDialog(
+                        onDismissRequest = { open.value = false }, titleText = "保存阅读设置？",
+                        text = { Text("更改将应用到当前书籍。") },
+                        modifier = Modifier.testTag("alert_card"),
+                        actions = listOf(AppDialogAction("继续", { nested.value = true }),
+                            AppDialogAction("取消", { open.value = false }, AppDialogActionRole.Cancel))
+                    )
+                    if (nested.value) LiquidGlassAlertDialog(
+                        onDismissRequest = { nested.value = false }, titleText = "确认保存",
+                        actions = listOf(AppDialogAction("返回", { nested.value = false }))
+                    )
                 }
             }
         }
-        compose.waitUntil { host.visible }
         compose.waitForIdle()
         val card = compose.onNodeWithTag("alert_card").fetchSemanticsNode().boundsInRoot
         val density = view.resources.displayMetrics.density
         assertTrue("Alert width is capped independently of task sheets", card.width <= 320f * density + 1f)
-        compose.onNodeWithTag("page_content").assertDoesNotExist()
+        compose.onNodeWithText("保存阅读设置？").assertExists()
         savePreview(view, "alert-light")
         compose.runOnIdle { dark.value = true }
         compose.waitForIdle()
         savePreview(view, "alert-dark")
         compose.onNodeWithText("继续").performClick()
-        compose.waitUntil { host.dialogs.size == 2 }
+        compose.waitForIdle()
+        compose.onNodeWithText("确认保存").assertExists()
         compose.onNodeWithText("返回").performClick()
-        compose.waitUntil { host.dialogs.size == 1 && host.visible }
+        compose.waitForIdle()
+        compose.onNodeWithText("确认保存").assertDoesNotExist()
         compose.onNodeWithText("保存阅读设置？").assertExists()
         compose.onNodeWithText("取消").performClick()
-        compose.waitUntil { host.dialogs.isEmpty() }
+        compose.waitForIdle()
+        compose.onNodeWithText("保存阅读设置？").assertDoesNotExist()
         compose.onNodeWithTag("page_content").assertExists()
     }
 
@@ -186,7 +183,7 @@ class AppDialogPresentationTest {
                     if (showing.value) ImportBooksActionSheet(
                         isPreparing = preparing.value, authorizedDirectoryUris = emptyList(),
                         onDismiss = { cancellations++; showing.value = false },
-                        onSelectFiles = { selections++ }, onAuthorizeDirectory = {},
+                        onSelectFiles = { selections++ }, onImportPwaPackages = {}, onAuthorizeDirectory = {},
                         onOpenFolderBooks = {}, onImportWebdav = {}, onImportOpds = {},
                         onCreateMarkdown = { markdownCreates++ }, onOpenMarkdown = { markdownOpens++ }
                     )

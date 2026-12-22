@@ -3500,7 +3500,6 @@ private fun ReaderScreenContent(
         configureScrollPagination(context, viewModel.pageLayoutEngine, uiState, size.width, size.height,
             scrollPaginationIdentity, effectiveBionicReadingEnabled, uiState.twoPageSpreadEnabled && useWideLayout)
     }
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !eInkMode
     val readerGlassContentScrim = if (isBookLayout && uiState.book?.format?.name != "MARKDOWN") {
         // Compose cannot reliably sample a WebView into the liquid-glass backdrop. Use a
         // restrained contrast tint so the complete capsule remains visible over book CSS.
@@ -3512,30 +3511,12 @@ private fun ReaderScreenContent(
     } else {
         menuBgColor.copy(alpha = 0.18f)
     }
-    val glassSamplingQuality = app.shufang.reader.ui.theme.LocalLiquidGlassSamplingQuality.current
-    val readerGlassBackdrop = rememberLayerBackdrop(onDraw = {
-        // The lens must sample the paper as well as the transparent reader content.
-        drawRect(composeBgColor)
-        drawContent()
-    })
     val nativeGlassReader = isBookLayout && !isMarkdownNative
     var nativeGlassProvider by remember(bookId) {
         mutableStateOf<app.shufang.reader.ui.components.GlassSnapshotProvider?>(null)
     }
     val glassView = androidx.compose.ui.platform.LocalView.current
     val glassConfiguration = LocalConfiguration.current
-    val freezeGlass = isAnySheetOpen || uiState.isMenuVisible || selectionState != null
-    val nativeGlassSnapshot = app.shufang.reader.ui.components.rememberGlassSnapshot(
-        enabled = isLiquidGlass && nativeGlassReader && uiState.pageReady && !uiState.isLoading,
-        identity = listOf(bookId, uiState.currentChapterIndex, uiState.currentPageIndex,
-            glassConfiguration.screenWidthDp, glassConfiguration.screenHeightDp,
-            renderingTheme, readerBackgroundColorInt, nativeGlassProvider),
-        frozen = freezeGlass
-    ) {
-        nativeGlassProvider?.invoke(glassSamplingQuality) ?: if (!freezeGlass) {
-            app.shufang.reader.ui.components.captureWindowGlassBackdrop(glassView, glassSamplingQuality)
-        } else null
-    }
     // Keep the newest settled page for the next hero opening. Only an unobstructed, static page
     // qualifies: the next opening shows it until the live reader takes over underneath.
     // Each entry names a reason the page is not a clean, static page right now. Small corner
@@ -3671,7 +3652,6 @@ private fun ReaderScreenContent(
             viewModel.keepOpeningWebChapter(chapter, revision)
         }
     }
-    val liveReaderGlassBackdrop = readerGlassBackdrop.takeIf { isLiquidGlass && !nativeGlassReader }
     // M2-A：内置实时折射玻璃已在阅读器禁用，所有浮层走实底/磨砂防透字。
     val activeReaderGlassBackdrop: Backdrop? = null
     val forceNativeGlassFallback = nativeGlassReader && activeReaderGlassBackdrop == null
@@ -3767,13 +3747,7 @@ private fun ReaderScreenContent(
                         Modifier
                     }
                 )
-                // Keep the reader capture layer mounted for the whole Canvas/TXT session.
-                // Mounting it only after a dialog opens leaves the first glass frame with
-                // the app-level theme backdrop, so encoding and TXT TOC dialogs can sample
-                // the hidden theme instead of the page that is actually being read.
-                .then(
-                    liveReaderGlassBackdrop?.let { Modifier.layerBackdrop(it) } ?: Modifier
-                )
+
         ) {
             // ── 新 Canvas 引擎（TXT/EPUB） ──
             val activeEpubSession = epubSession
@@ -5970,8 +5944,7 @@ private fun ReaderScreenContent(
                     }
                 }
 
-                if (!isLiquidGlass) {
-                    Box(
+                Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             // 竖向工具栏布局底部只剩一行胶囊，遮罩随之变矮
@@ -5995,7 +5968,6 @@ private fun ReaderScreenContent(
                             .graphicsLayer { alpha = menuAlpha.value }
                             .background(menuBgColor.copy(alpha = if (eInkMode) 1f else ReaderChromeTokens.FillAlpha))
                     )
-                }
 
                 // 胶囊菜单
                 Box(modifier = Modifier
@@ -6022,7 +5994,7 @@ private fun ReaderScreenContent(
                         rightChapterIndex = displayRightChapterIndex,
                         currentChapterIndex = displayedMenuSnapshot.chapterIndex,
                         capsuleBgColor = capsuleBgColor,
-                        capsuleContentColor = if (isLiquidGlass && (!isBookLayout || isMarkdownNative)) menuContentColor else capsuleContentColor,
+                        capsuleContentColor = capsuleContentColor,
                         catalogProgressColor = catalogProgressColor,
                         glassContentScrimColor = readerGlassContentScrim,
                         forceSolidCapsules = forceNativeGlassFallback,
@@ -6374,9 +6346,12 @@ private fun ReaderScreenContent(
                     totalPages = pageFlipTotalPages,
                     onSelectPage = { entry ->
                         val target = readerPageFlipTarget(entry.locator)
-                        val timeMachineFrom = captureReaderLocation()
-                        showPageFlip = false
-                        if (target != null) {
+                        if (target == null) {
+                            // 安全兜底：未定位的骨架页不得静默关闭总览面板。
+                            AppToastBus.show(resources.getString(R.string.page_flip_preview_loading_tip))
+                        } else {
+                            val timeMachineFrom = captureReaderLocation()
+                            showPageFlip = false
                             recordTimeMachineJump(
                                 timeMachineFrom,
                                 ReadingPosition(
@@ -12363,7 +12338,6 @@ internal fun SelectionMenuOverlay(
 
     val density = LocalDensity.current
     val configuration = LocalConfiguration.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
     val maxMenuWidth = (configuration.screenWidthDp.dp - 24.dp).coerceAtLeast(180.dp)
     val textMeasurer = rememberTextMeasurer()
     val annotationRowCount = (if (state.hasHighlight) 1 else 0) + (if (state.hasUnderline) 1 else 0)
@@ -12392,7 +12366,7 @@ internal fun SelectionMenuOverlay(
         }
         label to onClick
     }
-    val actionChipHorizontalPadding = if (isLiquidGlass) 14.dp else 16.dp
+    val actionChipHorizontalPadding = 16.dp
     // chip 实际渲染样式（MenuChip 用 fontSize + 继承的 LocalTextStyle），测量时保持一致
     val menuChipTextStyle = LocalTextStyle.current.merge(
         TextStyle(fontSize = SELECTION_MENU_CHIP_FONT_SIZE_SP.sp, fontWeight = FontWeight.Medium)
@@ -12505,7 +12479,7 @@ internal fun SelectionMenuOverlay(
         maxOf(normalPillWidth, annotationPillWidth)
     }
     val actionMenuWidth = desiredActionMenuWidth.coerceAtMost(maxMenuWidth)
-    val colorPickerWidth = (if (isLiquidGlass) 260.dp else 380.dp).coerceAtMost(maxMenuWidth)
+    val colorPickerWidth = 380.dp.coerceAtMost(maxMenuWidth)
     val dictionaryMenuWidth = when (dictionaryAppOptions.size) {
         0 -> 180.dp
         1 -> 220.dp

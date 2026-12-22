@@ -200,8 +200,6 @@ internal fun LocalDictionarySheetContent(query: String, result: DictionaryLookup
     val listState = rememberLazyListState()
     val detailState = rememberLazyListState()
     LaunchedEffect(query, result) { listState.scrollToItem(0) }
-    val popupBackdrop = rememberLayerBackdrop()
-    val capturePopupBackdrop = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
     LaunchedEffect(query) { if (motion) offset.animateBottomSheetIn() else offset.snapTo(0f) }
     LaunchedEffect(closing) { if (closing) { if (motion) offset.animateBottomSheetOut() else offset.snapTo(1f); onDismiss() } }
     val backProgress = key(detailId) {
@@ -214,7 +212,7 @@ internal fun LocalDictionarySheetContent(query: String, result: DictionaryLookup
     val pageId = detailId
     val headerTitle = if (pageId == null) query else detail?.dictionary?.name ?: stringResource(R.string.menu_dictionary)
 
-    Box(Modifier.fillMaxSize().then(if (capturePopupBackdrop) Modifier.layerBackdrop(popupBackdrop) else Modifier)) {
+    Box(Modifier.fillMaxSize()) {
         Box(
             Modifier.fillMaxSize()
                 .background(AppColors.Scrim.copy(alpha = 0.20f * (1f - offset.value.coerceIn(0f, 1f))))
@@ -380,7 +378,7 @@ internal fun LocalDictionarySheetContent(query: String, result: DictionaryLookup
     if (showSource) {
         val descriptors = detail?.let { listOf(it.dictionary) }
             ?: result?.results?.map { it.dictionary }?.filter { it.id != PERSONAL_DICTIONARY_ID }.orEmpty()
-        sourceDialog(descriptors, popupBackdrop.takeIf { capturePopupBackdrop }) { showSource = false }
+        sourceDialog(descriptors, null) { showSource = false }
     }
 }
 

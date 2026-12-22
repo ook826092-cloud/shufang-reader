@@ -33,13 +33,15 @@ class PwaHomeActivity : ComponentActivity() {
         val launchTheme = LaunchThemeController.themeSnapshot(this)
         val pwaInstaller = PwaPackageInstaller(File(filesDir, "pwa"))
         val mdPackInstaller = MdPackInstaller(File(filesDir, "md_packs"))
-        val router = PackageImportRouter(pwaInstaller, mdPackInstaller)
+        val router = PackageImportRouter.forApp(this)
+        val startImportOnLaunch = intent?.getBooleanExtra(PwaLauncher.EXTRA_START_IMPORT, false) == true
         setContent {
             PwaThemeHost(dataStoreManager = dataStoreManager, launchTheme = launchTheme) { _ ->
                 PwaHomeScreen(
                     pwaInstaller = pwaInstaller,
                     mdPackInstaller = mdPackInstaller,
                     router = router,
+                    startImportOnLaunch = startImportOnLaunch,
                     onOpenPwa = { id -> startActivity(PwaLauncher.containerIntent(this@PwaHomeActivity, id)) },
                     onOpenMdPack = { id -> startActivity(PwaLauncher.mdPackIntent(this@PwaHomeActivity, id)) },
                     onBack = { finishWithPush() }

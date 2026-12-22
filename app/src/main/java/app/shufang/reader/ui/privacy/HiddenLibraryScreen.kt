@@ -148,9 +148,7 @@ fun HiddenLibraryScreen(
         context.startActivity(Intent(context, BookNotesActivity::class.java).putExtra(BookNotesActivity.EXTRA_BOOK_ID, book.id))
     }
 
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !LocalEInkMode.current
     val blurAllowed = !LocalEInkMode.current && !LocalReduceTransparency.current
-    val backdrop = rememberLayerBackdrop()
 
     Box(modifier.fillMaxSize().background(AppColors.PageBg)) {
         CollapsingPageScaffold(
@@ -189,12 +187,11 @@ fun HiddenLibraryScreen(
                 )
             }
         ) {
-            ProvideLiquidGlassBackdrop(backdrop.takeIf { isLiquidGlass }) {
+            ProvideLiquidGlassBackdrop(null) {
                 // Same layering as the shelf: the long-press menu blurs the page behind it.
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .then(if (isLiquidGlass) Modifier.layerBackdrop(backdrop) else Modifier)
                         .graphicsLayer {
                             val radius = 20f * contextMenuState.scrimAlpha.value
                             renderEffect = if (blurAllowed && radius > 0.01f) {
@@ -242,7 +239,7 @@ fun HiddenLibraryScreen(
                 }
             }
         }
-        ProvideLiquidGlassBackdrop(backdrop.takeIf { isLiquidGlass }) {
+        ProvideLiquidGlassBackdrop(null) {
             BookContextMenuOverlay(
                 state = contextMenuState,
                 onDelete = { pendingDelete = listOf(it) },

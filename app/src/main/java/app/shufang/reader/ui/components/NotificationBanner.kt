@@ -1,3 +1,5 @@
+@file:Suppress("UnusedParameter")
+
 package app.shufang.reader.ui.components
 
 import android.content.Context
@@ -342,28 +344,11 @@ private fun BannerSurface(
     val isDark = LocalIsDarkTheme.current
     val eInk = LocalEInkMode.current
     val useMaterial3 = LocalUseMaterial3Theme.current
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass" && !eInk
-    val cornerRadius = if (useMaterial3 && !isLiquidGlass) 28.dp else 22.dp
-    val shape: Shape = if (useMaterial3 && !isLiquidGlass) RoundedCornerShape(cornerRadius) else AppRoundedCornerShape(cornerRadius)
+    val cornerRadius = if (useMaterial3) 28.dp else 22.dp
+    val shape: Shape = if (useMaterial3) RoundedCornerShape(cornerRadius) else AppRoundedCornerShape(cornerRadius)
     val shadow = Modifier.softBannerShadow(cornerRadius, isDark)
 
     when {
-        isLiquidGlass -> {
-            LiquidGlassSurface(
-                shape = shape,
-                fallbackColor = if (isDark) Color(0xFF1C1C1E) else Color.White,
-                backdrop = liquidGlassBackdrop,
-                contentScrimColor = if (isDark) Color(0xFF1C1C1E).copy(alpha = 0.82f) else Color.White.copy(alpha = 0.82f),
-                transparencyOverride = min(LocalLiquidGlassTransparency.current, 0.25f),
-                interactive = false,
-                pressFeedbackEnabled = false,
-                role = AppSurfaceRole.Overlay,
-                contentAlignment = Alignment.CenterStart,
-                modifier = shadow.fillMaxWidth()
-            ) {
-                content(AppColors.TextPrimary, AppColors.TextSecondary)
-            }
-        }
         eInk -> Box(
             Modifier
                 .fillMaxWidth()

@@ -4,8 +4,13 @@ package app.shufang.reader.shufang.feature.pwa
 
 // Created by 随身书房 (2026-12-22): Markdown / PWA 统一导入分流 —— .zip 自动识别 PWA / Markdown 图文包 / 非法包。
 
+import android.content.Context
 import java.io.File
 import java.util.Locale
+
+/** 图文包 ZIP 里是否存在本地图片资源（决定走 MdPack 保留目录结构，或回退旧的单本 Markdown 书）。 */
+fun ZipInspection.containsLocalImages(): Boolean =
+    kind == PwaZipKind.MARKDOWN_PACK && members.any { PwaPathPolicy.isImageFile(it.path) }
 
 /**
  * `.zip` 导入分流：
@@ -55,6 +60,12 @@ class PackageImportRouter(
     }
 
     companion object {
+        /** App 标准目录（`filesDir/pwa` + `filesDir/md_packs`）的统一分流器，书架主导入与迷你应用页共用。 */
+        fun forApp(context: Context): PackageImportRouter = PackageImportRouter(
+            PwaPackageInstaller(File(context.filesDir, "pwa")),
+            MdPackInstaller(File(context.filesDir, "md_packs"))
+        )
+
         fun looksLikeZip(file: File): Boolean {
             if (!file.isFile || file.length() < 4L) return false
             val header = ByteArray(4)

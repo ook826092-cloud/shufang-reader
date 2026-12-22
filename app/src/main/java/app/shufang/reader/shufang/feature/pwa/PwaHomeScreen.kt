@@ -82,7 +82,8 @@ internal fun PwaHomeScreen(
     onOpenPwa: (String) -> Unit,
     onOpenMdPack: (String) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    startImportOnLaunch: Boolean = false
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -121,6 +122,9 @@ internal fun PwaHomeScreen(
             runCatching { picker.launch(arrayOf("*/*")) }
                 .onFailure { AppToastBus.show(resources.getString(R.string.pwa_home_import_failed)) }
         }
+    }
+    LaunchedEffect(startImportOnLaunch) {
+        if (startImportOnLaunch) startImport()
     }
     val confirmDelete: (PendingDelete) -> Unit = { target ->
         scope.launch {

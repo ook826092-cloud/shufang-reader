@@ -97,7 +97,6 @@ fun EditInputDialog(
     onConfirm: (List<String>) -> Unit,
     supportingContent: (@Composable ColumnScope.() -> Unit)? = null
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     // 每个字段的编辑状态
     val values = fields.mapIndexed { index, (_, _, initial) ->
         remember { mutableStateOf(initial) }
@@ -112,7 +111,7 @@ fun EditInputDialog(
         modifier = Modifier
             .fillMaxWidth()
             .clip(g2Shape)
-            .background(if (isLiquidGlass) androidx.compose.ui.graphics.Color.Transparent else AppColors.CardBg)
+            .background(AppColors.CardBg)
             .padding(horizontal = AppSpace.lg, vertical = 22.dp)
     ) {
         AppSheetHeader(title = title, onClose = onBack,

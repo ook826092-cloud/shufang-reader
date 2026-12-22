@@ -68,7 +68,8 @@ class SelectionMenuShadowRenderTest {
                             LiquidGlassSurface(shape, tint,
                                 modifier = Modifier.size(160.dp, 52.dp).testTag("real-capsule")
                                     .then(if (enabled.value) Modifier.selectionMenuOuterShadow(shape, dark.value) else Modifier),
-                                contentScrimColor = tint.copy(alpha = 0.6f), forceFallback = solid.value
+                                contentScrimColor = tint.copy(alpha = 0.6f), forceFallback = solid.value,
+                                forceGlass = true
                             ) {}
                         }
                     }

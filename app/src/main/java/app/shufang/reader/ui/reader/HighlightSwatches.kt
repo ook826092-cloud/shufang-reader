@@ -33,7 +33,6 @@ internal fun HighlightSwatches(current: Int?, ink: Color, pick: (Int) -> Unit, e
     val colors = ReaderHighlightPalette
     val count = colors.size
     val motion = LocalMotionEnabled.current
-    val glass = LocalAppTheme.current == "liquid_glass" && motion && !LocalReduceTransparency.current
     val open = remember { Animatable(if (motion) 0f else 1f) }
     val latestPick by rememberUpdatedState(pick)
     var active by remember { mutableIntStateOf(-1) }
@@ -63,30 +62,6 @@ internal fun HighlightSwatches(current: Int?, ink: Color, pick: (Int) -> Unit, e
             }
         }
     }) {
-        // Only the short neck between separating drops is drawn. No blur pass.
-        if (glass) {
-            val neck = remember { Path() }
-            Canvas(Modifier.matchParentSize()) {
-                val step = 32.dp.toPx() * open.value
-                val radius = 11.dp.toPx()
-                if (step > radius && step < 2.8f * radius) {
-                    val y = center.y
-                    val h = radius * .68f
-                    val waist = h * (2.8f - step / radius).coerceIn(0f, 1f)
-                    repeat(count - 1) { i ->
-                        val x = center.x + (i - (count - 1) / 2f) * step
-                        val mid = x + step / 2
-                        neck.reset()
-                        neck.moveTo(x, y - h)
-                        neck.cubicTo(mid, y - waist, mid, y - waist, x + step, y - h)
-                        neck.lineTo(x + step, y + h)
-                        neck.cubicTo(mid, y + waist, mid, y + waist, x, y + h)
-                        neck.close()
-                        drawPath(neck, lerp(colors[i].second, colors[i + 1].second, .5f), alpha = waist / h)
-                    }
-                }
-            }
-        }
         colors.forEachIndexed { i, (_, color) ->
             val label = stringResource(R.string.annotation_tag_color_number, i + 1)
             val scale by animateFloatAsState(if (active == i) 1.22f else 1f,

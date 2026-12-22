@@ -131,37 +131,17 @@ private fun PolicyUpdateItem(
     onClick: () -> Unit
 ) {
     val shape = AppRoundedCornerShape(18.dp)
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
 
-    if (isLiquidGlass) {
-        LiquidGlassSurface(
-            role = app.shufang.reader.ui.theme.AppSurfaceRole.Content,
-            shape = shape,
-            fallbackColor = AppColors.BgGray,
-            contentScrimColor = AppColors.CardBg.copy(alpha = 0.74f),
-            onClick = onClick,
-            modifier = Modifier.fillMaxWidth(),
-            contentAlignment = Alignment.CenterStart
-        ) {
-            PolicyUpdateItemContent(
-                title = title,
-                version = version,
-                subtitle = subtitle,
-                iconContent = iconContent
-            )
-        }
-    } else {
-        PolicyUpdateItemContent(
-            title = title,
-            version = version,
-            subtitle = subtitle,
-            iconContent = iconContent,
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(AppColors.BgGray.copy(alpha = 0.72f), shape)
-                .clickable(onClick = onClick)
-        )
-    }
+    PolicyUpdateItemContent(
+        title = title,
+        version = version,
+        subtitle = subtitle,
+        iconContent = iconContent,
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(AppColors.BgGray.copy(alpha = 0.72f), shape)
+            .clickable(onClick = onClick)
+    )
 }
 
 @Composable

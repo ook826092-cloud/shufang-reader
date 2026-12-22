@@ -351,13 +351,11 @@ fun LiquidGlassSegmentedControl(
     } else {
         Color.White.copy(alpha = 0.48f - transparency * 0.20f)
     }
-    val appTheme = LocalAppTheme.current
     val edgeEnabled = customTrack?.outline ?: controlEdge
-    val useControlEdge = edgeEnabled && appTheme == "liquid_glass" && LocalLiquidGlassControlEdgeEnabled.current
-    val trackEdge = when {
-        useControlEdge -> Modifier.liquidGlassControlEdge(trackShape, AppColors.CardBg, isDark)
-        edgeEnabled && appTheme != "liquid_glass" -> Modifier.border(LiquidGlassOutlineWidth, AppColors.Divider, trackShape)
-        else -> Modifier
+    val trackEdge = if (edgeEnabled) {
+        Modifier.border(LiquidGlassOutlineWidth, AppColors.Divider, trackShape)
+    } else {
+        Modifier
     }
     val trackVisual = if (backdrop != null) {
         Modifier.drawBackdrop(
@@ -370,7 +368,7 @@ fun LiquidGlassSegmentedControl(
                     lens(10.dp.toPx(), 18.dp.toPx())
                 }
             },
-            highlight = if (useControlEdge) null else ({ liquidGlassHighlight() }),
+            highlight = { liquidGlassHighlight() },
             exportedBackdrop = trackSurfaceBackdrop,
             onDrawSurface = { drawRect(trackScrim) }
         ).then(trackEdge)

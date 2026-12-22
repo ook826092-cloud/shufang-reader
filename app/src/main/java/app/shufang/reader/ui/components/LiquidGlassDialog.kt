@@ -193,6 +193,7 @@ class LiquidGlassDialogHostState internal constructor(
 val LocalLiquidGlassDialogHost = staticCompositionLocalOf<LiquidGlassDialogHostState?> { null }
 
 @Composable
+@Suppress("UnusedParameter")
 fun LiquidGlassDialogHost(
     modifier: Modifier = Modifier,
     backdrop: Backdrop? = null,
@@ -200,7 +201,6 @@ fun LiquidGlassDialogHost(
     snapshotContent: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val motionEnabled = LocalMotionEnabled.current
     val inheritedBackdrop = LocalLiquidGlassBackdrop.current
     val scope = rememberCoroutineScope()
@@ -214,14 +214,7 @@ fun LiquidGlassDialogHost(
         onDispose { lifecycle.removeObserver(observer) }
     }
     val currentSpec = state.spec
-    val providedBackdrop = backdrop ?: inheritedBackdrop
-    val needsSnapshot = isLiquidGlass && (snapshotContent || providedBackdrop == null)
-    val snapshot = rememberWindowGlassSnapshot(
-        enabled = needsSnapshot && currentSpec != null,
-        identity = state.dialogs.firstOrNull()?.id
-    )
-    val activeBackdrop = if (needsSnapshot) snapshot.backdrop else providedBackdrop
-    val overlayReady = !needsSnapshot || snapshot.ready
+    val activeBackdrop = backdrop ?: inheritedBackdrop
     val scrimProgress by animateFloatAsState(
         targetValue = if (state.visible) 1f else 0f,
         animationSpec = tween(if (state.visible) 160 else 220),
@@ -230,7 +223,7 @@ fun LiquidGlassDialogHost(
 
     CompositionLocalProvider(
         LocalLiquidGlassDialogHost provides state,
-        LocalLiquidGlassBackdrop provides activeBackdrop.takeIf { isLiquidGlass }
+        LocalLiquidGlassBackdrop provides null
     ) {
         Box(modifier = modifier) {
             Box(
@@ -241,7 +234,7 @@ fun LiquidGlassDialogHost(
             }
 
             AnimatedVisibility(
-                visible = currentSpec != null && overlayReady,
+                visible = currentSpec != null,
                 enter = fadeIn(tween(150)),
                 exit = fadeOut(tween(190)),
                 modifier = Modifier.fillMaxSize()
@@ -416,27 +409,19 @@ fun LiquidGlassDialog(
     animateInHost: Boolean = false,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val host = LocalLiquidGlassDialogHost.current
     // Hosted dialogs belong to the host's overlay layer, whose backdrop captures the
     // completed page below it. Falling back to a control-local backdrop here can sample
     // only the flat window background and, when nested, create a recursive RenderNode tree.
-    val sourceBackdrop = backdrop ?: if (host == null || !isLiquidGlass) {
-        LocalLiquidGlassBackdrop.current
-    } else {
-        null
-    }
+    val sourceBackdrop = backdrop ?: LocalLiquidGlassBackdrop.current
     val id = remember { Any() }
     val latestDismiss by rememberUpdatedState(onDismissRequest)
     val latestContent by rememberUpdatedState(content)
     // Tablets center bottom sheets as cards (see AdaptiveSheet.kt).
     val cardSheet = alignment == Alignment.BottomCenter && usesCardSheets()
     val effectiveAlignment = if (cardSheet) Alignment.Center else alignment
-    val windowSnapshot = rememberWindowGlassSnapshot(
-        enabled = host == null && isLiquidGlass, identity = id
-    )
 
-    if (host != null && (isLiquidGlass || animateInHost)) {
+    if (host != null && animateInHost) {
         val dismiss = remember(id) { { latestDismiss() } }
         val dialogContent: @Composable BoxScope.() -> Unit = remember(id) { { latestContent() } }
         val spec = LiquidGlassDialogSpec(
@@ -460,26 +445,6 @@ fun LiquidGlassDialog(
             onDispose { host.hide(id) }
         }
         SideEffect { host.update(spec) }
-    } else if (isLiquidGlass) {
-        // Without a host, record pixels before opening the independent Dialog window.
-        // Passing a live LayerBackdrop across windows can build a cyclic native graph.
-        if (!windowSnapshot.ready) return
-        Dialog(onDismissRequest = onDismissRequest, properties = properties) {
-            LiquidGlassSurface(
-                modifier = Modifier.widthIn(max = maxWidth).then(modifier).fillMaxWidth(),
-                shape = shape,
-                fallbackColor = AppColors.CardBg,
-                backdrop = windowSnapshot.backdrop,
-                contentScrimColor = contentScrimColor,
-                transparencyOverride = transparencyOverride,
-                provideSurfaceBackdrop = true,
-                role = AppSurfaceRole.Overlay,
-                fallbackBlurRadius = fallbackBlurRadius,
-                forceFallback = windowSnapshot.backdrop == null,
-                contentAlignment = Alignment.TopStart,
-                content = content
-            )
-        }
     } else if (cardSheet) {
         CardSheetDialog(
             onDismissRequest = onDismissRequest,
@@ -504,6 +469,7 @@ fun LiquidGlassDialog(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+@Suppress("UnusedParameter")
 fun LiquidGlassAlertDialog(
     onDismissRequest: () -> Unit,
     confirmButton: @Composable () -> Unit = {},
@@ -528,107 +494,24 @@ fun LiquidGlassAlertDialog(
             text = text,
             actions = actions,
             modifier = modifier,
-            backdrop = backdrop,
-            properties = properties,
-            contentScrimColor = contentScrimColor,
-            backgroundScrimColor = backgroundScrimColor,
-            fallbackBlurRadius = fallbackBlurRadius,
-            transparencyOverride = transparencyOverride
+            properties = properties
         )
         return
     }
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val resolvedTitle: (@Composable () -> Unit)? = titleText?.let { value -> { Text(value) } } ?: title
 
     // Modified by 随身书房 (2026-12-21): M2 Apple HIG 换血 —— 对话框不再退回 Material 3 AlertDialog，
     // 全部落到 mochi-compose 的 MochiDialog（iOS 26 胶囊按钮、弹簧缩放进场、预见式返回）。
-    if (!isLiquidGlass) {
-        if (actions != null && titleText != null) {
-            val mochiActions = actions.map { action ->
-                MochiDialogAction(
-                    label = action.text,
-                    role = when (action.role) {
-                        AppDialogActionRole.Primary -> MochiDialogActionRole.Primary
-                        AppDialogActionRole.Destructive -> MochiDialogActionRole.Destructive
-                        AppDialogActionRole.Cancel -> MochiDialogActionRole.Cancel
-                        AppDialogActionRole.Secondary -> MochiDialogActionRole.Default
-                    },
-                    enabled = action.enabled,
-                    onClick = action.onClick
-                )
-            }
-            MochiDialog(
-                visible = true,
-                onDismissRequest = onDismissRequest,
-                title = titleText,
-                actions = mochiActions.toImmutableList(),
-                modifier = modifier,
-                content = if (text != null) { { text() } } else null,
-            )
-        } else {
-            // 旧插槽调用（自绘 title / confirmButton 组合）：仍收进 MochiDialog 的卡片与动效里。
-            MochiDialog(
-                visible = true,
-                onDismissRequest = onDismissRequest,
-                title = "",
-                actions = persistentListOf(),
-                modifier = modifier,
-                content = {
-                    resolvedTitle?.invoke()
-                    text?.invoke()
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        dismissButton?.invoke()
-                        confirmButton()
-                    }
-                },
-            )
-        }
-        return
-    }
-
-    LiquidGlassDialog(
+    MochiDialog(
+        visible = true,
         onDismissRequest = onDismissRequest,
+        title = "",
+        actions = persistentListOf(),
         modifier = modifier,
-        maxWidth = AppPresentation.AlertMaxWidth,
-        backdrop = backdrop,
-        shape = AppRoundedCornerShape(AppPresentation.DialogCorner),
-        properties = properties,
-        contentScrimColor = contentScrimColor,
-        backgroundScrimColor = backgroundScrimColor,
-        fallbackBlurRadius = fallbackBlurRadius,
-        transparencyOverride = transparencyOverride
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(24.dp),
-            horizontalAlignment = Alignment.Start
-        ) {
-            resolvedTitle?.let {
-                ProvideTextStyle(MaterialTheme.typography.titleLarge.copy(
-                    fontSize = AppType.Section, fontWeight = FontWeight.Bold,
-                    color = AppColors.TextPrimary, textAlign = TextAlign.Start
-                )) { Box(Modifier.fillMaxWidth()) { it() } }
-            }
-            text?.let {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = if (resolvedTitle != null) 12.dp else 0.dp, bottom = 20.dp)
-                ) {
-                    ProvideTextStyle(MaterialTheme.typography.bodyMedium.copy(
-                        fontSize = AppType.BodySmall, color = AppColors.TextSecondary,
-                        textAlign = TextAlign.Start
-                    )) { it() }
-                }
-            }
-            if (text == null) Box(Modifier.padding(top = 20.dp))
-            if (actions != null) AppDialogActions(actions) else FlowRow(
+        content = {
+            resolvedTitle?.invoke()
+            text?.invoke()
+            FlowRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -636,8 +519,8 @@ fun LiquidGlassAlertDialog(
                 dismissButton?.invoke()
                 confirmButton()
             }
-        }
-    }
+        },
+    )
 }
 
 /**
@@ -654,32 +537,9 @@ private fun Ios26LiquidAlertDialog(
     text: (@Composable () -> Unit)?,
     actions: List<AppDialogAction>,
     modifier: Modifier = Modifier,
-    backdrop: Backdrop? = null,
-    properties: DialogProperties = DialogProperties(),
-    contentScrimColor: Color = AppColors.CardBg.copy(alpha = 0.60f),
-    backgroundScrimColor: Color = Color.Black.copy(alpha = 0.20f),
-    fallbackBlurRadius: Dp = AppPresentation.OverlayFallbackBlur,
-    transparencyOverride: Float? = null
+    properties: DialogProperties = DialogProperties()
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val alertShape = AppRoundedCornerShape(36.dp)
-    if (isLiquidGlass) {
-        LiquidGlassDialog(
-            onDismissRequest = onDismissRequest,
-            modifier = modifier,
-            backdrop = backdrop,
-            shape = alertShape,
-            maxWidth = AppPresentation.AlertMaxWidth,
-            contentScrimColor = contentScrimColor,
-            backgroundScrimColor = backgroundScrimColor,
-            fallbackBlurRadius = fallbackBlurRadius,
-            transparencyOverride = transparencyOverride,
-            properties = properties
-        ) {
-            Ios26AlertCardContent(title = titleText, text = text, actions = actions)
-        }
-        return
-    }
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         val motion = LocalMotionEnabled.current
         val entrance = remember { Animatable(if (motion) 0f else 1f) }

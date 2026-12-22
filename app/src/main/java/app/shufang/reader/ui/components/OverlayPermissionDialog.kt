@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.dp
 import app.shufang.reader.R
 import app.shufang.reader.ui.theme.AppColors
 import app.shufang.reader.ui.theme.AppType
-import app.shufang.reader.ui.theme.LocalAppTheme
 
 /** 悬浮窗字幕权限引导弹窗。 */
 @Composable
@@ -22,8 +21,6 @@ fun OverlayPermissionDialog(
     onGoSettings: () -> Unit,
     onDismiss: () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
-
     LiquidGlassAlertDialog(
         onDismissRequest = onDismiss,
         titleText = stringResource(R.string.floating_subtitle_permission_title),
@@ -51,6 +48,6 @@ fun OverlayPermissionDialog(
                 role = AppDialogActionRole.Cancel
             )
         ),
-        contentScrimColor = AppColors.CardBg.copy(alpha = if (isLiquidGlass) 0.74f else 0.92f)
+        contentScrimColor = AppColors.CardBg.copy(alpha = 0.92f)
     )
 }

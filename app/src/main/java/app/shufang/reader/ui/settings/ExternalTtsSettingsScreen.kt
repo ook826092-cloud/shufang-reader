@@ -830,7 +830,6 @@ private fun ExternalTtsConsentSheet(
     onDismiss: () -> Unit,
     onAccept: () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     var remainingSeconds by remember { mutableIntStateOf(CONSENT_COUNTDOWN_SECONDS) }
     var confirmed by rememberSaveable { mutableStateOf(false) }
 
@@ -966,7 +965,7 @@ private fun ExternalTtsConsentSheet(
             LiquidGlassButton(
                 onClick = onDismiss,
                 shape = AppRoundedCornerShape(25.dp),
-                tintedColor = if (isLiquidGlass) null else AppColors.BgGray,
+                tintedColor = AppColors.BgGray,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 50.dp)
@@ -995,7 +994,6 @@ private fun ExternalTtsHttpWarningSheet(
     onDismiss: () -> Unit,
     onAccept: () -> Unit
 ) {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     var confirmed by rememberSaveable { mutableStateOf(false) }
 
     val sheetContent: @Composable () -> Unit = {
@@ -1051,7 +1049,7 @@ private fun ExternalTtsHttpWarningSheet(
             LiquidGlassButton(
                 onClick = onDismiss,
                 shape = AppRoundedCornerShape(25.dp),
-                tintedColor = if (isLiquidGlass) null else AppColors.BgGray,
+                tintedColor = AppColors.BgGray,
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 50.dp)

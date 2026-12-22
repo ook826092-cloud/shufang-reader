@@ -45,7 +45,6 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import app.shufang.reader.R
 import app.shufang.reader.edition.editionSettingsSearchEntries
 import app.shufang.reader.shufang.design.ShufangTheme
-import app.shufang.reader.shufang.feature.pwa.PwaLauncher
 import app.shufang.reader.shufang.feature.toolbox.ToolboxLauncher
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixArrow
 import app.shufang.reader.shufang.ui.miuix.ShufangMiuixCard
@@ -202,13 +201,6 @@ fun SettingsScreen(
                         label = stringResource(R.string.toolbox_entry_title)
                     ) {
                         context.startActivity(ToolboxLauncher.createIntent(context))
-                    }
-                    ShufangMiuixDivider(startIndent = SettingsRowDividerInset)
-                    SettingsLinkRow(
-                        icon = AppIcons.Globe,
-                        label = stringResource(R.string.pwa_entry_title)
-                    ) {
-                        PwaLauncher.openHome(context)
                     }
                 }
                 Spacer(Modifier.height(AppSpace.md))

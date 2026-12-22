@@ -11,7 +11,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
-import app.shufang.reader.ui.theme.LocalAppTheme
 import app.shufang.reader.ui.theme.LocalMotionEnabled
 import kotlin.math.min
 
@@ -53,7 +52,6 @@ fun Modifier.materialBottomSheetMotion(
     alpha: Float = 1f,
     centeredCard: Boolean = usesCardSheets()
 ): Modifier {
-    val isLiquidGlass = LocalAppTheme.current == "liquid_glass"
     val motionEnabled = LocalMotionEnabled.current
     return graphicsLayer {
         val offset = entryOffset()
@@ -87,35 +85,12 @@ fun Modifier.materialBottomSheetMotion(
             transformOrigin = TransformOrigin(0.5f, 1f)
             return@graphicsLayer
         }
-        if (!isLiquidGlass) {
-            val entry = offset.coerceIn(0f, 1f)
-            val curvedEntry = 1f - FastOutSlowInEasing.transform(1f - entry)
-            translationY = curvedEntry * size.height + min(24.dp.toPx(), size.height) * progress
-            this.alpha = alpha.coerceIn(0f, 1f)
-            scaleX = 1f
-            scaleY = 1f
-            transformOrigin = TransformOrigin(0.5f, 1f)
-            return@graphicsLayer
-        }
-
-        val entry = offset.coerceIn(-0.06f, 1.08f)
-        val hiddenProgress = offset.coerceIn(0f, 1f)
-        translationY = entry * size.height
-        this.alpha = alpha.coerceIn(0f, 1f) * (1f - hiddenProgress)
-
-        // Entry overshoot is shared by translation and scale for floating glass sheets.
-        val entryScaleX = 1f - entry * 0.14f
-        val entryScaleY = 1f - entry * 0.14f
-        scaleX = if (size.width > 0f) {
-            entryScaleX * (1f - min(48.dp.toPx(), size.width) * progress / size.width)
-        } else {
-            entryScaleX
-        }
-        scaleY = if (size.height > 0f) {
-            entryScaleY * (1f - min(24.dp.toPx(), size.height) * progress / size.height)
-        } else {
-            entryScaleY
-        }
+        val entry = offset.coerceIn(0f, 1f)
+        val curvedEntry = 1f - FastOutSlowInEasing.transform(1f - entry)
+        translationY = curvedEntry * size.height + min(24.dp.toPx(), size.height) * progress
+        this.alpha = alpha.coerceIn(0f, 1f)
+        scaleX = 1f
+        scaleY = 1f
         transformOrigin = TransformOrigin(0.5f, 1f)
     }
 }

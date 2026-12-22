@@ -22,7 +22,13 @@ data class PageFlipCell(
     val isCurrent: Boolean,
     val isPlaceholder: Boolean,
     val entry: PageFlipEntry
-)
+) {
+    /**
+     * 只有已经记录过定位串（翻到过并落过索引）的页才能安全跳转；
+     * 未访问骨架页 locator 为 null，点击不得关闭总览面板，也不得冒充「跳到第 N 页」。
+     */
+    val isNavigable: Boolean get() = !entry.locator.isNullOrBlank()
+}
 
 /** 磁盘上是否存在有效的非空缩略图文件（不显示破图）。 */
 fun hasStoredThumbnail(entry: PageFlipEntry): Boolean {
@@ -82,12 +88,13 @@ fun buildPageFlipCells(
     return cells
 }
 
-/** 点击卡片：先回调跳页（定位回调），再请求关闭总览面板。 */
+/** 点击卡片：已定位页先回调跳页（定位回调），再请求关闭总览面板；未访问骨架页禁用点击（不回调、不关闭）。 */
 class PageFlipGridPresenter(
     private val onSelectPage: (PageFlipEntry) -> Unit,
     private val onDismiss: () -> Unit
 ) {
     fun onCellClicked(cell: PageFlipCell) {
+        if (!cell.isNavigable) return
         onSelectPage(cell.entry)
         onDismiss()
     }
