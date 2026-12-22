@@ -1709,7 +1709,7 @@
     <string name="oss_licenses_footer">依赖清单由 AboutLibraries 在编译期自动生成；构建工具与测试依赖不包含在内。</string>
     <string name="oss_licenses_no_license">未标注许可证</string>
     <string name="oss_licenses_no_dependencies">暂无可显示的开源依赖清单</string>
-    <string name="wb_title">网页收藏</string>
+    <string name="wb_title">网页</string>
     <string name="wb_segment_all">全部</string>
     <string name="wb_segment_favorite">喜欢</string>
     <string name="wb_segment_recent">最近</string>
@@ -1744,7 +1744,7 @@
     <string name="wb_msg_clip_failed">剪藏失败：%1$s</string>
     <string name="dock_tab_home">主页</string>
     <string name="dock_tab_bookshelf">书架</string>
-    <string name="dock_tab_favorites">网页收藏</string>
+    <string name="dock_tab_favorites">网页</string>
     <string name="dock_tab_statistics">统计</string>
     <string name="dock_search_placeholder">搜索书架</string>
     <string name="dock_pause_playback">暂停播放</string>
