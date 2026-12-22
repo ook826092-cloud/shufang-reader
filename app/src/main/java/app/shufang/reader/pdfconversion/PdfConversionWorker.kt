@@ -106,7 +106,7 @@ class PdfConversionWorker @AssistedInject constructor(
                             author = sourceBook.author,
                             filePath = outputFile.absolutePath,
                             coverPath = existingBook?.coverPath ?: sourceBook.coverPath,
-                            format = "TXT",
+                            format = "EPUB",
                             lastReadTime = now,
                             readingProgress = 0f,
                             createdAt = existingBook?.createdAt ?: now,
@@ -142,7 +142,11 @@ class PdfConversionWorker @AssistedInject constructor(
                 workDataOf(
                     PdfConversionContract.KEY_CONVERTED_BOOK_ID to convertedBookId,
                     PdfConversionContract.KEY_TEXT_PAGES to extraction.textPageCount,
-                    PdfConversionContract.KEY_TOTAL_PAGES to extraction.totalPageCount
+                    PdfConversionContract.KEY_TOTAL_PAGES to extraction.totalPageCount,
+                    PdfConversionContract.KEY_IMAGE_COUNT to extraction.imageCount,
+                    PdfConversionContract.KEY_TABLE_COUNT to extraction.tableCount,
+                    PdfConversionContract.KEY_TOC_COUNT to extraction.tocEntryCount,
+                    PdfConversionContract.KEY_LOW_CONFIDENCE to extraction.lowConfidence
                 )
             )
         } catch (error: CancellationException) {

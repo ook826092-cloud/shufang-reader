@@ -78,7 +78,11 @@ class PdfConversionManager @Inject constructor(
             WorkInfo.State.SUCCEEDED -> PdfConversionState.Succeeded(
                 bookId = outputData.getString(PdfConversionContract.KEY_CONVERTED_BOOK_ID).orEmpty(),
                 textPages = outputData.getInt(PdfConversionContract.KEY_TEXT_PAGES, 0),
-                totalPages = outputData.getInt(PdfConversionContract.KEY_TOTAL_PAGES, 0)
+                totalPages = outputData.getInt(PdfConversionContract.KEY_TOTAL_PAGES, 0),
+                imageCount = outputData.getInt(PdfConversionContract.KEY_IMAGE_COUNT, 0),
+                tableCount = outputData.getInt(PdfConversionContract.KEY_TABLE_COUNT, 0),
+                tocCount = outputData.getInt(PdfConversionContract.KEY_TOC_COUNT, 0),
+                lowConfidence = outputData.getBoolean(PdfConversionContract.KEY_LOW_CONFIDENCE, false)
             )
             WorkInfo.State.FAILED -> PdfConversionState.Failed(
                 outputData.getString(PdfConversionContract.KEY_ERROR_CODE)

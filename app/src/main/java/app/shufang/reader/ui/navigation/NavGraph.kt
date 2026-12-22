@@ -129,6 +129,7 @@ import app.shufang.reader.ui.components.LocalMainNavigationInsets
 import app.shufang.reader.ui.components.MainNavigationInsets
 import app.shufang.reader.ui.animation.rememberBookReaderTransitionState
 import app.shufang.reader.ui.reader.EpubComicSwitchDialog
+import app.shufang.reader.ui.reader.PdfReflowReturnHost
 import app.shufang.reader.ui.reader.RasterReaderScreen
 import app.shufang.reader.ui.reader.LocalReaderOpeningComplete
 import androidx.compose.runtime.rememberUpdatedState
@@ -418,6 +419,7 @@ private fun ReaderRouter(
             }
             }
             EpubComicSwitchDialog(viewModel, activeComicDialogBackdrop)
+            PdfReflowReturnHost(bookId = bookId, viewModel = viewModel, onOpenBook = onOpenBook)
             }
         }
     }
