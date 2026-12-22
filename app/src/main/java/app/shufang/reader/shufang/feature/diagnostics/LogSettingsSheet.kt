@@ -70,6 +70,7 @@ internal fun MochiLogSettingsSheet(
     onMaxSizeMbChange: (Int?) -> Unit,
     onExportClick: (LogExportFormat) -> Unit,
     onRequestClear: () -> Unit,
+    onCleanupExpiredDaily: () -> Unit,
     palette: LogCenterPalette,
     perfController: PerfMonitorController? = null
 ) {
@@ -177,6 +178,14 @@ internal fun MochiLogSettingsSheet(
                             onSelect = onMaxSizeMbChange
                         )
                     }
+                    ShufangMiuixButton(
+                        text = stringResource(R.string.log_daily_cleanup_action),
+                        onClick = onCleanupExpiredDaily,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = ShufangMiuixButtonStyle.Secondary,
+                        minHeight = 44.dp,
+                        cornerRadius = 12.dp
+                    )
                     // 敏感原文展示开关与全部说明 100% 收进设置 Sheet，主页面不再铺大块开关 / 橙色药丸。
                     ShufangMiuixCard(
                         modifier = Modifier.fillMaxWidth(),

@@ -1,3 +1,4 @@
+@file:Suppress("TooManyFunctions")
 package app.shufang.reader.shufang.feature.diagnostics
 
 import java.io.File
@@ -45,11 +46,13 @@ class LogRetentionEngine(
     initialPolicy: LogRetentionPolicy = LogRetentionPolicy.DEFAULT,
     private val clock: () -> Long = { System.currentTimeMillis() },
     private val segmentMaxBytes: Long = DEFAULT_SEGMENT_MAX_BYTES,
-    private val lineTimestampParser: (String) -> Long? = ::extractTimestampFromJsonLine
+    private val lineTimestampParser: (String) -> Long? = ::extractTimestampFromJsonLine,
+    dailyRotator: DailyLogRotator? = null
 ) {
     companion object {
         const val DEFAULT_SEGMENT_MAX_BYTES: Long = 256L * 1024L
         const val SEGMENT_SUFFIX: String = ".ndjson"
+        const val DAILY_DIR_NAME: String = "daily"
         private const val TS_PATTERN = "\"ts\"\\s*:\\s*(\\d{1,16})"
         private val TS_REGEX = Regex(TS_PATTERN)
 
@@ -68,6 +71,12 @@ class LogRetentionEngine(
         var maxTs: Long
     )
 
+    private val dailyArchive: DailyLogRotator = dailyRotator ?: DailyLogRotator(
+        rootDir = File(rootDir, DAILY_DIR_NAME),
+        initialRetentionDays = initialPolicy.normalized().retentionDays
+            ?: DailyLogRotator.DEFAULT_RETENTION_DAYS,
+        clock = clock
+    )
     private val lock = Any()
     private val segments = ArrayList<SegmentMeta>()
     private val nextSeq = HashMap<LogChannel, Long>()
@@ -92,10 +101,14 @@ class LogRetentionEngine(
         val normalized = policy.normalized()
         synchronized(lock) {
             currentPolicy = normalized
+            dailyArchive.updateRetentionDays(
+                normalized.retentionDays ?: DailyLogRotator.DEFAULT_RETENTION_DAYS
+            )
             if (!normalized.enabled) return
             try {
                 ensureLoadedLocked()
                 enforcePolicyLocked(clock())
+                dailyArchive.cleanupExpired()
             } catch (e: IOException) {
                 lastError = "updatePolicy failed: ${e.javaClass.simpleName}: ${e.message}"
             }
@@ -135,6 +148,7 @@ class LogRetentionEngine(
                 }
                 meta.lineCount += 1
                 enforcePolicyLocked(clock())
+                dailyArchive.append(DailyLogSummarizer.summarize(channel, timestamp, normalizedLine), timestamp)
                 true
             } catch (e: IOException) {
                 lastError = "append failed: ${e.javaClass.simpleName}: ${e.message}"
@@ -159,22 +173,23 @@ class LogRetentionEngine(
                 return emptyList()
             }
             val channelSegments = segments.filter { it.channel == channel }.sortedBy { it.seq }
-            val result = ArrayList<String>()
+            val newestFirst = ArrayList<String>()
             for (meta in channelSegments.asReversed()) {
-                if (result.size >= limit) break
-                val lines = try {
-                    readSegmentLines(meta.file)
+                if (newestFirst.size >= limit) break
+                val remaining = limit - newestFirst.size
+                val tail = try {
+                    ReverseTailLogReader.readLastLines(meta.file, remaining)
                 } catch (e: IOException) {
                     lastError = "read segment failed: ${e.javaClass.simpleName}: ${e.message}"
                     emptyList()
+                } catch (e: SecurityException) {
+                    lastError = "read segment failed: ${e.javaClass.simpleName}: ${e.message}"
+                    emptyList()
                 }
-                for (index in lines.indices.reversed()) {
-                    if (result.size >= limit) break
-                    result.add(lines[index])
-                }
+                newestFirst.addAll(tail)
             }
-            result.reverse()
-            return result
+            newestFirst.reverse()
+            return newestFirst
         }
     }
 
@@ -219,11 +234,22 @@ class LogRetentionEngine(
         segments.sumOf { it.sizeBytes }
     }
 
-    /** 清空全部日志（两类通道）。用户显式操作，关闭开关时也允许执行。 */
+    /** 列出按天 `.txt` 归档文件（按日期、分片号升序）。 */
+    fun dailyFiles(): List<DailyLogFile> = dailyArchive.listDailyFiles()
+
+    /** 读取按天归档文件尾部最近 [maxLines] 行（最新在前，倒序流式读取）。 */
+    fun readDailyTail(fileName: String, maxLines: Int): List<String> =
+        dailyArchive.readTail(fileName, maxLines)
+
+    /** 清理超过保留天数的按天归档文件，返回删除数量。 */
+    fun cleanupExpiredDailyLogs(): Int = dailyArchive.cleanupExpired()
+
+    /** 清空全部日志（两类通道 + 按天 `.txt` 归档）。用户显式操作，关闭开关时也允许执行。 */
     fun clearAll() = synchronized(lock) {
         for (channel in LogChannel.values()) {
             deleteFilesInChannelDirLocked(channel)
         }
+        dailyArchive.clearAll()
         segments.clear()
         nextSeq.clear()
         loaded = true

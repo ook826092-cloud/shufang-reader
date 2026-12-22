@@ -29,6 +29,7 @@ class LogRedactor(
     companion object {
         const val DEFAULT_SALT: String = "shufang-diagnostic"
         const val MAX_HEADER_VALUE_LENGTH: Int = 512
+        const val DEFAULT_DISK_MAX_LENGTH: Int = 2048
 
         private val BEARER_REGEX = Regex("(?i)bearer\\s+[A-Za-z0-9._~+/=-]+")
         private val INLINE_SECRET_REGEX = Regex(
@@ -69,6 +70,24 @@ class LogRedactor(
 
         private val JSON_SECRET_REGEX = Regex(
             "(?i)(\"(?:access_token|refresh_token|id_token|token|password|passwd|secret|api[-_]?key|apikey|cookie|authorization|session|sessionid)\"\\s*:\\s*)\"[^\"]*\""
+        )
+        private val URL_LIKE_IN_TEXT_REGEX = Regex("https?://[^\\s\"'<>\\\\]+")
+        private val DISK_JSON_SECRET_REGEX = Regex(
+            "(?i)(\"[A-Za-z0-9_-]*(?:token|password|passwd|secret|api[-_]?key|apikey|cookie|" +
+                "authorization|credential|session|signature)[A-Za-z0-9_-]*\"\\s*:\\s*)\"[^\"]*\""
+        )
+        private val DISK_HEADER_SECRET_REGEX = Regex(
+            "(?i)\\b(authorization|proxy-authorization|x-api-key|api-key|apikey|x-auth-token|" +
+                "x-session-token|x-access-token|x-csrf-token|x-xsrf-token|x-goog-api-key|cookie|set-cookie|" +
+                "www-authenticate|proxy-authenticate)\\s*:\\s*[^\\r\\n]+"
+        )
+        private val DISK_KEY_VALUE_SECRET_REGEX = Regex(
+            "(?i)\\b(access_token|refresh_token|id_token|token|password|passwd|secret|api[-_]?key|apikey|" +
+                "cookie|session|sessionid)\\b\\s*([:=])\\s*(?:\"(?:[^\"\\\\]|\\\\.)*\"|[^,;\\s\"&}]+)"
+        )
+        private val BASIC_AUTH_REGEX = Regex(
+            "(?i)\\b(basic|digest)\\s+(?=[A-Za-z0-9+/=._~-]{8,})" +
+                "(?=[A-Za-z0-9+/=._~-]*[=+/0-9])[A-Za-z0-9+/=._~-]{8,}"
         )
         private val QUERY_SENSITIVE_KEY_REGEX = Regex(
             "(?i)(token|auth|api[-_]?key|apikey|secret|passw|passwd|signature|session|credential|jwt|ticket)"
@@ -293,6 +312,28 @@ class LogRedactor(
             }
             .replace(IPV4_REGEX, "[IP]")
     }
+
+    /**
+     * 写磁盘纯文本日志前使用的严格脱敏入口（[DailyLogRotator] 默认调用）。
+     *
+     * 与 [sanitizeText] 的区别：不整条抹掉 URL，而是保留 `scheme://host/path` 并逐参数清洗 query
+     * （敏感参数值 / 超长值 / 裸密钥统一替换为 `[REDACTED]`，同时去掉 `user:pass@` 用户信息），
+     * 因此可直接处理 JSON 行而不破坏结构；随后再做 JSON 敏感字段、请求头、`token=...`、
+     * Bearer/Digest、邮箱、IP、JWT 与各类裸密钥兜底，最后按 [maxLength] 截断。
+     */
+    fun sanitizeForDisk(value: String, maxLength: Int = DEFAULT_DISK_MAX_LENGTH): String {
+        if (!redact) return truncate(value, maxLength)
+        val withUrls = URL_LIKE_IN_TEXT_REGEX.replace(value) { match -> sanitizeUrl(match.value) }
+        val withJsonSecrets = DISK_JSON_SECRET_REGEX.replace(withUrls, "$1\"[REDACTED]\"")
+        val withHeaders = DISK_HEADER_SECRET_REGEX.replace(withJsonSecrets, "$1: [REDACTED]")
+        val withBasic = BASIC_AUTH_REGEX.replace(withHeaders, "$1 [REDACTED]")
+        val withKeyValues = DISK_KEY_VALUE_SECRET_REGEX.replace(withBasic, "$1$2[REDACTED]")
+        val cleaned = sanitizeBody(withKeyValues, Int.MAX_VALUE)
+        return truncate(cleaned, maxLength)
+    }
+
+    private fun truncate(value: String, maxLength: Int): String =
+        if (value.length > maxLength) value.take(maxLength) else value
 
     /**
      * 导出/展示前处理请求日志条目：

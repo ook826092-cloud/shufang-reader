@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -47,7 +48,8 @@ import java.io.File
 /** 日志中心分段（名称走资源，随语言切换）。 */
 enum class LogCenterTab(@androidx.annotation.StringRes val labelRes: Int) {
     REQUESTS(R.string.log_tab_requests),
-    ERRORS(R.string.log_tab_errors)
+    ERRORS(R.string.log_tab_errors),
+    DAILY(R.string.log_tab_daily)
 }
 
 /**
@@ -63,6 +65,7 @@ fun LogCenterScreen(
     palette: LogCenterPalette = rememberLogCenterPalette()
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val state = controller.state
     val exportFailedLabel = stringResource(R.string.log_export_failed)
     val perfController = remember(context.applicationContext) {
@@ -88,6 +91,17 @@ fun LogCenterScreen(
         },
         onClearAll = controller::clearAll,
         onToggleExportRedact = controller::setExportRedact,
+        onDailyFileClick = { name -> controller.loadDailyTail(name) },
+        onCleanupExpiredDaily = {
+            controller.cleanupExpiredDailyLogs { removed ->
+                val message = if (removed > 0) {
+                    resources.getString(R.string.log_daily_cleanup_done, removed)
+                } else {
+                    resources.getString(R.string.log_daily_cleanup_none)
+                }
+                AppToastBus.show(message)
+            }
+        },
         modifier = modifier,
         palette = palette,
         perfController = perfController
@@ -111,6 +125,8 @@ fun LogCenterScreen(
     onClearAll: () -> Unit,
     modifier: Modifier = Modifier,
     onToggleExportRedact: (Boolean) -> Unit = {},
+    onDailyFileClick: (String) -> Unit = {},
+    onCleanupExpiredDaily: () -> Unit = {},
     palette: LogCenterPalette = rememberLogCenterPalette(),
     perfController: PerfMonitorController? = null
 ) {
@@ -119,6 +135,7 @@ fun LogCenterScreen(
     var confirmClearOpen by rememberSaveable { mutableStateOf(false) }
     var expandedRequestId by remember { mutableStateOf<String?>(null) }
     var expandedErrorId by remember { mutableStateOf<String?>(null) }
+    var expandedDailyFile by rememberSaveable { mutableStateOf<String?>(null) }
     // 本地展示开关：只影响本页展开详情是否读取 raw 原文，不落盘、不上传。
     var showSensitiveRaw by rememberSaveable { mutableStateOf(false) }
     var pendingUnredactedFormat by remember { mutableStateOf<LogExportFormat?>(null) }
@@ -169,6 +186,23 @@ fun LogCenterScreen(
                     palette = palette,
                     modifier = Modifier.fillMaxWidth().weight(1f)
                 )
+                LogCenterTab.DAILY -> DailyLogList(
+                    files = state.dailyFiles,
+                    expandedFile = expandedDailyFile,
+                    previewFile = state.dailyPreviewFile,
+                    previewLines = state.dailyPreviewLines,
+                    previewLoading = state.dailyPreviewLoading,
+                    onFileClick = { name ->
+                        if (expandedDailyFile == name) {
+                            expandedDailyFile = null
+                        } else {
+                            expandedDailyFile = name
+                            onDailyFileClick(name)
+                        }
+                    },
+                    palette = palette,
+                    modifier = Modifier.fillMaxWidth().weight(1f)
+                )
             }
         }
 
@@ -197,6 +231,7 @@ fun LogCenterScreen(
                     }
                 },
                 onRequestClear = { confirmClearOpen = true },
+                onCleanupExpiredDaily = onCleanupExpiredDaily,
                 palette = palette,
                 perfController = perfController
             )
