@@ -16,7 +16,6 @@ package app.shufang.reader.ui.reader
 
 import android.annotation.SuppressLint
 import android.net.Uri
-import android.provider.OpenableColumns
 import android.widget.ImageView
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -3775,7 +3774,7 @@ private fun FontSelector(
     val launcher = rememberLauncherForActivityResult(contract = ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             pendingImportUri = uri
-            pendingImportName = importedFontName(context, uri)
+            pendingImportName = app.shufang.reader.util.CustomFontImporter.displayNameFromUri(context, uri)
         }
     }
     var deleteArmedId by remember { mutableStateOf<String?>(null) }
@@ -3901,17 +3900,6 @@ private fun FontSelector(
             onDismiss = { pendingImportUri = null }
         )
     }
-}
-
-private fun importedFontName(context: android.content.Context, uri: Uri): String {
-    val rawName = runCatching {
-        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
-            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
-    }.getOrNull()
-    val withoutExtension = rawName?.substringBeforeLast('.', rawName)?.trim().orEmpty()
-    val source = withoutExtension.ifBlank { context.getString(R.string.font_import_default_name) }
-    val count = source.codePointCount(0, source.length)
-    return source.substring(0, source.offsetByCodePoints(0, count.coerceAtMost(12)))
 }
 
 @Composable

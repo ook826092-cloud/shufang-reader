@@ -88,7 +88,6 @@ import app.shufang.reader.util.DownloadedFonts
 import app.shufang.reader.util.BookFileAccess
 import app.shufang.reader.util.FileUtils
 import app.shufang.reader.util.ReaderBackgroundImageProcessor
-import app.shufang.reader.util.ReaderFontFileFormat
 import app.shufang.reader.util.TimeUtils
 import app.shufang.reader.util.cache.ReaderCacheStore
 import app.shufang.reader.util.performance.ReaderOpenPerformance
@@ -4272,44 +4271,17 @@ class ReaderViewModel @Inject constructor(
         displayName: String = ""
     ): app.shufang.reader.domain.model.CustomFontPreset? {
         return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            try {
-                val trimmedName = displayName.trim()
-                val nameEnd = trimmedName.offsetByCodePoints(
-                    0,
-                    trimmedName.codePointCount(0, trimmedName.length).coerceAtMost(12)
-                )
-                val safeName = trimmedName.substring(0, nameEnd)
-                val id = java.util.UUID.randomUUID().toString().replace("-", "").take(12)
-                val fontDir = java.io.File(context.filesDir, "fonts").apply { mkdirs() }
-                val temporary = File(fontDir, "custom_$id.tmp")
-                val target = try {
-                    context.contentResolver.openInputStream(uri)?.use { input ->
-                        temporary.outputStream().use { output -> input.copyTo(output) }
-                    } ?: return@withContext null
-                    val format = ReaderFontFileFormat.detect(temporary) ?: return@withContext null
-                    val destination = File(fontDir, "custom_$id.${format.extension}")
-                    if (!temporary.renameTo(destination)) return@withContext null
-                    destination
-                } finally {
-                    temporary.delete()
-                }
-                if (target.exists() && target.length() > 0) {
-                    val preset = app.shufang.reader.domain.model.CustomFontPreset(
-                        id = id,
-                        path = target.absolutePath,
-                        name = safeName
-                    )
-                    val updated = _uiState.value.customFonts + preset
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                        // Importing makes the font available to selectors. Applying it to
-                        // the body font is an explicit action owned by the theme editor;
-                        // highlight-rule imports must not change the reader's body font.
-                        _uiState.value = _uiState.value.copy(customFonts = updated)
-                    }
-                    dataStoreManager.saveCustomFonts(updated)
-                    preset
-                } else null
-            } catch (_: Exception) { null }
+            val preset = app.shufang.reader.util.CustomFontImporter.importFromUri(context, uri, displayName)
+                ?: return@withContext null
+            val updated = _uiState.value.customFonts + preset
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                // Importing makes the font available to selectors. Applying it to
+                // the body font is an explicit action owned by the theme editor;
+                // highlight-rule imports must not change the reader's body font.
+                _uiState.value = _uiState.value.copy(customFonts = updated)
+            }
+            dataStoreManager.saveCustomFonts(updated)
+            preset
         }
     }
 

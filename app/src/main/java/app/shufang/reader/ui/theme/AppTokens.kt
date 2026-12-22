@@ -5,10 +5,13 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.foundation.border
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -94,9 +97,16 @@ val LocalMenuAnimationStyle = staticCompositionLocalOf {
 object GlobalFontMode {
     const val DEFAULT = "default"
     const val SYSTEM = "system"
+    const val CUSTOM_PREFIX = "custom:"
 
-    fun normalize(value: String): String = if (value == SYSTEM) SYSTEM else DEFAULT
+    fun normalize(value: String): String = when {
+        value == SYSTEM -> SYSTEM
+        value.startsWith(CUSTOM_PREFIX) && value.removePrefix(CUSTOM_PREFIX).isNotBlank() -> value
+        else -> DEFAULT
+    }
 }
+
+private const val GLOBAL_CUSTOM_FONT_WEIGHT = 400f
 
 val LocalGlobalFontMode = staticCompositionLocalOf { GlobalFontMode.DEFAULT }
 
@@ -109,12 +119,42 @@ val KaiTi = FontFamily(Font(R.font.lxgw_wenkai, FontWeight.Normal))
 val SansSerif = FontFamily.Default
 
 /**
- * Resolves decorative app typography without affecting the reader's own font setting.
- * The default mode preserves the bundled font; system mode uses the platform font.
+ * Resolves app typography without affecting the reader's own font setting.
+ * The default mode preserves the bundled font; system mode uses the platform font;
+ * `custom:<id>` uses the user-imported local font when its file is available.
  */
 @Composable
-fun resolveAppFontFamily(defaultFontFamily: FontFamily): FontFamily =
-    if (LocalGlobalFontMode.current == GlobalFontMode.SYSTEM) FontFamily.Default else defaultFontFamily
+fun resolveAppFontFamily(defaultFontFamily: FontFamily): FontFamily {
+    val mode = LocalGlobalFontMode.current
+    return when {
+        mode == GlobalFontMode.SYSTEM -> FontFamily.Default
+        mode.startsWith(GlobalFontMode.CUSTOM_PREFIX) -> rememberGlobalCustomFontFamily(mode) ?: defaultFontFamily
+        else -> defaultFontFamily
+    }
+}
+
+/**
+ * Loads the selected global custom font file (`.ttf` / `.otf`) once per selection for the theme tree.
+ * Reuses the reader's cached file-font resolver so variable fonts and weights behave the same way.
+ */
+@Composable
+fun rememberGlobalCustomFontFamily(mode: String): FontFamily? {
+    val context = LocalContext.current.applicationContext
+    val path = remember(mode, context) {
+        if (mode.startsWith(GlobalFontMode.CUSTOM_PREFIX)) {
+            app.shufang.reader.util.GlobalFontMarker.pathFor(context, mode)
+        } else null
+    }
+    val family by androidx.compose.runtime.produceState<FontFamily?>(null, context, path) {
+        value = if (path == null) null else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                app.shufang.reader.ui.reader.engine.readerFileFont(java.io.File(path))
+                    .resolve(GLOBAL_CUSTOM_FONT_WEIGHT)?.typeface?.let { typeface -> FontFamily(typeface) }
+            }.getOrNull()
+        }
+    }
+    return family
+}
 
 // ─── 颜色（自动适配深色模式）───
 internal val ShufangLightWindowBackground = Color(0xFFF2F2F7)

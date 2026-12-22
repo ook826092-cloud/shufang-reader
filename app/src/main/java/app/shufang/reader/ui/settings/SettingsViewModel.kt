@@ -358,6 +358,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             dataStoreManager.globalFontMode.collectLatest { mode ->
                 _uiState.value = _uiState.value.copy(globalFontMode = mode)
+                syncGlobalFontMarker(mode, _uiState.value.customFonts)
+            }
+        }
+        viewModelScope.launch {
+            dataStoreManager.customFonts.collectLatest { fonts ->
+                _uiState.value = _uiState.value.copy(customFonts = fonts)
+                syncGlobalFontMarker(_uiState.value.globalFontMode, fonts)
             }
         }
         viewModelScope.launch {
@@ -757,11 +764,61 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun saveGlobalFontMode(mode: String) {
-        val normalized = if (mode == "system") "system" else "default"
+        val normalized = app.shufang.reader.ui.theme.GlobalFontMode.normalize(mode)
         if (_uiState.value.globalFontMode == normalized) return
         _uiState.value = _uiState.value.copy(globalFontMode = normalized)
+        syncGlobalFontMarker(normalized, _uiState.value.customFonts)
         viewModelScope.launch {
             dataStoreManager.saveGlobalFontMode(normalized)
+        }
+    }
+
+    private fun syncGlobalFontMarker(mode: String, fonts: List<app.shufang.reader.domain.model.CustomFontPreset>) {
+        val path = fonts.firstOrNull { it.fontTypeKey == mode }?.path
+        app.shufang.reader.util.GlobalFontMarker.update(context, mode, path)
+    }
+
+    /** 从系统文件选择器导入 .ttf / .otf 到与阅读器共用的自定义字体池，并刷新「全局字体」选项。 */
+    fun importGlobalFont(uri: Uri) {
+        viewModelScope.launch {
+            val displayName = withContext(Dispatchers.IO) {
+                app.shufang.reader.util.CustomFontImporter.displayNameFromUri(context, uri)
+            }
+            val preset = withContext(Dispatchers.IO) {
+                app.shufang.reader.util.CustomFontImporter.importFromUri(context, uri, displayName)
+            }
+            if (preset == null) {
+                AppToastBus.show(context.getString(R.string.minimal_font_import_failed))
+                return@launch
+            }
+            val updated = dataStoreManager.customFonts.first() + preset
+            dataStoreManager.saveCustomFonts(updated)
+            _uiState.value = _uiState.value.copy(customFonts = updated)
+            AppToastBus.show(
+                context.getString(R.string.minimal_font_import_success, preset.displayName(displayName))
+            )
+        }
+    }
+
+    /** 删除自定义字体文件并从字体池移除；若正被「全局字体」使用则回退为默认字体。 */
+    fun deleteGlobalFont(id: String) {
+        viewModelScope.launch {
+            val fonts = dataStoreManager.customFonts.first()
+            val target = fonts.firstOrNull { it.id == id } ?: return@launch
+            val updated = fonts.filter { it.id != id }
+            dataStoreManager.saveCustomFonts(updated)
+            withContext(Dispatchers.IO) { runCatching { File(target.path).delete() } }
+            val currentMode = _uiState.value.globalFontMode
+            val repairedMode = if (currentMode == target.fontTypeKey) {
+                app.shufang.reader.ui.theme.GlobalFontMode.DEFAULT
+            } else currentMode
+            if (repairedMode != currentMode) {
+                dataStoreManager.saveGlobalFontMode(repairedMode)
+            }
+            _uiState.value = _uiState.value.copy(customFonts = updated, globalFontMode = repairedMode)
+            syncGlobalFontMarker(repairedMode, updated)
+            val fallback = context.getString(R.string.minimal_font_custom_summary)
+            AppToastBus.show(context.getString(R.string.minimal_font_deleted, target.displayName(fallback)))
         }
     }
 

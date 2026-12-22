@@ -113,17 +113,15 @@ fun WebBookmarksScreen(
     Box(modifier.fillMaxSize().background(colors.canvas)) {
         Column(Modifier.fillMaxSize().imePadding()) {
             MainTabHeader(
-                eyebrow = stringResource(R.string.wb_subtitle),
+                eyebrow = null,
                 trailing = {
-                    MochiButton(
-                        onClick = { addSheetVisible = true },
-                        style = MochiButtonStyle.Tonal,
-                        minHeight = 44.dp,
-                        contentPadding = PaddingValues(horizontal = 16.dp)
-                    ) {
-                        ControlIcon(AppIcons.Plus, null, Modifier.size(16.dp), colors.textPrimary)
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.wb_add_link), style = MochiTheme.textStyles.labelLarge, color = colors.textPrimary)
+                    MochiBarIconButton(onClick = { addSheetVisible = true }) {
+                        ControlIcon(
+                            imageVector = AppIcons.Plus,
+                            contentDescription = stringResource(R.string.wb_add_link),
+                            modifier = Modifier.size(20.dp),
+                            tint = colors.textPrimary
+                        )
                     }
                 }
             ) {
@@ -204,7 +202,7 @@ private fun SegmentedRow(segment: Int, onSelect: (Int) -> Unit) {
             stringResource(R.string.wb_segment_favorite),
             stringResource(R.string.wb_segment_recent)
         ),
-        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp).fillMaxWidth()
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp).fillMaxWidth()
     )
 }
 
@@ -217,7 +215,7 @@ private fun SearchSection(
     onClear: () -> Unit
 ) {
     val colors = ShufangTheme.colors
-    Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 8.dp)) {
+    Column(Modifier.padding(horizontal = 24.dp).padding(bottom = 6.dp)) {
         MochiSearchBar(
             query = query,
             onQueryChange = onQueryChange,
@@ -373,7 +371,7 @@ private fun BookmarkGrid(
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 4.dp, bottom = bottomContentPadding),
+        contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 2.dp, bottom = bottomContentPadding),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

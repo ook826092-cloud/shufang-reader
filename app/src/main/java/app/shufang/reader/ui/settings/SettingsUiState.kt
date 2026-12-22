@@ -88,7 +88,8 @@ data class SettingsUiState(
     val startupScreen: String = DataStoreManager.DEFAULT_STARTUP_SCREEN,
     val appAccentColor: String = DEFAULT_APP_ACCENT_HEX,
     val appFontSize: AppFontSize = AppFontSize.STANDARD,
-    val globalFontMode: String = "system", // "default" / "system"
+    val globalFontMode: String = "system", // "default" / "system" / "custom:<id>"
+    val customFonts: List<app.shufang.reader.domain.model.CustomFontPreset> = emptyList(),
     val reduceTransparencyEnabled: Boolean = false,
     val liquidGlassSamplingQuality: LiquidGlassSamplingQuality = LiquidGlassSamplingQuality.BALANCED,
     val liquidGlassStyle: LiquidGlassStyle = LiquidGlassStyle.DEFAULT,

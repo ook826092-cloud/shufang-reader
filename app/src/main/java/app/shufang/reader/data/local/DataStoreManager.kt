@@ -1249,10 +1249,7 @@ class DataStoreManager @Inject constructor(
     }.distinctUntilChanged()
 
     val globalFontMode: Flow<String> = context.dataStore.data.map { preferences ->
-        when (preferences[GLOBAL_FONT_MODE]) {
-            "default" -> "default"
-            else -> "system"
-        }
+        normalizeGlobalFontMode(preferences[GLOBAL_FONT_MODE])
     }
 
     val reduceTransparencyEnabled: Flow<Boolean> = context.dataStore.data.map { preferences ->
@@ -1397,7 +1394,7 @@ class DataStoreManager @Inject constructor(
             appTheme = ShufangEasterEgg.normalizeTheme(preferences[APP_THEME], preferences[SHUFANG_EASTER_EGG_UNLOCKED] == true),
             appAccentColor = normalizeAppAccentHex(preferences[APP_ACCENT_COLOR]),
             appFontSize = AppFontSize.fromStoredValue(preferences[APP_FONT_SIZE]),
-            globalFontMode = if (preferences[GLOBAL_FONT_MODE] == "default") "default" else "system",
+            globalFontMode = normalizeGlobalFontMode(preferences[GLOBAL_FONT_MODE]),
             reduceTransparencyEnabled = preferences[REDUCE_TRANSPARENCY_ENABLED] ?: false,
             liquidGlassSamplingQuality = LiquidGlassSamplingQuality.fromStoredValue(preferences[LIQUID_GLASS_SAMPLING_QUALITY]),
             liquidGlassStyle = LiquidGlassStyle.fromStoredValue(preferences[LIQUID_GLASS_STYLE]),
@@ -3169,9 +3166,20 @@ class DataStoreManager @Inject constructor(
     }
 
     suspend fun saveGlobalFontMode(mode: String) {
-        context.dataStore.edit { preferences ->
-            preferences[GLOBAL_FONT_MODE] = if (mode == "system") "system" else "default"
+        val normalized = when {
+            mode == "system" -> "system"
+            mode.startsWith("custom:") && mode.removePrefix("custom:").isNotBlank() -> mode
+            else -> "default"
         }
+        context.dataStore.edit { preferences ->
+            preferences[GLOBAL_FONT_MODE] = normalized
+        }
+    }
+
+    private fun normalizeGlobalFontMode(raw: String?): String = when {
+        raw == "default" -> "default"
+        raw != null && raw.startsWith("custom:") && raw.removePrefix("custom:").isNotBlank() -> raw
+        else -> "system"
     }
 
     suspend fun enableLiquidGlassTheme(transparency: Float = 0.65f) {
