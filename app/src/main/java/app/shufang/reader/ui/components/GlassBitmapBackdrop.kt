@@ -60,6 +60,16 @@ internal class GlassBitmapBackdrop(
 
     /** Borrows the captured frame (for example a Page Flip thumbnail); null once closed. */
     internal fun bitmapOrNull(): Bitmap? = pixels?.asAndroidBitmap()
+
+    /**
+     * Transfers ownership of the captured pixels to the caller (for example a one-shot Page Flip
+     * thumbnail) and closes this backdrop. The caller must recycle the bitmap when done.
+     */
+    internal fun takeOwnedBitmap(): Bitmap? {
+        val image = pixels ?: return null
+        pixels = null
+        return image.asAndroidBitmap().takeUnless { it.isRecycled }
+    }
 }
 
 internal fun glassSnapshotOffset(source: Offset, surface: Offset): IntOffset =
@@ -96,23 +106,28 @@ internal suspend fun captureWindowGlassBackdrop(
     val sampleSize = windowGlassSampleSize(IntSize(view.width, view.height), quality)
     val bitmap = Bitmap.createBitmap(sampleSize.width, sampleSize.height, Bitmap.Config.ARGB_8888)
     return suspendCancellableCoroutine { continuation ->
+        continuation.invokeOnCancellation {
+            Handler(Looper.getMainLooper()).post {
+                if (!bitmap.isRecycled) runCatching { bitmap.recycle() }
+            }
+        }
         try {
             PixelCopy.request(window, rect, bitmap, { result ->
                 if (result == PixelCopy.SUCCESS && continuation.isActive) {
                     continuation.resume(GlassBitmapBackdrop(bitmap,
                         Offset(onScreen[0].toFloat(), onScreen[1].toFloat()), IntSize(view.width, view.height)))
                 } else {
-                    bitmap.recycle()
+                    if (!bitmap.isRecycled) runCatching { bitmap.recycle() }
                     if (continuation.isActive) {
                         Log.w("GlassSnapshot", "Window snapshot unavailable: $result")
                         continuation.resume(null)
                     }
                 }
             }, Handler(Looper.getMainLooper()))
-        } catch (error: IllegalArgumentException) {
-            bitmap.recycle()
+        } catch (error: Exception) {
+            if (!bitmap.isRecycled) runCatching { bitmap.recycle() }
             Log.w("GlassSnapshot", "Window snapshot unavailable", error)
-            continuation.resume(null)
+            if (continuation.isActive) continuation.resume(null)
         }
     }
 }

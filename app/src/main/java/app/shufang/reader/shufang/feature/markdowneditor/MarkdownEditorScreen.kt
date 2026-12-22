@@ -6,6 +6,7 @@
     "MaxLineLength",
     "TooManyFunctions",
     "CyclomaticComplexMethod",
+    "NestedBlockDepth",
     "UnusedParameter",
     "DEPRECATION"
 )
@@ -259,24 +260,31 @@ internal fun MarkdownEditorScreen(
                 val written = MarkdownDocumentIo.write(context, uri, snapshotText)
                 if (written) {
                     MarkdownDocumentIo.takePersistablePermissions(context, uri)
-                    if (adoptsAsDocument) {
-                        draftStore.delete(savedDraftKey)
-                        if (nextDraftKey != savedDraftKey) draftStore.delete(nextDraftKey)
-                        if (previousAssetKey != nextAssetKey) assetStore.migrate(previousAssetKey, nextAssetKey)
+                    if (adoptsAsDocument && previousAssetKey != nextAssetKey) {
+                        assetStore.migrate(previousAssetKey, nextAssetKey)
                     }
                 }
                 written
             }
             if (ok) {
                 val name = withContext(Dispatchers.IO) { MarkdownDocumentIo.displayName(context, uri) }
+                val hasNewerEdits = engine.state.text != snapshotText
                 if (kind == SaveKind.SAVE || documentUri == null) {
                     documentUri = uri
                     draftKey = nextDraftKey
                     if (name != null) documentTitle = name
-                    engine.markSaved()
+                    // Mark only the exact snapshot that was written as saved; input typed during
+                    // the write stays dirty and keeps its own draft instead of being lost.
+                    engine.markSaved(snapshotText)
                     state = engine.state
                     draftPersisted = false
-                    if (returnResult) onResult(engine.state.text, uri)
+                    if (adoptsAsDocument && !hasNewerEdits) {
+                        withContext(Dispatchers.IO) {
+                            draftStore.delete(savedDraftKey)
+                            if (nextDraftKey != savedDraftKey) draftStore.delete(nextDraftKey)
+                        }
+                    }
+                    if (returnResult) onResult(snapshotText, uri)
                 }
                 var addedNow = false
                 val shouldAddToLibrary = kind == SaveKind.SAVE && addToLibrary && !addedToLibrary
@@ -296,9 +304,14 @@ internal fun MarkdownEditorScreen(
                         if (addedNow) R.string.md_editor_saved_to_shelf_toast else R.string.md_editor_saved_toast
                     ))
                 }
-                val next = pendingAfterSave
-                pendingAfterSave = null
-                next?.invoke()
+                if (hasNewerEdits) {
+                    pendingAfterSave = null
+                    AppToastBus.show(resources.getString(R.string.editor_saved_pending_edits), long = true)
+                } else {
+                    val next = pendingAfterSave
+                    pendingAfterSave = null
+                    next?.invoke()
+                }
             } else {
                 pendingAfterSave = null
                 AppToastBus.show(resources.getString(R.string.md_editor_save_failed))

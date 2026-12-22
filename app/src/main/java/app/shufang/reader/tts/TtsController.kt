@@ -26,6 +26,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withTimeoutOrNull
 import app.shufang.reader.util.diagnostics.DiagnosticLevel
 import app.shufang.reader.util.diagnostics.DiagnosticLoggerRegistry
 
@@ -457,6 +459,30 @@ class TtsController(
         }
     }
 
+    private class StartAttempt {
+        var generation: Long = -1L
+        var sourceAssigned: Boolean = false
+    }
+
+    /**
+     * Runs initialization on the controller-owned scope so leaving the reader can never cancel
+     * an in-flight start and leave the session stuck in INITIALIZING.
+     */
+    fun startAsync(
+        bookId: String,
+        source: TtsPageSource,
+        startChapter: Int,
+        startPage: Int,
+        startCharacterOffset: Int? = null,
+        restoreSavedPosition: Boolean = true,
+        onResult: (Result<Unit>) -> Unit
+    ) {
+        scope.launch {
+            onResult(start(bookId, source, startChapter, startPage, startCharacterOffset, restoreSavedPosition))
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught")
     suspend fun start(
         bookId: String,
         source: TtsPageSource,
@@ -466,22 +492,75 @@ class TtsController(
         restoreSavedPosition: Boolean = true
     ): Result<Unit> = withContext(Dispatchers.Main.immediate) {
         val positionUse = BookPositionUse.create(BookPositionSource.LISTENING)
-        commandMutex.withLock {
+        val attempt = StartAttempt()
+        val result = try {
+            withTimeoutOrNull(START_TIMEOUT_MS) {
+                startAttemptLocked(
+                    bookId = bookId,
+                    source = source,
+                    startChapter = startChapter,
+                    startPage = startPage,
+                    startCharacterOffset = startCharacterOffset,
+                    restoreSavedPosition = restoreSavedPosition,
+                    positionUse = positionUse,
+                    attempt = attempt
+                )
+            }
+        } catch (cancelled: CancellationException) {
+            cleanupStartAttempt(attempt, source)
+            throw cancelled
+        } catch (error: Throwable) {
+            cleanupStartAttempt(attempt, source)
+            Result.failure(error)
+        }
+        if (result == null) {
+            cleanupStartAttempt(attempt, source)
+            Result.failure(IllegalStateException("TTS initialization timed out"))
+        } else {
+            result
+        }
+    }
+
+    private suspend fun cleanupStartAttempt(attempt: StartAttempt, source: TtsPageSource) {
+        withContext(NonCancellable) {
+            commandMutex.withLock {
+                if (attempt.generation > 0L && attempt.generation == sessionGeneration) {
+                    stopInternal()
+                } else if (!attempt.sourceAssigned) {
+                    runCatching { source.close() }
+                }
+            }
+        }
+    }
+
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "ReturnCount", "NestedBlockDepth", "LongParameterList")
+    private suspend fun startAttemptLocked(
+        bookId: String,
+        source: TtsPageSource,
+        startChapter: Int,
+        startPage: Int,
+        startCharacterOffset: Int?,
+        restoreSavedPosition: Boolean,
+        positionUse: BookPositionUse,
+        attempt: StartAttempt
+    ): Result<Unit> = commandMutex.withLock {
         // Replacing a live session must not publish IDLE: the foreground service treats IDLE as
         // final and may destroy itself before this new session reaches INITIALIZING.
         stopInternal(publishIdle = false)
         val generation = ++sessionGeneration
+        attempt.generation = generation
         val selection = dataStoreManager.ttsProviderSelection.first()
         val selectedEngine = selectPlaybackEngine(selection)
         if (selectedEngine.isFailure) {
             source.close()
             stopInternal()
-            return@withContext Result.failure(checkNotNull(selectedEngine.exceptionOrNull()))
+            return@withLock Result.failure(checkNotNull(selectedEngine.exceptionOrNull()))
         }
         sessionEngine = selectedEngine.getOrThrow()
         _providerSelection.value = selection
         _usesAndroidTts.value = !activeEngine.isExternal
         pageSource = source
+        attempt.sourceAssigned = true
         _activeBookId.value = bookId
         app.shufang.reader.data.sync.WebdavOpenBooks.listeningBookId = bookId
         _playbackState.value = TtsPlaybackState.INITIALIZING
@@ -523,10 +602,10 @@ class TtsController(
                 break
             }
         }
-        if (generation != sessionGeneration) return@withContext Result.success(Unit)
+        if (generation != sessionGeneration) return@withLock Result.success(Unit)
         if (initializeResult.isFailure) {
             stopInternal()
-            return@withContext initializeResult
+            return@withLock initializeResult
         }
 
         val listeningPosition = if (restoreSavedPosition) {
@@ -559,7 +638,7 @@ class TtsController(
         if (storedResume != null && resume == null) {
             dataStoreManager.clearExternalTtsResumePosition(bookId)
         }
-        if (generation != sessionGeneration) return@withContext Result.success(Unit)
+        if (generation != sessionGeneration) return@withLock Result.success(Unit)
         pendingResume = resume
         _playbackState.value = TtsPlaybackState.PLAYING
         logTtsEvent("state_changed", state = TtsPlaybackState.PLAYING)
@@ -583,11 +662,11 @@ class TtsController(
             },
             speakWhenPlaying = false
         )
-        if (generation != sessionGeneration) return@withContext Result.success(Unit)
+        if (generation != sessionGeneration) return@withLock Result.success(Unit)
         if (!moved) {
             val error = pageContentError ?: IllegalStateException("No readable text found")
             stopInternal()
-            return@withContext Result.failure(error)
+            return@withLock Result.failure(error)
         }
         val startLocation = checkNotNull(_currentPage.value).location
         val startOffset = if (resume != null) listeningPosition?.characterOffset else null
@@ -598,7 +677,6 @@ class TtsController(
         speakCurrentSegment()
         recordListeningUse(positionUse)
         Result.success(Unit)
-        }
     }
 
     private suspend fun selectPlaybackEngine(
@@ -2262,6 +2340,7 @@ class TtsController(
     }
 
     private companion object {
+        const val START_TIMEOUT_MS = 20_000L
         const val MAX_UTTERANCE_RETRIES = 1
         const val PAGE_TURN_CALLBACK_GRACE_NANOS = 1_000_000_000L
         const val PAGE_TURN_ACK_TIMEOUT_MS = 1_200L

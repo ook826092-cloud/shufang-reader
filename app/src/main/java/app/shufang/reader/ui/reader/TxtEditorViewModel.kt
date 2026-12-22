@@ -494,12 +494,14 @@ class TxtEditorViewModel @Inject constructor(
         scrollPositions[chapterIndex] = scrollPosition
     }
 
+    @Suppress("LongMethod", "ReturnCount", "ThrowsCount")
     fun save(
         currentText: String,
         cursor: Int,
         scrollPosition: Int,
         onSuccess: (structureChanged: Boolean, result: TxtRewriteResult?) -> Unit
     ) {
+        if (uiState.value.isSaving) return
         commitCurrent(currentText, cursor, scrollPosition)
         val txtParser = parser ?: return
         val snapshot = operations.toList()
@@ -507,9 +509,10 @@ class TxtEditorViewModel @Inject constructor(
             onSuccess(false, null)
             return
         }
+        val snapshotStructureChanged = structureChangedChapters.toSet()
         searchJob?.cancel()
+        uiState.value = uiState.value.copy(isSaving = true, errorMessage = null)
         viewModelScope.launch {
-            uiState.value = uiState.value.copy(isSaving = true, errorMessage = null)
             try {
                 val annotationMigration = try {
                     withContext(Dispatchers.IO) {
@@ -541,11 +544,21 @@ class TxtEditorViewModel @Inject constructor(
                             // Annotation migration is best effort and must not invalidate a saved file.
                         }
                     }
-                    val structureChanged = structureChangedChapters.isNotEmpty()
-                    operations.clear()
-                    structureChangedChapters.clear()
-                    uiState.value = uiState.value.copy(isSaving = false)
-                    onSuccess(structureChanged, result)
+                    // Remove only the operations that were written; edits made while the write
+                    // was in flight stay pending instead of being cleared with the snapshot.
+                    operations.removeAll { pending -> snapshot.any { written -> written === pending } }
+                    structureChangedChapters.removeAll(snapshotStructureChanged)
+                    val structureChanged = snapshotStructureChanged.isNotEmpty()
+                    val hasNewerEdits = operations.isNotEmpty()
+                    uiState.value = uiState.value.copy(
+                        isSaving = false,
+                        errorMessage = if (hasNewerEdits) {
+                            application.getString(R.string.editor_saved_pending_edits)
+                        } else {
+                            null
+                        }
+                    )
+                    if (!hasNewerEdits) onSuccess(structureChanged, result)
                 } else {
                     uiState.value = uiState.value.copy(
                         isSaving = false,
@@ -556,6 +569,7 @@ class TxtEditorViewModel @Inject constructor(
                     )
                 }
             } catch (cancelled: CancellationException) {
+                uiState.value = uiState.value.copy(isSaving = false)
                 throw cancelled
             } catch (error: Exception) {
                 uiState.value = uiState.value.copy(

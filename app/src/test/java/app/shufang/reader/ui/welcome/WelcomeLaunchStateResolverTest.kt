@@ -70,4 +70,17 @@ class WelcomeLaunchStateResolverTest {
         assertEquals(completed, resolved)
         assertFalse(updated.shouldShowWelcome(resolved.completedInstallTime))
     }
+
+    @Test
+    fun `resolved install marker keeps upgraded cold start on fast path`() {
+        val updated = WelcomeInstallState(1_000L, 3_000L)
+        var readPersisted = false
+        val resolved = resolveWelcomeLaunchSnapshot(updated, completed, 3_000L) {
+            readPersisted = true
+            completed
+        }
+        assertFalse(readPersisted)
+        assertEquals(completed, resolved)
+        assertFalse(updated.shouldShowWelcome(resolved.completedInstallTime))
+    }
 }

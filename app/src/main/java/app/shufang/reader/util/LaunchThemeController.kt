@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
+import androidx.core.content.edit
 import app.shufang.reader.MainActivity
 import app.shufang.reader.domain.model.AppFontSize
 import app.shufang.reader.domain.model.DEFAULT_APP_ACCENT_HEX
@@ -67,6 +68,7 @@ object LaunchThemeController {
     private const val E_INK_MODE_ENABLED = "e_ink_mode_enabled"
     private const val PREDICTIVE_BACK_ENABLED = "predictive_back_enabled"
     private const val COMPLETED_WELCOME_INSTALL_TIME = "completed_welcome_install_time"
+    private const val WELCOME_RESOLVED_INSTALL_MARKER = "welcome_resolved_install_marker"
     private const val HAS_COMPLETED_WELCOME_LANGUAGE_SETUP = "has_completed_welcome_language_setup"
     private const val STARTUP_SCREEN = "startup_screen"
     private const val STARTUP_BOOKSHELF_LAYOUT_MODE = "startup_bookshelf_layout_mode"
@@ -250,6 +252,17 @@ object LaunchThemeController {
             .putBoolean(SPLASH_ENABLED_SNAPSHOT, splashEnabled)
             .putBoolean(HAS_COMPLETED_WELCOME_LANGUAGE_SETUP, hasCompletedLanguageSetup)
             .apply()
+    }
+
+    /** Install marker for which the welcome mirror was last verified against DataStore. */
+    fun welcomeResolvedInstallMarker(context: Context): Long =
+        context.getSharedPreferences(STATE_PREFERENCES, Context.MODE_PRIVATE)
+            .getLong(WELCOME_RESOLVED_INSTALL_MARKER, 0L)
+
+    fun updateWelcomeResolvedInstallMarker(context: Context, installMarker: Long) {
+        context.getSharedPreferences(STATE_PREFERENCES, Context.MODE_PRIVATE).edit {
+            putLong(WELCOME_RESOLVED_INSTALL_MARKER, installMarker)
+        }
     }
 
     fun updateWelcomeLanguageSetup(context: Context, completed: Boolean) {

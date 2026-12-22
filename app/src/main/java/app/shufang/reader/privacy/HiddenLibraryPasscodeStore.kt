@@ -1,8 +1,10 @@
 package app.shufang.reader.privacy
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Base64
+import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.security.MessageDigest
 import java.security.SecureRandom
@@ -46,6 +48,7 @@ internal object PasscodeLockoutPolicy {
  * is what protects a six-digit code; failures are written synchronously so killing the app
  * does not reset them.
  */
+@SuppressLint("ApplySharedPref")
 @Singleton
 class HiddenLibraryPasscodeStore internal constructor(
     private val preferences: SharedPreferences,
@@ -64,13 +67,13 @@ class HiddenLibraryPasscodeStore internal constructor(
     fun setPasscode(passcode: String) {
         require(isValidPasscode(passcode)) { "Passcode must be $PASSCODE_LENGTH digits" }
         val salt = ByteArray(SALT_BYTES).also(SecureRandom()::nextBytes)
-        preferences.edit()
-            .putString(KEY_SALT, salt.encode())
-            .putString(KEY_HASH, derive(passcode, salt, ITERATIONS).encode())
-            .putInt(KEY_ITERATIONS, ITERATIONS)
-            .putInt(KEY_FAILED_ATTEMPTS, 0)
-            .putLong(KEY_LOCKED_UNTIL, 0L)
-            .commit()
+        preferences.edit(commit = true) {
+            putString(KEY_SALT, salt.encode())
+            putString(KEY_HASH, derive(passcode, salt, ITERATIONS).encode())
+            putInt(KEY_ITERATIONS, ITERATIONS)
+            putInt(KEY_FAILED_ATTEMPTS, 0)
+            putLong(KEY_LOCKED_UNTIL, 0L)
+        }
         publish()
     }
 
@@ -90,10 +93,10 @@ class HiddenLibraryPasscodeStore internal constructor(
         }
         val failed = preferences.getInt(KEY_FAILED_ATTEMPTS, 0) + 1
         val lockout = PasscodeLockoutPolicy.lockoutMillisAfter(failed)
-        preferences.edit()
-            .putInt(KEY_FAILED_ATTEMPTS, failed)
-            .putLong(KEY_LOCKED_UNTIL, if (lockout > 0L) now + lockout else 0L)
-            .commit()
+        preferences.edit(commit = true) {
+            putInt(KEY_FAILED_ATTEMPTS, failed)
+            putLong(KEY_LOCKED_UNTIL, if (lockout > 0L) now + lockout else 0L)
+        }
         publish()
         return if (lockout > 0L) {
             PasscodeCheck.LockedOut(now + lockout)
@@ -105,12 +108,22 @@ class HiddenLibraryPasscodeStore internal constructor(
     /** Also used after the system lock screen confirmed the device owner. */
     @Synchronized
     fun clearFailures() {
-        preferences.edit().putInt(KEY_FAILED_ATTEMPTS, 0).putLong(KEY_LOCKED_UNTIL, 0L).commit()
+        preferences.edit(commit = true) {
+            putInt(KEY_FAILED_ATTEMPTS, 0)
+            putLong(KEY_LOCKED_UNTIL, 0L)
+        }
+        publish()
+    }
+
+    /** Wipes the passcode, biometric flag and lockout state (for "清除所有数据"). */
+    @Synchronized
+    fun clear() {
+        preferences.edit(commit = true) { clear() }
         publish()
     }
 
     fun setBiometricEnabled(enabled: Boolean) {
-        preferences.edit().putBoolean(KEY_BIOMETRIC, enabled).apply()
+        preferences.edit { putBoolean(KEY_BIOMETRIC, enabled) }
         publish()
     }
 

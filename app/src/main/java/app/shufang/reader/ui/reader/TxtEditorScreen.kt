@@ -62,6 +62,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -337,8 +338,10 @@ fun TxtEditorScreen(
 
     val hasChanges = viewModel.hasPendingChanges(textFieldValue.text)
     val handleBack: () -> Unit = {
-        viewModel.updatePosition(currentCursor(), currentScrollPosition())
-        if (hasChanges) showDiscardDialog = true else onNavigateBack(false, null)
+        if (!uiState.isSaving) {
+            viewModel.updatePosition(currentCursor(), currentScrollPosition())
+            if (hasChanges) showDiscardDialog = true else onNavigateBack(false, null)
+        }
     }
     BackHandler(enabled = uiState.sheetMode == null) { handleBack() }
 
@@ -469,18 +472,21 @@ fun TxtEditorScreen(
             )
             MochiBarIconButton(
                 onClick = {
-                    focusManager.clearFocus()
-                    viewModel.save(
-                        textFieldValue.text,
-                        currentCursor(),
-                        currentScrollPosition()
-                    ) { structureChanged, result ->
-                        if (structureChanged) {
-                            AppToastBus.show(resources.getString(R.string.txt_editor_structure_changed_warning), long = true)
+                    if (!uiState.isSaving) {
+                        focusManager.clearFocus()
+                        viewModel.save(
+                            textFieldValue.text,
+                            currentCursor(),
+                            currentScrollPosition()
+                        ) { structureChanged, result ->
+                            if (structureChanged) {
+                                AppToastBus.show(resources.getString(R.string.txt_editor_structure_changed_warning), long = true)
+                            }
+                            onNavigateBack(result != null, result?.readingByteOffset)
                         }
-                        onNavigateBack(result != null, result?.readingByteOffset)
                     }
                 },
+                enabled = !uiState.isSaving,
                 modifier = Modifier.pagePushToolbarItem(),
                 colors = MochiButtonDefaults.barColors().copy(
                     container = AppColors.Accent,
@@ -578,7 +584,16 @@ fun TxtEditorScreen(
 
         if (uiState.isSaving) {
             Box(
-                Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.18f)),
+                Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.18f))
+                    .pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                awaitPointerEvent().changes.forEach { change -> change.consume() }
+                            }
+                        }
+                    },
                 contentAlignment = Alignment.Center
             ) {
                 MochiActivityIndicator(size = 28.dp, color = AppColors.Accent)
